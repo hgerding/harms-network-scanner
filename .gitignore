@@ -1,5 +1,5 @@
 # Rust build output -- no leading slash, so it matches at any depth.
-# (With a leading slash this would miss root-ipscanner/target entirely.)
+# (With a leading slash this would miss harms-network-scanner/target entirely.)
 target/
 
 # SQLite scan data and user-local settings. These are data, not source.
