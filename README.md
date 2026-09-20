@@ -7,7 +7,11 @@ plan.
 
 ## Layout
 
+This repo's root **is** the program folder, so a clone lands in `harms-network-scanner/`
+and that is the folder you build from. Paths below are relative to it.
+
 | Path | What it is |
 |---|---|
-| `harms-network-scanner/` | the program. Cargo workspace: the binary package, logic crates under `crates/` |
+| `Cargo.toml` | one manifest holding both `[package]` and `[workspace]` |
+| `src/`, `crates/` | the binary, and the logic crates (`harms-network-scanner-core`) |
 | `harm - assets/` | non-code assets: icons, diagrams, captures |
