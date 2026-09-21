@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 dioxus = { version = "0.7", optional = true }
+harms-network-scanner-core = { path = "crates/harms-network-scanner-core" }
 pnet = { version = "0.35", optional = true }
 
 [features]

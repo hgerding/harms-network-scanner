@@ -726,6 +726,7 @@ name = "harms-network-scanner"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "harms-network-scanner-core",
  "pnet",
 ]
 
