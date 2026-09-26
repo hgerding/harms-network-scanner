@@ -2,8 +2,10 @@
 
 A network and port scanner in Rust: Dioxus GUI, scriptable CLI, SQLite storage.
 
-**Status:** in development. Nothing scans anything yet -- currently at phase 0 of the
+**Status:** in development. Nothing scans anything yet -- currently at phase 1 of the
 plan.
+
+> Use only on networks you own or have written permission to test.
 
 ## Layout
 
