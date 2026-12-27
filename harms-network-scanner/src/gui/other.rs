@@ -3,7 +3,9 @@ use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{net, report};
 
 use super::history::local;
+use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
+use crate::cli::{PORT_PAGE, PORT_REGISTRY};
 
 #[component]
 pub fn Profiles() -> Element {
@@ -19,6 +21,7 @@ pub fn Profiles() -> Element {
     let mut chosen = use_signal(String::new);
     let mut every = use_signal(|| "24".to_string());
     let profiles = app.config.read().profiles.clone();
+    let (by_profile, by_schedule) = (use_sorting(), use_sorting());
     let change = {
         let store = services.store.clone();
         move |action: fn(
@@ -55,11 +58,16 @@ pub fn Profiles() -> Element {
     }
     rsx! {
         section { class: "panel table",
-            h2 { "Profiles" }
+            div { class: "row",
+                h2 { "Profiles" }
+                Search { sorting: by_profile, hint: "Search the profiles" }
+            }
             table {
-                thead { tr { th { "Name" } th { "Site" } th { "Targets" } th { "TCP" } th { "UDP" } th { "" } } }
+                Heads { sorting: by_profile, names: &["Name", "Site", "Targets", "TCP", "UDP", ""] }
                 tbody {
-                    for (name, settings) in profiles.clone() {
+                    for (name, settings) in by_profile.apply(profiles.clone().into_iter().collect(), |(name, s)| {
+                        vec![name.clone(), s.site.clone(), s.targets.clone(), s.tcp.clone(), s.udp.clone()]
+                    }) {
                         tr { key: "{name}",
                             td { "{name}" }
                             td { "{settings.site}" }
@@ -88,14 +96,21 @@ pub fn Profiles() -> Element {
             }
         }
         section { class: "panel table",
-            h2 { "Schedules" }
+            div { class: "row",
+                h2 { "Schedules" }
+                Search { sorting: by_schedule, hint: "Search the schedules" }
+            }
             p { class: "muted", "Schedules run while this window is open, or while \"schedule run\" runs in a terminal." }
             match &*schedules.read() {
                 Some(Ok(list)) if !list.is_empty() => rsx! {
                     table {
-                        thead { tr { th { "Profile" } th { "Every" } th { "Next" } th { "Last result" } th { "" } } }
+                        Heads { sorting: by_schedule, names: &["Profile", "Every", "Next", "Last result", ""] }
                         tbody {
-                            for s in list.clone() {
+                            for s in by_schedule.apply(list.clone(), |s| {
+                                let next = if s.enabled { local(s.next_due_at) } else { "paused".into() };
+                                let last = s.last_error.clone().or_else(|| s.last_scan_id.map(|id| format!("scan {id}")));
+                                vec![s.profile.clone(), s.every_minutes.to_string(), next, last.unwrap_or_default()]
+                            }) {
                                 tr { key: "{s.id}",
                                     td { "{s.profile}" }
                                     td { {report::duration(s.every_minutes as f64 * 60.0)} }
@@ -156,6 +171,7 @@ pub fn Profiles() -> Element {
 pub fn Adapters() -> Element {
     let app: App = use_context();
     let (mut form, mut tab) = (app.form, app.tab);
+    let sorting = use_sorting();
     let mut found = use_resource(|| async {
         let list = blocking(|| Ok(net::interfaces())).await.map_err(|e| e.to_string())?;
         Ok::<_, String>((list, net::capabilities().await))
@@ -164,6 +180,7 @@ pub fn Adapters() -> Element {
         section { class: "panel table",
             div { class: "row",
                 h2 { "Network adapters" }
+                Search { sorting, hint: "Search the adapters" }
                 button { class: "push", onclick: move |_| found.restart(), "Refresh" }
             }
             match &*found.read() {
@@ -171,9 +188,14 @@ pub fn Adapters() -> Element {
                 Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
                 Some(Ok((list, can))) => rsx! {
                     table {
-                        thead { tr { th { "Adapter" } th { "State" } th { "Addresses" } th { "Gateway" } th { "Notes" } th { "" } } }
+                        Heads { sorting, names: &["Adapter", "State", "Addresses", "Gateway", "Notes", ""] }
                         tbody {
-                            for i in list.clone() {
+                            for i in sorting.apply(list.clone(), |i| {
+                                let addresses: Vec<_> = i.networks.iter().map(|n| format!("{}/{}", n.address, n.prefix)).collect();
+                                let gateways: Vec<_> = i.gateways.iter().map(ToString::to_string).collect();
+                                let notes = format!("{} {}", if i.default { "default route" } else { "" }, i.notes.join(" "));
+                                vec![i.name.clone(), i.state.clone(), addresses.join(" "), gateways.join(" "), notes, i.label.clone()]
+                            }) {
                                 tr { key: "{i.index}",
                                     td { class: "wrap",
                                         "{i.name}"
@@ -190,10 +212,8 @@ pub fn Adapters() -> Element {
                                         if let Some(target) = i.suggested_target() {
                                             button {
                                                 onclick: move |_| {
-                                                    form.with_mut(|f| {
-                                                        f.targets = target.clone();
-                                                        f.interface = i.name.clone();
-                                                    });
+                                                    form.write().targets = target.clone();
+                                                    app.choose_adapter(&i.name);
                                                     tab.set(Tab::Scan);
                                                 },
                                                 "Scan this network"
@@ -215,5 +235,39 @@ pub fn Adapters() -> Element {
 
 #[component]
 pub fn Guide() -> Element {
-    rsx! { section { class: "panel", pre { "{crate::cli::GUIDE}" } } }
+    let mut chosen = use_context::<App>().topic;
+    let topics = use_hook(crate::cli::topics);
+    let Some((title, text)) = topics.get(chosen()) else { return rsx! {} };
+    rsx! {
+        div { class: "split guide",
+            section { class: "panel topics",
+                for (index, topic) in topics.iter().enumerate() {
+                    button {
+                        class: if chosen() == index { "current" },
+                        onclick: move |_| chosen.set(index),
+                        {in_sentence(topic.0)}
+                    }
+                }
+            }
+            section { class: "panel",
+                div { class: "row",
+                    h2 { {in_sentence(title)} }
+                    if *title == PORT_PAGE {
+                        a { class: "button primary push", href: PORT_REGISTRY, "Open the official list" }
+                    }
+                }
+                pre { {text.trim_matches('\n')} }
+            }
+        }
+    }
+}
+
+/// The guide has its titles in capitals, which are tiring to read in a list.
+fn in_sentence(title: &str) -> String {
+    let lower = title.to_lowercase();
+    let mut text: String = lower.chars().take(1).flat_map(char::to_uppercase).chain(lower.chars().skip(1)).collect();
+    for word in ["ARP", "SYN"] {
+        text = text.replace(&word.to_lowercase(), word);
+    }
+    text.replace("Arp", "ARP").replace("Syn", "SYN")
 }

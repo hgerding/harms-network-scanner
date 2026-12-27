@@ -33,7 +33,7 @@ pub fn table(header: &[&str], rows: &[Vec<String>]) -> String {
     text
 }
 
-fn count(number: usize, one: &str, many: &str) -> String {
+pub fn count(number: usize, one: &str, many: &str) -> String {
     format!("{number} {}", if number == 1 { one } else { many })
 }
 
@@ -200,6 +200,11 @@ pub fn comparison_text(diff: &Comparison) -> String {
         let _ = writeln!(text, "\nNot compared: {} ports probed in only one scan.", diff.ports_not_comparable);
     }
     text
+}
+
+/// Names what erasing the history takes away.
+pub fn erased((scans, schedules): (usize, usize)) -> String {
+    format!("{} and {}", count(scans, "saved scan", "saved scans"), count(schedules, "schedule", "schedules"))
 }
 
 pub fn duration(seconds: f64) -> String {

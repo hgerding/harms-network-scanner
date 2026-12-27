@@ -19,6 +19,7 @@ impl PortSet {
                 "all" => ranges.push((1, 65535)),
                 "well-known" => ranges.push((1, 1023)),
                 "common" => ranges.extend(services::common(proto).map(|p| (p, p))),
+                "quick" if proto == Proto::Tcp => ranges.extend(QUICK.iter().map(|p| (*p, *p))),
                 "web" => ranges.extend([80, 443, 3000, 5000, 8000, 8008, 8080, 8081, 8443, 8888, 9443].map(|p| (p, p))),
                 word => ranges.push(parse_range(word)?),
             }
@@ -42,6 +43,20 @@ impl PortSet {
         self.ranges.iter().map(|(start, end)| (end - start) as usize + 1).sum()
     }
 
+    /// Adds the port, or takes it out when it is there.
+    pub fn flip(&self, port: u16) -> Self {
+        let mut ranges = self.ranges.clone();
+        match ranges.iter().position(|(start, end)| (*start..=*end).contains(&port)) {
+            Some(place) => {
+                let (start, end) = ranges.remove(place);
+                ranges.extend((start < port).then(|| (start, port - 1)));
+                ranges.extend((port < end).then(|| (port + 1, end)));
+            }
+            None => ranges.push((port, port)),
+        }
+        Self::from_ranges(ranges)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.ranges.is_empty()
     }
@@ -55,7 +70,7 @@ fn parse_range(word: &str) -> Result<(u16, u16)> {
     let port = |text: &str| -> Result<u16> {
         text.parse().ok().filter(|p| *p != 0).ok_or_else(|| -> Error {
             invalid(format!(
-                "\"{word}\" is not a port: use 1 to 65535, a range such as 8000-8100, or common, well-known, web, all"
+                "\"{word}\" is not a port: use 1 to 65535, a range such as 8000-8100, or quick, common, well-known, web, all"
             ))
         })
     };
@@ -88,6 +103,60 @@ impl fmt::Display for PortSet {
     }
 }
 
+/// Ports that belong to one purpose, to pick by name instead of typing numbers.
+pub struct PortList {
+    /// The short name for the command line.
+    pub word: &'static str,
+    pub title: &'static str,
+    pub tcp: &'static str,
+    pub udp: &'static str,
+}
+
+const fn list(word: &'static str, title: &'static str, tcp: &'static str, udp: &'static str) -> PortList {
+    PortList { word, title, tcp, udp }
+}
+
+/// The ports most often found open, a few from each purpose.
+const QUICK: &[u16] = &[21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587, 993, 995, 3389, 8080, 9100];
+const POPULAR_50: &str = "21-23,25,53,80,88,110,111,135,139,143,389,443,445,465,554,587,631,636,873,993,995,1433,1521,\
+     1723,1883,2049,2222,3000,3306,3389,5000,5060,5432,5900,5985,6379,7547,8000,8008,8080,8081,8443,8888,9000,9090,\
+     9100,10000,27017";
+const EXPOSED: &str = "21,23,111,135,139,445,512-514,873,1433,1521,2049,2375,3306,3389,5432,5900,5985,6379,9200,10250,\
+     11211,27017";
+
+pub const LISTS: &[PortList] = &[
+    // By what people look for most. These are picked by hand and not a measured ranking.
+    list("quick", "Quick look: the 18 most common ports", "quick", "none"),
+    list("popular-50", "Popular: 50 ports", POPULAR_50, "none"),
+    list("common", "Popular: common services, about 130 ports", "common", "none"),
+    list("exposed", "Popular: often left open by mistake", EXPOSED, "none"),
+    // By purpose.
+    list("web", "Web servers (HTTP and HTTPS)", "web", "none"),
+    list("rdp", "Remote Desktop (RDP)", "3389", "none"),
+    list("remote-access", "Remote access (SSH, Telnet, VNC, RDP)", "22,23,3389,5900-5903,5985,5986", "none"),
+    list("file-sharing", "File sharing", "21,139,445,548,873,2049", "none"),
+    list("mail", "Mail servers", "25,110,143,465,587,993,995", "none"),
+    list("databases", "Databases", "1433,1521,3306,5432,5984,6379,9042,9200,27017", "none"),
+    list("dns", "DNS servers", "53", "53"),
+    list("network-services", "Network services (DNS, NTP, SNMP, LDAP)", "53,88,389,636", "53,123,161"),
+    list("directory", "Windows domain controllers", "53,88,135,139,389,445,464,636,3268,3269,9389", "none"),
+    list("printers", "Printers", "515,631,9100", "none"),
+    list("cameras", "Cameras and recorders", "80,443,554,8000,8080,8554,37777", "none"),
+    list("smart-home", "Smart home and media players", "80,443,1400,1883,8008,8009,8060,8080,8123,8883,32400", "none"),
+    list("phones", "Internet phones (SIP)", "80,443,2000,5060,5061", "5060"),
+    list(
+        "management",
+        "Routers, switches and servers",
+        "22,23,80,443,623,830,4443,8006,8080,8291,8443,10000",
+        "161,623",
+    ),
+    list("containers", "Containers and virtual machines", "902,2375,2376,5000,6443,8006,8443,9443,10250", "none"),
+    // Whole ranges.
+    list("well-known", "Well-known ports (1 to 1023)", "well-known", "none"),
+    list("all", "All 65,535 ports", "all", "none"),
+    list("none", "No ports, only find devices", "none", "none"),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,6 +175,14 @@ mod tests {
     }
 
     #[test]
+    fn a_port_is_added_and_taken_out() {
+        assert_eq!(tcp("80-82").flip(81).to_string(), "80,82");
+        assert_eq!(tcp("80,82").flip(81).to_string(), "80-82");
+        assert_eq!(tcp("22").flip(22).to_string(), "none");
+        assert_eq!(tcp("none").flip(65535).to_string(), "65535");
+    }
+
+    #[test]
     fn names_depend_on_the_protocol() {
         assert!(tcp("common").iter().any(|p| p == 22));
         assert!(PortSet::parse("common", Proto::Udp).unwrap().iter().all(|p| p != 22));
@@ -116,6 +193,20 @@ mod tests {
     fn mistakes_are_refused() {
         for text in ["0", "65536", "90-80", "http", "-5", "1-"] {
             assert!(PortSet::parse(text, Proto::Tcp).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn every_list_can_be_scanned() {
+        for list in LISTS {
+            for (text, proto) in [(list.tcp, Proto::Tcp), (list.udp, Proto::Udp)] {
+                let count = PortSet::parse(text, proto).unwrap().count();
+                assert_eq!(count == 0, text == "none", "{}", list.word);
+            }
+            if let Some(count) = [("quick", 18), ("popular-50", 50)].iter().find(|c| c.0 == list.word) {
+                assert_eq!(PortSet::parse(list.tcp, Proto::Tcp).unwrap().count(), count.1);
+            }
+            assert_eq!(LISTS.iter().filter(|l| l.word == list.word || l.title == list.title).count(), 1);
         }
     }
 }

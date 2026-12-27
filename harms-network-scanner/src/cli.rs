@@ -7,13 +7,18 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::{Args as ClapArgs, CommandFactory, Parser, Subcommand, ValueEnum};
+use harms_network_scanner_core::backups::{self, Kind};
 use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{
     Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, Technique, compare, net, plan, report,
 };
 use tokio_util::sync::CancellationToken;
+
+#[cfg(any(feature = "gui", test))]
+use harms_network_scanner_core::Proto;
 
 pub const GUIDE: &str = include_str!("../GUIDE.md");
 
@@ -91,6 +96,15 @@ pub enum Command {
     /// Save and reuse scan settings by name
     #[command(subcommand)]
     Profile(ProfileCommand),
+    /// Lists of ports by name: those that come with the program, and your own
+    #[command(subcommand)]
+    Ports(PortsCommand),
+    /// Start over: forget the settings, or erase the saved scans. Both keep a backup
+    #[command(subcommand)]
+    Clear(ClearCommand),
+    /// The backups that were made before clearing or erasing
+    #[command(subcommand)]
+    Backup(BackupCommand),
     /// Repeat a profile at a fixed interval
     #[command(subcommand)]
     Schedule(ScheduleCommand),
@@ -118,6 +132,67 @@ pub enum ProfileCommand {
     },
     /// Delete a profile
     Remove { name: String },
+}
+
+#[derive(Subcommand)]
+pub enum PortsCommand {
+    /// Show all lists
+    List {
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Make a list or replace one of your own
+    Save {
+        name: String,
+        /// TCP ports, such as 22,80,8000-8100
+        #[arg(short, long, required_unless_present = "udp")]
+        ports: Option<String>,
+        /// UDP ports, such as 53,161
+        #[arg(short, long)]
+        udp: Option<String>,
+    },
+    /// Delete one of your own lists
+    Remove { name: String },
+    /// Write your own lists to a file, for another computer or another version
+    Export { file: PathBuf },
+    /// Add the lists from such a file; a list with the same name is replaced
+    Import { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+pub enum ClearCommand {
+    /// Forget all profiles, port lists and preferences
+    Settings {
+        /// Really do it; without this, only says what would be lost
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Erase all saved scans and schedules
+    History {
+        /// Really do it; without this, only says what would be lost
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum BackupCommand {
+    /// List them, newest first
+    List,
+    /// Put a backup back; what is there now becomes a backup
+    Restore {
+        name: String,
+        /// Really do it; without this, only says what would happen
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Delete a backup for good
+    Delete {
+        name: String,
+        /// Really do it; without this, only says what would happen
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -172,9 +247,15 @@ pub struct ScanOptions {
     /// Addresses to leave out
     #[arg(short = 'x', long)]
     exclude: Option<String>,
-    /// TCP ports: 22,80,8000-8100, or common, well-known, web, all, none
+    /// Also scan the router or firewall of this network, which is left out otherwise
+    #[arg(long)]
+    include_gateway: bool,
+    /// TCP ports: 22,80,8000-8100, or quick (the default), common, well-known, web, all, none
     #[arg(short, long)]
     ports: Option<String>,
+    /// A list of ports by name; "ports list" shows them. --ports and --udp still win
+    #[arg(long, value_name = "NAME")]
+    port_list: Option<String>,
     /// UDP ports: 53,161, or common, none
     #[arg(short, long)]
     udp: Option<String>,
@@ -182,7 +263,7 @@ pub struct ScanOptions {
     #[arg(long, value_name = "connect|syn")]
     technique: Option<Technique>,
     /// How to find hosts; off scans every address
-    #[arg(long, value_name = "auto|tcp|off")]
+    #[arg(long, value_name = "auto|arp|tcp|off")]
     discovery: Option<Discovery>,
     /// Do not port-scan addresses that stayed silent during discovery
     #[arg(long, overrides_with = "scan_unknown")]
@@ -236,6 +317,10 @@ impl ScanOptions {
             }
         }
         put(&mut s.exclude, &self.exclude);
+        if let Some(name) = &self.port_list {
+            let list = config.port_list(name)?;
+            (s.tcp, s.udp) = (list.tcp, list.udp);
+        }
         put(&mut s.tcp, &self.ports);
         put(&mut s.udp, &self.udp);
         put(&mut s.technique, &self.technique);
@@ -246,6 +331,11 @@ impl ScanOptions {
         put(&mut s.rate, &self.rate);
         put(&mut s.interface, &self.interface);
         put(&mut s.site, &self.site);
+        // A profile and --exclude already say what to leave out.
+        let decided = self.profile.is_some() || self.exclude.is_some();
+        if !decided && !self.include_gateway && !config.include_gateway {
+            s.exclude = plan::gateway_among(&s.targets, &s.interface, &net::interfaces());
+        }
         s.scan_unknown = (s.scan_unknown || self.scan_unknown) && !self.skip_unknown;
         s.banners &= !self.no_banners;
         s.resolve_names &= !self.no_names;
@@ -379,6 +469,9 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             eprintln!("Deleted scan {id}.");
         }
         Command::Profile(command) => profile(command, paths)?,
+        Command::Clear(command) => clear(command, paths, store)?,
+        Command::Backup(command) => backup(command, paths, store)?,
+        Command::Ports(command) => port_lists(command, paths)?,
         Command::Schedule(command) => return schedule(command, paths, &store()?).await,
         Command::Guide { topic } => print(&guide(&topic.join(" "))?)?,
         Command::Gui => unreachable!("handled before the command line starts"),
@@ -523,6 +616,119 @@ fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
     }
 }
 
+fn port_lists(command: PortsCommand, paths: &Paths) -> Result<()> {
+    match command {
+        PortsCommand::List { output } => {
+            no_csv(output)?;
+            let config = Config::load(&paths.config)?;
+            let own = config.port_lists.iter().map(|(name, p)| [name, p.tcp.as_str(), p.udp.as_str(), "your own"]);
+            let rows = own.chain(LISTS.iter().map(|l| [l.word, l.tcp, l.udp, l.title]));
+            if output == Output::Json {
+                let list: Vec<_> = rows
+                    .map(|[name, tcp, udp, about]| serde_json::json!({ "name": name, "tcp": tcp, "udp": udp, "about": about }))
+                    .collect();
+                return print(&report::json(&list)?);
+            }
+            let rows: Vec<Vec<String>> = rows.map(|row| [row[0], row[3], row[1], row[2]].map(short).to_vec()).collect();
+            print(&report::table(&["NAME", "ABOUT", "TCP", "UDP"], &rows))
+        }
+        PortsCommand::Save { name, ports, udp } => {
+            let (tcp, udp) = (ports.unwrap_or_default(), udp.unwrap_or_default());
+            Config::update(&paths.config, |c| c.set_port_list(&name, &tcp, &udp))?;
+            eprintln!("Saved. Use it with: --port-list \"{}\"", name.trim());
+            Ok(())
+        }
+        PortsCommand::Remove { name } => {
+            Config::update(&paths.config, |c| c.remove_port_list(&name))?;
+            eprintln!("Removed port list \"{name}\".");
+            Ok(())
+        }
+        PortsCommand::Export { file } => {
+            let text = Config::load(&paths.config)?.exported_lists()?;
+            std::fs::write(&file, text).with_context(|| format!("could not write {}", file.display()))
+        }
+        PortsCommand::Import { file } => {
+            let text = std::fs::read_to_string(&file).with_context(|| format!("could not read {}", file.display()))?;
+            let mut names = Vec::new();
+            Config::update(&paths.config, |c| c.import_lists(&text).map(|found| names = found))?;
+            eprintln!("Added: {}", names.join(", "));
+            Ok(())
+        }
+    }
+}
+
+fn clear(command: ClearCommand, paths: &Paths, store: impl Fn() -> Result<Store>) -> Result<()> {
+    match command {
+        ClearCommand::Settings { yes } => {
+            // A file that cannot be read is one reason to clear it.
+            let lost = Config::load(&paths.config).map_or_else(|_| "all settings".into(), |c| c.contents());
+            if !yes {
+                bail!("this would remove {lost}. To do it, add --yes");
+            }
+            let copy = Config::clear(&paths.config)?;
+            eprintln!("Removed {lost}.{}", copy.map_or(String::new(), |c| format!(" Backup: {}", c.display())));
+        }
+        ClearCommand::History { yes } => {
+            let store = store()?;
+            let lost = report::erased(store.counts()?);
+            if !yes {
+                bail!("this would erase {lost}. To do it, add --yes");
+            }
+            let backup = backups::new_name(&paths.database);
+            store.erase_all(&backup)?;
+            eprintln!("Erased {lost}. Backup: {}", backup.display());
+        }
+    }
+    Ok(())
+}
+
+fn backup(command: BackupCommand, paths: &Paths, store: impl Fn() -> Result<Store>) -> Result<()> {
+    match command {
+        BackupCommand::List => {
+            let rows: Vec<Vec<String>> = backups::list(paths)?
+                .iter()
+                .map(|b| vec![b.name(), b.kind.title().into(), b.size(), b.path.display().to_string()])
+                .collect();
+            print(&report::table(&["NAME", "HOLDS", "SIZE", "PLACE"], &rows))?;
+        }
+        BackupCommand::Restore { name, yes } => {
+            let backup = backups::find(paths, &name)?;
+            let what = backup.kind.title();
+            if !yes {
+                bail!("this would replace all your {what} with those in the backup. To do it, add --yes");
+            }
+            let before = match backup.kind {
+                Kind::Scans => {
+                    let current = backups::new_name(&paths.database);
+                    store()?.restore(&backup.path, &current)?;
+                    Some(current)
+                }
+                Kind::Settings => Config::restore(&paths.config, &backup.path)?,
+            };
+            let before = before.map_or(String::new(), |b| format!(" What was there before: {}", b.display()));
+            eprintln!("Restored your {what}.{before}");
+        }
+        BackupCommand::Delete { name, yes } => {
+            let backup = backups::find(paths, &name)?;
+            if !yes {
+                bail!("this would delete a backup of your {} for good. To do it, add --yes", backup.kind.title());
+            }
+            backup.delete()?;
+            eprintln!("Deleted {}.", backup.path.display());
+        }
+    }
+    Ok(())
+}
+
+/// Keeps a table readable. JSON output has everything.
+fn short(text: &str) -> String {
+    if text.len() <= 60 {
+        return text.to_string();
+    }
+    let end = text[..57].rfind(',').unwrap_or(57);
+    format!("{},...", &text[..end])
+}
+
 async fn schedule(command: ScheduleCommand, paths: &Paths, store: &Store) -> Result<ExitCode> {
     match command {
         ScheduleCommand::List { output } => {
@@ -602,7 +808,7 @@ async fn run_schedules(once: bool, config: &Path, store: &Store) -> Result<ExitC
 }
 
 /// The topics of the guide with their text. A topic starts with a line in capitals.
-fn topics() -> Vec<(&'static str, String)> {
+pub fn topics() -> Vec<(&'static str, String)> {
     let mut found: Vec<(&str, String)> = Vec::new();
     let mut after_gap = false;
     for line in GUIDE.lines().skip(1) {
@@ -620,6 +826,24 @@ fn topics() -> Vec<(&'static str, String)> {
         after_gap = line.is_empty();
     }
     found
+}
+
+/// The official list of all ports, for what the guide does not name.
+#[cfg(any(feature = "gui", test))]
+pub const PORT_REGISTRY: &str = "https://www.iana.org/assignments/service-names-port-numbers";
+#[cfg(any(feature = "gui", test))]
+pub const PORT_PAGE: &str = "WELL-KNOWN PORTS";
+
+/// What a port is for in plain words, from the table in the guide.
+#[cfg(any(feature = "gui", test))]
+pub fn purpose(proto: Proto, port: u16) -> Option<String> {
+    let (_, page) = topics().into_iter().find(|(title, _)| *title == PORT_PAGE)?;
+    page.lines().find_map(|line| {
+        let (number, rest) = line.trim_start().split_once(' ')?;
+        let (kind, text) = rest.trim_start().split_once(' ')?;
+        let fits = number.parse() == Ok(port) && (kind == "both" || kind == proto.to_string().to_uppercase());
+        fits.then(|| text.trim().to_string())
+    })
 }
 
 fn guide(wanted: &str) -> anyhow::Result<String> {
@@ -643,6 +867,9 @@ fn guide(wanted: &str) -> anyhow::Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use harms_network_scanner_core::ports::PortSet;
+    use harms_network_scanner_core::services;
+
     use super::*;
 
     #[test]
@@ -651,6 +878,22 @@ mod tests {
         assert!(guide("").unwrap().lines().count() > 8);
         assert_eq!(guide("all").unwrap(), GUIDE);
         assert!(guide("cooking").is_err());
+    }
+
+    #[test]
+    fn every_port_that_can_be_picked_is_explained() {
+        assert!(purpose(Proto::Tcp, 22).unwrap().starts_with("SSH"));
+        assert!(purpose(Proto::Udp, 22).is_none() && GUIDE.contains(PORT_REGISTRY));
+        for proto in [Proto::Tcp, Proto::Udp] {
+            let lists = LISTS.iter().filter(|l| !["well-known", "all"].contains(&l.word));
+            let listed = lists.flat_map(|l| {
+                let text = if proto == Proto::Tcp { l.tcp } else { l.udp };
+                PortSet::parse(text, proto).unwrap().iter().collect::<Vec<_>>()
+            });
+            let all = listed.chain(services::common(proto));
+            let missing: Vec<u16> = all.filter(|port| purpose(proto, *port).is_none()).collect();
+            assert!(missing.is_empty(), "{proto}: {missing:?}");
+        }
     }
 
     #[test]

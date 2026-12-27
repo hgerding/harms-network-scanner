@@ -115,7 +115,7 @@ impl Default for ScanSettings {
         Self {
             targets: String::new(),
             exclude: String::new(),
-            tcp: "common".into(),
+            tcp: "quick".into(),
             udp: "none".into(),
             technique: Technique::Connect,
             discovery: Discovery::Auto,

@@ -7,6 +7,7 @@ use harms_network_scanner_core::{APP_NAME, Error, Liveness, PortState, ScanRecor
 
 use super::device::Address;
 use super::scan::{OnlyOpen, Ports};
+use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 
 const MOST_ROWS: usize = 500;
@@ -193,13 +194,18 @@ fn List() -> Element {
     }
 }
 
-fn export(scan: &ScanRecord, extension: &str) -> Result<PathBuf, Error> {
-    let text = if extension == "csv" { report::scan_csv(scan)? } else { report::json(scan)? };
+/// The person's Downloads folder, or the home folder where there is none.
+pub fn downloads() -> Result<PathBuf, Error> {
     let folder = directories::UserDirs::new()
         .and_then(|dirs| dirs.download_dir().map(PathBuf::from).or_else(|| Some(dirs.home_dir().to_path_buf())))
         .ok_or_else(|| Error::Config("could not find your Downloads folder".into()))?;
     std::fs::create_dir_all(&folder)?;
-    let path = folder.join(format!("{APP_NAME}-scan-{}.{extension}", scan.summary.id));
+    Ok(folder)
+}
+
+fn export(scan: &ScanRecord, extension: &str) -> Result<PathBuf, Error> {
+    let text = if extension == "csv" { report::scan_csv(scan)? } else { report::json(scan)? };
+    let path = downloads()?.join(format!("{APP_NAME}-scan-{}.{extension}", scan.summary.id));
     std::fs::write(&path, text)?;
     Ok(path)
 }
@@ -214,6 +220,7 @@ fn Details(id: i64) -> Element {
         async move { blocking(move || Ok((store.scan(id)?, store.previous_scan(id)?))).await.map_err(|e| e.to_string()) }
     });
     let mut saved = use_signal(|| None::<String>);
+    let sorting = use_sorting();
     let (mut viewing, mut tab) = (app.viewing, app.tab);
     let guard = record.read();
     let (scan, previous) = match &*guard {
@@ -236,6 +243,23 @@ fn Details(id: i64) -> Element {
     let shown: Vec<_> = alive.iter().filter(|h| !only_open || h.open().next().is_some()).collect();
     let unknown = scan.results.iter().filter(|h| h.liveness == Liveness::Unknown).count();
     let down = scan.results.iter().filter(|h| h.liveness == Liveness::Down).count();
+    let not_shown = alive.len() - shown.len();
+    let shown = sorting.apply(shown, |h| {
+        let open: Vec<_> = h
+            .open()
+            .map(|p| {
+                format!("{} {} {}", p.label(), p.service.as_deref().unwrap_or(""), p.banner.as_deref().unwrap_or(""))
+            })
+            .collect();
+        let others = format!("{} closed, {} silent", h.count(PortState::Closed), h.count(PortState::Timeout));
+        vec![
+            h.ip.to_string(),
+            h.hostname.clone().unwrap_or_default(),
+            h.mac.clone().unwrap_or_default(),
+            open.join(" "),
+            others,
+        ]
+    });
     let hidden = shown.len().saturating_sub(MOST_ROWS);
     rsx! {
         section { class: "panel",
@@ -274,6 +298,7 @@ fn Details(id: i64) -> Element {
                     "udp ports    {scan.snapshot.udp_ports}\n"
                     "method       {options.technique}, discovery {options.discovery}\n"
                     "timing       {options.timeout_ms} ms, {options.retries} retries, {options.concurrency} at once\n"
+                    if !options.exclude.is_empty() { "left out     {options.exclude}\n" }
                     "interface    {scan.snapshot.outbound.clone().unwrap_or_default()}\n"
                     "started by   {s.trigger}, elevated: {scan.snapshot.elevated}, version {scan.snapshot.version}"
                 }
@@ -283,9 +308,12 @@ fn Details(id: i64) -> Element {
             if alive.is_empty() {
                 p { class: "muted", "No host answered." }
             } else {
-                OnlyOpen { hidden: alive.len() - shown.len() }
+                div { class: "row",
+                    OnlyOpen { hidden: not_shown }
+                    Search { sorting, hint: "Search these devices" }
+                }
                 table {
-                    thead { tr { th { "Address" } th { "Name" } th { "MAC" } th { "Open ports" } th { "Other ports" } } }
+                    Heads { sorting, names: &["Address", "Name", "MAC", "Open ports", "Other ports"] }
                     tbody {
                         for host in shown.iter().take(MOST_ROWS) {
                             tr { key: "{host.ip}",

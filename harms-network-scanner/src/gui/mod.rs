@@ -4,9 +4,12 @@ mod device;
 mod history;
 mod other;
 mod scan;
+mod settings;
+mod table;
 mod worker;
 
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use dioxus::desktop::{Config as WindowConfig, LogicalSize, WindowBuilder};
@@ -17,6 +20,8 @@ use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{DISPLAY_NAME, NOTICE, ScanSettings, net};
 use tokio_util::sync::CancellationToken;
 use worker::{Live, Request};
+
+const REMEMBER_AFTER: Duration = Duration::from_millis(400);
 
 #[derive(Clone)]
 struct Services {
@@ -30,6 +35,7 @@ enum Tab {
     History,
     Profiles,
     Adapters,
+    Settings,
     Guide,
 }
 
@@ -42,6 +48,10 @@ struct App {
     profile: Signal<String>,
     /// Goes up when the form is replaced rather than typed in.
     loaded: Signal<u64>,
+    /// Goes up when only "Leave out" is replaced, for the same reason.
+    refilled: Signal<u64>,
+    /// The page of the guide that is open.
+    topic: Signal<usize>,
     config: Signal<Config>,
     live: Signal<Live>,
     running: Signal<Option<CancellationToken>>,
@@ -65,6 +75,65 @@ impl App {
         self.profile.set(profile.to_string());
         self.form.set(settings);
         self.loaded += 1;
+    }
+
+    /// Opens the guide at the topic with this title.
+    fn open_guide(mut self, title: &str) {
+        self.topic.set(crate::cli::topics().iter().position(|topic| topic.0 == title).unwrap_or(0));
+        self.tab.set(Tab::Guide);
+    }
+
+    fn defaults(self) -> ScanSettings {
+        worker::defaults(&self.adapters.peek(), self.config.peek().include_gateway)
+    }
+
+    /// Sends from another adapter. A gateway that was filled in under "Leave out" goes along, and what
+    /// the person typed there, or emptied, stays.
+    fn choose_adapter(mut self, name: &str) {
+        let (old, new) = {
+            let list = self.adapters.peek();
+            (net::gateway_to_leave_out(&list, &self.form.peek().interface), net::gateway_to_leave_out(&list, name))
+        };
+        let include = self.config.peek().include_gateway;
+        let filled_in = self.form.peek().exclude.trim() == old && !(old.is_empty() && include);
+        self.form.with_mut(|form| {
+            form.interface = name.to_string();
+            if filled_in {
+                form.exclude = new;
+            }
+        });
+        self.refilled += 1;
+    }
+
+    /// After the settings are cleared or replaced.
+    fn start_anew(mut self, config: Config) {
+        let last = config.last.clone().filter(|_| !config.start_fresh);
+        let profile = config.last_profile.clone();
+        self.config.set(config);
+        match last {
+            Some(settings) => self.load(&profile, settings),
+            None => self.load("", self.defaults()),
+        }
+    }
+
+    /// After the history is erased.
+    fn forget_scans(mut self) {
+        self.live.set(Live::default());
+        self.viewing.set(None);
+        self.changed();
+    }
+
+    /// Fills or empties "Leave out" right away, unless it holds something else.
+    fn gateway_setting_changed(mut self) {
+        let include = self.config.peek().include_gateway;
+        let gateway = net::gateway_to_leave_out(&self.adapters.peek(), &self.form.peek().interface);
+        let now = self.form.peek().exclude.trim().to_string();
+        if include && now == gateway {
+            self.form.write().exclude.clear();
+        } else if !include && now.is_empty() {
+            self.form.write().exclude = gateway;
+        }
+        self.refilled += 1;
     }
 
     fn find_adapters(mut self) {
@@ -117,11 +186,18 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
 fn Root() -> Element {
     let services: Services = use_context();
     let loaded = use_hook(|| Config::load(&services.paths.config).map_err(|e| e.to_string()));
+    let last = use_hook(|| {
+        let config = loaded.clone().unwrap_or_default();
+        let last = config.last.filter(|_| !config.start_fresh).map(|settings| (config.last_profile, settings));
+        last.unwrap_or_else(|| (String::new(), worker::defaults(&net::interfaces(), config.include_gateway)))
+    });
     let app = App {
         tab: use_signal(|| Tab::Scan),
-        form: use_signal(worker::starting_settings),
-        profile: use_signal(String::new),
+        form: use_signal(|| last.1.clone()),
+        profile: use_signal(|| last.0.clone()),
         loaded: use_signal(|| 0),
+        topic: use_signal(|| 0),
+        refilled: use_signal(|| 0),
         config: use_signal(|| loaded.clone().unwrap_or_default()),
         live: use_signal(Live::default),
         running: use_signal(|| None),
@@ -133,6 +209,19 @@ fn Root() -> Element {
     };
     use_context_provider(|| app);
     use_hook(move || app.find_adapters());
+    // Remembers the setup for the next time, after a pause in the typing.
+    let config_path = services.paths.config.clone();
+    use_resource(move || {
+        let (profile, settings, path) = ((app.profile)(), (app.form)(), config_path.clone());
+        async move {
+            tokio::time::sleep(REMEMBER_AFTER).await;
+            // Not worth a message. A file that cannot be read is reported when the window opens.
+            let _ = Config::update(&path, |c| {
+                (c.last_profile, c.last) = (profile, Some(settings));
+                Ok(())
+            });
+        }
+    });
     use_coroutine(move |requests: UnboundedReceiver<Request>| worker::run(app, services.clone(), requests));
 
     let mut tab = app.tab;
@@ -142,6 +231,7 @@ fn Root() -> Element {
         (Tab::History, "History"),
         (Tab::Profiles, "Profiles and schedules"),
         (Tab::Adapters, "Adapters"),
+        (Tab::Settings, "Settings"),
         (Tab::Guide, "Guide"),
     ];
     let show_notice = !app.config.read().notice_dismissed;
@@ -175,6 +265,7 @@ fn Root() -> Element {
                     Tab::History => rsx! { history::Page {} },
                     Tab::Profiles => rsx! { other::Profiles {} },
                     Tab::Adapters => rsx! { other::Adapters {} },
+                    Tab::Settings => rsx! { settings::Page {} },
                     Tab::Guide => rsx! { other::Guide {} },
                 }
             }

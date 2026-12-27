@@ -60,9 +60,10 @@ impl Live {
 }
 
 /// Offers the network this computer is on, so the first scan needs no typing.
-pub fn starting_settings() -> ScanSettings {
-    let targets = net::interfaces().iter().filter(|i| i.default).find_map(|i| i.suggested_target());
-    ScanSettings { targets: targets.unwrap_or_default(), ..Default::default() }
+pub fn defaults(adapters: &[net::Interface], include_gateway: bool) -> ScanSettings {
+    let targets = adapters.iter().filter(|i| i.default).find_map(|i| i.suggested_target());
+    let exclude = if include_gateway { String::new() } else { net::gateway_to_leave_out(adapters, "") };
+    ScanSettings { targets: targets.unwrap_or_default(), exclude, ..Default::default() }
 }
 
 pub async fn run(app: App, services: Services, mut requests: UnboundedReceiver<Request>) {

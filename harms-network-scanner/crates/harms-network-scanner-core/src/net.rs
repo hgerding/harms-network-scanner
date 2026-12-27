@@ -137,8 +137,7 @@ fn convert(raw: netdev::Interface) -> Interface {
 }
 
 /// Finds an adapter by name, by its descriptive label, or by index.
-pub fn find_interface(wanted: &str) -> Result<Interface> {
-    let list = interfaces();
+pub fn find_interface(wanted: &str, list: &[Interface]) -> Result<Interface> {
     let same = |text: &str| text.eq_ignore_ascii_case(wanted);
     list.iter()
         .find(|i| same(&i.name))
@@ -158,11 +157,11 @@ pub struct Route {
 }
 
 impl Route {
-    pub fn new(name: &str) -> Result<Self> {
+    pub fn new(name: &str, list: &[Interface]) -> Result<Self> {
         if name.trim().is_empty() {
             return Ok(Self::default());
         }
-        let interface = find_interface(name.trim())?;
+        let interface = find_interface(name.trim(), list)?;
         if !interface.up {
             return Err(invalid(format!("interface \"{}\" is not up", interface.name)));
         }
@@ -317,6 +316,16 @@ fn parse_proc_arp(text: &str) -> std::collections::HashMap<Ipv4Addr, Option<Stri
         .collect()
 }
 
+/// What to leave out so that a scan does not touch the router or firewall that connects the network.
+/// Some firewalls block a computer that scans them, and then it has no internet or network at all.
+/// Looks at the named adapter, or without a name at the one that is used by default.
+pub fn gateway_to_leave_out(list: &[Interface], adapter: &str) -> String {
+    let chosen = list.iter().find(|i| if adapter.is_empty() { i.default } else { i.name == adapter });
+    let own = |i: &Interface, ip: &IpAddr| ip.is_ipv4() && i.networks.iter().any(|n| n.contains(*ip));
+    let gateways = chosen.iter().flat_map(|i| i.gateways.iter().filter(|ip| own(i, ip)));
+    gateways.map(ToString::to_string).collect::<Vec<_>>().join(", ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,6 +355,19 @@ mod tests {
     fn loopback_is_found() {
         let list = interfaces();
         assert!(list.iter().any(|i| i.loopback), "{list:?}");
-        assert!(find_interface("no such adapter").is_err());
+        assert!(find_interface("no such adapter", &list).is_err());
+    }
+
+    #[test]
+    fn only_a_gateway_in_the_own_network_is_left_out() {
+        let mut list = interfaces();
+        list.truncate(1);
+        list[0].name = "lan".into();
+        list[0].default = true;
+        list[0].networks = vec![Network { address: "10.0.0.5".parse().unwrap(), prefix: 24 }];
+        list[0].gateways = ["10.0.0.1", "10.9.9.9", "fe80::1"].map(|g| g.parse().unwrap()).to_vec();
+        assert_eq!(gateway_to_leave_out(&list, ""), "10.0.0.1");
+        assert_eq!(gateway_to_leave_out(&list, "lan"), "10.0.0.1");
+        assert_eq!(gateway_to_leave_out(&list, "vpn"), "");
     }
 }

@@ -115,7 +115,7 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
             shortened(&far.describe_spans())
         ));
     } else if settings.discovery == Discovery::Auto && far.count() > 0 && far.count() == set.count() {
-        warnings.push("these addresses are behind a router, so their MAC addresses cannot be seen".into());
+        warnings.push(why_no_mac(&set, &route, &interfaces));
     }
     if settings.technique == Technique::Syn {
         if !sys::is_elevated() {
@@ -195,12 +195,39 @@ fn beyond_arp(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> Targe
         .iter()
         .filter(|i| i.up && (i.loopback || i.mac.is_some()))
         .filter(|i| i.loopback || route.interface.as_ref().is_none_or(|chosen| chosen.index == i.index));
-    usable.flat_map(|i| &i.networks).filter(|n| n.address.is_ipv4()).fold(set.clone(), |far, n| {
+    outside(set, usable)
+}
+
+/// The addresses that are not on the networks of these adapters.
+fn outside<'a>(set: &TargetSet, adapters: impl Iterator<Item = &'a Interface>) -> TargetSet {
+    adapters.flat_map(|i| &i.networks).filter(|n| n.address.is_ipv4()).fold(set.clone(), |far, n| {
         match format!("{}/{}", n.address, n.prefix).parse::<TargetSpec>() {
             Ok(block) => far.without(&block.addresses()),
             Err(_) => far,
         }
     })
+}
+
+/// Why ARP finds none of these addresses. A router is only one of the reasons.
+fn why_no_mac(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> String {
+    let near = |i: &&Interface| i.up && outside(set, std::iter::once(*i)).count() < set.count();
+    if let Some(chosen) = &route.interface
+        && !near(&chosen)
+        && let Some(other) = interfaces.iter().find(near)
+    {
+        return format!(
+            "these addresses are on the network of the adapter \"{}\", but the scan is set to leave through \"{}\"",
+            other.name, chosen.name
+        );
+    }
+    let adapter = route.interface.as_ref().filter(near).or_else(|| interfaces.iter().find(near));
+    match adapter {
+        Some(adapter) => format!(
+            "the adapter \"{}\" has no MAC address, as is usual for a VPN, so ARP cannot be used on it",
+            adapter.name
+        ),
+        None => "these addresses are behind a router, so their MAC addresses cannot be seen".into(),
+    }
 }
 
 /// The first few, because the message has to stay readable.
@@ -375,6 +402,39 @@ mod tests {
         for targets in ["10.0.0.1", "10.0.0.0/24, 10.0.0.1", "10.0.0.2-9", "10.7.0.0/24", "printer"] {
             assert_eq!(gateway_among(targets, "", &list), "", "{targets}");
         }
+    }
+
+    #[test]
+    fn only_addresses_behind_a_router_are_said_to_be_there() {
+        let mut list = net::interfaces().unwrap();
+        list.truncate(1);
+        list.push(list[0].clone());
+        for (number, (name, address)) in
+            [("Ethernet 3", "10.20.30.5"), ("Wi-Fi", "192.168.7.5")].into_iter().enumerate()
+        {
+            let adapter = &mut list[number];
+            (adapter.index, adapter.name) = (number as u32 + 1, name.into());
+            (adapter.up, adapter.loopback) = (true, false);
+            adapter.mac = Some([0, 17, 34, 51, 68, 85]);
+            adapter.networks = vec![net::Network { address: address.parse().unwrap(), prefix: 24 }];
+        }
+        let far = |targets: &str, route: &Route, list: &[Interface]| {
+            let set = targets.parse::<TargetSpec>().unwrap().addresses();
+            beyond_arp(&set, route, list).count()
+        };
+        let why = |targets: &str, route: &Route, list: &[Interface]| {
+            why_no_mac(&targets.parse::<TargetSpec>().unwrap().addresses(), route, list)
+        };
+        let ethernet = Route::new("ethernet 3", &list).unwrap();
+        for route in [&Route::default(), &ethernet] {
+            assert_eq!(far("10.20.30.0/24", route, &list), 0);
+            assert!(why("8.8.8.8", route, &list).contains("behind a router"));
+        }
+        assert_eq!(far("192.168.7.0/24", &ethernet, &list), 256);
+        assert!(why("192.168.7.0/24", &ethernet, &list).contains("network of the adapter \"Wi-Fi\""));
+        list[0].mac = None;
+        assert_eq!(far("10.20.30.0/24", &ethernet, &list), 256);
+        assert!(why("10.20.30.0/24", &ethernet, &list).contains("no MAC address"));
     }
 
     #[test]

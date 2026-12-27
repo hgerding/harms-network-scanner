@@ -71,6 +71,22 @@ const MIGRATIONS: &[&str] = &["
 /// A running scan writes at least this often, so an older heartbeat means its program is gone.
 const HEARTBEAT_LIMIT: TimeDelta = TimeDelta::seconds(90);
 
+const EMPTY: &str = "DELETE FROM main.schedules; DELETE FROM main.scans; DELETE FROM main.targets";
+
+/// Fills the tables with those of the attached database `old`.
+fn replace_all(connection: &mut Connection) -> Result<()> {
+    let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    tx.execute_batch(EMPTY)?;
+    for table in ["targets", "scans", "host_results", "port_results", "schedules"] {
+        tx.execute_batch(&format!("INSERT INTO main.{table} SELECT * FROM old.{table}"))?;
+    }
+    Ok(tx.commit()?)
+}
+
+fn text_of(path: &Path) -> Result<&str> {
+    path.to_str().ok_or_else(|| crate::invalid("the folder of the backups has a name that cannot be used"))
+}
+
 #[derive(Clone)]
 pub struct Store {
     connection: Arc<Mutex<Connection>>,
@@ -344,6 +360,53 @@ impl Store {
         Ok(())
     }
 
+    /// How many scans and schedules there are.
+    pub fn counts(&self) -> Result<(usize, usize)> {
+        let both = "SELECT (SELECT COUNT(*) FROM scans), (SELECT COUNT(*) FROM schedules)";
+        let (scans, schedules): (i64, i64) = self.lock().query_row(both, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok((scans as usize, schedules as usize))
+    }
+
+    fn none_running(&self) -> Result<()> {
+        if self.scans(i64::MAX as usize)?.iter().any(|s| s.status == ScanStatus::Running) {
+            return Err(crate::invalid("a scan is still running; stop it first"));
+        }
+        Ok(())
+    }
+
+    /// Empties the history, schedules included, after writing all of it to a new file at `backup`.
+    pub fn erase_all(&self, backup: &Path) -> Result<()> {
+        self.none_running()?;
+        let mut connection = self.lock();
+        connection.execute("VACUUM INTO ?1", [text_of(backup)?])?;
+        let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute_batch(EMPTY)?;
+        tx.commit()?;
+        // Until this the old text would still be in the file, ready to be overwritten.
+        connection.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")?;
+        Ok(())
+    }
+
+    /// Puts a backup in the place of the whole history, after writing that to a new file at `current`.
+    pub fn restore(&self, backup: &Path, current: &Path) -> Result<()> {
+        self.none_running()?;
+        // Opening brings the tables up to date, which must not change the backup itself.
+        let copy = current.with_extension("restoring");
+        std::fs::copy(backup, &copy)?;
+        let result = Self::open(&copy).map(drop).and_then(|()| {
+            let mut connection = self.lock();
+            connection.execute("VACUUM INTO ?1", [text_of(current)?])?;
+            connection.execute("ATTACH ?1 AS old", [text_of(&copy)?])?;
+            let done = replace_all(&mut connection);
+            connection.execute_batch("DETACH old")?;
+            done
+        });
+        for end in ["restoring", "restoring-wal", "restoring-shm"] {
+            let _ = std::fs::remove_file(current.with_extension(end));
+        }
+        result
+    }
+
     pub fn add_schedule(&self, profile: &str, every_minutes: u32) -> Result<i64> {
         if every_minutes == 0 {
             return Err(crate::invalid("a schedule must wait at least one minute between scans"));
@@ -485,6 +548,36 @@ mod tests {
             assert_eq!(left, 0, "{table}");
         }
         assert!(matches!(store.delete_scan(id), Err(Error::NotFound(_))));
+    }
+
+    #[tokio::test]
+    async fn erasing_everything_leaves_a_backup() {
+        let folder = std::env::temp_dir().join(format!("{}-erase-{}", crate::APP_NAME, std::process::id()));
+        let path = folder.join("scans.db");
+        let store = Store::open(&path).unwrap();
+        let id = begin(&store, "10.0.0.1", "secret office").await;
+        store.add_schedule("home", 60).unwrap();
+        let backup = crate::backups::new_name(&path);
+        assert!(store.erase_all(&backup).is_err() && !backup.exists(), "a scan is running");
+        store.finish_scan(id, ScanStatus::Complete).unwrap();
+        store.erase_all(&backup).unwrap();
+        assert_eq!(store.counts().unwrap(), (0, 0));
+        assert_eq!(Store::open(&backup).unwrap().counts().unwrap(), (1, 1));
+        let left = std::fs::read(&path).unwrap();
+        assert!(!left.windows(13).any(|part| part == b"secret office"));
+        assert!(store.erase_all(&backup).is_err(), "never over an older backup");
+        let new = begin(&store, "10.0.0.2", "").await;
+        store.finish_scan(new, ScanStatus::Complete).unwrap();
+        let current = crate::backups::new_name(&path);
+        store.restore(&backup, &current).unwrap();
+        assert_eq!(store.scan(id).unwrap().summary.site, "secret office");
+        assert_eq!(store.counts().unwrap(), (1, 1));
+        assert_eq!(Store::open(&current).unwrap().counts().unwrap(), (1, 0));
+        std::fs::write(&backup, "not a database").unwrap();
+        assert!(store.restore(&backup, &crate::backups::new_name(&path)).is_err());
+        assert_eq!(store.counts().unwrap(), (1, 1));
+        drop(store);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[tokio::test]

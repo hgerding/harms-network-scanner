@@ -1,5 +1,6 @@
 //! Scanning, storage and comparison logic. This crate knows nothing about any user interface.
 
+pub mod backups;
 pub mod compare;
 pub mod config;
 mod discover;

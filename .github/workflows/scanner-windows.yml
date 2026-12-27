@@ -31,6 +31,13 @@ jobs:
           app="target/release/harms-network-scanner.exe --data-dir $RUNNER_TEMP/scanner"
           $app interfaces
           $app describe 10.20.30.100/24
+          own=$($app interfaces -o json | jq -r '[.. | objects | select(.default == true)][0]')
+          name=$(echo "$own" | jq -r .name)
+          network=$(echo "$own" | jq -r '.networks[] | if type == "string" then . else "\(.address)/\(.prefix)" end' | grep -v : | head -1)
+          for adapter in "" "$name"; do
+            $app describe "$network" -i "$adapter" --include-gateway | tee own.txt
+            ! grep -i "behind a router\|MAC address" own.txt
+          done
           $app scan 127.0.0.1 -p 130-140,445,1 --name self
           $app scan 127.0.0.1 -p 130-140,445,1 --diff -q
           $app show -o csv

@@ -15,6 +15,7 @@ use crate::{Discovery, Error, Proto, Result, ScanSettings, Snapshot, Technique, 
 /// Results are kept per host, so a scan has to stay within what memory and patience allow.
 pub const MAX_TARGETS: u128 = 1 << 20;
 const LARGE: u128 = 4096;
+const NOTHING_LEFT: &str = "nothing is left to scan, because every address is also in the ones to leave out";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlanItem {
@@ -61,6 +62,11 @@ pub struct Plan {
 
 /// Works out a scan without sending anything: no probes, no ARP, no DNS.
 pub fn describe(settings: &ScanSettings) -> Result<Plan> {
+    describe_on(settings, &net::interfaces())
+}
+
+/// The same for adapters that were read before, because Windows can take seconds to list them.
+pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<Plan> {
     let spec: TargetSpec = settings.targets.parse()?;
     let excluded = if settings.exclude.trim().is_empty() {
         TargetSet::default()
@@ -77,7 +83,7 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
         return Err(invalid("nothing to do: no ports are chosen and host discovery is off"));
     }
     check_limits(settings)?;
-    let route = Route::new(&settings.interface)?;
+    let route = Route::new(&settings.interface, interfaces)?;
 
     let mut warnings = Vec::new();
     let typed = spec.addresses();
@@ -88,9 +94,12 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     let set = allowed.without(&excluded);
     let hostnames: Vec<String> = spec.hostnames().map(str::to_string).collect();
     if set.count() == 0 && hostnames.is_empty() {
-        return Err(invalid("nothing is left to scan after leaving out the excluded addresses"));
+        return Err(invalid(NOTHING_LEFT));
     }
     check_size(&set)?;
+    if set.count() < allowed.count() {
+        warnings.push(format!("left out and not scanned: {}", shortened(&allowed.without(&set).describe_spans())));
+    }
 
     let link_local = |v6: bool| {
         let block = if v6 { "fe80::/10" } else { "169.254.0.0/16" };
@@ -109,8 +118,7 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     if !udp.is_empty() {
         warnings.push("UDP ports that stay silent are reported as timeout, whether open or filtered".into());
     }
-    let interfaces = net::interfaces();
-    let far = beyond_arp(&set, &route, &interfaces);
+    let far = beyond_arp(&set, &route, interfaces);
     if settings.discovery == Discovery::Arp && far.count() > 0 {
         warnings.push(format!(
             "ARP only works on a network this computer is directly connected to, so it will not find {}. \
@@ -118,7 +126,7 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
             shortened(&far.describe_spans())
         ));
     } else if settings.discovery == Discovery::Auto && far.count() > 0 && far.count() == set.count() {
-        warnings.push("these addresses are behind a router, so their MAC addresses cannot be seen".into());
+        warnings.push(why_no_mac(&set, &route, interfaces));
     }
     if settings.technique == Technique::Syn {
         if !cfg!(feature = "raw-scan") {
@@ -134,7 +142,7 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     let interface = route
         .interface
         .as_ref()
-        .or_else(|| set.iter().next().and_then(|ip| net::outbound_interface(ip, &interfaces)))
+        .or_else(|| set.iter().next().and_then(|ip| net::outbound_interface(ip, interfaces)))
         .map(|i| if i.label == i.name { i.name.clone() } else { format!("{} ({})", i.name, i.label) });
 
     let items: Vec<PlanItem> = spec
@@ -182,18 +190,58 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     })
 }
 
+/// The gateway to leave out of a scan of these targets. Nothing when it is not among them, and nothing
+/// when it is a target by itself, because then the person clearly means it.
+pub fn gateway_among(targets: &str, adapter: &str, interfaces: &[Interface]) -> String {
+    let gateway = net::gateway_to_leave_out(interfaces, adapter);
+    let (Ok(spec), Ok(out)) = (targets.parse::<TargetSpec>(), gateway.parse::<TargetSpec>()) else {
+        return String::new();
+    };
+    let out = out.addresses();
+    let inside = |set: &TargetSet| set.without(&out).count() < set.count();
+    let meant = spec.items.iter().filter_map(|i| i.span()).any(|s| s.count() == 1 && out.contains(s.first()));
+    if meant || !inside(&spec.addresses()) { String::new() } else { gateway }
+}
+
 /// The addresses that ARP cannot reach through the adapters this scan may use.
 fn beyond_arp(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> TargetSet {
     let usable = interfaces
         .iter()
         .filter(|i| i.up && (i.loopback || i.mac.is_some()))
         .filter(|i| i.loopback || route.interface.as_ref().is_none_or(|chosen| chosen.index == i.index));
-    usable.flat_map(|i| &i.networks).filter(|n| n.address.is_ipv4()).fold(set.clone(), |far, n| {
+    outside(set, usable)
+}
+
+/// The addresses that are not on the networks of these adapters.
+fn outside<'a>(set: &TargetSet, adapters: impl Iterator<Item = &'a Interface>) -> TargetSet {
+    adapters.flat_map(|i| &i.networks).filter(|n| n.address.is_ipv4()).fold(set.clone(), |far, n| {
         match format!("{}/{}", n.address, n.prefix).parse::<TargetSpec>() {
             Ok(block) => far.without(&block.addresses()),
             Err(_) => far,
         }
     })
+}
+
+/// Why ARP finds none of these addresses. A router is only one of the reasons.
+fn why_no_mac(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> String {
+    let near = |i: &&Interface| i.up && outside(set, std::iter::once(*i)).count() < set.count();
+    if let Some(chosen) = &route.interface
+        && !near(&chosen)
+        && let Some(other) = interfaces.iter().find(near)
+    {
+        return format!(
+            "these addresses are on the network of the adapter \"{}\", but the scan is set to leave through \"{}\"",
+            other.name, chosen.name
+        );
+    }
+    let adapter = route.interface.as_ref().filter(near).or_else(|| interfaces.iter().find(near));
+    match adapter {
+        Some(adapter) => format!(
+            "the adapter \"{}\" has no MAC address, as is usual for a VPN, so ARP cannot be used on it",
+            adapter.name
+        ),
+        None => "these addresses are behind a router, so their MAC addresses cannot be seen".into(),
+    }
 }
 
 /// The first few, because the message has to stay readable.
@@ -275,7 +323,7 @@ pub async fn prepare(settings: &ScanSettings) -> Result<Prepared> {
     plan.set = plan.set.union(&looked_up);
     plan.targets = plan.set.count();
     if plan.targets == 0 {
-        return Err(invalid("nothing is left to scan after leaving out the excluded addresses"));
+        return Err(invalid(NOTHING_LEFT));
     }
     plan.probes = plan.targets * plan.ports_per_host as u128;
 
@@ -342,6 +390,53 @@ mod tests {
         wanted.exclude = "10.0.0.1".into();
         let plan = describe(&wanted).unwrap();
         assert_eq!((plan.targets, plan.duplicates, plan.excluded), (255, 128, 1));
+        assert_eq!(plan.warnings[0], "left out and not scanned: 10.0.0.1");
+    }
+
+    #[test]
+    fn a_gateway_is_left_out_unless_it_is_meant() {
+        let mut list = net::interfaces();
+        list.truncate(1);
+        list[0].default = true;
+        list[0].networks = vec![net::Network { address: "10.0.0.5".parse().unwrap(), prefix: 24 }];
+        list[0].gateways = vec!["10.0.0.1".parse().unwrap()];
+        assert_eq!(gateway_among("10.0.0.0/24", "", &list), "10.0.0.1");
+        for targets in ["10.0.0.1", "10.0.0.0/24, 10.0.0.1", "10.0.0.2-9", "10.7.0.0/24", "printer"] {
+            assert_eq!(gateway_among(targets, "", &list), "", "{targets}");
+        }
+    }
+
+    #[test]
+    fn only_addresses_behind_a_router_are_said_to_be_there() {
+        let mut list = net::interfaces();
+        list.truncate(1);
+        list.push(list[0].clone());
+        for (number, (name, address)) in
+            [("Ethernet 3", "10.20.30.5"), ("Wi-Fi", "192.168.7.5")].into_iter().enumerate()
+        {
+            let adapter = &mut list[number];
+            (adapter.index, adapter.name) = (number as u32 + 1, name.into());
+            (adapter.up, adapter.loopback) = (true, false);
+            adapter.mac = Some("00:11:22:33:44:55".into());
+            adapter.networks = vec![net::Network { address: address.parse().unwrap(), prefix: 24 }];
+        }
+        let far = |targets: &str, route: &Route, list: &[Interface]| {
+            let set = targets.parse::<TargetSpec>().unwrap().addresses();
+            beyond_arp(&set, route, list).count()
+        };
+        let why = |targets: &str, route: &Route, list: &[Interface]| {
+            why_no_mac(&targets.parse::<TargetSpec>().unwrap().addresses(), route, list)
+        };
+        let ethernet = Route::new("ethernet 3", &list).unwrap();
+        for route in [&Route::default(), &ethernet] {
+            assert_eq!(far("10.20.30.0/24", route, &list), 0);
+            assert!(why("8.8.8.8", route, &list).contains("behind a router"));
+        }
+        assert_eq!(far("192.168.7.0/24", &ethernet, &list), 256);
+        assert!(why("192.168.7.0/24", &ethernet, &list).contains("network of the adapter \"Wi-Fi\""));
+        list[0].mac = None;
+        assert_eq!(far("10.20.30.0/24", &ethernet, &list), 256);
+        assert!(why("10.20.30.0/24", &ethernet, &list).contains("no MAC address"));
     }
 
     #[test]

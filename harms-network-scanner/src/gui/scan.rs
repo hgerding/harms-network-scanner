@@ -3,13 +3,18 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 use harms_network_scanner_core::plan::{self, Plan};
+use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::blocking;
-use harms_network_scanner_core::{Discovery, PortRun, Proto, ScanSettings, ScanStatus, Technique, report};
+use harms_network_scanner_core::{
+    Discovery, PortRun, Proto, ScanSettings, ScanStatus, Technique, net, report,
+};
 
 use super::device::Address;
 use super::history::View;
+use super::table::{Heads, Search, use_sorting};
 use super::worker::Request;
 use super::{App, Tab};
+use crate::cli::PORT_PAGE;
 
 /// More rows than this make the window slow; the saved scan always has all of them.
 const MOST_ROWS: usize = 300;
@@ -29,7 +34,7 @@ pub fn Page() -> Element {
 }
 
 #[component]
-fn Text(label: String, value: String, #[props(default)] hint: String, oninput: EventHandler<String>) -> Element {
+pub fn Text(label: String, value: String, #[props(default)] hint: String, oninput: EventHandler<String>) -> Element {
     rsx! {
         label { class: "field",
             span { "{label}" }
@@ -62,7 +67,7 @@ fn Number(label: String, value: u64, oninput: EventHandler<u64>) -> Element {
 }
 
 #[component]
-fn Check(label: String, checked: bool, onchange: EventHandler<bool>) -> Element {
+pub fn Check(label: String, checked: bool, onchange: EventHandler<bool>) -> Element {
     rsx! {
         label { class: "check",
             input { r#type: "checkbox", checked, onchange: move |e| onchange.call(e.checked()) }
@@ -70,23 +75,6 @@ fn Check(label: String, checked: bool, onchange: EventHandler<bool>) -> Element 
         }
     }
 }
-
-/// Ready-made choices for the two port fields.
-const PORT_LISTS: [(&str, &str, &str); 13] = [
-    ("Common services", "common", "none"),
-    ("Web servers (HTTP and HTTPS)", "web", "none"),
-    ("Remote Desktop (RDP)", "3389", "none"),
-    ("Remote access (SSH, Telnet, VNC, RDP)", "22,23,3389,5900-5903,5985,5986", "none"),
-    ("DNS servers", "53", "53"),
-    ("File sharing", "21,139,445,548,873,2049", "none"),
-    ("Mail servers", "25,110,143,465,587,993,995", "none"),
-    ("Databases", "1433,1521,3306,5432,5984,6379,9042,9200,27017", "none"),
-    ("Printers", "515,631,9100", "none"),
-    ("Cameras and recorders", "80,443,554,8000,8080,8554,37777", "none"),
-    ("Well-known ports (1 to 1023)", "well-known", "none"),
-    ("All 65,535 ports", "all", "none"),
-    ("No ports, only find devices", "none", "none"),
-];
 
 /// What the profile panel needs to know before it saves.
 #[derive(Clone, PartialEq)]
@@ -214,7 +202,6 @@ fn Profile(ready: bool) -> Element {
 fn Targets() -> Element {
     let app: App = use_context();
     let mut form = app.form;
-    let mut tab = app.tab;
     let mut help = use_signal(|| false);
     // The field belongs to the person typing, so emptying it means making a new one.
     let mut emptied = use_signal(|| 0u32);
@@ -250,7 +237,7 @@ fn Targets() -> Element {
                 p { code { "192.168.1.10" } "one device" }
                 p { code { "printer.local" } "one device by name" }
                 p { "The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network." }
-                button { class: "small", onclick: move |_| tab.set(Tab::Guide), "Open the guide" }
+                button { class: "small", onclick: move |_| app.open_guide("TARGETS"), "Open the guide" }
             }
         }
         div { class: "field",
@@ -269,36 +256,145 @@ fn Targets() -> Element {
 }
 
 #[component]
+fn LeaveOut() -> Element {
+    let app: App = use_context();
+    let (mut form, mut refilled) = (app.form, app.refilled);
+    // Emptying it is a choice, so Tab does not fill it in again.
+    let mut emptied = use_signal(|| false);
+    let gateway = net::gateway_to_leave_out(&app.adapters.read(), &form.read().interface);
+    let now = form.read().exclude.trim().to_string();
+    let listed = gateway.is_empty() || now.split([',', ' ']).any(|word| word == gateway);
+    // Where the gateway is filled in by itself, an empty field is meant to be empty.
+    let offered = !gateway.is_empty() && app.config.read().include_gateway && !emptied();
+    let hint = if offered { format!("{gateway} (press Tab)") } else { "nothing".to_string() };
+    let fill = use_callback(move |()| {
+        let gateway = net::gateway_to_leave_out(&app.adapters.peek(), &form.peek().interface);
+        form.with_mut(|f| {
+            let more = f.exclude.trim();
+            f.exclude = if more.is_empty() { gateway } else { format!("{gateway}, {more}") };
+        });
+        emptied.set(false);
+        refilled += 1;
+    });
+    rsx! {
+        div { class: "head",
+            label {
+                r#for: "leave-out",
+                title: "Addresses that must not be scanned. Some firewalls block a computer that scans them, so your gateway starts here. Empty the field to scan it too.",
+                "Leave out"
+            }
+            if !listed {
+                button { class: "small push", title: "Leave out {gateway}, your router or firewall", onclick: move |_| fill(()), "Add gateway" }
+            }
+        }
+        div { class: "field",
+            for number in [refilled()] {
+                input {
+                    key: "{number}",
+                    id: "leave-out",
+                    initial_value: "{form.peek().exclude}",
+                    placeholder: "{hint}",
+                    spellcheck: "false",
+                    oninput: move |e| {
+                        emptied.set(e.value().trim().is_empty());
+                        form.write().exclude = e.value();
+                    },
+                    onkeydown: move |e| {
+                        if e.key() == Key::Tab && !e.modifiers().shift() && offered && form.peek().exclude.trim().is_empty() {
+                            fill(());
+                        }
+                    },
+                }
+            }
+        }
+    }
+}
+
+#[component]
 fn PortFields() -> Element {
     let app: App = use_context();
-    let mut form = app.form;
+    let (mut form, mut tab) = (app.form, app.tab);
     let mut filled = use_signal(|| 0u32);
+    let mut name = use_signal(|| None::<String>);
     let (tcp, udp) = {
         let s = form.read();
         (s.tcp.trim().to_string(), s.udp.trim().to_string())
     };
-    let listed = PORT_LISTS.iter().position(|l| l.1 == tcp && (l.2 == udp || (l.2 == "none" && udp.is_empty())));
+    let config = app.config.read();
+    let same = |a: &str, b: &str| a == tcp && (b == udp || (b == "none" && udp.is_empty()));
+    let own: Vec<(String, bool)> = config.port_lists.iter().map(|(n, p)| (n.clone(), same(&p.tcp, &p.udp))).collect();
+    let found_own = own.iter().find(|(_, same)| *same).map(|(name, _)| name.clone());
+    let found = LISTS.iter().find(|l| found_own.is_none() && same(l.tcp, l.udp)).map(|l| l.word);
+    let listed = found.is_some() || found_own.is_some();
+    let save = move || {
+        let wanted = name().unwrap_or_default().trim().to_string();
+        let ports = form();
+        if !wanted.is_empty() && app.update_config(|c| c.set_port_list(&wanted, &ports.tcp, &ports.udp)) {
+            name.set(None);
+        }
+    };
     rsx! {
-        label { class: "field",
-            span { "Ports to look for" }
+        div { class: "head",
+            label { r#for: "port-list", "Ports to look for" }
+            button {
+                class: "round",
+                aria_label: "What ports are for",
+                title: "A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Click to see what each one is for.",
+                onclick: move |_| app.open_guide(PORT_PAGE),
+                "?"
+            }
+            button { class: "small push", title: "Make, change and share your own port lists", onclick: move |_| {
+                tab.set(Tab::Settings);
+                // The page has to be there before it can move to the lists.
+                document::eval("setTimeout(() => document.getElementById('port-lists')?.scrollIntoView(), 100)");
+            }, "My lists…" }
+        }
+        div { class: "field",
             select {
-                onchange: move |e| {
-                    if let Some(list) = e.value().parse().ok().and_then(|i: usize| PORT_LISTS.get(i)) {
-                        form.with_mut(|f| (f.tcp, f.udp) = (list.1.into(), list.2.into()));
+                id: "port-list",
+                onchange: move |e| match app.config.peek().port_list(&e.value()) {
+                    Ok(ports) => {
+                        form.with_mut(|f| (f.tcp, f.udp) = (ports.tcp, ports.udp));
+                        name.set(None);
                         filled += 1;
                     }
+                    Err(error) => app.report(error),
                 },
-                option { value: "", selected: listed.is_none(), disabled: listed.is_some(), "Typed below" }
-                for (index, list) in PORT_LISTS.iter().enumerate() {
-                    option { value: "{index}", selected: listed == Some(index), "{list.0}" }
+                option { value: "", selected: !listed, disabled: listed, "Typed below" }
+                if !own.is_empty() {
+                    optgroup { label: "My lists",
+                        for (name, _) in own {
+                            option { key: "{name}", value: "{name}", selected: found_own.as_ref() == Some(&name), "{name}" }
+                        }
+                    }
+                }
+                optgroup { label: "Ready-made",
+                    for list in LISTS {
+                        option { key: "{list.word}", value: "{list.word}", selected: found == Some(list.word), "{list.title}" }
+                    }
                 }
             }
         }
         for number in [filled()] {
             div { key: "{number}", class: "pair",
-                Text { label: "TCP ports", value: form.peek().tcp.clone(), hint: "common", oninput: move |v| form.write().tcp = v }
+                Text { label: "TCP ports", value: form.peek().tcp.clone(), hint: "none", oninput: move |v| form.write().tcp = v }
                 Text { label: "UDP ports", value: form.peek().udp.clone(), hint: "none", oninput: move |v| form.write().udp = v }
             }
+        }
+        if name.read().is_some() {
+            div { class: "row field",
+                input {
+                    aria_label: "Name for the new port list",
+                    placeholder: "Name for this list",
+                    initial_value: "",
+                    oninput: move |e| name.set(Some(e.value())),
+                    onkeydown: { let mut save = save; move |e| if e.key() == Key::Enter { save() } },
+                }
+                button { class: "primary", onclick: { let mut save = save; move |_| save() }, "Save" }
+                button { onclick: move |_| name.set(None), "Cancel" }
+            }
+        } else if !listed {
+            button { class: "small field", onclick: move |_| name.set(Some(String::new())), "Save these ports as a list…" }
         }
     }
 }
@@ -306,7 +402,7 @@ fn PortFields() -> Element {
 #[component]
 fn SendFrom() -> Element {
     let app: App = use_context();
-    let mut form = app.form;
+    let form = app.form;
     let chosen = form.read().interface.clone();
     let list: Vec<(String, String)> = app
         .adapters
@@ -327,7 +423,7 @@ fn SendFrom() -> Element {
         div { class: "field",
             select {
                 id: "send-from",
-                onchange: move |e| form.write().interface = e.value(),
+                onchange: move |e| app.choose_adapter(&e.value()),
                 option { value: "", selected: chosen.is_empty(), "{automatic}" }
                 if missing { option { value: "{chosen}", selected: true, "{chosen}" } }
                 for (name, label) in list {
@@ -365,13 +461,15 @@ fn Form() -> Element {
     let app: App = use_context();
     let worker = use_coroutine_handle::<Request>();
     let mut form = app.form;
-    // Describing reads the adapters, so wait for a pause in the typing.
+    // Wait for a pause in the typing.
     let described = use_resource(move || {
         let settings = form();
+        let adapters = (app.adapters)();
         async move {
             tokio::time::sleep(Duration::from_millis(250)).await;
             let checked = settings.clone();
-            (settings, blocking(move || plan::describe(&checked)).await.map_err(|e| e.to_string()))
+            let plan = blocking(move || plan::describe_on(&checked, &adapters)).await;
+            (settings, plan.map_err(|e| e.to_string()))
         }
     });
     let s = form.read().clone();
@@ -380,18 +478,21 @@ fn Form() -> Element {
     let wrong = matches!(&*described.read(), Some((settings, Err(_))) if *settings == s);
     let ready = !empty && !wrong;
     let running = app.running.read().clone();
+    let mut resetting = use_signal(|| false);
     rsx! {
         Profile { ready }
         section { class: "panel",
             Targets {}
+            LeaveOut {}
             PortFields {}
             Text { label: "Site (optional)", value: s.site.clone(), hint: "Where this network is", oninput: move |v| form.write().site = v }
             Options {}
             if empty {
                 p { class: "muted", "Type a target to start a scan." }
             } else {
+                // What was said about earlier settings must not stay beside new ones.
                 match &*described.read() {
-                    Some((_, Ok(plan))) => rsx! { PlanSummary { text: summary(plan), warnings: plan.warnings.clone() } },
+                    Some((settings, Ok(plan))) if *settings == s => rsx! { PlanSummary { text: summary(plan), warnings: plan.warnings.clone() } },
                     Some((settings, Err(error))) if *settings == s => rsx! { p { class: "note error", "{error}" } },
                     _ => rsx! { p { class: "muted", "Checking…" } },
                 }
@@ -416,6 +517,16 @@ fn Form() -> Element {
                         "Start scan"
                     }
                 }
+                button { class: "push", title: "Back to the defaults", onclick: move |_| resetting.toggle(), "Reset" }
+            }
+            if resetting() {
+                div { class: "ask spaced",
+                    p { "Set this page back to the defaults? Profiles, port lists and saved scans stay." }
+                    div { class: "row",
+                        button { class: "primary", onclick: move |_| app.load("", app.defaults()), "Reset" }
+                        button { onclick: move |_| resetting.set(false), "Cancel" }
+                    }
+                }
             }
         }
     }
@@ -429,7 +540,6 @@ fn Options() -> Element {
     rsx! {
         details {
             summary { "More options" }
-            Text { label: "Leave out", value: s.exclude.clone(), hint: "192.168.1.1", oninput: move |v| form.write().exclude = v }
             SendFrom {}
             div { class: "pair",
                 label { class: "field",
@@ -517,6 +627,7 @@ pub fn Ports(ip: IpAddr, open: Vec<PortRun>) -> Element {
 #[component]
 fn Results() -> Element {
     let app: App = use_context();
+    let sorting = use_sorting();
     let live = app.live.read();
     if !live.started {
         return rsx! {
@@ -535,6 +646,18 @@ fn Results() -> Element {
     };
     let only_open = app.config.read().only_open;
     let shown: Vec<_> = live.hosts.iter().filter(|(_, host)| !only_open || !host.open.is_empty()).collect();
+    let not_shown = live.hosts.len() - shown.len();
+    let shown = sorting.apply(shown, |(ip, host)| {
+        let name = host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default();
+        let open: Vec<_> = host
+            .open
+            .iter()
+            .map(|p| {
+                format!("{} {} {}", p.label(), p.service.as_deref().unwrap_or(""), p.banner.as_deref().unwrap_or(""))
+            })
+            .collect();
+        vec![ip.to_string(), name, open.join(" ")]
+    });
     let hidden = shown.len().saturating_sub(MOST_ROWS);
     let mut viewing = app.viewing;
     let mut tab = app.tab;
@@ -572,9 +695,12 @@ fn Results() -> Element {
         }
         if !live.hosts.is_empty() {
             section { class: "panel table",
-                OnlyOpen { hidden: live.hosts.len() - shown.len() }
+                div { class: "row",
+                    OnlyOpen { hidden: not_shown }
+                    Search { sorting, hint: "Search these devices" }
+                }
                 table {
-                    thead { tr { th { "Address" } th { "Name" } th { "Open ports" } } }
+                    Heads { sorting, names: &["Address", "Name", "Open ports"] }
                     tbody {
                         for (ip, host) in shown.iter().take(MOST_ROWS) {
                             tr { key: "{ip}",
