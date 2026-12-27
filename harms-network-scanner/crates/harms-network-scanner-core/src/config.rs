@@ -22,6 +22,11 @@ pub struct Paths {
 }
 
 impl Paths {
+    /// Where the scans are, and the list of adapter makers if the person fetched a newer one.
+    pub fn data_folder(&self) -> &Path {
+        self.database.parent().unwrap_or(Path::new("."))
+    }
+
     pub fn find(folder: Option<&Path>) -> Result<Self> {
         let folder = folder.map(Path::to_path_buf).or_else(|| std::env::var_os(FOLDER_VARIABLE).map(PathBuf::from));
         if let Some(folder) = folder {
@@ -59,6 +64,8 @@ pub struct Config {
     pub notice_dismissed: bool,
     /// Hide devices without an open port in the results.
     pub only_open: bool,
+    /// Leave out the MAC addresses and who made the adapter.
+    pub hide_makers: bool,
     /// Open the window with the defaults instead of the last setup.
     pub start_fresh: bool,
     /// Leave the "Leave out" field empty in a new setup, instead of filling in the gateway.

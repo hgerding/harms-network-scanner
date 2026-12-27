@@ -16,6 +16,7 @@ use dioxus::desktop::{Config as WindowConfig, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 use harms_network_scanner_core::check::Report;
 use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{DISPLAY_NAME, NOTICE, ScanSettings, net};
@@ -64,6 +65,8 @@ struct App {
     viewing: Signal<Option<history::View>>,
     /// The address the person clicked.
     place: Signal<Option<device::Place>>,
+    /// Who made which network adapter.
+    makers: Signal<Makers>,
     /// Read once, because Windows can take a while to list them.
     adapters: Signal<Vec<net::Interface>>,
 }
@@ -227,6 +230,7 @@ fn Root() -> Element {
         viewing: use_signal(|| None),
         place: use_signal(|| None),
         adapters: use_signal(Vec::new),
+        makers: use_signal(|| Makers::load(services.paths.data_folder())),
     };
     use_context_provider(|| app);
     use_hook(move || app.find_adapters());

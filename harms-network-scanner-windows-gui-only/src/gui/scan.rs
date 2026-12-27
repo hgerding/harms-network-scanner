@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use harms_network_scanner_windows_gui_only::ipv6::{self, Neighbour};
+use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::plan::{self, Plan};
 use harms_network_scanner_windows_gui_only::ports::{LISTS, UDP_LISTS};
 use harms_network_scanner_windows_gui_only::runner::{self, Finished};
@@ -278,7 +279,6 @@ impl ScanPage {
         self.compare[1].choose(0);
         self.show[1].set_items(&SHOW.map(|s| s.1));
         self.show[1].choose(0);
-        self.results.set_columns(&device::COLUMNS);
         self.results.set_empty_text("Hosts and open ports appear here while the scan runs.");
     }
 
@@ -857,7 +857,12 @@ impl App {
             (Some(before), _) => {
                 let diff = compare::compare(before, &after);
                 let rows = device::rows(&after, Some(&diff), show, only_open);
-                self.show_devices(&p.results, rows, &device::macs(&after, Some(&diff)), false);
+                self.show_devices(
+                    &p.results,
+                    rows,
+                    &device::adapters(&after, Some(&diff), &self.makers.borrow()),
+                    false,
+                );
                 device::headline(&diff, before)
             }
             (None, 0) => "This is the first scan of this target, so there is nothing to compare yet.".into(),
@@ -866,7 +871,7 @@ impl App {
         };
         if before.is_none() {
             let rows = device::rows(&after, None, Show::Everything, only_open);
-            self.show_devices(&p.results, rows, &device::macs(&after, None), false);
+            self.show_devices(&p.results, rows, &device::adapters(&after, None, &self.makers.borrow()), false);
         }
         p.status.set_text(format!("{outcome} {note}").trim());
         self.enable_scan_buttons();
@@ -894,9 +899,9 @@ impl App {
 
     fn show_live(&self) {
         let p = &self.scan;
-        let (progress, rows, macs) = {
+        let (progress, rows, adapters) = {
             let live = p.live.borrow();
-            (live.progress, live.rows(self.settings.borrow().only_open), live.macs())
+            (live.progress, live.rows(self.settings.borrow().only_open), live.adapters(&self.makers.borrow()))
         };
         let texts = [
             format!("{} of {} checked", progress.hosts_done, progress.hosts_total),
@@ -909,7 +914,7 @@ impl App {
         }
         let started = progress.hosts_total > 0;
         p.bar.send(PBM_SETPOS, if started { (progress.fraction() * 1000.0) as usize } else { 0 }, 0);
-        self.show_devices(&p.results, rows, &macs, true);
+        self.show_devices(&p.results, rows, &adapters, true);
     }
 
     pub fn start_due_schedule(&self) {
@@ -1067,8 +1072,10 @@ impl Live {
         }
     }
 
-    fn macs(&self) -> BTreeMap<IpAddr, String> {
-        self.hosts.iter().filter_map(|(ip, (report, _))| Some((*ip, report.as_ref()?.mac.clone()?))).collect()
+    fn adapters(&self, makers: &Makers) -> device::Adapters {
+        let mut all = device::Adapters::default();
+        self.hosts.values().filter_map(|(report, _)| report.as_ref()).for_each(|host| all.add(host, makers));
+        all
     }
 
     fn rows(&self, only_open: bool) -> Vec<TableRow> {

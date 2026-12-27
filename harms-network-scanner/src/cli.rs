@@ -10,6 +10,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Args as ClapArgs, CommandFactory, Parser, Subcommand, ValueEnum};
 use harms_network_scanner_core::backups::{self, Kind};
 use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
 use harms_network_scanner_core::store::Store;
@@ -108,6 +109,9 @@ pub enum Command {
     /// Lists of ports by name: those that come with the program, and your own
     #[command(subcommand)]
     Ports(PortsCommand),
+    /// Who made a network adapter, and the list that says so
+    #[command(subcommand)]
+    Makers(MakersCommand),
     /// Look for mistakes in the settings file, for example after changing it by hand
     #[command(subcommand)]
     Settings(SettingsCommand),
@@ -169,6 +173,19 @@ pub enum PortsCommand {
     Export { file: PathBuf },
     /// Add the lists from such a file; a list with the same name is replaced
     Import { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+pub enum MakersCommand {
+    /// Who made the adapter with this MAC address, or the age of the list
+    Show { mac: Option<String> },
+    /// Fetch the newest list from IEEE
+    Update,
+    /// Read the list from CSV files that you downloaded from IEEE
+    Import {
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -429,7 +446,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             let store = store()?;
             let cancel = stop_on_ctrl_c();
             let finished = runner::run(&store, &settings, name, "command line", cancel, progress(quiet)).await?;
-            print_scan(&store, finished.id, output)?;
+            print_scan(&store, paths.data_folder(), finished.id, output)?;
             if diff {
                 match store.previous_scan(finished.id)? {
                     Some(before) => print(&report::comparison_text(&compare::compare(
@@ -447,7 +464,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         }
         Command::FindIpv6 { interface, output } => {
             no_csv(output)?;
-            find_ipv6(interface, output).await?;
+            find_ipv6(interface, paths.data_folder(), output).await?;
         }
         Command::History { limit, output } => {
             no_csv(output)?;
@@ -475,7 +492,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         Command::Show { id, output } => {
             let store = store()?;
             let id = id.map_or_else(|| latest(&store), Ok)?;
-            print_scan(&store, id, output)?;
+            print_scan(&store, paths.data_folder(), id, output)?;
         }
         Command::Diff { id, since, output } => {
             no_csv(output)?;
@@ -499,6 +516,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         Command::Clear(command) => clear(command, paths, store)?,
         Command::Backup(command) => backup(command, paths, store)?,
         Command::Ports(command) => port_lists(command, paths)?,
+        Command::Makers(command) => makers(command, paths.data_folder())?,
         Command::Schedule(command) => return schedule(command, paths, &store()?).await,
         Command::Guide { topic } => print(&guide(&topic.join(" "))?)?,
         Command::Gui => unreachable!("handled before the command line starts"),
@@ -519,12 +537,13 @@ fn local(time: chrono::DateTime<chrono::Utc>) -> String {
     time.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string()
 }
 
-fn print_scan(store: &Store, id: i64, output: Output) -> Result<()> {
+fn print_scan(store: &Store, folder: &Path, id: i64, output: Output) -> Result<()> {
     let scan = store.scan(id)?;
+    let makers = Makers::load(folder);
     print(&match output {
-        Output::Table => report::scan_text(&scan),
+        Output::Table => report::scan_text(&scan, &makers),
         Output::Json => report::json(&scan)?,
-        Output::Csv => report::scan_csv(&scan)?,
+        Output::Csv => report::scan_csv(&scan, &makers)?,
     })
 }
 
@@ -571,7 +590,18 @@ fn progress(quiet: bool) -> impl FnMut(&ScanEvent) {
     }
 }
 
-async fn find_ipv6(wanted: Option<String>, output: Output) -> Result<()> {
+fn makers(command: MakersCommand, folder: &Path) -> Result<()> {
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let new = match command {
+        MakersCommand::Show { mac: Some(mac) } => return print(&format!("{}\n", Makers::load(folder).of(&mac))),
+        MakersCommand::Show { mac: None } => Makers::load(folder),
+        MakersCommand::Update => Makers::update(folder, &today)?,
+        MakersCommand::Import { files } => Makers::import(folder, &today, &files)?,
+    };
+    print(&format!("List of {} from IEEE with {} blocks of addresses\n", new.date, new.count()))
+}
+
+async fn find_ipv6(wanted: Option<String>, folder: &Path, output: Output) -> Result<()> {
     let (adapter, found) = runner::blocking(move || {
         let list = net::interfaces();
         let named = wanted.map(|name| net::find_interface(&name, &list)).transpose()?.map(|i| i.name);
@@ -585,8 +615,10 @@ async fn find_ipv6(wanted: Option<String>, output: Output) -> Result<()> {
     if found.is_empty() {
         return print(&format!("No IPv6 device answered on \"{adapter}\".\n"));
     }
-    let rows: Vec<Vec<String>> = found.iter().map(|n| vec![n.ip.to_string(), n.mac.clone()]).collect();
-    let mut text = report::table(&["ADDRESS", "MAC"], &rows);
+    let makers = Makers::load(folder);
+    let rows: Vec<Vec<String>> =
+        found.iter().map(|n| vec![n.ip.to_string(), n.mac.clone(), makers.of(&n.mac).to_string()]).collect();
+    let mut text = report::table(&["ADDRESS", "MAC", "ADAPTER MAKER"], &rows);
     text.push_str(&format!("\nTo scan one that starts with fe80, add -i \"{adapter}\".\n"));
     print(&text)
 }

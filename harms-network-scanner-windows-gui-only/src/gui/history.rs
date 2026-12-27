@@ -72,7 +72,6 @@ impl HistoryPage {
             ("Number", 8),
         ]);
         new.scans.set_empty_text("No scans are saved yet. Start one on the Scan page.");
-        new.details.set_columns(&device::COLUMNS);
         new
     }
 }
@@ -155,7 +154,7 @@ impl App {
                     p.summary.set_text(&format!("{}{}", describe(&scan), self.site_of(&scan)));
                     p.details.set_empty_text("No device answered.");
                     let rows = device::rows(&scan, None, Show::Everything, self.settings.borrow().only_open);
-                    self.show_devices(&p.details, rows, &device::macs(&scan, None), false);
+                    self.show_devices(&p.details, rows, &device::adapters(&scan, None, &self.makers.borrow()), false);
                 }
             }
             [before, after] => self.show_changes(before, after),
@@ -195,7 +194,7 @@ impl App {
         p.summary.set_text(&text);
         p.details.set_empty_text("Nothing to show here for these two scans.");
         let rows = device::rows(&after, Some(&diff), show, only_open);
-        self.show_devices(&p.details, rows, &device::macs(&after, Some(&diff)), false);
+        self.show_devices(&p.details, rows, &device::adapters(&after, Some(&diff), &self.makers.borrow()), false);
     }
 
     /// The choice of what to show, or of only open ports, has changed.

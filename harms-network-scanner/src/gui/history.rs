@@ -2,11 +2,12 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, Local, Utc};
 use dioxus::prelude::*;
+use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{APP_NAME, Error, Liveness, PortState, ScanRecord, compare, report};
 
 use super::device::Address;
-use super::scan::{OnlyOpen, Ports, SameDevice};
+use super::scan::{DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 
@@ -203,8 +204,8 @@ pub fn downloads() -> Result<PathBuf, Error> {
     Ok(folder)
 }
 
-fn export(scan: &ScanRecord, extension: &str) -> Result<PathBuf, Error> {
-    let text = if extension == "csv" { report::scan_csv(scan)? } else { report::json(scan)? };
+fn export(scan: &ScanRecord, makers: &Makers, extension: &str) -> Result<PathBuf, Error> {
+    let text = if extension == "csv" { report::scan_csv(scan, makers)? } else { report::json(scan)? };
     let path = downloads()?.join(format!("{APP_NAME}-scan-{}.{extension}", scan.summary.id));
     std::fs::write(&path, text)?;
     Ok(path)
@@ -230,7 +231,7 @@ fn Details(id: i64) -> Element {
     };
     let save = move |extension: &'static str| {
         if let Some(Ok((scan, _))) = &*record.read() {
-            match export(scan, extension) {
+            match export(scan, &app.makers.peek(), extension) {
                 Ok(path) => saved.set(Some(format!("Saved to {}", path.display()))),
                 Err(error) => app.report(error),
             }
@@ -240,6 +241,7 @@ fn Details(id: i64) -> Element {
     let options = &scan.snapshot.settings;
     let alive: Vec<_> = scan.results.iter().filter(|h| h.liveness == Liveness::Alive).collect();
     let only_open = app.config.read().only_open;
+    let hide = app.config.read().hide_makers;
     let shown: Vec<_> = alive.iter().filter(|h| !only_open || h.open().next().is_some()).collect();
     let unknown = scan.results.iter().filter(|h| h.liveness == Liveness::Unknown).count();
     let down = scan.results.iter().filter(|h| h.liveness == Liveness::Down).count();
@@ -256,13 +258,13 @@ fn Details(id: i64) -> Element {
             })
             .collect();
         let others = format!("{} closed, {} silent", h.count(PortState::Closed), h.count(PortState::Timeout));
-        vec![
-            h.ip.to_string(),
-            h.hostname.clone().unwrap_or_default(),
-            h.mac.clone().unwrap_or_default(),
-            open.join(" "),
-            others,
-        ]
+        let mut cells =
+            vec![h.ip.to_string(), h.hostname.clone().unwrap_or_default(), kind_text(Some(h), &app.makers.read())];
+        if !hide {
+            cells.push(mac_text(h.mac.as_deref(), &app.makers.read()));
+        }
+        cells.extend([open.join(" "), others]);
+        cells
     });
     let hidden = shown.len().saturating_sub(MOST_ROWS);
     rsx! {
@@ -314,16 +316,18 @@ fn Details(id: i64) -> Element {
             } else {
                 div { class: "row",
                     OnlyOpen { hidden: not_shown }
+                    ShowMacs {}
                     Search { sorting, hint: "Search these devices" }
                 }
                 table {
-                    Heads { sorting, names: &["Address", "Name", "MAC", "Open ports", "Other ports"] }
+                    Heads { sorting, names: if hide { &["Address", "Name", "Kind of device", "Open ports", "Other ports"] } else { &["Address", "Name", "Kind of device", "MAC address", "Open ports", "Other ports"] } }
                     tbody {
                         for host in shown.iter().take(MOST_ROWS) {
                             tr { key: "{host.ip}",
                                 td { class: "mono", title: "{host.reason}", Address { ip: host.ip } SameDevice { first: report::device_key(host.ip, &same).0, ip: host.ip } }
                                 td { class: "wrap", {host.hostname.clone().unwrap_or_default()} }
-                                td { class: "mono", {host.mac.clone().unwrap_or_default()} }
+                                DeviceKind { host: Some((**host).clone()) }
+                                if !hide { Mac { mac: host.mac.clone(), reason: host.reason.clone() } }
                                 td { Ports { ip: host.ip, open: host.open().cloned().collect::<Vec<_>>() } }
                                 td { class: "muted",
                                     "{host.count(PortState::Closed)} closed, {host.count(PortState::Timeout)} silent"

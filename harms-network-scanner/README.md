@@ -79,6 +79,8 @@ the command line: `cargo build --release --no-default-features`.
 - Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
 - SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
   [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux it requires root
+- Shows the MAC address of each device on your own network and who made its adapter, or why there is none
+- Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped
 - Compares two scans, only where both really looked
 - Profiles, site labels, schedules, JSON and CSV
@@ -101,6 +103,14 @@ Things to know before you start:
   `discover.rs` and `probe/connect.rs`. Search for `unsafe`.
 - The command line alone needs 82 crates: `cargo build --release --no-default-features`.
 - Version 2 (`harms-network-scanner-windows-gui-only`) does the same work with two.
+
+## Data that comes with it
+
+`crates/harms-network-scanner-core/data/makers.txt` says who made a network adapter. It is IEEE's
+public registry (MA-L, MA-M, MA-S) of 2026-12-25, taken from the npm package
+[oui-data](https://github.com/silverwind/oui-data) 2.1.89, Copyright (c) silverwind, BSD 2-Clause; the full
+text is in the file `LICENSE` beside it. `makers.rs` starts `curl` from the system to fetch a newer list, only
+when asked.
 
 ## Layout
 

@@ -228,18 +228,20 @@ them. Use SSH where the device allows it.
 # MAC addresses and makers
 
 Every network adapter has a MAC address, and its first half says who made the
-adapter. That helps to tell which device is which. Turn on "Show network
-adapters (MAC)" on the Scan page or in History to see both. The choice is
+adapter. That helps to tell which device is which. The results on the Scan page
+and in History show both. Clear "Show MAC addresses" to hide them; the choice is
 remembered.
 
   b8:27:eb:12:34:56  Raspberry Pi Foundation
 
-Some devices show "random or virtual address". Phones and many
-laptops make up an address so that they cannot be followed, and virtual machines
-have no real one. Nobody can look up the maker of those.
+Some devices show "random or virtual address". Phones and many laptops make up
+an address so that they cannot be followed, and virtual machines have no real
+one. Nobody can look up the maker of those.
 
-Only devices on your own network segment show a MAC address, because it does not
-travel through a router.
+Only devices on your own network show a MAC address, because it does not travel
+through a router. Where it is missing, the list says why: the device is on
+another network, it did not answer ARP, "Find hosts" is set to TCP only, or
+Windows reported an error, with its number.
 
 Where the list comes from
 IEEE, the organization that hands out these addresses, publishes who got them.
@@ -264,6 +266,25 @@ On the command line:
   harms-network-scanner-windows-gui-only makers show b8:27:eb:12:34:56
   harms-network-scanner-windows-gui-only makers update
   harms-network-scanner-windows-gui-only makers import oui.csv mam.csv oui36.csv
+
+
+# Kind of device
+
+The results on the Scan page and in History have a column "Kind of device". It is
+a best guess at what answered, such as "Printer" or "Windows computer", with the
+reason behind it. The program works it out from what the scan already found:
+
+  what the device says about itself when a port is opened
+  open ports that hardly anything else uses, such as 9100 for a printer
+  its name, such as "DESKTOP-..." or "iPhone"
+  the maker of its network adapter
+
+The first of these that points to one kind decides. Nothing extra is sent. A
+guess can be wrong, and the field stays empty when nothing points to one kind.
+
+A scan of more ports gives better guesses. "Popular: common services" in the
+list of ports includes those of printers, cameras, phones and storage. A phone
+with a random address and no open ports gives nothing to go by.
 
 
 # Settings

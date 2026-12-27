@@ -83,6 +83,68 @@ Browsers and most programs cannot open it. Use another address of the device,
 such as the IPv4 one it stands with.
 
 
+MAC ADDRESSES AND MAKERS
+
+Every network adapter has a MAC address, and its first half says who made the
+adapter. That helps to tell which device is which. The results on the Scan page
+and in History show both. Clear "Show MAC addresses" to hide them; the choice is
+remembered.
+
+  b8:27:eb:12:34:56  Raspberry Pi Foundation
+
+Some devices show "random or virtual address". Phones and many laptops make up
+an address so that they cannot be followed, and virtual machines have no real
+one. Nobody can look up the maker of those.
+
+Only devices on your own network show a MAC address, because it does not travel
+through a router. Where it is missing, the list says why: the device is on
+another network, it did not answer ARP, "Find hosts" is set to TCP only, or
+Windows reported an error, with its number.
+
+Where the list comes from
+IEEE, the organization that hands out these addresses, publishes who got them.
+The program comes with a copy. Looking up an address happens on this computer;
+your addresses are not sent anywhere.
+
+Updating the list
+On the Settings page, press "Update list". The program asks first, and then
+downloads the newest list from standards-oui.ieee.org. It never does so by
+itself. The new list is checked before it replaces the old one.
+
+Without internet, download these files on another computer and read them
+with "makers import". What a file does not mention stays as it was.
+
+  https://standards-oui.ieee.org/oui/oui.csv
+  https://standards-oui.ieee.org/oui28/mam.csv
+  https://standards-oui.ieee.org/oui36/oui36.csv
+
+On the command line:
+
+  harms-network-scanner makers show
+  harms-network-scanner makers show b8:27:eb:12:34:56
+  harms-network-scanner makers update
+  harms-network-scanner makers import oui.csv mam.csv oui36.csv
+
+
+KIND OF DEVICE
+
+The results on the Scan page and in History have a column "Kind of device". It is
+a best guess at what answered, such as "Printer" or "Windows computer", with the
+reason behind it. The program works it out from what the scan already found:
+
+  what the device says about itself when a port is opened
+  open ports that hardly anything else uses, such as 9100 for a printer
+  its name, such as "DESKTOP-..." or "iPhone"
+  the maker of its network adapter
+
+The first of these that points to one kind decides. Nothing extra is sent. A
+guess can be wrong, and the field stays empty when nothing points to one kind.
+
+A scan of more ports gives better guesses. "Popular: common services" in the
+list of ports includes those of printers, cameras, phones and storage. A phone
+with a random address and no open ports gives nothing to go by.
+
+
 PORTS
 
 A port is a numbered door of a device; web pages wait behind 80 and 443, for
@@ -422,6 +484,7 @@ COMMANDS
   delete ID             delete a saved scan
   profile save NAME     save scan options under a name (also: list, remove)
   ports list            port lists (also: save, remove, export, import)
+  makers show           who made a network adapter (also: update, import)
   scan --port-list NAME use one of them
   scan --profile NAME   use them again; other options given still win
   schedule add NAME --every 6h

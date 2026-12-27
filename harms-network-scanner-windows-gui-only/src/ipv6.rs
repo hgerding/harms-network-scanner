@@ -101,7 +101,7 @@ fn still_there(known: Vec<(Ipv6Addr, [u8; 6])>, index: u32) -> Vec<(Ipv6Addr, [u
             std::thread::scope(|scope| {
                 let asked: Vec<_> = some.iter().map(|entry| (entry, scope.spawn(|| ask(entry.0)))).collect();
                 let present = asked.into_iter().filter_map(|((ip, mac), answer)| match answer.join() {
-                    Ok(Some(answer)) => answer.map(|mac| (*ip, mac)),
+                    Ok(Ok(answer)) => answer.map(|mac| (*ip, mac)),
                     _ => Some((*ip, *mac)),
                 });
                 present.collect::<Vec<_>>()

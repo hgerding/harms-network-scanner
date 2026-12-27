@@ -335,7 +335,7 @@ fn button(page: HWND, text: &str, id: u16) -> Control {
 /// The same choice stands on two pages.
 fn show_adapters(page: HWND) -> Control {
     let style = WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32;
-    let check = Control::new(page, "BUTTON", "Show network a&dapters (MAC)", style, 0, id::SHOW_MAKERS);
+    let check = Control::new(page, "BUTTON", "Show M&AC addresses", style, 0, id::SHOW_MAKERS);
     check.tip(page, "Shows the MAC address of each device and who made its network adapter.");
     check
 }
@@ -500,9 +500,12 @@ impl App {
         let chosen = self.settings.borrow().only_open;
         self.scan.only_open.set_checked(chosen);
         self.history.only_open.set_checked(chosen);
-        let chosen = self.settings.borrow().show_makers;
+        let chosen = !self.settings.borrow().hide_makers;
         self.scan.adapters.set_checked(chosen);
         self.history.adapters.set_checked(chosen);
+        // Lists that have rows get them again with these columns.
+        self.scan.results.set_columns(device::columns(chosen));
+        self.history.details.set_columns(device::columns(chosen));
     }
 
     /// After a change of what should be listed.
@@ -517,7 +520,7 @@ impl App {
         let page = if self.page.get() == Page::History { &self.history.adapters } else { &self.scan.adapters };
         let chosen = page.checked();
         self.change_settings(|s| {
-            s.show_makers = chosen;
+            s.hide_makers = !chosen;
             Ok(())
         });
         self.show_only_open();

@@ -14,10 +14,10 @@ use crate::settings::{Ports, Settings};
 
 /// Under this name a line that could not be read is kept in a profile or port list that is set aside.
 const UNREADABLE: &str = "unreadable";
-/// Written into every file. A file without it is older than this program, so it is normal that newer
-/// settings are missing there.
+/// Written into every file. A file without it, or with a lower number, is older than this program, so it is
+/// normal that newer settings are missing there. Count up when a setting is added.
 pub(crate) const VERSION_FIELD: &str = "file_version";
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
 
 /// A value as it was typed, whatever the kind of file.
 #[derive(Debug, Clone, PartialEq)]
@@ -406,7 +406,7 @@ const OWN: &[&str] = &[
     VERSION_FIELD,
     "notice_dismissed",
     "only_open",
-    "show_makers",
+    "hide_makers",
     "menu_at_side",
     "start_fresh",
     "include_gateway",
@@ -418,7 +418,8 @@ const OWN: &[&str] = &[
 pub(crate) fn settings_from(document: &Document) -> (Settings, Report) {
     let (mut s, mut report) = (Settings::default(), Report::default());
     // Only a file of this version is expected to be complete.
-    let complete = document.entries.iter().any(|e| e.name == VERSION_FIELD);
+    let complete =
+        document.entries.iter().any(|e| e.name == VERSION_FIELD && number(&e.value, VERSION, u32::MAX).is_ok());
     let inside = |path: &[&str]| -> Vec<Broken> {
         let begins = |b: &&Broken| b.inside.len() >= path.len() && b.inside.iter().zip(path).all(|(a, b)| a == b);
         document.broken.iter().filter(begins).cloned().collect()
@@ -438,7 +439,9 @@ pub(crate) fn settings_from(document: &Document) -> (Settings, Report) {
             VERSION_FIELD => number(value, 1, u32::MAX).map(|_| ()),
             "notice_dismissed" => yes_no(value, &mut s.notice_dismissed),
             "only_open" => yes_no(value, &mut s.only_open),
-            "show_makers" => yes_no(value, &mut s.show_makers),
+            "hide_makers" => yes_no(value, &mut s.hide_makers),
+            // Earlier versions wrote this one. It was off until somebody turned it on.
+            "show_makers" => Ok(()),
             "menu_at_side" => yes_no(value, &mut s.menu_at_side),
             "start_fresh" => yes_no(value, &mut s.start_fresh),
             "include_gateway" => yes_no(value, &mut s.include_gateway),
@@ -469,7 +472,7 @@ pub(crate) fn settings_from(document: &Document) -> (Settings, Report) {
     if complete {
         let absent = |name: &&str| !document.entries.iter().any(|e| e.name == *name);
         let absent: Vec<&str> =
-            ["notice_dismissed", "only_open", "show_makers", "menu_at_side", "start_fresh", "include_gateway"]
+            ["notice_dismissed", "only_open", "hide_makers", "menu_at_side", "start_fresh", "include_gateway"]
                 .into_iter()
                 .filter(absent)
                 .collect();
@@ -607,9 +610,15 @@ mod tests {
     }
 
     #[test]
+    fn a_file_from_an_earlier_version_may_miss_newer_settings() {
+        let (config, report) = read(r#"{"file_version": 1, "only_open": true, "show_makers": false}"#);
+        assert!(report.is_clean() && config.only_open && !config.hide_makers, "{report:?}");
+    }
+
+    #[test]
     fn missing_settings_are_named_only_in_a_complete_file() {
         let old = "\"only_open\": true, \"profiles\": {\"home\": {\"targets\": \"10.0.0.1\"}}}";
-        let new = format!("{{\"file_version\": 1, {old}");
+        let new = format!("{{\"file_version\": {VERSION}, {old}");
         let old = format!("{{{old}");
         let old = old.as_str();
         assert!(read(old).1.is_clean());

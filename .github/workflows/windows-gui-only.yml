@@ -72,6 +72,15 @@ jobs:
           $app scan 8.8.8.8 -p none --discovery arp --describe
           $app guide arp
           $app schedule command 1 --linux
+      - name: An ordinary scan shows the MAC address of a neighbour and of this computer
+        run: |
+          app="target/release/harms-network-scanner-windows-gui-only.exe --data-dir $RUNNER_TEMP/scanner"
+          default=$($app interfaces -o json | jq '[.. | objects | select(.default == true)][0]')
+          gateway=$(echo "$default" | jq -r '.gateways[] | select(contains("."))' | head -1)
+          own=$(echo "$default" | jq -r '.networks[] | if type == "string" then . else "\(.address)/\(.prefix)" end | select(contains("."))' | head -1 | sed 's/\/.*//')
+          $app scan "$gateway,$own" -p quick --include-gateway -q -o csv | tee macs.csv
+          test $(grep -cE "^[0-9]+,($gateway|$own),[^,]*,([0-9a-f]{2}:){5}" macs.csv) -ge 2
+          for method in arp tcp; do $app scan "$gateway" -p none --discovery $method --include-gateway -q -o csv; done
       - name: Find IPv6 devices, and nobody at an address that is free
         run: |
           app="target/release/harms-network-scanner-windows-gui-only.exe --data-dir $RUNNER_TEMP/scanner"

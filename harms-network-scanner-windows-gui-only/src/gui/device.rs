@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::net::{IpAddr, SocketAddr};
 
 use harms_network_scanner_windows_gui_only::compare::{Comparison, HostChange, PortChange};
+use harms_network_scanner_windows_gui_only::kind::kind_of;
+use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::ways::{Action, way_to};
 use harms_network_scanner_windows_gui_only::{HostReport, Liveness, PortRun, PortState, Proto, ScanRecord, report};
 use windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONWARNING;
@@ -15,23 +17,65 @@ use crate::guide;
 const NEW: &str = "New device";
 const MISSING: &str = "Missing";
 
-pub const COLUMNS: [(&str, i32); 6] =
-    [("Change", 13), ("Address", 15), ("Name", 18), ("Port", 11), ("Service", 12), ("What it says", 31)];
-
-const WITH_ADAPTER: [(&str, i32); 7] = [
+const COLUMNS: [(&str, i32); 7] = [
     ("Change", 11),
-    ("Address", 13),
-    ("Name", 13),
+    ("Address", 14),
+    ("Name", 15),
     ("Port", 10),
     ("Service", 11),
-    ("What it says", 18),
-    ("Network adapter", 24),
+    ("What it says", 20),
+    ("Kind of device", 19),
 ];
 
-/// The MAC addresses in a scan, and of devices that are missing from it.
-pub fn macs(scan: &ScanRecord, diff: Option<&Comparison>) -> BTreeMap<IpAddr, String> {
+const WITH_ADAPTER: [(&str, i32); 8] = [
+    ("Change", 8),
+    ("Address", 12),
+    ("Name", 11),
+    ("Port", 8),
+    ("Service", 8),
+    ("What it says", 11),
+    ("Kind of device", 18),
+    ("MAC address and maker", 24),
+];
+
+pub fn columns(with_adapter: bool) -> &'static [(&'static str, i32)] {
+    if with_adapter { &WITH_ADAPTER } else { &COLUMNS }
+}
+
+/// The network adapters of the devices in a list, and what kind of devices they probably are.
+#[derive(Default)]
+pub struct Adapters {
+    pub macs: BTreeMap<IpAddr, String>,
+    /// Why the others have none.
+    unknown: BTreeMap<IpAddr, String>,
+    kinds: BTreeMap<IpAddr, String>,
+}
+
+impl Adapters {
+    pub fn add(&mut self, host: &HostReport, makers: &Makers) {
+        if let Some(kind) = kind_of(host, makers) {
+            self.kinds.insert(host.ip, kind.to_string());
+        }
+        match &host.mac {
+            Some(mac) => drop(self.macs.insert(host.ip, mac.clone())),
+            None => drop(self.unknown.insert(host.ip, report::no_mac(&host.reason).to_string())),
+        }
+    }
+
+    fn text(&self, ip: IpAddr, makers: &Makers) -> String {
+        match self.macs.get(&ip) {
+            Some(mac) => format!("{mac}  {}", makers.of(mac)),
+            None => self.unknown.get(&ip).cloned().unwrap_or_default(),
+        }
+    }
+}
+
+/// Of the devices in a scan, and of those that are missing from it.
+pub fn adapters(scan: &ScanRecord, diff: Option<&Comparison>, makers: &Makers) -> Adapters {
     let missing = diff.iter().flat_map(|d| &d.hosts).filter_map(|h| Some((h.ip, h.mac.clone()?)));
-    missing.chain(scan.results.iter().filter_map(|h| Some((h.ip, h.mac.clone()?)))).collect()
+    let mut all = Adapters { macs: missing.collect(), ..Default::default() };
+    scan.results.iter().for_each(|host| all.add(host, makers));
+    all
 }
 
 fn row(change: &str, ip: IpAddr, name: &str, port: &str, service: &str, details: &str) -> TableRow {
@@ -238,15 +282,16 @@ pub fn headline(diff: &Comparison, before: &ScanRecord) -> String {
 
 impl App {
     /// Fills a list of devices, with their network adapters if the person wants to see those.
-    pub fn show_devices(&self, table: &Table, mut rows: Vec<TableRow>, macs: &BTreeMap<IpAddr, String>, keep: bool) {
-        together(&mut rows, macs);
-        let wanted = self.settings.borrow().show_makers;
-        table.set_columns(if wanted { &WITH_ADAPTER } else { &COLUMNS });
-        if wanted {
-            let makers = self.makers.borrow();
-            for row in &mut rows {
-                let mac = row.place.and_then(|(ip, _)| macs.get(&ip));
-                row.cells.push(mac.map(|mac| format!("{mac}  {}", makers.of(mac))).unwrap_or_default());
+    pub fn show_devices(&self, table: &Table, mut rows: Vec<TableRow>, adapters: &Adapters, keep: bool) {
+        together(&mut rows, &adapters.macs);
+        let wanted = !self.settings.borrow().hide_makers;
+        table.set_columns(columns(wanted));
+        let makers = self.makers.borrow();
+        for row in &mut rows {
+            let kind = row.place.and_then(|(ip, _)| adapters.kinds.get(&ip));
+            row.cells.push(kind.cloned().unwrap_or_default());
+            if wanted {
+                row.cells.push(row.place.map(|(ip, _)| adapters.text(ip, &makers)).unwrap_or_default());
             }
         }
         table.set_rows(rows, keep);

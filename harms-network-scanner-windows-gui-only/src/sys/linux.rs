@@ -154,8 +154,8 @@ pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, stop: &
 }
 
 /// Linux has no call for this. Its neighbour table answers the same question afterwards.
-pub fn resolve(_: IpAddr, _: Option<IpAddr>, _: u32) -> Option<Option<[u8; 6]>> {
-    None
+pub fn resolve(_: IpAddr, _: Option<IpAddr>, _: u32) -> std::result::Result<Option<[u8; 6]>, u32> {
+    Err(0)
 }
 
 /// IPv4 neighbours, with a MAC when ARP was answered.

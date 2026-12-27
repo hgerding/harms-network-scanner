@@ -41,6 +41,16 @@ jobs:
           $app scan 127.0.0.1 -p 130-140,445,1 --name self
           $app scan 127.0.0.1 -p 130-140,445,1 --diff -q
           $app show -o csv
+          $app makers show b8:27:eb:12:34:56 | grep "Raspberry Pi"
+      - name: An ordinary scan shows the MAC address of a neighbour and of this computer
+        run: |
+          app="target/release/harms-network-scanner.exe --data-dir $RUNNER_TEMP/scanner"
+          default=$($app interfaces -o json | jq '[.. | objects | select(.default == true)][0]')
+          gateway=$(echo "$default" | jq -r '.gateways[] | select(contains("."))' | head -1)
+          own=$(echo "$default" | jq -r '.networks[] | if type == "string" then . else "\(.address)/\(.prefix)" end | select(contains("."))' | head -1 | sed 's/\/.*//')
+          $app scan "$gateway,$own" -p quick --include-gateway -q -o csv | tee macs.csv
+          test $(grep -cE "^[0-9]+,($gateway|$own),[^,]*,([0-9a-f]{2}:){5}" macs.csv) -ge 2
+          for method in arp tcp; do $app scan "$gateway" -p none --discovery $method --include-gateway -q -o csv; done
       - name: Find IPv6 devices, and nobody at an address that is free
         run: |
           app="target/release/harms-network-scanner.exe --data-dir $RUNNER_TEMP/scanner"

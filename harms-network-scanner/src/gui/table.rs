@@ -27,12 +27,17 @@ impl Sorting {
         });
         if let Some((column, down)) = (self.by)() {
             rows.sort_by(|(a, _), (b, _)| {
-                let order = natural(&a[column], &b[column]);
+                let order = natural(cell(a, column), cell(b, column));
                 if down { order.reverse() } else { order }
             });
         }
         rows.into_iter().map(|(_, row)| row).collect()
     }
+}
+
+/// A column may have been hidden since it was sorted by.
+fn cell(cells: &[String], column: usize) -> &str {
+    cells.get(column).map_or("", String::as_str)
 }
 
 /// Headings that sort when clicked. The heading without a name, above the buttons, does not.

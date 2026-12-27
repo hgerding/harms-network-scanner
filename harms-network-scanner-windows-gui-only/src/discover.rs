@@ -32,7 +32,8 @@ pub struct Discoverer {
     mode: Discovery,
     tcp: Arc<ConnectScanner>,
     ping: bool,
-    own: Vec<Network>,
+    /// The addresses of this computer, with the MAC of their adapter.
+    own: Vec<(IpAddr, Option<[u8; 6]>)>,
     /// Networks on this segment, where ARP or Neighbor Discovery settles the question.
     segments: Vec<(u32, Network)>,
     known_before: HashSet<IpAddr>,
@@ -44,8 +45,8 @@ enum News {
         reason: String,
         latency: Duration,
     },
-    /// The outcome of asking ARP or Neighbor Discovery: the owner's MAC, or nobody.
-    Arp(Option<[u8; 6]>),
+    /// The outcome of asking ARP or Neighbor Discovery: the owner's MAC, nobody, or the number of an error.
+    Arp(Result<Option<[u8; 6]>, u32>),
 }
 
 impl Discoverer {
@@ -63,7 +64,7 @@ impl Discoverer {
         Self {
             mode,
             ping: mode == Discovery::Auto && sys::ping_allowed(),
-            own: interfaces.iter().flat_map(|i| i.networks.clone()).collect(),
+            own: interfaces.iter().flat_map(|i| i.networks.iter().map(|n| (n.address, i.mac))).collect(),
             segments,
             known_before,
             tcp,
@@ -76,8 +77,10 @@ impl Discoverer {
         if self.mode == Discovery::Off {
             return Some(plain(Liveness::Unknown, "discovery is off"));
         }
-        if ip.is_loopback() || self.own.iter().any(|n| n.address == ip) {
-            return Some(plain(Liveness::Alive, "this computer"));
+        let own = self.own.iter().find(|(own, _)| *own == ip);
+        if ip.is_loopback() || own.is_some() {
+            let mac = own.and_then(|(_, mac)| *mac).map(mac_text);
+            return Some(Found { mac, ..plain(Liveness::Alive, "this computer") });
         }
 
         let started = Instant::now();
@@ -121,15 +124,13 @@ impl Discoverer {
         if let (true, Some(interface)) = (cfg!(windows), segment) {
             let (source, tell) = (self.tcp.route.source(ip.is_ipv6()), tell.clone());
             pool.run(move || {
-                if let Some(answer) = sys::resolve(ip, source, interface) {
-                    let _ = tell.send(News::Arp(answer));
-                }
+                let _ = tell.send(News::Arp(sys::resolve(ip, source, interface)));
             });
         }
         drop(tell);
 
         // The channel ends when the last attempt is over.
-        let (mut reply, mut arp) = (None, None);
+        let (mut reply, mut arp, mut trouble) = (None, None, None);
         loop {
             match news.recv_timeout(SLICE) {
                 Err(RecvTimeoutError::Disconnected) => break,
@@ -139,10 +140,11 @@ impl Discoverer {
                 Ok(News::Reply { reason, latency }) => {
                     reply.get_or_insert((reason, latency));
                 }
-                Ok(News::Arp(answer)) => arp = Some(answer),
+                Ok(News::Arp(Ok(answer))) => arp = Some(answer),
+                Ok(News::Arp(Err(error))) => trouble = Some(error),
             }
             // On Windows the ARP answer brings the MAC, and comes quickly when there is a host.
-            if reply.is_some() && (!cfg!(windows) || !on_segment || arp.is_some()) {
+            if reply.is_some() && (!cfg!(windows) || !on_segment || arp.is_some() || trouble.is_some()) {
                 break;
             }
         }
@@ -157,7 +159,19 @@ impl Discoverer {
         }
         let mac = arp.flatten().map(mac_text);
         Some(match (reply, arp) {
-            (Some((reason, latency)), _) => Found { liveness: Liveness::Alive, reason, latency: Some(latency), mac },
+            (Some((reason, latency)), _) => {
+                let why = match (arp, trouble) {
+                    (Some(Some(_)), _) => String::new(),
+                    _ if !on_segment && matches!(self.mode, Discovery::Tcp) => {
+                        "; no MAC: \"Find hosts\" is set to TCP only".into()
+                    }
+                    _ if !on_segment => "; no MAC: not on the network of the adapter in use".into(),
+                    (Some(None), _) => format!("; no MAC: no {asking} reply"),
+                    (None, Some(error)) => format!("; no MAC: Windows could not ask by {asking}, error {error}"),
+                    (None, None) => format!("; no MAC: the system has not asked by {asking}"),
+                };
+                Found { liveness: Liveness::Alive, reason: format!("{reason}{why}"), latency: Some(latency), mac }
+            }
             (None, Some(Some(_))) => {
                 let only = if arp_only { "" } else { " only" };
                 Found { mac, ..plain(Liveness::Alive, &format!("answered {asking}{only}")) }

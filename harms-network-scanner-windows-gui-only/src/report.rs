@@ -5,6 +5,7 @@ use std::fmt::Write;
 use std::net::IpAddr;
 
 use crate::compare::{Comparison, PortChange};
+use crate::kind::kind_of;
 use crate::makers::Makers;
 use crate::plan::Plan;
 use crate::{Liveness, PortState, Proto, ScanRecord};
@@ -65,6 +66,9 @@ pub fn scan_text(scan: &ScanRecord, makers: &Makers) -> String {
             let _ = write!(text, "  {latency} ms");
         }
         let _ = writeln!(text, "  ({})", host.reason);
+        if let Some(kind) = kind_of(host, makers).filter(|kind| !kind.why.is_empty()) {
+            let _ = writeln!(text, "  {kind}");
+        }
         if let Some(others) = same.get(&host.ip) {
             let others: Vec<_> = others.iter().map(ToString::to_string).collect();
             let _ = writeln!(text, "  the same device as {}", others.join(", "));
@@ -122,6 +126,11 @@ pub fn device_key(ip: IpAddr, same: &BTreeMap<IpAddr, Vec<IpAddr>>) -> (IpAddr, 
     (same.get(&ip).into_iter().flatten().copied().fold(ip, IpAddr::min), ip)
 }
 
+/// Why a device shows no MAC address, from the reason that the scan saved. Empty for old scans.
+pub fn no_mac(reason: &str) -> &str {
+    reason.split_once("no MAC: ").map_or("", |(_, why)| why)
+}
+
 /// A spreadsheet runs cells that start like a formula, and banners come from strangers.
 fn safe(cell: &str) -> String {
     if cell.starts_with(['=', '+', '-', '@']) { format!("'{cell}") } else { cell.to_string() }
@@ -147,6 +156,7 @@ pub fn scan_csv(scan: &ScanRecord, makers: &Makers) -> String {
         "hostname",
         "mac",
         "adapter_maker",
+        "kind_of_device",
         "liveness",
         "reason",
         "latency_ms",
@@ -164,6 +174,7 @@ pub fn scan_csv(scan: &ScanRecord, makers: &Makers) -> String {
             safe(host.hostname.as_deref().unwrap_or_default()),
             host.mac.clone().unwrap_or_default(),
             host.mac.as_deref().map(|mac| safe(makers.of(mac))).unwrap_or_default(),
+            kind_of(host, makers).map(|kind| kind.to_string()).unwrap_or_default(),
             host.liveness.to_string(),
             host.reason.clone(),
             host.latency_ms.map(|l| l.to_string()).unwrap_or_default(),

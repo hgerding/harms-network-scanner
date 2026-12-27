@@ -7,6 +7,8 @@ use std::net::IpAddr;
 use serde::Serialize;
 
 use crate::compare::{Comparison, PortChange};
+use crate::kind::kind_of;
+use crate::makers::Makers;
 use crate::plan::Plan;
 use crate::{Liveness, PortState, Result, ScanRecord, invalid};
 
@@ -39,7 +41,7 @@ pub fn count(number: usize, one: &str, many: &str) -> String {
     format!("{number} {}", if number == 1 { one } else { many })
 }
 
-pub fn scan_text(scan: &ScanRecord) -> String {
+pub fn scan_text(scan: &ScanRecord, makers: &Makers) -> String {
     let mut text = String::new();
     let s = &scan.summary;
     let _ = writeln!(text, "Scan {}  {}  {}", s.id, s.name, s.status);
@@ -60,13 +62,19 @@ pub fn scan_text(scan: &ScanRecord) -> String {
     alive.sort_by_key(|h| device_key(h.ip, &same));
     for host in alive {
         let _ = write!(text, "{}", host.ip);
-        for extra in [&host.hostname, &host.mac].into_iter().flatten() {
-            let _ = write!(text, "  {extra}");
+        if let Some(name) = &host.hostname {
+            let _ = write!(text, "  {name}");
+        }
+        if let Some(mac) = &host.mac {
+            let _ = write!(text, "  {mac} [{}]", makers.of(mac));
         }
         if let Some(latency) = host.latency_ms {
             let _ = write!(text, "  {latency} ms");
         }
         let _ = writeln!(text, "  ({})", host.reason);
+        if let Some(kind) = kind_of(host, makers).filter(|kind| !kind.why.is_empty()) {
+            let _ = writeln!(text, "  {kind}");
+        }
         if let Some(others) = same.get(&host.ip) {
             let others: Vec<_> = others.iter().map(ToString::to_string).collect();
             let _ = writeln!(text, "  the same device as {}", others.join(", "));
@@ -124,13 +132,18 @@ pub fn device_key(ip: IpAddr, same: &BTreeMap<IpAddr, Vec<IpAddr>>) -> (IpAddr, 
     (same.get(&ip).into_iter().flatten().copied().fold(ip, IpAddr::min), ip)
 }
 
+/// Why a device shows no MAC address, from the reason that the scan saved. Empty for old scans.
+pub fn no_mac(reason: &str) -> &str {
+    reason.split_once("no MAC: ").map_or("", |(_, why)| why)
+}
+
 /// A spreadsheet runs cells that start like a formula, and banners come from strangers.
 fn safe(cell: &str) -> String {
     if cell.starts_with(['=', '+', '-', '@']) { format!("'{cell}") } else { cell.to_string() }
 }
 
 /// One row per open port or run of ports, and one row for each host without any.
-pub fn scan_csv(scan: &ScanRecord) -> Result<String> {
+pub fn scan_csv(scan: &ScanRecord, makers: &Makers) -> Result<String> {
     let mut writer = csv::Writer::from_writer(Vec::new());
     let failed = |e: csv::Error| invalid(format!("could not write CSV: {e}"));
     writer
@@ -139,6 +152,8 @@ pub fn scan_csv(scan: &ScanRecord) -> Result<String> {
             "ip",
             "hostname",
             "mac",
+            "maker",
+            "kind_of_device",
             "liveness",
             "reason",
             "latency_ms",
@@ -156,6 +171,8 @@ pub fn scan_csv(scan: &ScanRecord) -> Result<String> {
             host.ip.to_string(),
             safe(host.hostname.as_deref().unwrap_or_default()),
             host.mac.clone().unwrap_or_default(),
+            host.mac.as_deref().map(|mac| safe(makers.of(mac))).unwrap_or_default(),
+            kind_of(host, makers).map(|kind| kind.to_string()).unwrap_or_default(),
             host.liveness.to_string(),
             host.reason.clone(),
             host.latency_ms.map(|l| l.to_string()).unwrap_or_default(),

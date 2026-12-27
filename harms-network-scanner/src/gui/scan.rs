@@ -4,11 +4,13 @@ use std::time::Duration;
 use dioxus::prelude::*;
 use harms_network_scanner_core::config::Config;
 use harms_network_scanner_core::ipv6;
+use harms_network_scanner_core::kind::kind_of;
+use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::plan::{self, Plan};
 use harms_network_scanner_core::ports::{LISTS, UDP_LISTS};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{
-    Discovery, PortRun, Proto, ScanSettings, ScanStatus, Technique, net, report,
+    Discovery, HostReport, PortRun, Proto, ScanSettings, ScanStatus, Technique, net, report,
 };
 
 use super::device::Address;
@@ -751,6 +753,67 @@ pub fn Ports(ip: IpAddr, open: Vec<PortRun>) -> Element {
     }
 }
 
+/// A choice that is remembered, for the same lists.
+#[component]
+pub fn ShowMacs() -> Element {
+    let app: App = use_context();
+    rsx! {
+        Check {
+            label: "Show MAC addresses",
+            checked: !app.config.read().hide_makers,
+            onchange: move |on: bool| {
+                app.update_config(|c| {
+                    c.hide_makers = !on;
+                    Ok(())
+                });
+            },
+        }
+    }
+}
+
+/// The address and the maker, for sorting and searching.
+pub fn mac_text(mac: Option<&str>, makers: &Makers) -> String {
+    mac.map(|mac| format!("{mac} {}", makers.of(mac))).unwrap_or_default()
+}
+
+/// What kind of device it probably is, for the cell, sorting and searching.
+pub fn kind_text(host: Option<&HostReport>, makers: &Makers) -> String {
+    host.and_then(|host| kind_of(host, makers)).map(|kind| kind.to_string()).unwrap_or_default()
+}
+
+/// The guess, with what it is based on in small letters.
+#[component]
+pub fn DeviceKind(host: Option<HostReport>) -> Element {
+    let app: App = use_context();
+    let kind = host.and_then(|host| kind_of(&host, &app.makers.read()));
+    rsx! {
+        td { class: "maker",
+            if let Some(kind) = kind {
+                "{kind.what}"
+                if !kind.why.is_empty() {
+                    div { class: "muted small-text", "probably, {kind.why}" }
+                }
+            }
+        }
+    }
+}
+
+/// The cell with the MAC address and who made the adapter, or why it is not known.
+#[component]
+pub fn Mac(mac: Option<String>, reason: String) -> Element {
+    let app: App = use_context();
+    rsx! {
+        td { class: "maker",
+            if let Some(mac) = mac {
+                span { class: "mono", "{mac}" }
+                div { class: "muted small-text", {app.makers.read().of(&mac).to_string()} }
+            } else {
+                span { class: "muted small-text", {report::no_mac(&reason).to_string()} }
+            }
+        }
+    }
+}
+
 /// Stands under the second and further addresses of a device.
 #[component]
 pub fn SameDevice(first: IpAddr, ip: IpAddr) -> Element {
@@ -782,6 +845,7 @@ fn Results() -> Element {
         None => "Scan did not finish",
     };
     let only_open = app.config.read().only_open;
+    let hide = app.config.read().hide_makers;
     let shown: Vec<_> = live.hosts.iter().filter(|(_, host)| !only_open || !host.open.is_empty()).collect();
     let not_shown = live.hosts.len() - shown.len();
     let macs = live.hosts.iter().filter_map(|(ip, host)| Some((*ip, host.report.as_ref()?.mac.clone()?))).collect();
@@ -797,7 +861,12 @@ fn Results() -> Element {
                 format!("{} {} {}", p.label(), p.service.as_deref().unwrap_or(""), p.banner.as_deref().unwrap_or(""))
             })
             .collect();
-        vec![ip.to_string(), name, open.join(" ")]
+        let mut cells = vec![ip.to_string(), name, kind_text(host.report.as_ref(), &app.makers.read())];
+        if !hide {
+            cells.push(mac_text(host.report.as_ref().and_then(|r| r.mac.as_deref()), &app.makers.read()));
+        }
+        cells.push(open.join(" "));
+        cells
     });
     let hidden = shown.len().saturating_sub(MOST_ROWS);
     let mut viewing = app.viewing;
@@ -838,15 +907,23 @@ fn Results() -> Element {
             section { class: "panel table",
                 div { class: "row",
                     OnlyOpen { hidden: not_shown }
+                    ShowMacs {}
                     Search { sorting, hint: "Search these devices" }
                 }
                 table {
-                    Heads { sorting, names: &["Address", "Name", "Open ports"] }
+                    Heads { sorting, names: if hide { &["Address", "Name", "Kind of device", "Open ports"] } else { &["Address", "Name", "Kind of device", "MAC address", "Open ports"] } }
                     tbody {
                         for (ip, host) in shown.iter().take(MOST_ROWS) {
                             tr { key: "{ip}",
                                 td { class: "mono", Address { ip: **ip } SameDevice { first: report::device_key(**ip, &same).0, ip: **ip } }
                                 td { class: "wrap", {host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default()} }
+                                DeviceKind { host: host.report.clone() }
+                                if !hide {
+                                    Mac {
+                                        mac: host.report.as_ref().and_then(|r| r.mac.clone()),
+                                        reason: host.report.as_ref().map(|r| r.reason.clone()).unwrap_or_default(),
+                                    }
+                                }
                                 td {
                                     if host.open.is_empty() {
                                         span { class: "muted", if host.report.is_some() { "none found" } else { "…" } }

@@ -3,6 +3,7 @@
 use dioxus::prelude::*;
 use harms_network_scanner_core::backups::{self, Backup, Kind};
 use harms_network_scanner_core::config::Config;
+use harms_network_scanner_core::makers::{Makers, SOURCE_NAME};
 use harms_network_scanner_core::ports::{LISTS, PortSet};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{DISPLAY_NAME, DONATE, Error, Proto, TERMS, report, services};
@@ -49,6 +50,7 @@ pub fn Page() -> Element {
             }
             p { class: "muted", "Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under \"Leave out\" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with." }
         }
+        Adapters {}
         StartOver {}
         section { class: "panel",
             h2 { "Files" }
@@ -66,6 +68,50 @@ pub fn Page() -> Element {
             button { onclick: move |_| app.open_guide(USE_PAGE), "Responsible use" }
         }
         PortLists {}
+    }
+}
+
+/// The list of who made which network adapter.
+#[component]
+fn Adapters() -> Element {
+    let app: App = use_context();
+    let services: Services = use_context();
+    let mut makers = app.makers;
+    let mut asking = use_signal(|| false);
+    let mut busy = use_signal(|| false);
+    let update = move |_| {
+        let folder = services.paths.data_folder().to_path_buf();
+        async move {
+            asking.set(false);
+            busy.set(true);
+            let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+            match blocking(move || Makers::update(&folder, &today)).await {
+                Ok(new) => makers.set(new),
+                Err(error) => app.report(error),
+            }
+            busy.set(false);
+        }
+    };
+    let (date, count) = (makers.read().date.clone(), makers.read().count());
+    rsx! {
+        section { class: "panel",
+            h2 { "Makers of network adapters" }
+            p { "The list from IEEE of {date}, with {count} blocks of MAC addresses. It names who made the adapter of each device." }
+            if asking() {
+                div { class: "ask",
+                    p { "Fetch the newest list from {SOURCE_NAME}? It is about 5 MB. Your own addresses are not sent anywhere." }
+                    div { class: "row",
+                        button { class: "primary", onclick: update, "Fetch it" }
+                        button { onclick: move |_| asking.set(false), "Cancel" }
+                    }
+                }
+            } else {
+                div { class: "row",
+                    button { disabled: busy(), onclick: move |_| asking.set(true), if busy() { "Fetching…" } else { "Update list…" } }
+                    button { onclick: move |_| app.open_guide("MAC ADDRESSES AND MAKERS"), "Open the guide" }
+                }
+            }
+        }
     }
 }
 

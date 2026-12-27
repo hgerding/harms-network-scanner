@@ -73,8 +73,8 @@ pub struct Settings {
     pub notice_dismissed: bool,
     /// Leave devices without open ports out of lists in the window.
     pub only_open: bool,
-    /// Shows MAC addresses and who made the adapter.
-    pub show_makers: bool,
+    /// Leaves out the MAC addresses and who made the adapter.
+    pub hide_makers: bool,
     /// The menu runs along the top of the window unless the person wants it at the side.
     pub menu_at_side: bool,
     /// Open the window with an empty setup instead of the last one.
@@ -105,7 +105,7 @@ impl Settings {
             "file_version" => VERSION,
             "notice_dismissed" => self.notice_dismissed,
             "only_open" => self.only_open,
-            "show_makers" => self.show_makers,
+            "hide_makers" => self.hide_makers,
             "menu_at_side" => self.menu_at_side,
             "start_fresh" => self.start_fresh,
             "include_gateway" => self.include_gateway,

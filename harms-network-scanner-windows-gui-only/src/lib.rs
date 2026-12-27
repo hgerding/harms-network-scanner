@@ -8,6 +8,7 @@ mod discover;
 pub mod engine;
 pub mod ipv6;
 pub mod json;
+pub mod kind;
 pub mod makers;
 pub mod net;
 pub mod plan;

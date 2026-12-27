@@ -229,9 +229,9 @@ fn ping6(target: SocketAddr, source: Option<IpAddr>, limit: Duration) -> Option<
     }
 }
 
-/// Asks who has this address: by ARP for IPv4, by Neighbor Discovery for IPv6. `None` when that could
-/// not be tried, `Some(None)` when nobody answered. Blocks for a few seconds.
-pub fn resolve(ip: IpAddr, source: Option<IpAddr>, interface: u32) -> Option<Option<[u8; 6]>> {
+/// Asks who has this address: by ARP for IPv4, by Neighbor Discovery for IPv6. `Ok(None)` when nobody
+/// answered, and the number of the error when Windows could not ask. Blocks for a few seconds.
+pub fn resolve(ip: IpAddr, source: Option<IpAddr>, interface: u32) -> std::result::Result<Option<[u8; 6]>, u32> {
     const NO_ERROR: u32 = 0;
     const ERROR_GEN_FAILURE: u32 = 31;
     const ERROR_BAD_NET_NAME: u32 = 67;
@@ -255,19 +255,19 @@ pub fn resolve(ip: IpAddr, source: Option<IpAddr>, interface: u32) -> Option<Opt
     };
     match code {
         NO_ERROR if row.PhysicalAddressLength == 6 && row.PhysicalAddress[..6] != [0; 6] => {
-            return Some(row.PhysicalAddress[..6].try_into().ok());
+            return Ok(row.PhysicalAddress[..6].try_into().ok());
         }
-        ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => return Some(None),
-        _ if ip.is_ipv6() => return None,
+        ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => return Ok(None),
+        _ if ip.is_ipv6() => return Err(code),
         _ => {}
     }
     let mut mac = [0u8; 6];
     let mut length = 6u32;
     // SAFETY: the buffer has the length passed, and both outlive the call.
     match unsafe { SendARP(number(Some(ip)), number(source), mac.as_mut_ptr().cast(), &mut length) } {
-        NO_ERROR if length == 6 && mac != [0; 6] => Some(Some(mac)),
-        ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => Some(None),
-        _ => None,
+        NO_ERROR if length == 6 && mac != [0; 6] => Ok(Some(mac)),
+        ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => Ok(None),
+        error => Err(error),
     }
 }
 

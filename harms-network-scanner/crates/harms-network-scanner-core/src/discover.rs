@@ -40,7 +40,8 @@ pub struct Discoverer {
     route: Route,
     timeout: Duration,
     permits: Arc<Semaphore>,
-    own: Vec<Network>,
+    /// The addresses of this computer, with the MAC of their adapter.
+    own: Vec<(IpAddr, Option<String>)>,
     /// Networks on this segment, where ARP or Neighbor Discovery settles the question.
     segments: Vec<(u32, Network)>,
     known_before: HashSet<IpAddr>,
@@ -61,7 +62,7 @@ impl Discoverer {
         permits: Arc<Semaphore>,
         interfaces: &[Interface],
     ) -> Self {
-        let own = interfaces.iter().flat_map(|i| i.networks.clone()).collect();
+        let own = interfaces.iter().flat_map(|i| i.networks.iter().map(|n| (n.address, i.mac.clone()))).collect();
         let segments = interfaces
             .iter()
             .filter(|i| i.up && !i.loopback && i.mac.is_some())
@@ -79,8 +80,10 @@ impl Discoverer {
         if self.mode == Discovery::Off {
             return Found { liveness: Liveness::Unknown, reason: "discovery is off".into(), latency: None, mac: None };
         }
-        if ip.is_loopback() || self.own.iter().any(|n| n.address == ip) {
-            return Found { liveness: Liveness::Alive, reason: "this computer".into(), latency: None, mac: None };
+        let own = self.own.iter().find(|(own, _)| *own == ip);
+        if ip.is_loopback() || own.is_some() {
+            let mac = own.and_then(|(_, mac)| mac.clone());
+            return Found { liveness: Liveness::Alive, reason: "this computer".into(), latency: None, mac };
         }
 
         let segment = self.segments.iter().find(|(_, n)| n.contains(ip)).map(|(interface, _)| *interface);
@@ -123,9 +126,9 @@ impl Discoverer {
                 None
             };
             let (arp, reply) = tokio::join!(arp, quick);
-            match arp {
-                Ok(Some(Some(mac))) => {
-                    let mac = mac_text(mac);
+            match &arp {
+                Ok(Ok(Some(mac))) => {
+                    let mac = mac_text(*mac);
                     let (reason, latency) = match reply {
                         Some(reply) => (reply.reason, reply.latency),
                         None => {
@@ -134,10 +137,16 @@ impl Discoverer {
                     };
                     return alive(Reply { reason, mac: Some(mac), latency });
                 }
-                Ok(Some(None)) if reply.is_none() => no_arp_reply = true,
+                Ok(Ok(None)) if reply.is_none() => no_arp_reply = true,
                 _ => {}
             }
-            if let Some(reply) = reply {
+            if let Some(mut reply) = reply {
+                let why = match arp {
+                    Ok(Err(error)) => format!("Windows could not ask by {asking}, error {error}"),
+                    Err(error) => format!("asking by {asking} went wrong: {error}"),
+                    _ => format!("no {asking} reply"),
+                };
+                reply.reason = format!("{}; no MAC: {why}", reply.reason);
                 return alive(reply);
             }
         }
@@ -148,6 +157,13 @@ impl Discoverer {
                 }
                 if let Some(interface) = segment {
                     reply.mac = self.neighbour(ip, interface).flatten();
+                    if reply.mac.is_none() {
+                        reply.reason.push_str(&format!("; no MAC: no {asking} reply"));
+                    }
+                } else if self.mode == Discovery::Tcp {
+                    reply.reason.push_str("; no MAC: \"Find hosts\" is set to TCP only");
+                } else {
+                    reply.reason.push_str("; no MAC: not on the network of the adapter in use");
                 }
                 return alive(reply);
             }
