@@ -3,8 +3,8 @@
 # Harms Network Scanner
 
 A complete network and port scanner in Rust with a desktop window, a scriptable command line and a
-history that shows what changed. It follows the plan of the learning project one folder up;
-the two share no code.
+history that shows what changed. It follows the plan of the learning project one folder up; the two
+share no code.
 
 > Scan only networks you own or have written permission to test.
 

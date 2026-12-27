@@ -37,10 +37,7 @@ pub fn Profiles() -> Element {
     let (by_profile, by_schedule) = (use_sorting(), use_sorting());
     let change = {
         let store = services.store.clone();
-        move |action: fn(
-            &harms_network_scanner_core::store::Store,
-            i64,
-        ) -> harms_network_scanner_core::Result<()>,
+        move |action: fn(&harms_network_scanner_core::store::Store, i64) -> harms_network_scanner_core::Result<()>,
               id: i64| {
             match action(&store, id) {
                 Ok(()) => app.changed(),

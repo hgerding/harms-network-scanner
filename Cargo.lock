@@ -722,16 +722,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "harms-network-scanner"
+name = "harms-network-scanner-learn"
 version = "0.1.0"
 dependencies = [
  "dioxus",
- "harms-network-scanner-core",
+ "harms-network-scanner-learn-core",
  "pnet",
 ]
 
 [[package]]
-name = "harms-network-scanner-core"
+name = "harms-network-scanner-learn-core"
 version = "0.1.0"
 
 [[package]]

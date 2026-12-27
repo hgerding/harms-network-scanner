@@ -377,8 +377,7 @@ mod tests {
 
     #[test]
     fn profiles_survive_a_round_trip() {
-        let folder =
-            std::env::temp_dir().join(format!("harms-network-scanner-config-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("harms-network-scanner-config-{}", std::process::id()));
         let path = folder.join("config.toml");
         assert_eq!(Config::load(&path).unwrap(), Config::default());
         let settings =

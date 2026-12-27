@@ -2,7 +2,7 @@ name: Scanner on Windows
 
 # Only for the separate project in harms-network-scanner/.
 on:
-  pull_request:
+  push:
     paths: ["harms-network-scanner/**", ".github/workflows/scanner-windows.yml"]
   workflow_dispatch:
 

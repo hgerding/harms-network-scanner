@@ -155,10 +155,7 @@ impl App {
         self.revision += 1;
     }
 
-    fn update_config(
-        mut self,
-        change: impl FnOnce(&mut Config) -> harms_network_scanner_core::Result<()>,
-    ) -> bool {
+    fn update_config(mut self, change: impl FnOnce(&mut Config) -> harms_network_scanner_core::Result<()>) -> bool {
         let services: Services = consume_context();
         match Config::update(&services.paths.config, change) {
             Ok(config) => {

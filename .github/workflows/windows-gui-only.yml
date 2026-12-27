@@ -2,7 +2,7 @@ name: Scanner, Windows GUI only
 
 # Only for the separate project in harms-network-scanner-windows-gui-only/.
 on:
-  pull_request:
+  push:
     paths: ["harms-network-scanner-windows-gui-only/**", ".github/workflows/windows-gui-only.yml"]
   workflow_dispatch:
 
