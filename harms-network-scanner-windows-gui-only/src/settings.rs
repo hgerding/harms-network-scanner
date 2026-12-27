@@ -62,6 +62,12 @@ pub struct Ports {
 }
 
 impl Ports {
+    /// The ports for TCP or for UDP. A list with ports for only one of them offers those for the other too.
+    pub fn of(&self, proto: Proto) -> &str {
+        let (own, other) = if proto == Proto::Udp { (&self.udp, &self.tcp) } else { (&self.tcp, &self.udp) };
+        if ["", "none"].contains(&own.trim()) { other } else { own }
+    }
+
     fn from_json(json: &Json) -> Self {
         let text = |key| json.get(key).and_then(Json::as_str).unwrap_or("none").to_string();
         Self { tcp: text("tcp"), udp: text("udp") }
@@ -221,6 +227,12 @@ impl Settings {
         })
     }
 
+    /// What was typed for one kind of ports, where the name of a list of the person's own stands for its ports.
+    pub fn ports_or_list(&self, text: &str, proto: Proto) -> String {
+        let own = self.port_lists.get(text.trim()).filter(|_| PortSet::parse(text, proto).is_err());
+        own.map_or(text, |own| own.of(proto)).to_string()
+    }
+
     pub fn set_port_list(&mut self, name: &str, tcp: &str, udp: &str) -> Result<()> {
         let name = checked_name(name, "a port list")?;
         if LISTS.iter().any(|l| l.word == name || l.title == name) {
@@ -335,6 +347,11 @@ mod tests {
         assert_eq!(settings.profile("office lan").unwrap(), &lan);
         assert_eq!(settings.port_list("mine").unwrap(), Ports { tcp: "80,9000-9010".into(), udp: "none".into() });
         assert_eq!(settings.port_list("rdp").unwrap().tcp, "3389");
+        assert_eq!(settings.ports_or_list("mine", Proto::Udp), "80,9000-9010");
+        assert_eq!(settings.ports_or_list("53", Proto::Udp), "53");
+        let both = Ports { tcp: "80".into(), udp: "53".into() };
+        let old = Ports { tcp: "none".into(), udp: "161".into() };
+        assert_eq!((both.of(Proto::Tcp), both.of(Proto::Udp), old.of(Proto::Tcp)), ("80", "53", "161"));
         let mut other = settings.clone();
         assert!(other.set_port_list("web", "80", "").is_err() && other.set_port_list("x", "99999", "").is_err());
         assert_eq!(Settings::load(&path).unwrap(), settings);

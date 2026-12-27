@@ -30,8 +30,8 @@ key, opens the help for that page.
 
 What to scan    networks, ranges, addresses or names; see "Targets"
 Find IPv6       adds the devices nearby that have an IPv6 address; see "IPv6"
-Port lists      ready-made choices of ports, such as web servers. TCP and UDP
-                each have their own, and UDP starts at none
+Port lists      ready-made choices of ports, such as web servers, and your own.
+                The same lists work for TCP and UDP; UDP starts at none
 TCP / UDP ports the ports themselves, if you would rather type them
 Profile         a name for everything on this page, to use it again
 
@@ -312,8 +312,9 @@ scans, and erasing the scans keeps your settings.
 
 My port lists
 Name the ports you often look for. Press "Choose ports" to choose them, or type
-them, then give the list a name and press "Save list". Your lists come first
-under "Port list" on the Scan page. To change a list, click it, edit the ports
+them, then give the list a name and press "Save list". One list works for both
+TCP and UDP. Enter "Other ports for UDP" only if those differ. Your lists come
+first in both pull-down lists on the Scan page. To change a list, click it, edit the ports
 and save it under the same name.
 
 
@@ -361,7 +362,7 @@ example. "Well-known ports" in this guide says what each number is for.
   all                 1 to 65535
   none                only find devices
 
-These work for UDP too, except quick and web. The default for UDP is none.
+These work for UDP too, with the usual UDP ports. The default for UDP is none.
 
 A port list is a name for the ports you are after. The window offers them under
 "TCP port list" and "UDP port list". On the command line their names are:
@@ -376,22 +377,27 @@ you do not know what is on a network; "exposed" are services that are often left
 open by mistake. The others go deeper into one kind of service. The mixed lists
 were picked by hand and are not a measured ranking.
 
-UDP has its own list, which starts at none. Few services use UDP, and it is slow
-to scan: a closed or silent port gives no answer, so the program has to wait.
-Its names, for -u on the command line, are:
+Every list works for TCP and for UDP, your own lists too. Some purposes use other
+ports over UDP: "Printers" is 515, 631 and 9100 for TCP but 161, 3702 and 5353
+for UDP. The program picks the right ones. The other lists use the same numbers.
 
-  none  common  exposed  dns  network-services  directory  file-sharing
-  databases  vpn  printers  cameras  smart-home  phones  management  well-known
-  all
-
-A list of your own can hold both kinds, and then it stands in both lists of the
-window. With --port-list you get both at once.
+UDP starts at none, because few services use it and it is slow to scan: a silent
+port gives no answer, so the program has to wait. A list such as "Web servers"
+can be chosen for UDP, but hardly anything will answer; a note says so first.
 
 Make your own on the Settings page: press "Choose ports", click the ports you
 want, type a name and press "Save list". Or on the command line:
 
   harms-network-scanner-windows-gui-only ports save doors -p 80,554,8000-8010
-  harms-network-scanner-windows-gui-only scan 192.168.1.0/24 --port-list doors
+  harms-network-scanner-windows-gui-only scan 192.168.1.0/24 -p doors
+  harms-network-scanner-windows-gui-only scan 192.168.1.0/24 -p doors -u doors
+
+The first scan uses the list for TCP, the second for TCP and UDP. If UDP needs
+other ports than TCP, enter them under "Other ports for UDP", or with -u. Lists
+you made before, with TCP and UDP ports, keep both.
+
+There is also --port-list NAME. It sets TCP, and UDP too when the list has UDP
+ports entered for it, as dns, network-services, phones, management and vpn do.
 
 Your lists stay when you install a newer version. To use them on another
 computer or in version 1, press "Export lists" and "Import lists", or:
@@ -450,7 +456,7 @@ what the service says as well. The official list of all registered ports is at
   427 TCP  SLP: finding services, such as on VMware hosts and old Macs
   443 both HTTPS: secure web pages; over UDP the newer QUIC
   445 TCP  SMB: Windows shared folders and printers. Never open to the internet
-  464 TCP  Kerberos passwords: changing a password in a Windows domain
+  464 both Kerberos passwords: changing a password in a Windows domain
   465 TCP  SMTPS: sending mail, encrypted
   500 UDP  IKE: setting up an IPsec VPN
   502 TCP  Modbus: industrial controllers and meters. Has no password
@@ -491,7 +497,7 @@ what the service says as well. The official list of all registered ports is at
  1883 TCP  MQTT: messages of smart home and other small devices
  1900 UDP  SSDP: how TVs, routers and media players find each other
  2000 TCP  Cisco SCCP: Cisco desk phones
- 2049 TCP  NFS: file sharing of Linux and Unix
+ 2049 both NFS: file sharing of Linux and Unix
  2082 TCP  cPanel: managing a website, without encryption
  2083 TCP  cPanel: managing a website, encrypted
  2121 TCP  FTP on another port

@@ -360,8 +360,8 @@ impl ScanOptions {
             let list = config.port_list(name)?;
             (s.tcp, s.udp) = (list.tcp, list.udp);
         }
-        put(&mut s.tcp, &self.ports);
-        put(&mut s.udp, &self.udp);
+        put(&mut s.tcp, &self.ports.as_ref().map(|text| config.ports_or_list(text, Proto::Tcp)));
+        put(&mut s.udp, &self.udp.as_ref().map(|text| config.ports_or_list(text, Proto::Udp)));
         put(&mut s.technique, &self.technique);
         put(&mut s.discovery, &self.discovery);
         put(&mut s.concurrency, &self.concurrency);
@@ -700,8 +700,8 @@ fn port_lists(command: PortsCommand, paths: &Paths) -> Result<()> {
         PortsCommand::List { output } => {
             no_csv(output)?;
             let config = saved(paths)?;
-            let own = config.port_lists.iter().map(|(name, p)| [name, p.tcp.as_str(), p.udp.as_str(), "your own"]);
-            let rows = own.chain(LISTS.iter().map(|l| [l.word, l.tcp, l.udp, l.title]));
+            let own = config.port_lists.iter().map(|(name, p)| [name, p.of(Proto::Tcp), p.of(Proto::Udp), "your own"]);
+            let rows = own.chain(LISTS.iter().map(|l| [l.word, l.tcp, l.ports(Proto::Udp), l.title]));
             if output == Output::Json {
                 let list: Vec<_> = rows
                     .map(|[name, tcp, udp, about]| serde_json::json!({ "name": name, "tcp": tcp, "udp": udp, "about": about }))
@@ -1026,7 +1026,8 @@ mod tests {
         for proto in [Proto::Tcp, Proto::Udp] {
             let lists = LISTS.iter().filter(|l| !["well-known", "all"].contains(&l.word));
             let listed = lists.flat_map(|l| {
-                let text = if proto == Proto::Tcp { l.tcp } else { l.udp };
+                // Lists without UDP ports of their own use the TCP numbers, which UDP has no names for.
+                let text = if proto == Proto::Tcp || l.ports(proto) != l.tcp { l.ports(proto) } else { "none" };
                 PortSet::parse(text, proto).unwrap().iter().collect::<Vec<_>>()
             });
             let all = listed.chain(services::common(proto));

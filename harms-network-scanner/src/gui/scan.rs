@@ -7,7 +7,7 @@ use harms_network_scanner_core::ipv6;
 use harms_network_scanner_core::kind::kind_of;
 use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::plan::{self, Plan};
-use harms_network_scanner_core::ports::{LISTS, UDP_LISTS};
+use harms_network_scanner_core::ports::{self, LISTS};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{
     Discovery, HostReport, PortRun, Proto, ScanSettings, ScanStatus, Technique, net, report,
@@ -360,16 +360,15 @@ fn LeaveOut() -> Element {
 /// The lists for one kind of ports, as name to pick them by, title and ports. The person's own come first.
 fn port_lists(config: &Config, proto: Proto) -> [Vec<(String, String, String)>; 2] {
     let udp = proto == Proto::Udp;
-    let own = config.port_lists.iter().map(|(name, ports)| {
-        let ports = if udp { &ports.udp } else { &ports.tcp };
-        (name.clone(), name.clone(), ports.clone())
-    });
-    let ready_made = if udp {
-        UDP_LISTS.iter().map(|(word, title, ports)| (word.to_string(), title.to_string(), ports.to_string())).collect()
-    } else {
-        LISTS.iter().map(|l| (l.word.to_string(), l.title.to_string(), l.tcp.to_string())).collect()
-    };
-    [own.filter(|(.., ports)| !ports.is_empty() && ports != "none").collect(), ready_made]
+    let own = config.port_lists.iter().map(|(name, ports)| (name.clone(), name.clone(), ports.of(proto).to_string()));
+    let title = |list: &ports::PortList| if udp && list.word == "none" { "No UDP ports" } else { list.title };
+    let mut ready_made: Vec<_> =
+        LISTS.iter().map(|l| (l.word.to_string(), title(l).to_string(), l.ports(proto).to_string())).collect();
+    if udp {
+        // UDP starts at none.
+        ready_made.rotate_right(1);
+    }
+    [own.collect(), ready_made]
 }
 
 /// The name of the list that holds these ports.
@@ -379,7 +378,7 @@ fn listed(lists: &[Vec<(String, String, String)>; 2], ports: &str) -> Option<Str
 }
 
 #[component]
-fn PortList(proto: Proto, picked: EventHandler<String>) -> Element {
+fn PortChoice(proto: Proto, picked: EventHandler<String>) -> Element {
     let app: App = use_context();
     let udp = proto == Proto::Udp;
     let lists = port_lists(&app.config.read(), proto);
@@ -446,12 +445,12 @@ fn PortFields() -> Element {
             }, "My lists…" }
         }
         div { class: "pair",
-            PortList { proto: Proto::Tcp, picked: move |ports| {
+            PortChoice { proto: Proto::Tcp, picked: move |ports| {
                 form.write().tcp = ports;
                 name.set(None);
                 filled += 1;
             } }
-            PortList { proto: Proto::Udp, picked: move |ports| {
+            PortChoice { proto: Proto::Udp, picked: move |ports| {
                 form.write().udp = ports;
                 name.set(None);
                 filled += 1;

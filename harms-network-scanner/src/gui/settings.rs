@@ -355,21 +355,21 @@ fn PortLists() -> Element {
     rsx! {
         section { id: "port-lists", class: "panel table",
             h2 { "My port lists" }
-            p { class: "muted", "Your lists come first under \"Ports to look for\" on the Scan page. The {LISTS.len()} lists that come with the program stay as they are." }
+            p { class: "muted", "A list works for both TCP and UDP. Your lists come first under \"Ports to look for\" on the Scan page. The {LISTS.len()} lists that come with the program stay as they are." }
             if own.is_empty() {
                 p { "No lists of your own yet. Make one below." }
             } else {
                 table {
-                    thead { tr { th { "Name" } th { "TCP ports" } th { "UDP ports" } th { "" } } }
+                    thead { tr { th { "Name" } th { "Ports" } th { "Other ports for UDP" } th { "" } } }
                     tbody {
                         for (list, ports) in own.clone() {
                             tr { key: "{list}",
                                 td { "{list}" }
-                                td { class: "mono wrap", "{ports.tcp}" }
-                                td { class: "mono wrap", "{ports.udp}" }
+                                td { class: "mono wrap", {shown(&ports.tcp)} }
+                                td { class: "mono wrap", {shown(&ports.udp)} }
                                 td {
                                     div { class: "row",
-                                        button { onclick: { let list = list.clone(); move |_| fill((&list, &ports.tcp, &ports.udp)) }, "Change" }
+                                        button { onclick: { let list = list.clone(); move |_| fill((&list, typed(&ports.tcp), typed(&ports.udp))) }, "Change" }
                                         button { class: "danger", onclick: move |_| { app.update_config(|c| c.remove_port_list(&list)); }, "Remove" }
                                     }
                                 }
@@ -421,8 +421,8 @@ fn PortLists() -> Element {
                 div { key: "{number}",
                     Text { label: "Name", value: name.peek().clone(), hint: "Such as: door cameras", oninput: move |v| name.set(v) }
                     div { class: "pair",
-                        Text { label: "TCP ports", value: tcp.peek().clone(), hint: "none", oninput: move |v| tcp.set(v) }
-                        Text { label: "UDP ports", value: udp.peek().clone(), hint: "none", oninput: move |v| udp.set(v) }
+                        Text { label: "Ports", value: tcp.peek().clone(), hint: "80,554,8000-8010", oninput: move |v| tcp.set(v) }
+                        Text { label: "Other ports for UDP (optional)", value: udp.peek().clone(), hint: "the same", oninput: move |v| udp.set(v) }
                     }
                 }
             }
@@ -445,7 +445,8 @@ fn PortLists() -> Element {
                         // As numbers, so that single ports can be taken out.
                         let ports = |text, proto| PortSet::parse(text, proto).unwrap_or_default().to_string();
                         let kept = name();
-                        fill((&kept, &ports(list.tcp, Proto::Tcp), &ports(list.udp, Proto::Udp)));
+                        let (tcp, udp) = (ports(list.ports(Proto::Tcp), Proto::Tcp), ports(list.ports(Proto::Udp), Proto::Udp));
+                        fill((&kept, &tcp, if tcp == udp { "" } else { &udp }));
                     },
                     option { value: "", selected: true, "Start from a ready-made list…" }
                     for list in LISTS.iter().filter(|l| l.word != "none") {
@@ -457,10 +458,19 @@ fn PortLists() -> Element {
                 p { class: "note error spaced", "{error}" }
             }
             p { class: "muted spaced", "Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields." }
-            Pick { title: "TCP", proto: Proto::Tcp, ports: tcp(), onchange: move |text| { tcp.set(text); filled += 1; } }
-            Pick { title: "UDP", proto: Proto::Udp, ports: udp(), onchange: move |text| { udp.set(text); filled += 1; } }
+            Pick { title: "TCP services", proto: Proto::Tcp, ports: tcp(), onchange: move |text| { tcp.set(text); filled += 1; } }
+            Pick { title: "UDP services, for \"Other ports for UDP\"", proto: Proto::Udp, ports: udp(), onchange: move |text| { udp.set(text); filled += 1; } }
         }
     }
+}
+
+/// A field for ports, where nothing means the same ports as the other one.
+fn typed(ports: &str) -> &str {
+    if ports == "none" { "" } else { ports }
+}
+
+fn shown(ports: &str) -> &str {
+    if ports == "none" { "the same" } else { ports }
 }
 
 /// Every port the program knows a name for, to switch on and off.

@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 use harms_network_scanner_windows_gui_only::ipv6::{self, Neighbour};
 use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::plan::{self, Plan};
-use harms_network_scanner_windows_gui_only::ports::{LISTS, UDP_LISTS};
+use harms_network_scanner_windows_gui_only::ports::{LISTS, PortList};
 use harms_network_scanner_windows_gui_only::runner::{self, Finished};
 use harms_network_scanner_windows_gui_only::settings::Settings;
 use harms_network_scanner_windows_gui_only::target::TargetSpec;
@@ -183,9 +183,9 @@ impl ScanPage {
                 name("TCP port list"),
                 combo(page, id::PORT_LIST, false),
                 name("TCP ports"),
-                combo(page, id::FIELD, true),
+                field(page),
                 name("UDP ports"),
-                combo(page, id::FIELD, true),
+                field(page),
                 name("Profile"),
                 combo(page, id::PROFILE, true),
                 button(page, "Sa&ve", id::SAVE_PROFILE),
@@ -267,8 +267,7 @@ impl ScanPage {
     }
 
     fn fill_choices(&self) {
-        self.basics[6].set_items(&["quick", "common", "well-known", "web", "all", "none"]);
-        self.basics[8].set_items(&["none", "common"]);
+        self.basics[8].hint("none");
         self.basics[10].combo_hint("Name");
         self.options[1].hint("Office, home…");
         self.options[7].set_items(&DISCOVERY.map(|d| d.1));
@@ -374,9 +373,9 @@ impl App {
             list.send(CB_SETDROPPEDWIDTH, to.px(LEFT_WIDTH) as usize, 0);
         }
         to.put(b[5], EDGE, top + 166, half, 20);
-        to.put(b[6], EDGE, top + 187, half, 240);
+        to.put(b[6], EDGE, top + 186, half, 25);
         to.put(b[7], right_half, top + 166, half, 20);
-        to.put(b[8], right_half, top + 187, half, 240);
+        to.put(b[8], right_half, top + 186, half, 25);
         to.put(b[9], EDGE, top + 218, LEFT_WIDTH, 20);
         to.put(b[10], EDGE, top + 239, LEFT_WIDTH - 82, 300);
         to.put(b[11], EDGE + LEFT_WIDTH - 74, top + 238, 74, 28);
@@ -640,19 +639,17 @@ impl App {
 
     /// The lists for one kind of ports, by the name they are shown with.
     fn port_lists(&self, proto: Proto) -> Vec<(String, String)> {
-        let udp = proto == Proto::Udp;
-        let built_in: Vec<_> = if udp {
-            UDP_LISTS.iter().map(|(_, title, ports)| (title.to_string(), ports.to_string())).collect()
-        } else {
-            LISTS.iter().map(|list| (list.title.to_string(), list.tcp.to_string())).collect()
-        };
-        let own = self.settings.borrow().port_lists.clone();
-        let own = own.into_iter().map(|(name, ports)| (name, if udp { ports.udp } else { ports.tcp }));
         // The person's own come first, because they made them for a reason. Only UDP starts with none.
-        let none = usize::from(udp);
-        let mut lists = built_in;
-        lists.splice(none..none, own.filter(|(_, ports)| ports != "none"));
-        lists
+        let (none, others): (Vec<_>, Vec<_>) = LISTS.iter().partition(|list| list.word == "none");
+        let built_in = |list: &&PortList| (list.title.to_string(), list.ports(proto).to_string());
+        let settings = self.settings.borrow();
+        let own = settings.port_lists.iter().map(|(name, ports)| (name.clone(), ports.of(proto).to_string()));
+        let lists = own.chain(others.iter().map(built_in));
+        if proto == Proto::Udp {
+            [("No UDP ports".to_string(), "none".to_string())].into_iter().chain(lists).collect()
+        } else {
+            lists.chain(none.iter().map(built_in)).collect()
+        }
     }
 
     /// The pull-down list and the field below it.

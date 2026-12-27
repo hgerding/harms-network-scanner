@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::net::{self, Interface, Route};
 use crate::ports::PortSet;
+use crate::services;
 use crate::target::{TargetSet, TargetSpec};
 use crate::{Discovery, Error, Proto, Result, ScanSettings, Snapshot, Technique, invalid};
 
@@ -117,6 +118,12 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
     }
     if !udp.is_empty() {
         warnings.push("UDP ports that stay silent are reported as timeout, whether open or filtered".into());
+        let known = udp.iter().filter(|port| services::name(Proto::Udp, *port).is_some()).count();
+        if known * 2 < udp.count() {
+            warnings.push(
+                "most of these ports have no known UDP service, so over UDP hardly anything will answer, slowly".into(),
+            );
+        }
     }
     let far = beyond_arp(&set, &route, interfaces);
     if settings.discovery == Discovery::Arp && far.count() > 0 {

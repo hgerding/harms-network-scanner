@@ -79,7 +79,8 @@ mod tests {
         for proto in [Proto::Tcp, Proto::Udp] {
             let lists = LISTS.iter().filter(|l| !["well-known", "all"].contains(&l.word));
             let listed = lists.flat_map(|l| {
-                let text = if proto == Proto::Tcp { l.tcp } else { l.udp };
+                // Lists without UDP ports of their own use the TCP numbers, which UDP has no names for.
+                let text = if proto == Proto::Tcp || l.ports(proto) != l.tcp { l.ports(proto) } else { "none" };
                 PortSet::parse(text, proto).unwrap().iter().collect::<Vec<_>>()
             });
             let all = listed.chain(services::common(proto));

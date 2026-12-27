@@ -40,7 +40,7 @@ const SCAN: &[Opt] = &[
     long("include-gateway", "", "Also scan the router or firewall of this network, which is left out otherwise"),
     long("port-list", "NAME", "A named list of ports, such as web, rdp or dns (see the ports list command)"),
     opt('p', "ports", "PORTS", "TCP ports: 22,80,8000-8100, or quick, common, well-known, web, all, none"),
-    opt('u', "udp", "PORTS", "UDP ports: 53,161, or none, common, dns, vpn and more (see the guide)"),
+    opt('u', "udp", "PORTS", "UDP ports: 53,161, or the name of any port list; none by default"),
     long("technique", "connect|syn", "connect always works; syn needs Npcap on Windows, root on Linux"),
     long("discovery", "auto|arp|tcp|off", "How to find hosts; off scans every address"),
     long("skip-unknown", "", "Do not port-scan addresses that stayed silent during discovery"),

@@ -19,13 +19,23 @@ use super::win::{
 use super::{App, EDGE, Layout, button, id, label, win};
 use crate::guide::purpose;
 
-const HINT: &str = "Your own lists appear first under Port list on the Scan page. Click a list to change it.";
+const HINT: &str =
+    "A list works for both TCP and UDP, and comes first in both on the Scan page. Click a list to change it.";
 const TICK_HINT: &str =
     "Click a port to put it in the list below or take it out. Then give the list a name and save it.";
 const BACKUP_HINT: &str = "Click a backup, then restore or delete it. \"Open folder\" shows where the files are.";
 const TICK: &str = "&Choose ports…";
 /// Added to the number of a UDP port to tell its row from the TCP one.
 const UDP: i64 = 1 << 16;
+
+/// A field for ports, where nothing means the same ports as the other one.
+fn typed(ports: &str) -> String {
+    if ports == "none" { String::new() } else { ports.to_string() }
+}
+
+fn shown(ports: &str) -> String {
+    if ports == "none" { "the same".into() } else { ports.to_string() }
+}
 
 pub struct SettingsPage {
     headings: [Control; 2],
@@ -109,7 +119,7 @@ impl SettingsPage {
                 button(page, "Import lists…", id::IMPORT_LISTS),
                 button(page, "Export lists…", id::EXPORT_LISTS),
             ],
-            fields: [name("Name"), field(), name("TCP ports"), field(), name("UDP ports"), field()],
+            fields: [name("Name"), field(), name("Ports"), field(), name("Other ports for UDP"), field()],
             actions: [button(page, "Sa&ve list", id::SAVE_LIST), button(page, "&Remove", id::REMOVE_LIST)],
         };
         new.menu[1].set_items(&["along the top", "at the side"]);
@@ -122,11 +132,11 @@ impl SettingsPage {
         new.backups.set_empty_text("No backups yet. Clearing the settings or erasing the scans makes one.");
         new.backups.control.show(false);
         new.backup_actions.iter().for_each(|c| c.show(false));
-        new.lists.set_columns(&[("Name", 30), ("TCP ports", 45), ("UDP ports", 25)]);
+        new.lists.set_columns(&[("Name", 30), ("Ports", 45), ("Other ports for UDP", 25)]);
         new.lists.set_empty_text("No lists of your own yet.");
         new.fields[1].hint("Door cameras");
         new.fields[3].hint("80,554,8000-8010");
-        new.fields[5].hint("none");
+        new.fields[5].hint("the same");
         new
     }
 }
@@ -252,7 +262,11 @@ impl App {
         let lists = self.settings.borrow().port_lists.clone();
         let rows = (0..)
             .zip(lists)
-            .map(|(id, (name, ports))| TableRow { id, cells: vec![name, ports.tcp, ports.udp], ..Default::default() })
+            .map(|(id, (name, ports))| TableRow {
+                id,
+                cells: vec![name, shown(&ports.tcp), shown(&ports.udp)],
+                ..Default::default()
+            })
             .collect();
         self.options.lists.set_rows(rows, true);
         self.options.actions[1].enable(!self.options.lists.selected().is_empty());
@@ -380,8 +394,8 @@ impl App {
         let found = name.and_then(|name| self.settings.borrow().port_lists.get(&name).cloned().map(|l| (name, l)));
         if let Some((name, ports)) = found {
             p.fields[1].set_text(&name);
-            p.fields[3].set_text(&ports.tcp);
-            p.fields[5].set_text(&ports.udp);
+            p.fields[3].set_text(&typed(&ports.tcp));
+            p.fields[5].set_text(&typed(&ports.udp));
         }
     }
 

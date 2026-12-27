@@ -19,10 +19,11 @@ impl PortSet {
                 "all" => ranges.push((1, 65535)),
                 "well-known" => ranges.push((1, 1023)),
                 "common" => ranges.extend(services::common(proto).map(|p| (p, p))),
-                "quick" if proto == Proto::Tcp => ranges.extend(QUICK.iter().map(|p| (*p, *p))),
+                "quick" => ranges.extend(if proto == Proto::Udp { QUICK_UDP } else { QUICK }.iter().map(|p| (*p, *p))),
                 "web" => ranges.extend([80, 443, 3000, 5000, 8000, 8008, 8080, 8081, 8443, 8888, 9443].map(|p| (p, p))),
-                word => match UDP_LISTS.iter().find(|l| l.0 == word && proto == Proto::Udp) {
-                    Some((.., ports)) => ranges.extend(Self::parse(ports, proto)?.ranges),
+                // The words above have no numbers of their own in the lists, so this ends.
+                word => match LISTS.iter().find(|l| l.word == word) {
+                    Some(list) => ranges.extend(Self::parse(list.ports(proto), proto)?.ranges),
                     None => ranges.push(parse_range(word)?),
                 },
             }
@@ -73,7 +74,7 @@ fn parse_range(word: &str) -> Result<(u16, u16)> {
     let port = |text: &str| -> Result<u16> {
         text.parse().ok().filter(|p| *p != 0).ok_or_else(|| -> Error {
             invalid(format!(
-                "\"{word}\" is not a port: use 1 to 65535, a range such as 8000-8100, or quick, common, well-known, web, all"
+                "\"{word}\" is not a port: use 1 to 65535, a range such as 8000-8100, or the name of a list such as quick, web or all"
             ))
         })
     };
@@ -106,13 +107,24 @@ impl fmt::Display for PortSet {
     }
 }
 
-/// Ports that belong to one purpose, to pick by name instead of typing numbers.
+/// Ports that belong to one purpose, to pick by name instead of typing numbers. Every list can be used for
+/// TCP and for UDP.
 pub struct PortList {
     /// The short name for the command line.
     pub word: &'static str,
     pub title: &'static str,
     pub tcp: &'static str,
+    /// What `--port-list` scans over UDP as well. For all that UDP can scan see `ports`.
     pub udp: &'static str,
+}
+
+impl PortList {
+    /// The ports of this list for TCP, or for UDP. A purpose that has UDP ports of its own uses those, and any
+    /// other uses the same numbers.
+    pub fn ports(&self, proto: Proto) -> &'static str {
+        let own = UDP_PORTS.iter().find(|own| proto == Proto::Udp && own.0 == self.word);
+        own.map_or(self.tcp, |own| own.1)
+    }
 }
 
 const fn list(word: &'static str, title: &'static str, tcp: &'static str, udp: &'static str) -> PortList {
@@ -121,6 +133,9 @@ const fn list(word: &'static str, title: &'static str, tcp: &'static str, udp: &
 
 /// The ports most often found open, a few from each purpose.
 const QUICK: &[u16] = &[21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587, 993, 995, 3389, 8080, 9100];
+/// The same for UDP, which has other services.
+const QUICK_UDP: &[u16] =
+    &[53, 67, 69, 111, 123, 137, 138, 161, 389, 500, 514, 1194, 1434, 1900, 3702, 4500, 5060, 5353];
 const POPULAR_50: &str = "21-23,25,53,80,88,110,111,135,139,143,389,443,445,465,554,587,631,636,873,993,995,1433,1521,\
      1723,1883,2049,2222,3000,3306,3389,5000,5060,5432,5900,5985,6379,7547,8000,8008,8080,8081,8443,8888,9000,9090,\
      9100,10000,27017";
@@ -131,7 +146,7 @@ pub const LISTS: &[PortList] = &[
     // By what people look for most. These are picked by hand and not a measured ranking.
     list("quick", "Quick look: the 18 most common ports", "quick", "none"),
     list("popular-50", "Popular: 50 ports", POPULAR_50, "none"),
-    list("common", "Popular: common services, about 130 ports", "common", "none"),
+    list("common", "Popular: common services", "common", "none"),
     list("exposed", "Popular: often left open by mistake", EXPOSED, "none"),
     // By purpose.
     list("web", "Web servers (HTTP and HTTPS)", "web", "none"),
@@ -161,25 +176,19 @@ pub const LISTS: &[PortList] = &[
     list("none", "No ports, only find devices", "none", "none"),
 ];
 
-/// UDP ports for each purpose: word, title and ports. They are apart from the lists above, because UDP
-/// is slow and most services have none.
-pub const UDP_LISTS: &[(&str, &str, &str)] = &[
-    ("none", "No UDP ports", "none"),
-    ("common", "Popular: common services", "common"),
-    ("exposed", "Popular: often left open by mistake", "53,69,111,123,137,161,389,1434,1900,3702,5353,11211"),
-    ("dns", "DNS servers", "53"),
-    ("network-services", "Network services (DNS, NTP, SNMP, LDAP)", "53,123,161,389"),
-    ("directory", "Windows domain controllers", "53,88,123,137,389,464"),
-    ("file-sharing", "File sharing", "69,111,137,138,2049"),
-    ("databases", "Databases", "1434"),
-    ("vpn", "VPN gateways", "500,1194,1701,4500,51820"),
-    ("printers", "Printers", "161,3702,5353"),
-    ("cameras", "Cameras and recorders", "1900,3702"),
-    ("smart-home", "Smart home and media players", "1900,5353"),
-    ("phones", "Internet phones (SIP)", "3478,5060"),
-    ("management", "Routers, switches and servers", "161,623"),
-    ("well-known", "Well-known ports (1 to 1023)", "well-known"),
-    ("all", "All 65,535 ports", "all"),
+/// For the lists above whose purpose has other ports over UDP.
+const UDP_PORTS: &[(&str, &str)] = &[
+    ("exposed", "53,69,111,123,137,161,389,1434,1900,3702,5353,11211"),
+    ("network-services", "53,123,161,389"),
+    ("directory", "53,88,123,137,389,464"),
+    ("file-sharing", "69,111,137,138,2049"),
+    ("databases", "1434"),
+    ("vpn", "500,1194,1701,4500,51820"),
+    ("printers", "161,3702,5353"),
+    ("cameras", "1900,3702"),
+    ("smart-home", "1900,5353"),
+    ("phones", "3478,5060"),
+    ("management", "161,623"),
 ];
 
 #[cfg(test)]
@@ -222,19 +231,20 @@ mod tests {
     }
 
     #[test]
-    fn udp_lists_can_be_scanned_and_typed() {
-        let udp = |text: &str| PortSet::parse(text, Proto::Udp).unwrap();
-        for (word, title, ports) in UDP_LISTS {
-            assert_eq!(udp(word), udp(ports), "{word}");
-            assert_eq!(udp(word).is_empty(), *word == "none");
-            let same = LISTS
-                .iter()
-                .find(|l| l.word == *word)
-                .is_none_or(|l| l.title == *title || ["none", "common"].contains(word));
-            assert!(same, "{word}");
+    fn every_list_works_for_tcp_and_udp() {
+        for proto in [Proto::Tcp, Proto::Udp] {
+            for list in LISTS {
+                let typed = PortSet::parse(list.word, proto).unwrap();
+                assert_eq!(typed, PortSet::parse(list.ports(proto), proto).unwrap(), "{}", list.word);
+                assert_eq!(typed.is_empty(), list.word == "none", "{}", list.word);
+            }
+            assert_eq!(PortSet::parse("quick", proto).unwrap().count(), 18);
         }
-        assert_eq!(udp("vpn,53").count(), 6);
-        assert!(PortSet::parse("vpn", Proto::Tcp).is_err());
+        for (word, _) in UDP_PORTS {
+            assert!(LISTS.iter().any(|l| l.word == *word), "{word}");
+        }
+        let udp = |text: &str| PortSet::parse(text, Proto::Udp).unwrap();
+        assert_eq!((udp("vpn,53").count(), udp("rdp").to_string()), (6, "3389".into()));
     }
 
     #[test]

@@ -46,6 +46,14 @@ pub struct Ports {
     pub udp: String,
 }
 
+impl Ports {
+    /// The ports for TCP or for UDP. A list with ports for only one of them offers those for the other too.
+    pub fn of(&self, proto: Proto) -> &str {
+        let (own, other) = if proto == Proto::Udp { (&self.udp, &self.tcp) } else { (&self.tcp, &self.udp) };
+        if ["", "none"].contains(&own.trim()) { other } else { own }
+    }
+}
+
 impl Default for Ports {
     fn default() -> Self {
         Self { tcp: "none".into(), udp: "none".into() }
@@ -201,6 +209,12 @@ impl Config {
         built_in.map(|l| Ports { tcp: l.tcp.into(), udp: l.udp.into() }).or_else(own).ok_or_else(|| {
             self.set_aside(PORT_LISTS, name).unwrap_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
         })
+    }
+
+    /// What was typed for one kind of ports, where the name of a list of the person's own stands for its ports.
+    pub fn ports_or_list(&self, text: &str, proto: Proto) -> String {
+        let own = self.port_lists.get(text.trim()).filter(|_| PortSet::parse(text, proto).is_err());
+        own.map_or(text, |own| own.of(proto)).to_string()
     }
 
     pub fn set_port_list(&mut self, name: &str, tcp: &str, udp: &str) -> Result<()> {
@@ -380,6 +394,11 @@ mod tests {
         assert_eq!(config.profile("office lan").unwrap(), &settings);
         assert_eq!(config.port_list("mine").unwrap(), Ports { tcp: "80,9000-9010".into(), udp: "none".into() });
         assert_eq!(config.port_list("rdp").unwrap().tcp, "3389");
+        assert_eq!(config.ports_or_list("mine", Proto::Udp), "80,9000-9010");
+        assert_eq!(config.ports_or_list("53", Proto::Udp), "53");
+        let both = Ports { tcp: "80".into(), udp: "53".into() };
+        let old = Ports { tcp: "none".into(), udp: "161".into() };
+        assert_eq!((both.of(Proto::Tcp), both.of(Proto::Udp), old.of(Proto::Tcp)), ("80", "53", "161"));
         let mut other = config.clone();
         assert!(other.set_port_list("web", "80", "").is_err() && other.set_port_list("x", "99999", "").is_err());
         let mut elsewhere = Config::default();

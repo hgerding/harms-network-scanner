@@ -8,6 +8,7 @@ use std::sync::mpsc::channel;
 use crate::json::Json;
 use crate::net::{self, Interface, Route};
 use crate::ports::PortSet;
+use crate::services;
 use crate::target::{TargetSet, TargetSpec};
 use crate::{Cancel, Discovery, Error, Proto, Result, SLICE, ScanSettings, Snapshot, Technique, invalid, object, sys};
 
@@ -106,6 +107,12 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     }
     if !udp.is_empty() {
         warnings.push("UDP ports that stay silent are reported as timeout, whether open or filtered".into());
+        let known = udp.iter().filter(|port| services::name(Proto::Udp, *port).is_some()).count();
+        if known * 2 < udp.count() {
+            warnings.push(
+                "most of these ports have no known UDP service, so over UDP hardly anything will answer, slowly".into(),
+            );
+        }
     }
     let far = beyond_arp(&set, &route, &interfaces);
     if settings.discovery == Discovery::Arp && far.count() > 0 {

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
+use harms_network_scanner_windows_gui_only::Proto;
 use harms_network_scanner_windows_gui_only::backups::Kind;
 use harms_network_scanner_windows_gui_only::json::Json;
 use harms_network_scanner_windows_gui_only::makers::Makers;
@@ -156,7 +157,11 @@ fn scan_settings(args: &Args, targets: &[String], saved: &Settings) -> Result<Sc
         ("notes", &mut s.notes),
     ] {
         if let Some(value) = args.get(name) {
-            *slot = value.to_string();
+            *slot = match name {
+                "ports" => saved.ports_or_list(value, Proto::Tcp),
+                "udp" => saved.ports_or_list(value, Proto::Udp),
+                _ => value.to_string(),
+            };
         }
     }
     // A profile and --exclude already say what to leave out.
@@ -655,8 +660,8 @@ fn new_makers(makers: std::result::Result<Makers, Error>) -> Result<()> {
 }
 
 fn port_lists(saved: &Settings, output: Output) -> Result<()> {
-    let built_in = LISTS.iter().map(|l| [l.word, l.tcp, l.udp, l.title]);
-    let own = saved.port_lists.iter().map(|(name, p)| [name, p.tcp.as_str(), p.udp.as_str(), "your own"]);
+    let built_in = LISTS.iter().map(|l| [l.word, l.tcp, l.ports(Proto::Udp), l.title]);
+    let own = saved.port_lists.iter().map(|(name, p)| [name, p.of(Proto::Tcp), p.of(Proto::Udp), "your own"]);
     let all = built_in.chain(own);
     if output == Output::Json {
         let item = |[name, tcp, udp, about]: [&str; 4]| object! { "name" => name, "tcp" => tcp, "udp" => udp, "about" => about };
