@@ -11,41 +11,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: scanner-mac-openbsd-${{ github.ref }}-${{ github.sha }}
+  group: scanner-mac-openbsd-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  arp:
-    runs-on: macos-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          set +e
-          cd harms-network-scanner
-          for n in 0 1; do sudo ifconfig feth$n create; done
-          sudo ifconfig feth0 peer feth1; sudo ifconfig feth0 inet 10.77.0.1/24 up; sudo ifconfig feth1 up
-          sudo python3 -I tests/fake-device.py feth1 arp 11 &
-          sudo python3 -I tests/fake-device.py feth1 arp 10 &
-          sleep 3
-          cat > /tmp/touch.py <<'P'
-          import socket, sys, threading
-          def go(port):
-              s = socket.socket(); s.settimeout(1); print(sys.argv[1], port, s.connect_ex((sys.argv[1], port)))
-          for p in (443, 80, 22): threading.Thread(target=go, args=(p,)).start()
-          P
-          show() { echo "$(date +%T) $(arp -anlx | grep -E '^10.77.0.1[01] ' | tr -s ' ' | tr '\n' '|')"; }
-          sudo python3 /tmp/touch.py 10.77.0.11; sudo python3 /tmp/touch.py 10.77.0.10; show
-          sudo pkill -f "fake-device.py feth1 arp 11"; sleep 1; pgrep -fl fake-device
-          sudo tcpdump -lni feth0 arp > /tmp/arp.txt 2>/dev/null &
-          for n in 1 2 3 4 5 6 7 8 9 10; do sleep 20; show; done
-          echo "== touch"; date +%T
-          sudo python3 /tmp/touch.py 10.77.0.11; sudo python3 /tmp/touch.py 10.77.0.10
-          for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do show; sleep 2; done
-          echo "== touch again"; sudo python3 /tmp/touch.py 10.77.0.11; show; sleep 3; show
-          cat /tmp/arp.txt; sudo pkill tcpdump; sudo pkill -f fake-device
   mac:
-    if: false
     runs-on: macos-latest
     timeout-minutes: 30
     defaults:
@@ -99,7 +69,6 @@ jobs:
           retention-days: 30
 
   openbsd:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -147,10 +116,12 @@ jobs:
           export DISPLAY=:7 LIBGL_ALWAYS_SOFTWARE=1
           harms-network-scanner --data-dir /tmp/window > /tmp/window.log 2>&1 &
           sleep 25
-          import -window root -quality 45 /tmp/window.jpg
+          import -window root /tmp/window.png
           cat /tmp/xvfb.log /tmp/window.log
-          echo PICTURE; openssl base64 -in /tmp/window.jpg; echo PICTUREEND
-          pgrep -l harms-network
+          # A window with text has many shades; an empty one has a few.
+          colors=$(identify -format %k /tmp/window.png)
+          echo "$colors colors"
+          pgrep -l harms-network && test "$colors" -gt 60
           result=$?
           pkill harms-network; pkill Xvfb
           exit $result

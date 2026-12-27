@@ -91,7 +91,7 @@ cargo build --release
 
 The program is `target/release/harms-network-scanner`. The window needs X, like every window there. For the
 command line alone, only the package `rust` is needed: `cargo build --release --no-default-features`.
-If compiling runs out of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
+It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. If it runs out of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
 
 ## If it does not compile
 
@@ -137,7 +137,7 @@ Things to know before you start:
   weakness, but nobody promises to fix one.
 - The SQLite database in `rusqlite` is written in C.
 - Code here that calls the system directly is in `src/main.rs` and, in the core, in `neighbours.rs`, `net.rs`, `plan.rs`,
-  `discover.rs` and `probe/connect.rs`. Search for `unsafe`.
+  `discover.rs`, `link.rs`, `bsd.rs` and `probe/connect.rs`. Search for `unsafe`.
 - The command line alone needs 82 crates: `cargo build --release --no-default-features`.
 - Version 2 (`harms-network-scanner-windows-gui-only`) does the same work with two.
 

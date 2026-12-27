@@ -25,9 +25,8 @@ use crate::{Discovery, Liveness, PortState};
 /// Between them these are answered, or refused, by most devices.
 const TCP_PING: [u16; 8] = [443, 80, 22, 445, 3389, 135, 53, 8080];
 
-/// Linux waits 5 seconds before it doubts a known neighbour, then asks three times. macOS asks again when
-/// it has not heard from a neighbour for one to three minutes, and forgets it 7 to 14 seconds later.
-const ARP_RECHECK: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 15 } else { 9 });
+/// Linux waits 5 seconds before it doubts a known neighbour, then asks three times.
+const ARP_RECHECK: Duration = Duration::from_secs(9);
 
 #[derive(Debug, Clone)]
 pub struct Found {
@@ -188,8 +187,7 @@ impl Discoverer {
                     let reason = format!("no reply; it answered {asking} earlier and may be gone now");
                     return Found { liveness: Liveness::Unknown, reason, latency: None, mac: entry.flatten() };
                 }
-                tokio::time::sleep(ARP_RECHECK).await;
-                entry = self.neighbour(ip, interface);
+                entry = self.recheck(ip, interface).await;
             }
             match entry {
                 Some(Some(mac)) => {
@@ -205,6 +203,22 @@ impl Discoverer {
             (Liveness::Unknown, format!("no reply in {} ms", started.elapsed().as_millis()))
         };
         Found { liveness, reason, latency: None, mac: None }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    async fn recheck(&self, ip: IpAddr, interface: u32) -> Option<Option<String>> {
+        tokio::time::sleep(ARP_RECHECK).await;
+        self.neighbour(ip, interface)
+    }
+
+    /// macOS believes an answer for up to three minutes. After that the probes above made it ask again, but
+    /// it keeps the old entry, so whether an answer came has to be asked separately.
+    #[cfg(target_os = "macos")]
+    async fn recheck(&self, ip: IpAddr, interface: u32) -> Option<Option<String>> {
+        if ip.is_ipv6() {
+            tokio::time::sleep(ARP_RECHECK).await;
+        }
+        self.neighbour(ip, interface).map(|mac| mac.filter(|_| !crate::bsd::unanswered(ip)))
     }
 
     /// Outer `None`: not in the table. Inner `None`: asked, and nobody answered.

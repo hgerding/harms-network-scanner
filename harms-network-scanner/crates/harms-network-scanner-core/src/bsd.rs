@@ -20,6 +20,10 @@ struct Layout {
 
 #[cfg(any(target_os = "macos", test))]
 const MACOS: Layout = Layout { header: Some(92), index: 4, addresses: 12, align: 4, inet6: 30 };
+/// The longer messages of macOS, which `arp -x` shows as well. They also say how often a neighbour was
+/// asked since it last answered.
+#[cfg(any(target_os = "macos", test))]
+const MACOS_LONG: Layout = Layout { header: Some(136), index: 4, addresses: 20, align: 4, inet6: 30 };
 #[cfg(any(target_os = "openbsd", test))]
 const OPENBSD: Layout = Layout { header: None, index: 6, addresses: 12, align: 8, inet6: 24 };
 
@@ -27,14 +31,27 @@ fn read<const N: usize>(bytes: &[u8], at: usize) -> Option<[u8; N]> {
     bytes.get(at..at + N)?.try_into().ok()
 }
 
-fn parse(mut bytes: &[u8], layout: Layout) -> Vec<Neighbour> {
-    let mut list = Vec::new();
-    while let Some(length) = read(bytes, 0).map(|l| u16::from_ne_bytes(l) as usize) {
-        let Some(message) = bytes.get(..length).filter(|m| !m.is_empty()) else { break };
-        list.extend(one(message, layout));
+/// Each message starts with its length.
+fn messages(mut bytes: &[u8]) -> impl Iterator<Item = &[u8]> {
+    std::iter::from_fn(move || {
+        let length = u16::from_ne_bytes(read(bytes, 0)?) as usize;
+        let message = bytes.get(..length).filter(|m| !m.is_empty())?;
         bytes = &bytes[length..];
-    }
-    list
+        Some(message)
+    })
+}
+
+fn parse(bytes: &[u8], layout: Layout) -> Vec<Neighbour> {
+    messages(bytes).filter_map(|message| one(message, layout)).collect()
+}
+
+/// Whether macOS has asked this neighbour again and still waits for the answer.
+#[cfg(any(target_os = "macos", test))]
+fn asked_again(bytes: &[u8], ip: IpAddr) -> bool {
+    const TIMES_ASKED: usize = 100;
+    messages(bytes)
+        .filter(|message| one(message, MACOS_LONG).is_some_and(|(other, ..)| other == ip))
+        .any(|message| read(message, TIMES_ASKED).is_some_and(|times| u32::from_ne_bytes(times) > 0))
 }
 
 fn one(message: &[u8], layout: Layout) -> Option<Neighbour> {
@@ -82,6 +99,8 @@ fn next_frame<'a>(delivered: &'a [u8], at: &mut usize) -> Option<&'a [u8]> {
     frame
 }
 
+#[cfg(target_os = "macos")]
+pub use system::unanswered;
 #[cfg(any(target_os = "macos", target_os = "openbsd"))]
 pub use system::{Bpf, table};
 
@@ -102,16 +121,21 @@ mod system {
 
     /// The neighbours the system knows by ARP, or with `v6` by Neighbor Discovery.
     pub fn table(v6: bool) -> Vec<Neighbour> {
+        parse(&dump(v6, libc::NET_RT_FLAGS), LAYOUT)
+    }
+
+    /// macOS keeps the MAC address of a neighbour that has gone. This says whether it asked for it again in
+    /// the last moments, without an answer.
+    #[cfg(target_os = "macos")]
+    pub fn unanswered(ip: IpAddr) -> bool {
+        /// From `sys/socket_private.h`.
+        const NET_RT_DUMPX_FLAGS: c_int = 9;
+        asked_again(&dump(ip.is_ipv6(), NET_RT_DUMPX_FLAGS), ip)
+    }
+
+    fn dump(v6: bool, kind: c_int) -> Vec<u8> {
         let family = if v6 { libc::AF_INET6 } else { libc::AF_INET };
-        let question = [
-            libc::CTL_NET,
-            libc::PF_ROUTE,
-            0,
-            family,
-            libc::NET_RT_FLAGS,
-            libc::RTF_LLINFO,
-            /* routing table */ 0,
-        ];
+        let question = [libc::CTL_NET, libc::PF_ROUTE, 0, family, kind, libc::RTF_LLINFO, /* routing table */ 0];
         // Only OpenBSD has several routing tables.
         let question = &question[..if cfg!(target_os = "openbsd") { 7 } else { 6 }];
         // The table can grow between asking for its size and for its contents.
@@ -119,7 +143,8 @@ mod system {
             let Ok(size) = ask(question, None) else { break };
             let mut buffer = vec![0u8; size + size / 4 + 1024];
             if let Ok(length) = ask(question, Some(&mut buffer)) {
-                return parse(&buffer[..length.min(buffer.len())], LAYOUT);
+                buffer.truncate(length);
+                return buffer;
             }
         }
         Vec::new()
@@ -295,6 +320,19 @@ mod tests {
     }
 
     #[test]
+    fn a_neighbour_that_macos_waits_for_has_not_answered() {
+        let ip = |last| IpAddr::from([10, 0, 0, last]);
+        let mut gone = message(MACOS_LONG, ip(9), Some(MAC));
+        gone[100..104].copy_from_slice(&4u32.to_ne_bytes());
+        let all = [message(MACOS_LONG, ip(8), Some(MAC)), gone].concat();
+        assert_eq!(parse(&all, MACOS_LONG).len(), 2);
+        assert_eq!([8, 9, 10].map(|last| asked_again(&all, ip(last))), [false, true, false]);
+        for length in 0..all.len() {
+            asked_again(&all[..length], ip(9));
+        }
+    }
+
+    #[test]
     fn takes_every_frame_out_of_one_delivery() {
         let frame = |data: &[u8]| {
             let mut f = vec![0u8; 18];
@@ -325,6 +363,10 @@ mod tests {
         // Which neighbours there are depends on the network, but asking has to work.
         for v6 in [false, true] {
             assert!(table(v6).iter().all(|(ip, index, _)| ip.is_ipv6() == v6 && *index > 0));
+            #[cfg(target_os = "macos")]
+            for (ip, ..) in table(v6) {
+                unanswered(ip);
+            }
         }
     }
 }
