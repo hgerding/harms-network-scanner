@@ -108,6 +108,7 @@ mod id {
     pub const MY_LISTS: u16 = 620;
     pub const LIST_PORTS: u16 = 621;
     pub const EMPTY_LIST: u16 = 622;
+    pub const READY_MADE: u16 = 623;
     pub const RESPONSIBLE: u16 = 700;
     pub const ABOUT: u16 = 701;
     /// The box that asks what to do with an address.
@@ -350,7 +351,9 @@ unsafe extern "system" fn page_window(window: HWND, what: u32, w: WPARAM, l: LPA
         }
         _ => {}
     }
-    if matches!(what, WM_COMMAND | WM_NOTIFY | WM_DRAWITEM | WM_CTLCOLORSTATIC | WM_CTLCOLOREDIT | WM_SETCURSOR)
+    let passed_on = matches!(what, WM_COMMAND | WM_NOTIFY | WM_DRAWITEM | WM_SETCURSOR)
+        || matches!(what, WM_CTLCOLORSTATIC | WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX);
+    if passed_on
         && let Some(app) = APP.get()
         && let Some(answer) = app.handle(what, w, l)
     {
@@ -445,9 +448,11 @@ fn show_adapters(page: HWND) -> Control {
     check
 }
 
+const ONLY_OPEN: &str = "Only show devices with open &ports";
+
 fn only_open(page: HWND) -> Control {
     let style = WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32;
-    Control::new(page, "BUTTON", "Only show devices with open &ports", style, 0, id::ONLY_OPEN)
+    Control::new(page, "BUTTON", ONLY_OPEN, style, 0, id::ONLY_OPEN)
 }
 
 impl App {
@@ -494,6 +499,7 @@ impl App {
 
     fn start(&self) {
         look::read_theme();
+        look::use_theme(self.main);
         self.use_fonts();
         self.start_scan_page();
         self.show_profiles();
@@ -621,6 +627,18 @@ impl App {
         // Lists that have rows get them again with these columns.
         self.scan.results.set_columns(&device::columns(chosen, false, false));
         self.history.details.set_columns(&device::columns(chosen, false, false));
+    }
+
+    /// Says behind the check mark how many devices it hides.
+    fn tell_hidden(&self, check: Control, hidden: usize) {
+        let text = match hidden {
+            0 => ONLY_OPEN.to_string(),
+            n => format!("{ONLY_OPEN} ({n} hidden)"),
+        };
+        if check.text() != text {
+            check.set_text(&text);
+            self.arrange();
+        }
     }
 
     /// After a change of what should be listed.
@@ -783,9 +801,11 @@ impl App {
             WM_PAINT => self.paint(),
             WM_CTLCOLORSTATIC => return Some(self.color_label(w as HDC, Control(l as HWND))),
             WM_CTLCOLOREDIT => return Some(look::field_brush(w as HDC, TEXT, PAGE)),
-            // Another theme, such as one with high contrast.
+            WM_CTLCOLORLISTBOX => return Some(look::field_brush(w as HDC, TEXT, WHITE)),
+            // Another theme, such as a dark one or one with high contrast.
             WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
                 look::read_theme();
+                look::use_theme(self.main);
                 self.arrange();
                 return None;
             }
@@ -937,6 +957,12 @@ impl App {
         if from == id::LIST_PORTS {
             if code == EN_CHANGE {
                 self.soon();
+            }
+            return;
+        }
+        if from == id::READY_MADE {
+            if code == CBN_SELCHANGE {
+                self.start_from_list();
             }
             return;
         }

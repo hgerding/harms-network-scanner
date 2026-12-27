@@ -198,7 +198,9 @@ impl App {
         p.title.set_text(&format!("Scan {id}: {}", scan.summary.name));
         p.summary.set_text(&format!("{}{}", describe(&scan), self.site_of(&scan)));
         p.details.set_empty_text("No device answered.");
-        let rows = device::rows(&scan, None, Show::Everything, self.settings.borrow().only_open);
+        let only_open = self.settings.borrow().only_open;
+        let (rows, hidden) = device::listed(only_open, |only| device::rows(&scan, None, Show::Everything, only));
+        self.tell_hidden(p.only_open, hidden);
         let mut about = device::adapters(&scan, None, &self.makers.borrow());
         about.others = device::other_ports(&scan);
         self.show_devices(&p.details, rows, &about, false);
@@ -221,7 +223,8 @@ impl App {
         let only_open = self.settings.borrow().only_open;
         p.summary.set_text(&text);
         p.details.set_empty_text("Nothing to show here for these two scans.");
-        let rows = device::rows(&after, Some(&diff), show, only_open);
+        let (rows, hidden) = device::listed(only_open, |only| device::rows(&after, Some(&diff), show, only));
+        self.tell_hidden(p.only_open, hidden);
         self.show_devices(&p.details, rows, &device::adapters(&after, Some(&diff), &self.makers.borrow()), false);
     }
 

@@ -770,6 +770,21 @@ impl App {
                 choice.choose(place);
             }
         }
+        let text = if self.typed_ports().is_some() { "Save as list…" } else { "My lists…" };
+        if self.scan.my_lists.text() != text {
+            self.scan.my_lists.set_text(text);
+            self.arrange();
+        }
+    }
+
+    /// The TCP and UDP ports, if one of them was typed and is not a list yet.
+    pub fn typed_ports(&self) -> Option<(String, String)> {
+        let [(tcp, tcp_typed), (udp, udp_typed)] = [Proto::Tcp, Proto::Udp].map(|proto| {
+            let text = self.port_controls(proto).1.text().trim().to_string();
+            let typed = !text.is_empty() && !self.port_lists(proto).iter().any(|(_, ports)| *ports == text);
+            (text, typed)
+        });
+        (tcp_typed || udp_typed).then_some((tcp, udp))
     }
 
     pub fn pick_port_list(&self, proto: Proto) {
@@ -950,7 +965,8 @@ impl App {
         let note = match (&before, choice) {
             (Some(before), _) => {
                 let diff = compare::compare(before, &after);
-                let rows = device::rows(&after, Some(&diff), show, only_open);
+                let (rows, hidden) = device::listed(only_open, |only| device::rows(&after, Some(&diff), show, only));
+                self.tell_hidden(p.only_open, hidden);
                 self.show_devices(
                     &p.results,
                     rows,
@@ -964,7 +980,8 @@ impl App {
             _ => String::new(),
         };
         if before.is_none() {
-            let rows = device::rows(&after, None, Show::Everything, only_open);
+            let (rows, hidden) = device::listed(only_open, |only| device::rows(&after, None, Show::Everything, only));
+            self.tell_hidden(p.only_open, hidden);
             self.show_devices(&p.results, rows, &device::adapters(&after, None, &self.makers.borrow()), false);
         }
         self.say(&outcome, &note);
@@ -983,10 +1000,12 @@ impl App {
 
     fn show_live(&self) {
         let p = &self.scan;
-        let (progress, rows, adapters) = {
+        let (progress, (rows, hidden), adapters) = {
             let live = p.live.borrow();
-            (live.progress, live.rows(self.settings.borrow().only_open), live.adapters(&self.makers.borrow()))
+            let rows = device::listed(self.settings.borrow().only_open, |only| live.rows(only));
+            (live.progress, rows, live.adapters(&self.makers.borrow()))
         };
+        self.tell_hidden(p.only_open, hidden);
         let texts = [
             format!("{} of {} addresses", progress.hosts_done, progress.hosts_total),
             format!("{} alive", progress.alive),
@@ -1168,7 +1187,7 @@ impl Live {
         let mut rows = Vec::new();
         for (ip, (report, open)) in &self.hosts {
             let name = report.as_ref().and_then(|r| r.hostname.as_deref()).unwrap_or_default();
-            device::host_rows(&mut rows, *ip, name, open, if report.is_some() { "none open" } else { "…" }, only_open);
+            device::host_rows(&mut rows, *ip, name, open, if report.is_some() { "none found" } else { "…" }, only_open);
         }
         rows
     }

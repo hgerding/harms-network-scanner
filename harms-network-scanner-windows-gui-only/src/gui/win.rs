@@ -464,8 +464,6 @@ impl Table {
         let looks = LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP;
         control.send(LVM_SETEXTENDEDLISTVIEWSTYLE, 0, looks as LPARAM);
         look::dress_table(control);
-        // SAFETY: the texts end with a zero and outlive the call.
-        unsafe { SetWindowTheme(control.0, wide("Explorer").as_ptr(), null()) };
         Self {
             control,
             rows: RefCell::default(),
@@ -924,7 +922,7 @@ impl Table {
                                 let column = draw.iSubItem as usize;
                                 let small = self.is_about_device(column) && self.shown(draw.nmcd.dwItemSpec, column).1;
                                 let usual = if small { MUTED } else { TEXT };
-                                draw.clrText = special.filter(|(at, _)| *at == column).map_or(usual, |c| c.1);
+                                draw.clrText = shade(special.filter(|(at, _)| *at == column).map_or(usual, |c| c.1));
                             }
                             CDRF_NEWFONT
                         }

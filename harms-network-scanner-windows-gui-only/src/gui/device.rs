@@ -110,6 +110,14 @@ fn port_row(ip: IpAddr, name: &str, port: &PortRun) -> TableRow {
     }
 }
 
+/// The rows, and how many devices are left out because they have no open ports.
+pub fn listed(only_open: bool, rows: impl Fn(bool) -> Vec<TableRow>) -> (Vec<TableRow>, usize) {
+    let devices = |rows: &[TableRow]| rows.iter().filter_map(|r| Some(r.place?.0)).collect::<BTreeSet<_>>().len();
+    let shown = rows(only_open);
+    let hidden = if only_open { devices(&rows(false)) - devices(&shown) } else { 0 };
+    (shown, hidden)
+}
+
 /// One row for each open port, or one for a host without any, unless only open ports are wanted.
 pub fn host_rows(rows: &mut Vec<TableRow>, ip: IpAddr, name: &str, open: &[PortRun], none: &str, only_open: bool) {
     if open.is_empty() && !only_open {
@@ -188,7 +196,7 @@ pub fn rows(scan: &ScanRecord, diff: Option<&Comparison>, show: Show, only_open:
             if let Some(host) = hosts.get(&change.ip) {
                 let mut found = Vec::new();
                 let open: Vec<_> = host.open().cloned().collect();
-                host_rows(&mut found, change.ip, &name(&change.ip), &open, "none open", false);
+                host_rows(&mut found, change.ip, &name(&change.ip), &open, "none found", false);
                 rows.extend(found.into_iter().map(|row| mark(row, NEW, GOOD)));
             }
         }
@@ -257,7 +265,7 @@ pub fn rows(scan: &ScanRecord, diff: Option<&Comparison>, show: Show, only_open:
                     host.ip,
                     host.hostname.as_deref().unwrap_or_default(),
                     &old,
-                    "none open",
+                    "none found",
                     only_open,
                 );
             }

@@ -32,7 +32,8 @@ What to scan    networks, ranges, addresses or names; see "Targets"
 Find IPv6       adds the devices nearby that have an IPv6 address; see "IPv6"
 TCP / UDP list  ready-made choices of ports, such as web servers, and your own.
                 The same lists work for TCP and UDP; UDP starts at none.
-                "My lists" opens the place to make your own
+                "My lists" opens the place to make your own. After you
+                type ports, it says "Save as list" and takes them along
 TCP / UDP ports the ports themselves, if you would rather type them
 Profile         a name for everything on this page, to use it again
 
@@ -69,7 +70,7 @@ the device. If there is more than one network, each begins with a heading, such 
   Compare with    marks changes since the scan before it, or since the original
   Show            everything, only what changed, only new devices, only missing
                   devices, or only devices seen before
-  Only show devices with open ports    hides the devices that say "none open"
+  Only show devices with open ports    hides the devices that say "none found"
 
 Click an address or a port to open it or to copy it; see "Going to a device".
 Right-click a line to copy all of it.
@@ -303,6 +304,11 @@ Scans and makers
 Where every scan is saved, and how old the list of adapter makers is; see "Where
 scans are kept" and "MAC addresses and makers".
 
+Colors
+The window is light or dark, as Windows is set for programs under Settings,
+Personalization, Colors. With a contrast theme it uses the colors of that theme.
+Only the small question boxes of Windows stay light.
+
 Menu
 Along the top of the window, or at its side.
 
@@ -323,7 +329,9 @@ scans, and erasing the scans keeps your settings.
 My port lists
 Name the ports you often look for. Under "New list", type a name, click ports in
 the table or type them, and press "Save list". One list works for both TCP and
-UDP. Enter "Other ports for UDP" only if those differ. Your lists come first in
+UDP. "Start from a ready-made list" fills in the ports of a list that comes with
+the program, so that you can add some or take some out. Enter "Other ports for
+UDP" only if those differ. Your lists come first in
 both pull-down lists on the Scan page. "Change" behind a list puts it in the
 fields; save it under the same name.
 

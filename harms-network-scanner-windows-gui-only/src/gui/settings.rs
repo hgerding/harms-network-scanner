@@ -5,7 +5,7 @@ use std::thread::JoinHandle;
 
 use harms_network_scanner_windows_gui_only::backups::{Backup, Kind};
 use harms_network_scanner_windows_gui_only::makers::{Makers, SOURCE_NAME};
-use harms_network_scanner_windows_gui_only::ports::PortSet;
+use harms_network_scanner_windows_gui_only::ports::{LISTS, PortList, PortSet};
 use harms_network_scanner_windows_gui_only::settings::Settings;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{DISPLAY_NAME, Error, Proto, Result, backups, report, services};
@@ -71,8 +71,8 @@ pub struct SettingsPage {
     list_actions: [Control; 2],
     /// Name, TCP and UDP, each a label and its field.
     fields: [Control; 6],
-    /// Save and empty the fields.
-    actions: [Control; 2],
+    /// Save, empty the fields, and a list of the program to start from.
+    actions: [Control; 3],
     tick_hint: Control,
     /// All ports with a name, to tick those that belong in the list.
     pub ticks: Table,
@@ -141,7 +141,11 @@ impl SettingsPage {
                 name("Other ports for UDP (optional)"),
                 field(id::LIST_PORTS),
             ],
-            actions: [button(page, "Sa&ve list", id::SAVE_LIST), button(page, "Empty the fields", id::EMPTY_LIST)],
+            actions: [
+                button(page, "Sa&ve list", id::SAVE_LIST),
+                button(page, "Empty the fields", id::EMPTY_LIST),
+                combo(page, id::READY_MADE, false),
+            ],
             tick_hint: about(TICK_HINT),
             ticks: Table::new(page, id::LISTS, "Ports to choose from", false),
             lists_at: Cell::new(0),
@@ -156,6 +160,9 @@ impl SettingsPage {
         new.backups.control.show(false);
         new.lists.set_columns(&[("Name", 30), ("Ports", 45), ("Other ports for UDP", 25), ("", 0)]);
         new.lists.set_empty_text("No lists of your own yet.");
+        let names: Vec<&str> = [READY_MADE].into_iter().chain(ready_made().map(|list| list.title)).collect();
+        new.actions[2].set_items(&names);
+        new.actions[2].choose(0);
         new.fields[1].hint("Such as: door cameras");
         new.fields[3].hint("80,554,8000-8010");
         new.fields[5].hint("the same");
@@ -165,6 +172,13 @@ impl SettingsPage {
 
 fn check(page: HWND, text: &str, id: u16) -> Control {
     Control::new(page, "BUTTON", text, WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32, 0, id)
+}
+
+/// The first line of the pull-down list with the lists that come with the program.
+const READY_MADE: &str = "Start from a ready-made list…";
+
+fn ready_made() -> impl Iterator<Item = &'static PortList> {
+    LISTS.iter().filter(|list| list.word != "none")
 }
 
 fn ports_in(field: Control, proto: Proto) -> Result<PortSet> {
@@ -262,7 +276,8 @@ impl App {
             to.put(pair[0], x, y, wide, 18);
             to.put(pair[1], x, y + 19, wide, 30);
         }
-        to.row(x, y + 118, 32, &p.actions);
+        let next = to.row(x, y + 118, 32, &p.actions[..2]);
+        to.put(p.actions[2], next, y + 119, 260, 300);
         let y = words(p.tick_hint, y + 162) + 6;
         to.put(p.ticks.control, x, y, inner, 330);
         p.ticks.fit();
@@ -272,8 +287,34 @@ impl App {
         top - GAP + CARD
     }
 
-    /// Opens the page at the port lists.
+    /// Fills the fields with the ports of a list that comes with the program. The name stays.
+    pub fn start_from_list(&self) {
+        let p = &self.options;
+        let Some(list) = p.actions[2].chosen().and_then(|place| ready_made().nth(place.checked_sub(1)?)) else {
+            return;
+        };
+        // As numbers, so that single ports can be taken out.
+        let ports = |proto| PortSet::parse(list.ports(proto), proto).unwrap_or_default().to_string();
+        let (tcp, udp) = (ports(Proto::Tcp), ports(Proto::Udp));
+        p.fields[5].set_text(if tcp == udp { "" } else { &udp });
+        p.fields[3].set_text(&tcp);
+        p.actions[2].choose(0);
+        self.show_ticks();
+    }
+
+    /// Opens the page at the port lists. Ports that were typed on the Scan page come along, to save them.
     pub fn open_lists(&self) {
+        let p = &self.options;
+        if let Some((tcp, udp)) = self.typed_ports() {
+            self.empty_list_fields();
+            p.fields[3].set_text(&tcp);
+            p.fields[5].set_text(if udp == "none" { "" } else { &udp });
+            self.show_ticks();
+            self.open_page(Page::Settings);
+            p.scroll.to(self.main.dpi() * 100_000 / 96);
+            p.scroll.reveal(p.fields[1]);
+            return p.fields[1].focus();
+        }
         self.open_page(Page::Settings);
         let to = Layout { dpi: self.main.dpi(), up: 0 };
         self.options.scroll.to(to.px(self.options.lists_at.get()));

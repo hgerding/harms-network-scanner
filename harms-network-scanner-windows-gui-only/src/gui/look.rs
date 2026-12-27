@@ -1,7 +1,8 @@
 //! How the window looks: colours, smooth rounded shapes, and the parts of Windows' own controls that this
 //! program draws itself. The controls stay Windows' own, so the keyboard and screen readers work as always.
 //!
-//! With a high-contrast theme every colour here becomes one of the colours that the person chose.
+//! With a high-contrast theme every colour here becomes one of the colours that the person chose. When Windows is
+//! set to dark, it becomes its part in the dark colours of version 1.
 
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
@@ -9,15 +10,20 @@ use std::sync::Once;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::Graphics::GdiPlus::*;
+use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
+use windows_sys::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW,
+};
 use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, IsWindowEnabled};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use super::win::{Control, Paper};
+use super::win::{Control, Paper, wide};
 
 /// Colours are written as people know them from the web. Windows wants them backwards.
 const fn rgb(web: u32) -> COLORREF {
@@ -49,6 +55,7 @@ pub const FAINT: COLORREF = rgb(0x9CA8A5);
 pub const FAINT_LINE: COLORREF = rgb(0xE3E8E6);
 
 static HIGH_CONTRAST: AtomicBool = AtomicBool::new(false);
+static DARK: AtomicBool = AtomicBool::new(false);
 
 /// Asks Windows for the theme, at the start and when the person changes it.
 pub fn read_theme() {
@@ -56,14 +63,132 @@ pub fn read_theme() {
     // SAFETY: the struct is live and its size is given twice, as Windows wants.
     unsafe { SystemParametersInfoW(SPI_GETHIGHCONTRAST, contrast.cbSize, (&raw mut contrast).cast(), 0) };
     HIGH_CONTRAST.store(contrast.dwFlags & HCF_HIGHCONTRASTON != 0, Ordering::Relaxed);
+    let light = number_in(HKEY_CURRENT_USER, THEMES, "AppsUseLightTheme");
+    DARK.store(light == Some(0) && !high_contrast(), Ordering::Relaxed);
+}
+
+/// Where Windows keeps the choice between light and dark for programs.
+const THEMES: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+fn number_in(root: HKEY, key: &str, name: &str) -> Option<u32> {
+    let (mut value, mut size) = (0u32, 4u32);
+    let place = (&raw mut value).cast();
+    // SAFETY: the texts end with a zero, and the value has room for the four bytes that are asked for.
+    let failed = unsafe {
+        RegGetValueW(root, wide(key).as_ptr(), wide(name).as_ptr(), RRF_RT_REG_DWORD, null_mut(), place, &mut size)
+    };
+    (failed == 0).then_some(value)
+}
+
+/// The build number of Windows, such as 19045.
+fn windows_build() -> u32 {
+    let (mut text, mut size) = ([0u16; 16], 32u32);
+    let (key, name) = (r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber");
+    let place = text.as_mut_ptr().cast();
+    // SAFETY: the texts end with a zero, and `size` is the room in `text` in bytes.
+    let failed = unsafe {
+        let (key, name) = (wide(key), wide(name));
+        RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(), place, &mut size)
+    };
+    let length = text.iter().position(|unit| *unit == 0).unwrap_or(text.len());
+    if failed == 0 { String::from_utf16_lossy(&text[..length]).parse().unwrap_or(0) } else { 0 }
+}
+
+/// Tells Windows that this program knows dark colours, for the parts that Windows draws: menus and scroll bars.
+/// Microsoft does not document this, though many programs use it. Without it those parts stay light.
+fn allow_dark() {
+    // The first Windows where the two functions have these numbers and arguments.
+    const FIRST_BUILD: u32 = 18362;
+    const SET_PREFERRED_APP_MODE: usize = 135;
+    const FLUSH_MENU_THEMES: usize = 136;
+    const FOLLOW_WINDOWS: i32 = 1;
+    if windows_build() < FIRST_BUILD {
+        return;
+    }
+    // SAFETY: loaded from the system folder only and never freed. The numbers stand for functions of these types
+    // since the build above, and one that is missing is not called.
+    unsafe {
+        let library = LoadLibraryExW(wide("uxtheme.dll").as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if library.is_null() {
+            return;
+        }
+        type AnyFunction = unsafe extern "system" fn() -> isize;
+        if let Some(function) = GetProcAddress(library, SET_PREFERRED_APP_MODE as *const u8) {
+            std::mem::transmute::<AnyFunction, unsafe extern "system" fn(i32) -> i32>(function)(FOLLOW_WINDOWS);
+        }
+        if let Some(function) = GetProcAddress(library, FLUSH_MENU_THEMES as *const u8) {
+            std::mem::transmute::<AnyFunction, unsafe extern "system" fn()>(function)();
+        }
+    }
+}
+
+/// Gives the window and everything in it the colours of the theme, also the parts that Windows draws itself.
+pub fn use_theme(window: Control) {
+    allow_dark();
+    let dark = i32::from(DARK.load(Ordering::Relaxed));
+    // SAFETY: the value lives during the call and its size is given. An older Windows refuses it, which only
+    // leaves the title bar light. The function below has the right signature and is done when the call returns.
+    unsafe {
+        let place = (&raw const dark).cast();
+        DwmSetWindowAttribute(window.0, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, place, size_of::<i32>() as u32);
+        EnumChildWindows(window.0, Some(use_theme_in), 0);
+        RedrawWindow(window.0, null(), null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+    }
+}
+
+unsafe extern "system" fn use_theme_in(window: HWND, _: LPARAM) -> i32 {
+    let control = Control(window);
+    let name = wide(if DARK.load(Ordering::Relaxed) { "DarkMode_Explorer" } else { "Explorer" });
+    // SAFETY: the text ends with a zero and outlives the calls, and the struct is live.
+    unsafe {
+        match class_of(control).to_ascii_lowercase().as_str() {
+            // Drawn by this program.
+            "button" | "static" | "sysheader32" => return 1,
+            "combobox" => {
+                let mut parts = COMBOBOXINFO { cbSize: size_of::<COMBOBOXINFO>() as u32, ..std::mem::zeroed() };
+                if GetComboBoxInfo(window, &mut parts) != 0 {
+                    SetWindowTheme(parts.hwndList, name.as_ptr(), null());
+                }
+                return 1;
+            }
+            _ => {}
+        }
+        SetWindowTheme(window, name.as_ptr(), null());
+    }
+    if class_of(control).eq_ignore_ascii_case("syslistview32") {
+        control.send(LVM_SETBKCOLOR, 0, shade(WHITE) as LPARAM);
+        control.send(LVM_SETTEXTBKCOLOR, 0, shade(WHITE) as LPARAM);
+        control.send(LVM_SETTEXTCOLOR, 0, shade(TEXT) as LPARAM);
+    }
+    1
 }
 
 pub fn high_contrast() -> bool {
     HIGH_CONTRAST.load(Ordering::Relaxed)
 }
 
-/// The colour to draw with: the one asked for, or its part in a high-contrast theme.
+/// The colour to draw with: the one asked for, or its part in a dark or a high-contrast theme.
 pub fn shade(color: COLORREF) -> COLORREF {
+    if DARK.load(Ordering::Relaxed) {
+        return match color {
+            PAGE => rgb(0x111716),
+            WHITE => rgb(0x19211F),
+            HOVER => rgb(0x22302C),
+            LINE => rgb(0x2F3B38),
+            DIVIDER => rgb(0x54645F),
+            TEXT => rgb(0xE4EBE9),
+            MUTED => rgb(0x9AAAA6),
+            GOOD | ACCENT => rgb(0x5CC7B2),
+            ACCENT_HOT => rgb(0x72D5C2),
+            BAD | STOP => rgb(0xF28B7F),
+            STOP_HOT => rgb(0xF7A197),
+            BAD_LINE => rgb(0x6E3D37),
+            ON_ACCENT => rgb(0x08211C),
+            FAINT => rgb(0x66756F),
+            FAINT_LINE => rgb(0x26312E),
+            other => other,
+        };
+    }
     if !high_contrast() {
         return color;
     }
@@ -595,6 +720,8 @@ unsafe extern "system" fn combo_window(window: HWND, what: u32, w: WPARAM, l: LP
         WM_ERASEBKGND => return 1,
         // The field in a list that can be typed in.
         WM_CTLCOLOREDIT => return field_brush(w as HDC, TEXT, PAGE),
+        // The list that drops down.
+        WM_CTLCOLORLISTBOX => return field_brush(w as HDC, TEXT, WHITE),
         _ => {}
     }
     // SAFETY: passes on exactly what Windows sent.
