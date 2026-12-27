@@ -121,6 +121,8 @@ fn convert(raw: netdev::Interface) -> Interface {
     }
 
     let gateway = raw.gateway.as_ref();
+    // macOS lists "fe80::" for each of its own tunnels, which is no address of a router.
+    let is_address = |ip: &&Ipv6Addr| **ip != Ipv6Addr::new(0xfe80, 0, 0, 0, 0, 0, 0, 0);
     Interface {
         index: raw.index,
         name: raw.friendly_name.clone().filter(|_| cfg!(windows)).unwrap_or_else(|| raw.name.clone()),
@@ -132,7 +134,13 @@ fn convert(raw: netdev::Interface) -> Interface {
         mac: raw.mac_addr.map(|mac| mac.to_string()).filter(|mac| mac != "00:00:00:00:00:00"),
         networks,
         gateways: gateway
-            .map(|g| g.ipv4.iter().map(|ip| IpAddr::V4(*ip)).chain(g.ipv6.iter().map(|ip| IpAddr::V6(*ip))).collect())
+            .map(|g| {
+                g.ipv4
+                    .iter()
+                    .map(|ip| IpAddr::V4(*ip))
+                    .chain(g.ipv6.iter().filter(is_address).map(|ip| IpAddr::V6(*ip)))
+                    .collect()
+            })
             .unwrap_or_default(),
         gateway_mac: gateway.map(|g| g.mac_addr.octets()).filter(|mac| *mac != [0; 6]),
         default: raw.default,
@@ -279,6 +287,15 @@ pub async fn capabilities() -> Capabilities {
     }
     Capabilities { elevated, ping, syn, notes }
 }
+
+/// macOS asks people whether an app may reach the devices on their network. Until they agree, it says
+/// "no route" at once for each of them, where a device that is not there gives "host is down".
+pub(crate) fn refused_by_macos(error: &std::io::Error) -> bool {
+    cfg!(target_os = "macos") && error.kind() == std::io::ErrorKind::HostUnreachable
+}
+
+pub(crate) const REFUSED_BY_MACOS: &str = "macOS does not let this program reach the local network. Allow it in \
+    System Settings under Privacy & Security, Local Network, and scan again";
 
 /// Reverse DNS through the system resolver, which also knows the hosts file. May block for seconds.
 #[cfg(any(unix, windows))]

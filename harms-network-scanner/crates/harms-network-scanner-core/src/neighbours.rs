@@ -277,7 +277,10 @@ pub fn ping_all(source: IpAddr, group: SocketAddrV6, _: Duration) -> crate::Resu
     let socket = Socket::new(Domain::IPV6, Type::DGRAM, Some(Protocol::ICMPV6))
         .map_err(|_| crate::invalid("this user may not ping, which this needs; see net.ipv4.ping_group_range"))?;
     socket.bind(&SocketAddrV6::new(source, 0, 0, group.scope_id()).into())?;
-    socket.send_to(&request, &group.into())?;
+    socket.send_to(&request, &group.into()).map_err(|error| match crate::net::refused_by_macos(&error) {
+        true => crate::invalid(crate::net::REFUSED_BY_MACOS),
+        false => error.into(),
+    })?;
     Ok(())
 }
 

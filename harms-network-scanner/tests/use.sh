@@ -22,6 +22,7 @@ $app scan 127.0.0.1 -p 1,22 --diff -q
 
 echo "== MAC addresses of a neighbour and of this computer"
 $app scan "$gateway,$own" -p quick --include-gateway -q -o csv | tee "$folder/macs.csv"
+# On a Mac at GitHub this needs root, because nobody can press Allow there.
 test "$(grep -cE "^[0-9]+,($gateway|$own),[^,]*,([0-9a-f]{2}:){5}" "$folder/macs.csv")" -ge 2
 
 echo "== through a chosen adapter"

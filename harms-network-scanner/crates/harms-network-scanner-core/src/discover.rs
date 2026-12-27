@@ -9,6 +9,7 @@ use std::net::IpAddr;
 #[cfg(windows)]
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV6};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 use futures::StreamExt;
@@ -97,6 +98,7 @@ impl Discoverer {
         }
         let alone = format!("answered {asking}{}", if arp_only { "" } else { " only" });
         let started = Instant::now();
+        let refused = AtomicBool::new(false);
         let mut attempts: FuturesUnordered<BoxFuture<'_, Option<Reply>>> = FuturesUnordered::new();
         // ARP has the last word on this segment, so a few ports are enough there.
         // Other systems have no way to ask ARP directly, so there they also make the system ask.
@@ -106,7 +108,7 @@ impl Discoverer {
             _ => TCP_PING.len(),
         };
         for port in TCP_PING.into_iter().take(ports) {
-            attempts.push(self.tcp_ping(ip, port).boxed());
+            attempts.push(self.tcp_ping(ip, port, &refused).boxed());
         }
         if self.mode == Discovery::Auto {
             attempts.push(self.ping(ip).boxed());
@@ -169,6 +171,11 @@ impl Discoverer {
             }
         }
 
+        if on_segment && refused.load(Relaxed) {
+            // Nobody was asked, so an empty entry in the table means nothing.
+            let reason = net::REFUSED_BY_MACOS.to_string();
+            return Found { liveness: Liveness::Unknown, reason, latency: None, mac: None };
+        }
         // Nothing answered. On this segment the kernel had to ask for the MAC, so look at that.
         if let Some(interface) = segment {
             let mut entry = self.neighbour(ip, interface);
@@ -210,15 +217,18 @@ impl Discoverer {
         }
     }
 
-    async fn tcp_ping(&self, ip: IpAddr, port: u16) -> Option<Reply> {
+    async fn tcp_ping(&self, ip: IpAddr, port: u16, refused: &AtomicBool) -> Option<Reply> {
         let _permit = self.permits.acquire().await.ok()?;
         let started = Instant::now();
         let what = match connect(ip, port, &self.route, self.timeout).await {
             Ok(_) => "open",
-            Err(e) => match classify(e) {
-                Ok(PortState::Closed) => "refused",
-                _ => return None,
-            },
+            Err(e) => {
+                refused.fetch_or(net::refused_by_macos(&e), Relaxed);
+                match classify(e) {
+                    Ok(PortState::Closed) => "refused",
+                    _ => return None,
+                }
+            }
         };
         Some(Reply { reason: format!("tcp {port} {what}"), mac: None, latency: started.elapsed() })
     }
