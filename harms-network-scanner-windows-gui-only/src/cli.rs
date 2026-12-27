@@ -17,7 +17,7 @@ use harms_network_scanner_windows_gui_only::{
 };
 
 use crate::args::{self, Args};
-use crate::{GUIDE, outside};
+use crate::{guide, outside};
 
 const USAGE: u8 = 2;
 /// What shells use for a program ended by Ctrl-C.
@@ -176,7 +176,13 @@ fn dispatch(args: &Args) -> Result<u8> {
         "gui" => {
             return Err(Failure { text: "the window exists on Windows only; see --help for commands".into(), code: 1 });
         }
-        "guide" => print(GUIDE)?,
+        "guide" => {
+            let topic = args.words.join(" ");
+            let text = guide::read(&topic).ok_or_else(|| {
+                Error::Invalid(format!("the guide has no topic \"{topic}\"; type \"guide\" to see them"))
+            })?;
+            print(&text)?;
+        }
         "scan" if !args.has("describe") => return scan(args, &paths),
         "scan" | "describe" => {
             let output = output(args, false)?;
@@ -303,6 +309,17 @@ fn dispatch(args: &Args) -> Result<u8> {
             let id = id(&args.words[0])?;
             let found = store()?.schedules()?.into_iter().find(|s| s.id == id);
             let schedule = found.ok_or_else(|| Error::NotFound(format!("schedule {id}")))?;
+            if args.has("linux") {
+                let command = outside::linux_command(saved()?.profile(&schedule.profile)?, &schedule.profile);
+                print(&format!("{command}\n"))?;
+                match outside::cron_line(&command, schedule.every_minutes) {
+                    Some(line) => {
+                        eprintln!("\nThis line in \"crontab -e\" on the Linux computer repeats it:\n\n{line}")
+                    }
+                    None => eprintln!("\ncron cannot repeat something every {} minutes.", schedule.every_minutes),
+                }
+                return Ok(0);
+            }
             let program = std::env::current_exe().map_err(Error::from)?;
             let command = outside::scan_command(&program, paths.chosen_folder(), &schedule.profile);
             print(&format!("{command}\n"))?;

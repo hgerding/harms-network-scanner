@@ -39,11 +39,11 @@ pub const fn rgb(web: u32) -> COLORREF {
     (web >> 16) | (web & 0xFF00) | (web & 0xFF) << 16
 }
 
-pub const TEXT: COLORREF = rgb(0x1F2937);
-pub const MUTED: COLORREF = rgb(0x5F6B7A);
-pub const GOOD: COLORREF = rgb(0x15803D);
-pub const BAD: COLORREF = rgb(0xB42318);
-pub const ACCENT: COLORREF = rgb(0x1D5FD6);
+pub const TEXT: COLORREF = rgb(0x17211F);
+pub const MUTED: COLORREF = rgb(0x5B6966);
+pub const GOOD: COLORREF = rgb(0x0B6B5D);
+pub const BAD: COLORREF = rgb(0xA92D22);
+pub const ACCENT: COLORREF = rgb(0x0B6B5D);
 
 pub fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().filter(|unit| *unit != 0).chain([0]).collect()

@@ -7,20 +7,58 @@ Scan only networks you own or have written permission to test.
 
 ## Run it
 
-Install Rust from <https://rustup.rs>, open a terminal in this folder, and type:
-
 ```
-cargo run --release
-```
-
-The window opens. The finished program is `target\release\harms-network-scanner-windows-gui-only.exe`; you
-can copy that one file anywhere. With a command it stays in the terminal:
-
-```
-cargo run --release -- scan 192.168.1.0/24
+cargo run --release                          # opens the window (Windows)
+cargo run --release -- scan 192.168.1.0/24   # scans from the terminal
 ```
 
-Everything else is in the guide: press F1 in the window, or read [docs/GUIDE.md](docs/GUIDE.md).
+Everything else is in the guide: press F1 in the window, or read [GUIDE.md](GUIDE.md).
+
+## Compile it on Windows
+
+1. Install Rust from <https://rustup.rs>: download `rustup-init.exe` and run it. If it says that the
+   Visual Studio C++ Build Tools are missing, let it install them. Rust needs their linker.
+2. Close the terminal and open a new PowerShell, so that it finds `cargo`.
+3. Go to this folder and compile:
+
+   ```
+   cd C:\Projects\harms-network-scanner-windows-gui-only
+   cargo build --release
+   ```
+
+The finished program is `target\release\harms-network-scanner-windows-gui-only.exe`. Double-click it, or copy
+it anywhere; it needs no other files.
+
+## Compile it on Linux
+
+For Debian and Ubuntu; other systems have the same packages under similar names.
+
+1. Install a C compiler and the libraries, then Rust:
+
+   ```
+   sudo apt install curl build-essential libsqlite3-dev
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   . "$HOME/.cargo/env"
+   ```
+
+2. Go to this folder and compile:
+
+   ```
+   cargo build --release
+   ```
+
+The finished program is `target/release/harms-network-scanner-windows-gui-only`. Linux has the command line only;
+the window is made with the controls of Windows. Everything else works the same: scans, history,
+comparisons, profiles, schedules and exports. A computer that only runs the program needs the package
+`libsqlite3-0`, which most already have.
+
+## If it does not compile
+
+- `error: linker link.exe not found` (Windows): the C++ Build Tools are missing. Run the Visual Studio
+  Installer and add "Desktop development with C++".
+- `failed to remove file ... Access is denied` (Windows): the program is still running. Close it first.
+- An older Rust complains about the edition or a version: `rustup update`.
+- `unable to find library -lsqlite3` (Linux): `sudo apt install libsqlite3-dev`.
 
 ## Two crates
 

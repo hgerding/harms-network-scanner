@@ -8,7 +8,7 @@ This folder is separate from the learning project around it.
 - Results go to stdout, everything else to stderr.
 - Entries in `MIGRATIONS` in `store.rs` are append-only.
 - Every `unsafe` block says why it is sound.
-- Each page of the window has a topic with its name in `docs/GUIDE.md`; a test runs the guide's
+- Each page of the window has a topic with its name in `GUIDE.md`; a test runs the guide's
   examples through the parser. Keep the guide in step with the program.
 - Text from the network is cleaned before it is stored or shown.
 - Check the window under both menu positions and at the smallest size.

@@ -59,8 +59,12 @@ for them. The program always asks first.
 
 More options
   Leave out          addresses that must not be scanned
-  Send from          the network adapter to use. The list is remembered; press
-                     Refresh after connecting a VPN or a dock
+  Send from          the network adapter to use, with its address range.
+                     "Automatic" is the one Windows itself would use, normally
+                     your internet connection. With two internet connections,
+                     Windows prefers one of them, and you can pick the other
+                     here. The list is remembered; press Refresh after
+                     connecting a VPN or a dock
   Site notes         see "Site" above
   Find hosts         how to look for devices before checking their ports; see
                      "ARP" for devices that hide
@@ -94,11 +98,20 @@ schedule". It runs at once and then at that pace, while this window is open. If
 the window was closed when a scan was due, it runs when you open it again.
 
 Using another scheduler
-Choose a schedule and press "Show command line". It gives two lines to copy:
+Choose a schedule and press "Show command line". It gives these lines to copy:
 
   Command line     scans the profile once; any scheduler can run it
   Task Scheduler   paste it in a terminal, and Windows repeats the scan at the
                    same pace, whether or not this program is open
+  On Linux         the same scan on a Linux computer. It has all the settings
+                   written out, because the profile is not known there, and
+                   leaves out the network adapter
+  Linux cron       the line for cron, the scheduler of Linux. Type "crontab -e"
+                   there and paste it as a new line
+
+For the Linux lines, first compile the program on that computer (see README.md)
+and copy it to /usr/local/bin. It keeps its own history, so its first scan has
+nothing to compare with. "SYN" as the TCP method needs root there.
 
 Let one of the two do the work: pause the schedule here if the other takes over.
 
@@ -303,6 +316,12 @@ put your own network there. This shows which networks you are on:
 
   harms-network-scanner-windows-gui-only interfaces
 
+This guide works there too. The first line lists the topics, the others read one:
+
+  harms-network-scanner-windows-gui-only guide
+  harms-network-scanner-windows-gui-only guide targets
+  harms-network-scanner-windows-gui-only guide command line
+
 
 A BASIC SCAN
 
@@ -461,6 +480,10 @@ Scan a profile every 6 hours, for as long as this keeps running:
 Show the command line to use in another scheduler, for schedule number 1:
 
   harms-network-scanner-windows-gui-only schedule command 1
+
+The same for a Linux computer, with the settings written out and a line for cron:
+
+  harms-network-scanner-windows-gui-only schedule command 1 --linux
 
 Or let the other scheduler start this one, which runs what is due and stops:
 

@@ -37,9 +37,9 @@ use win::{
 const MAIN_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnly";
 const PAGE_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnlyPage";
 
-const SIDE: u32 = 0x16233A;
-const SIDE_CHOSEN: u32 = 0x27406B;
-const SIDE_HOT: u32 = 0x1E3152;
+const SIDE: u32 = 0xF4F6F5;
+const SIDE_CHOSEN: u32 = 0xFFFFFF;
+const SIDE_HOT: u32 = 0xE8EFED;
 const SIDE_WIDTH: i32 = 200;
 const TOP_HEIGHT: i32 = 50;
 /// Empty space around the content of a page.
@@ -97,6 +97,8 @@ mod id {
     pub const SHOW_COMMAND: u16 = 505;
     pub const COPY_COMMAND: u16 = 506;
     pub const COPY_TASK: u16 = 507;
+    pub const COPY_LINUX: u16 = 508;
+    pub const COPY_CRON: u16 = 509;
     pub const PAGE_HELP: u16 = 504;
     pub const LISTS: u16 = 600;
     pub const SAVE_LIST: u16 = 601;
@@ -716,8 +718,10 @@ impl App {
             id::PAUSE_SCHEDULE => self.pause_schedule(),
             id::REMOVE_SCHEDULE => self.remove_schedule(),
             id::SHOW_COMMAND => self.flip_commands(),
-            id::COPY_COMMAND => self.copy_command(false),
-            id::COPY_TASK => self.copy_command(true),
+            id::COPY_COMMAND => self.copy_command(0),
+            id::COPY_TASK => self.copy_command(1),
+            id::COPY_LINUX => self.copy_command(2),
+            id::COPY_CRON => self.copy_command(3),
             id::SCAN_ADAPTER => self.scan_adapter(),
             id::OPEN_FOLDER => self.open_folder(),
             id::SAVE_LIST => self.save_own_list(),
@@ -741,13 +745,13 @@ impl App {
                 paper.fill(&RECT { right: layout.px(SIDE_WIDTH), ..whole }, rgb(SIDE));
                 let area =
                     RECT { left: layout.px(20), top: layout.px(22), right: layout.px(190), bottom: layout.px(80) };
-                paper.text("Harms Network Scanner\nWindows GUI Only", &area, font, WHITE, DT_LEFT | DT_NOPREFIX);
+                paper.text("Harms Network Scanner\nWindows GUI Only", &area, font, TEXT, DT_LEFT | DT_NOPREFIX);
             } else {
                 let bar = RECT { bottom: layout.px(TOP_HEIGHT), ..whole };
                 paper.fill(&bar, rgb(SIDE));
                 let area = RECT { left: layout.px(EDGE), right: layout.px(250), ..bar };
                 let how = DT_LEFT | DT_NOPREFIX | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
-                paper.text(DISPLAY_NAME, &area, font, WHITE, how);
+                paper.text(DISPLAY_NAME, &area, font, TEXT, how);
             }
             EndPaint(self.main.0, &paint);
         }
@@ -760,7 +764,7 @@ impl App {
             let (text, back) = match GetDlgCtrlID(control.0) as u16 {
                 id::MUTED | id::LABEL => (MUTED, WHITE),
                 id::WARNING => (BAD, WHITE),
-                id::NOTICE => (rgb(0x7A4B00), rgb(0xFFF4D6)),
+                id::NOTICE => (rgb(0x8A5300), rgb(0xFDF3E0)),
                 _ => (TEXT, WHITE),
             };
             SetTextColor(hdc, text);
@@ -781,7 +785,7 @@ impl App {
 
         if id == id::TILE {
             paper.fill(&area, WHITE);
-            paper.round(&area, px(10), rgb(0xF3F6FB), rgb(0xE1E7F0));
+            paper.round(&area, px(10), rgb(0xF4F6F5), rgb(0xD5DCDA));
             let text = control.text();
             let (number, caption) = text.split_once(' ').unwrap_or((&text, ""));
             let split = area.top + (area.bottom - area.top) * 3 / 5;
@@ -814,29 +818,35 @@ impl App {
             let at_side = self.settings.borrow().menu_at_side;
             let (picture, word) = if at_side { (px(20), px(52)) } else { (px(14), px(42)) };
             if chosen && at_side {
-                paper.fill(&RECT { right: area.left + px(4), ..area }, rgb(0x5B9BFF));
+                paper.fill(&RECT { right: area.left + px(4), ..area }, ACCENT);
             } else if chosen {
-                paper.fill(&RECT { top: area.bottom - px(4), ..area }, rgb(0x5B9BFF));
+                paper.fill(&RECT { top: area.bottom - px(4), ..area }, ACCENT);
             }
-            let color = if chosen { WHITE } else { rgb(0xC9D4E6) };
+            let color = if chosen { TEXT } else { MUTED };
             paper.text(PAGES[index].2, &RECT { left: area.left + picture, ..area }, fonts.icons, color, middle);
             // The underlined letters only show once the person uses the keyboard.
             let hide = if is(ODS_NOACCEL) { DT_HIDEPREFIX } else { 0 };
-            paper.text(&control.text(), &RECT { left: area.left + word, ..area }, fonts.normal, color, middle | hide);
+            paper.text(
+                &control.text(),
+                &RECT { left: area.left + word, ..area },
+                if chosen { fonts.bold } else { fonts.normal },
+                color,
+                middle | hide,
+            );
         } else {
             let (mut inside, mut edge, mut color) = match id {
-                id::START if control.text() == scan::STOP => (rgb(0xB42318), rgb(0xB42318), WHITE),
+                id::START if control.text() == scan::STOP => (BAD, BAD, WHITE),
                 id::START => (ACCENT, ACCENT, WHITE),
                 id::DELETE_SCAN | id::REMOVE_PROFILE | id::REMOVE_SCHEDULE | id::REMOVE_LIST => {
                     (WHITE, rgb(0xE3B5B0), BAD)
                 }
-                _ => (WHITE, rgb(0xC5CEDB), TEXT),
+                _ => (WHITE, rgb(0xD5DCDA), TEXT),
             };
             let filled = inside != WHITE;
             if is(ODS_DISABLED) {
                 (inside, edge, color) = (rgb(0xF3F4F6), rgb(0xE5E7EB), rgb(0x9CA3AF));
             } else if hot || is(ODS_SELECTED) {
-                inside = if filled { darker(inside) } else { rgb(0xEEF3FB) };
+                inside = if filled { darker(inside) } else { rgb(0xE8EFED) };
             }
             paper.fill(&area, WHITE);
             paper.round(&area, px(8), inside, edge);

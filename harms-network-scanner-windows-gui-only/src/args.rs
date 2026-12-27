@@ -139,7 +139,13 @@ const COMMANDS: &[Command] = &[
         &[&[long("every", "TIME", "Time between scans, such as 30m, 6h or 1d")]],
         "Scan a profile again and again",
     ),
-    command("schedule command", "ID", (1, 1), &[], "Show the command line for another scheduler, such as cron"),
+    command(
+        "schedule command",
+        "ID",
+        (1, 1),
+        &[&[long("linux", "", "For a Linux computer: the settings written out, and the line for cron")]],
+        "Show the command line for another scheduler, such as cron",
+    ),
     command("schedule remove", "ID", (1, 1), &[], "Delete a schedule"),
     command("schedule enable", "ID", (1, 1), &[], "Resume a schedule"),
     command("schedule disable", "ID", (1, 1), &[], "Pause a schedule"),
@@ -150,7 +156,13 @@ const COMMANDS: &[Command] = &[
         &[&[long("once", "", "Run what is due now and exit; for cron or Windows Task Scheduler")]],
         "Run schedules as they come due, until stopped",
     ),
-    command("guide", "", (0, 0), &[], "Print the user guide"),
+    command(
+        "guide",
+        "[TOPIC]",
+        (0, MANY),
+        &[],
+        "List the topics of the user guide, or read one; all prints everything",
+    ),
     command("gui", "", (0, 0), &[], "Open the window (also what happens without a command)"),
 ];
 
@@ -338,7 +350,7 @@ mod tests {
     #[test]
     fn every_example_in_the_guide_is_understood() {
         let name = env!("CARGO_PKG_NAME");
-        let examples = crate::GUIDE.lines().filter_map(|line| line.trim().strip_prefix(name)?.strip_prefix(' '));
+        let examples = crate::guide::GUIDE.lines().filter_map(|line| line.trim().strip_prefix(name)?.strip_prefix(' '));
         let mut count = 0;
         for example in examples {
             // A file or program after > or | is the terminal's business.
@@ -361,7 +373,6 @@ mod tests {
             "-p 22",
             "delete",
             "delete 1 2",
-            "guide x",
             "history -p 22",
             "schedule run --one",
         ] {

@@ -7,7 +7,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::win::{BAD, Control, GOOD, MUTED, Table, TableRow, ask, copy_text};
 use super::{App, EDGE, Layout, Page, button, id, label};
-use crate::{GUIDE, outside};
+use crate::guide::topics;
+use crate::outside;
 
 const SHOW_COMMAND: &str = "Show &command line";
 
@@ -22,8 +23,8 @@ pub struct OtherPages {
     repeat: [Control; 4],
     schedule_hint: Control,
     schedule_actions: [Control; 3],
-    /// For the commands of another scheduler: a label, the text and a copy button, twice.
-    commands: [Control; 6],
+    /// For the commands of another scheduler: a label, the text and a copy button, four times.
+    commands: [Control; 12],
     commands_hint: Control,
     commands_shown: Cell<bool>,
     adapter_actions: [Control; 2],
@@ -79,11 +80,18 @@ impl OtherPages {
                 label(profiles, "Task Scheduler", id::LABEL),
                 line(),
                 button(profiles, "Copy", id::COPY_TASK),
+                label(profiles, "On Linux", id::LABEL),
+                line(),
+                button(profiles, "Copy", id::COPY_LINUX),
+                label(profiles, "Linux cron", id::LABEL),
+                line(),
+                button(profiles, "Copy", id::COPY_CRON),
             ],
             commands_hint: label(
                 profiles,
                 "The first line scans once; any scheduler can run it. The second, pasted in a terminal, makes a task in \
-                 Windows Task Scheduler that repeats it. Pause the schedule here if another one takes over.",
+                 Windows Task Scheduler that repeats it. The Linux lines do the same on another computer. Pause the \
+                 schedule here if another one takes over.",
                 id::MUTED,
             ),
             commands_shown: Cell::new(false),
@@ -120,14 +128,6 @@ impl OtherPages {
     }
 }
 
-/// Title and text of each page of the guide.
-fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
-    let pages = GUIDE.trim_start_matches("# ").split("\n# ");
-    pages.map(|page| {
-        page.split_once('\n').map_or((page, ""), |(title, text)| (title, text.trim_end().trim_matches('\n')))
-    })
-}
-
 impl App {
     /// Opens the guide at the topic with this title.
     pub fn open_guide(&self, title: &str) {
@@ -137,6 +137,9 @@ impl App {
     }
 
     pub fn show_topic(&self) {
+        if self.other.topics.chosen_line().is_none() {
+            self.other.topics.choose_line(0);
+        }
         if let Some((title, text)) = self.other.topics.chosen_line().and_then(|i| topics().nth(i)) {
             self.other.headings[3].set_text(title);
             self.other.topic.set_text(text);
@@ -158,7 +161,7 @@ impl App {
         to.put(p.repeat[3], right - 120, y, 120, 32);
         to.put(p.headings[1], EDGE, y + 50, width, 36);
         to.put(p.schedule_hint, EDGE, y + 88, width, 20);
-        let commands = if p.commands_shown.get() { 124 } else { 0 };
+        let commands = if p.commands_shown.get() { 192 } else { 0 };
         to.put(p.schedules.control, EDGE, y + 114, width, height - 42 - commands - (y + 114));
         for (row, line) in (0..).zip(p.commands.chunks(3)) {
             let y = height - 34 - commands + 34 * row;
@@ -166,7 +169,7 @@ impl App {
             to.put(line[1], EDGE + 104, y, width - 104 - 78, 27);
             to.put(line[2], right - 70, y - 1, 70, 29);
         }
-        to.put(p.commands_hint, EDGE, height - 34 - commands + 70, width, 40);
+        to.put(p.commands_hint, EDGE, height - 34 - commands + 138, width, 40);
         to.put(p.schedule_actions[0], EDGE, height - 32, 100, 32);
         to.put(p.schedule_actions[1], EDGE + 108, height - 32, 90, 32);
         to.put(p.schedule_actions[2], EDGE + 206, height - 32, 160, 32);
@@ -289,15 +292,23 @@ impl App {
         lines[1].set_text(&command);
         lines[4].set_text(task.as_deref().unwrap_or("Not possible for this one; make the task by hand."));
         lines[5].enable(task.is_some());
+        let settings = self.settings.borrow();
+        let linux = settings.profile(&schedule.profile).map(|s| outside::linux_command(s, &schedule.profile));
+        let linux = linux.unwrap_or_default();
+        let cron = outside::cron_line(&linux, schedule.every_minutes);
+        lines[7].set_text(&linux);
+        lines[10].set_text(cron.as_deref().unwrap_or("cron cannot keep this pace. Use one such as 6, 12 or 24 hours."));
+        lines[11].enable(cron.is_some());
+    }
+
+    /// Copies the line in this row of the panel.
+    pub fn copy_command(&self, row: usize) {
+        copy_text(&self.other.commands[row * 3 + 1].text());
     }
 
     pub fn flip_commands(&self) {
         self.other.show_commands(!self.other.commands_shown.get());
         self.arrange();
-    }
-
-    pub fn copy_command(&self, task: bool) {
-        copy_text(&self.other.commands[if task { 4 } else { 1 }].text());
     }
 
     pub fn remove_schedule(&self) {

@@ -4,11 +4,10 @@ mod args;
 mod cli;
 #[cfg(windows)]
 mod gui;
+mod guide;
 mod outside;
 
 use std::process::ExitCode;
-
-const GUIDE: &str = include_str!("../docs/GUIDE.md");
 
 fn main() -> ExitCode {
     let args = match read_args() {

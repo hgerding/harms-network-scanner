@@ -239,7 +239,7 @@ impl ScanPage {
         self.options[3].hint("192.168.1.1");
         self.options[7].set_items(&DISCOVERY.map(|d| d.1));
         self.options[9].set_items(&TECHNIQUE.map(|t| t.1));
-        self.options[2..].iter().chain([&self.refresh]).for_each(|c| c.show(false));
+        self.options[2..].iter().chain([&self.refresh, &self.help[2]]).for_each(|c| c.show(false));
         self.bar.send(PBM_SETRANGE32, 0, 1000);
         self.compare[1].set_items(&COMPARE);
         self.compare[1].choose(0);
@@ -318,7 +318,8 @@ impl App {
         to.put(o[3], EDGE, top + 72, LEFT_WIDTH, 25);
         for (index, pair) in o[6..18].chunks(2).enumerate() {
             let (x, y) = (if index % 2 == 0 { EDGE } else { right_half }, top + 102 + 51 * (index as i32 / 2));
-            to.put(pair[0], x, y, half, 20);
+            // The first label leaves room for its help mark.
+            to.put(pair[0], x, y, if index == 0 { 72 } else { half }, 20);
             to.put(pair[1], x, y + 21, half, if index < 2 { 240 } else { 25 });
         }
         to.put(o[18], EDGE, top + 255, LEFT_WIDTH, 20);
@@ -413,10 +414,10 @@ impl App {
     /// itself looks again, so an adapter that has gone is noticed before anything is sent.
     fn show_adapter_choices(&self, wanted: &str) {
         let mut names = Vec::new();
-        let mut lines = vec![AUTOMATIC.to_string()];
+        let default = self.adapters.borrow().iter().find(|a| a.default).map(|a| a.with_range());
+        let mut lines = vec![default.map_or(AUTOMATIC.into(), |adapter| format!("{AUTOMATIC}: {adapter}"))];
         for adapter in self.adapters.borrow().iter().filter(|a| a.up || a.name == wanted) {
-            let address = adapter.networks.first().map(|n| format!("  {}", n.address)).unwrap_or_default();
-            lines.push(format!("{}{address}{}", adapter.name, if adapter.up { "" } else { " (not connected)" }));
+            lines.push(format!("{}{}", adapter.with_range(), if adapter.up { "" } else { " (not connected)" }));
             names.push(adapter.name.clone());
         }
         if !wanted.is_empty() && !names.iter().any(|name| name == wanted) {

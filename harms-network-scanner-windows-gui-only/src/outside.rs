@@ -2,6 +2,12 @@
 
 use std::path::Path;
 
+use harms_network_scanner_windows_gui_only::ScanSettings;
+use harms_network_scanner_windows_gui_only::target::TargetSpec;
+
+/// Where the guide says to put the program on Linux. cron needs the full path.
+const LINUX_PROGRAM: &str = "/usr/local/bin/harms-network-scanner-windows-gui-only";
+
 /// Scans the profile once, from any folder.
 pub fn scan_command(program: &Path, folder: Option<&Path>, profile: &str) -> String {
     let mut words = vec![program.display().to_string()];
@@ -29,16 +35,69 @@ pub fn task_command(command: &str, profile: &str, every_minutes: u32) -> Option<
         .then(|| format!("schtasks /Create /TN {} /SC {unit} /MO {count} /TR {}", quoted(&name), quoted(command)))
 }
 
-/// Quotes a word the way Windows programs read it, and only when it needs that: without quotes the
-/// line works in PowerShell as well as in Command Prompt.
-#[cfg(windows)]
-fn quoted(word: &str) -> String {
-    windows_quoted(word)
+/// Scans with the same settings on a Linux computer, which knows neither the profile nor the adapter.
+pub fn linux_command(settings: &ScanSettings, name: &str) -> String {
+    let usual = ScanSettings::default();
+    // One line, because cron takes no more, and without comments.
+    let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let addresses = |text: &str| text.parse::<TargetSpec>().map_or_else(|_| one_line(text), |spec| spec.canonical());
+    let mut words = vec![LINUX_PROGRAM.to_string(), "scan".into(), addresses(&settings.targets)];
+    let mut option = |name: &str, value: String, usual: String| {
+        if value != usual {
+            words.push(format!("--{name}={value}"));
+        }
+    };
+    if !settings.exclude.trim().is_empty() {
+        option("exclude", addresses(&settings.exclude), String::new());
+    }
+    option("ports", one_line(&settings.tcp), usual.tcp);
+    option("udp", one_line(&settings.udp), usual.udp);
+    option("technique", settings.technique.to_string(), usual.technique.to_string());
+    option("discovery", settings.discovery.to_string(), usual.discovery.to_string());
+    option("concurrency", settings.concurrency.to_string(), usual.concurrency.to_string());
+    option("timeout", settings.timeout_ms.to_string(), usual.timeout_ms.to_string());
+    option("retries", settings.retries.to_string(), usual.retries.to_string());
+    option("rate", settings.rate.to_string(), usual.rate.to_string());
+    option("site", one_line(&settings.site), usual.site);
+    option("notes", one_line(&settings.notes), usual.notes);
+    option("name", one_line(name), String::new());
+    for (left_out, switch) in [
+        (!settings.scan_unknown, "--skip-unknown"),
+        (!settings.banners, "--no-banners"),
+        (!settings.resolve_names, "--no-names"),
+        (true, "--quiet"),
+    ] {
+        if left_out {
+            words.push(switch.into());
+        }
+    }
+    words.iter().map(|word| unix_quoted(word)).collect::<Vec<_>>().join(" ")
 }
 
-#[cfg(not(windows))]
+/// The line for cron, the scheduler of Linux. `None` for a pace that it cannot keep.
+pub fn cron_line(command: &str, every_minutes: u32) -> Option<String> {
+    let when = match every_minutes {
+        1440 => "0 0 * * *".to_string(),
+        10080 => "0 0 * * 0".to_string(),
+        m if m < 60 && 60 % m == 0 => format!("*/{m} * * * *"),
+        m if m % 60 == 0 && m < 1440 && 1440 % m == 0 => format!("0 */{} * * *", m / 60),
+        _ => return None,
+    };
+    // A bare percent sign means a new line to cron.
+    Some(format!("{when} {}", command.replace('%', "\\%")))
+}
+
+/// Quotes a word the way this system's programs read it, and only when it needs that: without quotes
+/// the line works in PowerShell as well as in Command Prompt.
 fn quoted(word: &str) -> String {
-    if word.chars().all(|c| c.is_alphanumeric() || "/._-=:,+@".contains(c)) {
+    #[cfg(windows)]
+    return windows_quoted(word);
+    #[cfg(not(windows))]
+    unix_quoted(word)
+}
+
+fn unix_quoted(word: &str) -> String {
+    if !word.is_empty() && word.chars().all(|c| c.is_alphanumeric() || "/._-=:,+@".contains(c)) {
         return word.to_string();
     }
     format!("'{}'", word.replace('\'', "'\\''"))
@@ -84,6 +143,29 @@ mod tests {
         // Windows puts the drive in front of "/data".
         assert!(command.starts_with("/opt/scanner --data-dir ") && command.contains("data scan --quiet "), "{command}");
         assert!(command.contains("home lan"));
+    }
+
+    #[test]
+    fn a_command_for_linux_needs_no_profile() {
+        let settings = ScanSettings {
+            targets: "192.168.1.0/24 # office\n192.168.2.7".into(),
+            tcp: "22, 80".into(),
+            interface: "Ethernet 3".into(),
+            site: "Joe's 50% shop".into(),
+            banners: false,
+            ..Default::default()
+        };
+        let command = linux_command(&settings, "shop");
+        let rest = command.strip_prefix(LINUX_PROGRAM).unwrap();
+        assert_eq!(
+            rest,
+            " scan 192.168.1.0/24,192.168.2.7 '--ports=22, 80' '--site=Joe'\\''s 50% shop' --name=shop --no-banners --quiet"
+        );
+        let line = cron_line(&command, 360).unwrap();
+        assert!(line.starts_with("0 */6 * * * /usr/") && line.contains("50\\% shop"), "{line}");
+        assert_eq!(cron_line("x", 30).unwrap(), "*/30 * * * * x");
+        assert_eq!(cron_line("x", 45), None);
+        assert_eq!(cron_line("x", 5 * 60), None);
     }
 
     #[test]

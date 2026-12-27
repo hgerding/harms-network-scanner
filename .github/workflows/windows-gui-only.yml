@@ -60,6 +60,18 @@ jobs:
           $app schedule command 1
           $app schedule run --once
           $app makers show b8:27:eb:12:34:56
+      - name: Find a neighbour by ARP alone, and nobody at an address that is free
+        run: |
+          app="target/release/harms-network-scanner-windows-gui-only.exe --data-dir $RUNNER_TEMP/scanner"
+          gateway=$($app interfaces -o json | jq -r '[.. | objects | select(.default == true)][0].gateways[] | select(contains("."))' | head -1)
+          echo "The gateway is $gateway"
+          for again in 1 2; do $app scan "$gateway" -p none --discovery arp -q | tee found.txt; done
+          grep "answered ARP" found.txt
+          free=$($app interfaces -o json | jq -r '[.. | objects | select(.default == true)][0].networks[] | select(.address | contains(".")) | .address' | sed 's/\.[0-9]*$/.251/')
+          $app scan "$free" -p none --discovery arp -q
+          $app scan 8.8.8.8 -p none --discovery arp --describe
+          $app guide arp
+          $app schedule command 1 --linux
       - name: Fetch the list of adapter makers
         # IEEE's website is not part of this project, so its bad days do not fail the check.
         continue-on-error: true
