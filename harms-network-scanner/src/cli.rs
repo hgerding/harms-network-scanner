@@ -1,0 +1,629 @@
+//! The command line. Results go to stdout, everything else to stderr, so output can be piped.
+
+use std::io::{IsTerminal, Write};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Duration;
+
+use anyhow::{Context, Result, bail};
+use clap::{Args as ClapArgs, CommandFactory, Parser, Subcommand, ValueEnum};
+use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::runner::{self, Finished};
+use harms_network_scanner_core::store::Store;
+use harms_network_scanner_core::{
+    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, Technique, compare, net, plan, report,
+};
+use tokio_util::sync::CancellationToken;
+
+pub const GUIDE: &str = include_str!("../docs/GUIDE.md");
+
+#[derive(Parser)]
+#[command(version, about = "Finds hosts and open ports, remembers every scan, and shows what changed.", after_help = NOTICE)]
+pub struct Args {
+    /// Stay in the terminal even without a command
+    #[arg(long, global = true)]
+    pub cli: bool,
+    /// Keep settings and history in this folder
+    #[arg(long, global = true, value_name = "FOLDER")]
+    pub data_dir: Option<PathBuf>,
+    #[command(subcommand)]
+    pub command: Option<Command>,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// Scan addresses and save the result
+    Scan {
+        #[command(flatten)]
+        options: Box<ScanOptions>,
+        /// Label for this target in the history
+        #[arg(long)]
+        name: Option<String>,
+        /// Also show what changed since the last scan of the same target
+        #[arg(long)]
+        diff: bool,
+        /// Only show what would be scanned; sends nothing
+        #[arg(long)]
+        describe: bool,
+        /// No progress on stderr
+        #[arg(short, long)]
+        quiet: bool,
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Show what a scan would touch, without sending anything
+    Describe {
+        #[command(flatten)]
+        options: Box<ScanOptions>,
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// List network adapters and what this program may do here
+    Interfaces {
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// List saved scans, newest first
+    History {
+        #[arg(short = 'n', long, default_value_t = 20)]
+        limit: usize,
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Show one saved scan (the latest if no number is given)
+    Show {
+        id: Option<i64>,
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Show what changed between two scans of the same target
+    Diff {
+        /// Newer scan; the latest if left out
+        id: Option<i64>,
+        /// Older scan; the previous complete one of the same target if left out
+        #[arg(long, value_name = "ID")]
+        since: Option<i64>,
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Delete a saved scan
+    Delete { id: i64 },
+    /// Save and reuse scan settings by name
+    #[command(subcommand)]
+    Profile(ProfileCommand),
+    /// Repeat a profile at a fixed interval
+    #[command(subcommand)]
+    Schedule(ScheduleCommand),
+    /// Print the user guide
+    Guide,
+    /// Open the window
+    Gui,
+}
+
+#[derive(Subcommand)]
+pub enum ProfileCommand {
+    /// List profiles
+    List {
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Create or replace a profile from scan options
+    Save {
+        profile_name: String,
+        #[command(flatten)]
+        options: Box<ScanOptions>,
+    },
+    /// Delete a profile
+    Remove { name: String },
+}
+
+#[derive(Subcommand)]
+pub enum ScheduleCommand {
+    /// List schedules
+    List {
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Scan a profile again and again, such as every 30m, 6h or 1d
+    Add {
+        profile: String,
+        #[arg(long, value_parser = minutes)]
+        every: u32,
+    },
+    Remove {
+        id: i64,
+    },
+    Enable {
+        id: i64,
+    },
+    Disable {
+        id: i64,
+    },
+    /// Run schedules as they come due, until stopped
+    Run {
+        /// Run what is due now and exit; for cron or Windows Task Scheduler
+        #[arg(long)]
+        once: bool,
+    },
+}
+
+#[derive(Clone, Copy, Default, PartialEq, ValueEnum)]
+pub enum Output {
+    #[default]
+    Table,
+    Json,
+    Csv,
+}
+
+/// Every option is optional, so a profile can supply what the command line leaves out.
+#[derive(ClapArgs)]
+pub struct ScanOptions {
+    /// 192.168.1.0/24, 192.168.1.10-20, 192.168.1.*, a name, or several of these
+    targets: Vec<String>,
+    /// Start from a saved profile; options given here win
+    #[arg(long)]
+    profile: Option<String>,
+    /// Read more targets from a file; # starts a comment
+    #[arg(long, value_name = "FILE")]
+    targets_file: Option<PathBuf>,
+    /// Addresses to leave out
+    #[arg(short = 'x', long)]
+    exclude: Option<String>,
+    /// TCP ports: 22,80,8000-8100, or common, well-known, web, all, none
+    #[arg(short, long)]
+    ports: Option<String>,
+    /// UDP ports: 53,161, or common, none
+    #[arg(short, long)]
+    udp: Option<String>,
+    /// connect needs no special rights; syn needs the raw-scan build and elevation
+    #[arg(long, value_name = "connect|syn")]
+    technique: Option<Technique>,
+    /// How to find hosts; off scans every address
+    #[arg(long, value_name = "auto|tcp|off")]
+    discovery: Option<Discovery>,
+    /// Do not port-scan addresses that stayed silent during discovery
+    #[arg(long, overrides_with = "scan_unknown")]
+    skip_unknown: bool,
+    /// Port-scan silent addresses too (the default)
+    #[arg(long)]
+    scan_unknown: bool,
+    /// Probes in flight at once
+    #[arg(short, long)]
+    concurrency: Option<usize>,
+    /// Milliseconds to wait for each answer
+    #[arg(short, long, value_name = "MS")]
+    timeout: Option<u64>,
+    /// Extra tries for ports that do not answer
+    #[arg(short, long)]
+    retries: Option<u32>,
+    /// Most probes per second; 0 means no limit
+    #[arg(long, value_name = "N")]
+    rate: Option<u32>,
+    /// Do not read greetings from open ports
+    #[arg(long)]
+    no_banners: bool,
+    /// Do not look up host names
+    #[arg(long)]
+    no_names: bool,
+    /// Send from this adapter (see the interfaces command)
+    #[arg(short, long)]
+    interface: Option<String>,
+    /// Your label for the network; keeps equal private ranges at different sites apart
+    #[arg(long)]
+    site: Option<String>,
+}
+
+impl ScanOptions {
+    fn settings(&self, config: &Config) -> Result<ScanSettings> {
+        let mut s = match &self.profile {
+            Some(name) => config.profile(name)?.clone(),
+            None => ScanSettings::default(),
+        };
+        let mut targets = self.targets.join("\n");
+        if let Some(path) = &self.targets_file {
+            let text = std::fs::read_to_string(path).with_context(|| format!("could not read {}", path.display()))?;
+            targets = format!("{targets}\n{text}");
+        }
+        if !targets.trim().is_empty() {
+            s.targets = targets.trim().to_string();
+        }
+        fn put<T: Clone>(slot: &mut T, value: &Option<T>) {
+            if let Some(value) = value {
+                *slot = value.clone();
+            }
+        }
+        put(&mut s.exclude, &self.exclude);
+        put(&mut s.tcp, &self.ports);
+        put(&mut s.udp, &self.udp);
+        put(&mut s.technique, &self.technique);
+        put(&mut s.discovery, &self.discovery);
+        put(&mut s.concurrency, &self.concurrency);
+        put(&mut s.timeout_ms, &self.timeout);
+        put(&mut s.retries, &self.retries);
+        put(&mut s.rate, &self.rate);
+        put(&mut s.interface, &self.interface);
+        put(&mut s.site, &self.site);
+        s.scan_unknown = (s.scan_unknown || self.scan_unknown) && !self.skip_unknown;
+        s.banners &= !self.no_banners;
+        s.resolve_names &= !self.no_names;
+        Ok(s)
+    }
+}
+
+fn minutes(text: &str) -> Result<u32, String> {
+    let split = text.find(|c: char| !c.is_ascii_digit()).unwrap_or(text.len());
+    let unit = match &text[split..] {
+        "m" => 1,
+        "h" => 60,
+        "d" => 1440,
+        _ => return Err("use a number with m, h or d, such as 30m, 6h or 1d".into()),
+    };
+    text[..split]
+        .parse::<u32>()
+        .ok()
+        .and_then(|n| n.checked_mul(unit))
+        .filter(|m| (1..=525_600).contains(m))
+        .ok_or_else(|| "the interval must be between 1m and 365d".into())
+}
+
+/// Ends quietly when the reader has gone, as in `history | head`.
+fn print(text: &str) -> Result<()> {
+    let mut out = std::io::stdout().lock();
+    match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+        other => other.context("could not write the result"),
+    }
+}
+
+fn no_csv(output: Output) -> Result<()> {
+    if output == Output::Csv {
+        bail!("this command has no CSV form; use table or json");
+    }
+    Ok(())
+}
+
+pub fn run(args: Args) -> Result<ExitCode> {
+    let Some(command) = args.command else {
+        let mut help = Args::command();
+        eprintln!("{}\n\n{NOTICE}\nRun with --help to see every command.", help.render_usage());
+        return Ok(ExitCode::from(2));
+    };
+    let paths = Paths::find(args.data_dir.as_deref())?;
+    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+    let code = runtime.block_on(dispatch(command, &paths));
+    // A name lookup or ARP request may still be blocked; do not wait for it.
+    runtime.shutdown_background();
+    code
+}
+
+async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
+    let config = || Config::load(&paths.config);
+    let store = || Store::open(&paths.database).with_context(|| format!("could not open {}", paths.database.display()));
+    match command {
+        Command::Scan { options, describe: true, output, .. } | Command::Describe { options, output } => {
+            no_csv(output)?;
+            let plan = plan::describe(&options.settings(&config()?)?)?;
+            print(&if output == Output::Json { report::json(&plan)? } else { report::plan_text(&plan) })?;
+        }
+        Command::Scan { options, name, diff, quiet, output, .. } => {
+            if diff && output != Output::Table {
+                bail!("--diff adds text to the table; for json or csv, run the diff command afterwards");
+            }
+            let settings = options.settings(&config()?)?;
+            let name = name.or_else(|| options.profile.clone());
+            let store = store()?;
+            let cancel = stop_on_ctrl_c();
+            let finished = runner::run(&store, &settings, name, "command line", cancel, progress(quiet)).await?;
+            print_scan(&store, finished.id, output)?;
+            if diff {
+                match store.previous_scan(finished.id)? {
+                    Some(before) => print(&report::comparison_text(&compare::compare(
+                        &store.scan(before)?,
+                        &store.scan(finished.id)?,
+                    )))?,
+                    None => eprintln!("There is no earlier scan of this target to compare with."),
+                }
+            }
+            return Ok(exit_code(finished));
+        }
+        Command::Interfaces { output } => {
+            no_csv(output)?;
+            interfaces(output).await?;
+        }
+        Command::History { limit, output } => {
+            no_csv(output)?;
+            let scans = store()?.scans(limit)?;
+            if output == Output::Json {
+                print(&report::json(&scans)?)?;
+            } else {
+                let rows: Vec<Vec<String>> = scans
+                    .iter()
+                    .map(|s| {
+                        vec![
+                            s.id.to_string(),
+                            local(s.started_at),
+                            s.status.to_string(),
+                            s.alive.to_string(),
+                            s.open.to_string(),
+                            s.site.clone(),
+                            s.name.clone(),
+                        ]
+                    })
+                    .collect();
+                print(&report::table(&["ID", "STARTED", "STATUS", "ALIVE", "OPEN", "SITE", "NAME"], &rows))?;
+            }
+        }
+        Command::Show { id, output } => {
+            let store = store()?;
+            let id = id.map_or_else(|| latest(&store), Ok)?;
+            print_scan(&store, id, output)?;
+        }
+        Command::Diff { id, since, output } => {
+            no_csv(output)?;
+            let store = store()?;
+            let after = id.map_or_else(|| latest(&store), Ok)?;
+            let before = match since {
+                Some(id) => id,
+                None => store
+                    .previous_scan(after)?
+                    .with_context(|| format!("scan {after} has no earlier complete scan of the same target"))?,
+            };
+            let diff = compare::compare(&store.scan(before)?, &store.scan(after)?);
+            print(&if output == Output::Json { report::json(&diff)? } else { report::comparison_text(&diff) })?;
+        }
+        Command::Delete { id } => {
+            store()?.delete_scan(id)?;
+            eprintln!("Deleted scan {id}.");
+        }
+        Command::Profile(command) => profile(command, paths)?,
+        Command::Schedule(command) => return schedule(command, paths, &store()?).await,
+        Command::Guide => print(GUIDE)?,
+        Command::Gui => unreachable!("handled before the command line starts"),
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn exit_code(finished: Finished) -> ExitCode {
+    // 130 is what shells use for a program ended by Ctrl-C.
+    if finished.status == ScanStatus::Cancelled { ExitCode::from(130) } else { ExitCode::SUCCESS }
+}
+
+fn latest(store: &Store) -> Result<i64> {
+    Ok(store.scans(1)?.first().context("no scans are saved yet")?.id)
+}
+
+fn local(time: chrono::DateTime<chrono::Utc>) -> String {
+    time.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string()
+}
+
+fn print_scan(store: &Store, id: i64, output: Output) -> Result<()> {
+    let scan = store.scan(id)?;
+    print(&match output {
+        Output::Table => report::scan_text(&scan),
+        Output::Json => report::json(&scan)?,
+        Output::Csv => report::scan_csv(&scan)?,
+    })
+}
+
+/// The first Ctrl-C stops the scan and keeps its results. The second ends the program at once.
+fn stop_on_ctrl_c() -> CancellationToken {
+    let cancel = CancellationToken::new();
+    let token = cancel.clone();
+    tokio::spawn(async move {
+        if tokio::signal::ctrl_c().await.is_ok() {
+            eprintln!("\nStopping. What was found so far is kept.");
+            token.cancel();
+            if tokio::signal::ctrl_c().await.is_ok() {
+                std::process::exit(130);
+            }
+        }
+    });
+    cancel
+}
+
+/// Shows events on stderr. The moving line only appears on a real terminal.
+fn progress(quiet: bool) -> impl FnMut(&ScanEvent) {
+    let moving = !quiet && std::io::stderr().is_terminal();
+    let clear = if moving { "\r\x1b[K" } else { "" };
+    move |event| match event {
+        ScanEvent::Warning(text) => eprintln!("{clear}note: {text}"),
+        ScanEvent::Open { ip, port } if !quiet => {
+            let service = port.service.as_deref().unwrap_or_default();
+            eprintln!("{clear}open  {ip}  {}  {service}", port.label());
+        }
+        ScanEvent::Progress(p) if moving => {
+            eprint!(
+                "{clear}{:3.0}%  {} of {} addresses, {} alive, {} open ports",
+                p.fraction() * 100.0,
+                p.hosts_done,
+                p.hosts_total,
+                p.alive,
+                p.open
+            );
+            if p.hosts_done == p.hosts_total {
+                eprint!("{clear}");
+            }
+        }
+        _ => {}
+    }
+}
+
+async fn interfaces(output: Output) -> Result<()> {
+    let list = net::interfaces();
+    let can = net::capabilities().await;
+    if output == Output::Json {
+        let value = serde_json::json!({ "interfaces": list, "capabilities": can });
+        return print(&report::json(&value)?);
+    }
+    let rows: Vec<Vec<String>> = list
+        .iter()
+        .map(|i| {
+            let addresses: Vec<String> = i.networks.iter().map(|n| format!("{}/{}", n.address, n.prefix)).collect();
+            let gateways: Vec<String> = i.gateways.iter().map(ToString::to_string).collect();
+            let mut notes = i.notes.clone();
+            if i.default {
+                notes.insert(0, "default route".into());
+            }
+            if i.label != i.name {
+                notes.push(i.label.clone());
+            }
+            vec![
+                i.name.clone(),
+                i.state.clone(),
+                if addresses.is_empty() { "-".into() } else { addresses.join(" ") },
+                if gateways.is_empty() { "-".into() } else { gateways.join(" ") },
+                notes.join(", "),
+            ]
+        })
+        .collect();
+    let mut text = report::table(&["NAME", "STATE", "ADDRESSES", "GATEWAY", "NOTES"], &rows);
+    text.push_str(&format!("\nelevated: {}\nping: {}\n", yes(can.elevated), yes(can.ping)));
+    for note in can.notes {
+        text.push_str(&format!("note: {note}\n"));
+    }
+    print(&text)
+}
+
+fn yes(value: bool) -> &'static str {
+    if value { "yes" } else { "no" }
+}
+
+fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
+    match command {
+        ProfileCommand::List { output } => {
+            no_csv(output)?;
+            let config = Config::load(&paths.config)?;
+            if output == Output::Json {
+                return print(&report::json(&config.profiles)?);
+            }
+            let rows: Vec<Vec<String>> = config
+                .profiles
+                .iter()
+                .map(|(name, s)| {
+                    vec![name.clone(), s.site.clone(), s.tcp.clone(), s.udp.clone(), s.targets.replace('\n', ", ")]
+                })
+                .collect();
+            print(&report::table(&["NAME", "SITE", "TCP", "UDP", "TARGETS"], &rows))
+        }
+        ProfileCommand::Save { profile_name, options } => {
+            let settings = options.settings(&Config::load(&paths.config)?)?;
+            plan::describe(&settings).context("this profile could not be scanned")?;
+            Config::update(&paths.config, |c| c.set_profile(&profile_name, settings))?;
+            eprintln!("Saved profile \"{}\" in {}.", profile_name.trim(), paths.config.display());
+            Ok(())
+        }
+        ProfileCommand::Remove { name } => {
+            Config::update(&paths.config, |c| c.remove_profile(&name))?;
+            eprintln!("Removed profile \"{name}\".");
+            Ok(())
+        }
+    }
+}
+
+async fn schedule(command: ScheduleCommand, paths: &Paths, store: &Store) -> Result<ExitCode> {
+    match command {
+        ScheduleCommand::List { output } => {
+            no_csv(output)?;
+            let list = store.schedules()?;
+            if output == Output::Json {
+                print(&report::json(&list)?)?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let rows: Vec<Vec<String>> = list
+                .iter()
+                .map(|s| {
+                    vec![
+                        s.id.to_string(),
+                        s.profile.clone(),
+                        report::duration(s.every_minutes as f64 * 60.0),
+                        if s.enabled { local(s.next_due_at) } else { "disabled".into() },
+                        s.last_scan_id.map(|id| id.to_string()).unwrap_or_default(),
+                        s.last_error.clone().unwrap_or_default(),
+                    ]
+                })
+                .collect();
+            print(&report::table(&["ID", "PROFILE", "EVERY", "NEXT", "LAST SCAN", "LAST ERROR"], &rows))?;
+        }
+        ScheduleCommand::Add { profile, every } => {
+            Config::load(&paths.config)?.profile(&profile)?;
+            let id = store.add_schedule(&profile, every)?;
+            eprintln!("Added schedule {id}. It runs while the window or \"schedule run\" is open.");
+        }
+        ScheduleCommand::Remove { id } => store.remove_schedule(id)?,
+        ScheduleCommand::Enable { id } => store.enable_schedule(id, true)?,
+        ScheduleCommand::Disable { id } => store.enable_schedule(id, false)?,
+        ScheduleCommand::Run { once } => return run_schedules(once, &paths.config, store).await,
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+async fn run_schedules(once: bool, config: &Path, store: &Store) -> Result<ExitCode> {
+    const LOOK_EVERY: Duration = Duration::from_secs(10);
+    let cancel = stop_on_ctrl_c();
+    let mut failed = false;
+    loop {
+        while let Some((schedule, outcome)) = runner::run_due(store, config, cancel.clone(), progress(true)).await? {
+            match outcome {
+                Ok(finished) => {
+                    print(&format!(
+                        "{}  profile \"{}\"  scan {}  {}\n",
+                        local(chrono::Utc::now()),
+                        schedule.profile,
+                        finished.id,
+                        finished.status
+                    ))?;
+                    if finished.status == ScanStatus::Complete
+                        && let Some(before) = store.previous_scan(finished.id)?
+                    {
+                        let diff = compare::compare(&store.scan(before)?, &store.scan(finished.id)?);
+                        print(&format!("{}\n", report::comparison_text(&diff)))?;
+                    }
+                }
+                Err(error) => {
+                    failed = true;
+                    eprintln!("profile \"{}\" failed: {error}", schedule.profile);
+                }
+            }
+            if cancel.is_cancelled() {
+                return Ok(ExitCode::from(130));
+            }
+        }
+        if once {
+            return Ok(if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS });
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(LOOK_EVERY) => {}
+            _ = cancel.cancelled() => return Ok(ExitCode::SUCCESS),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arguments_are_consistent() {
+        Args::command().debug_assert();
+    }
+
+    #[test]
+    fn intervals() {
+        assert_eq!((minutes("30m"), minutes("6h"), minutes("1d")), (Ok(30), Ok(360), Ok(1440)));
+        for text in ["", "h", "0m", "5", "9999999999h", "400d", "-1h"] {
+            assert!(minutes(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn options_override_a_profile() {
+        let mut config = Config::default();
+        let saved = ScanSettings { targets: "10.0.0.0/24".into(), retries: 4, ..Default::default() };
+        config.set_profile("lan", saved).unwrap();
+        let args = Args::parse_from(["x", "scan", "--profile", "lan", "-p", "22", "--no-banners"]);
+        let Some(Command::Scan { options, .. }) = args.command else { panic!() };
+        let settings = options.settings(&config).unwrap();
+        assert_eq!((settings.targets.as_str(), settings.tcp.as_str(), settings.retries), ("10.0.0.0/24", "22", 4));
+        assert!(!settings.banners && settings.resolve_names);
+    }
+}

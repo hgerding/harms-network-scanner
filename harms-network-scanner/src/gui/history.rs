@@ -1,0 +1,263 @@
+use std::path::PathBuf;
+
+use chrono::{DateTime, Local, Utc};
+use dioxus::prelude::*;
+use harms_network_scanner_core::runner::blocking;
+use harms_network_scanner_core::{APP_NAME, Error, Liveness, PortState, ScanRecord, compare, report};
+
+use super::scan::Ports;
+use super::{App, Services};
+
+const MOST_ROWS: usize = 500;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum View {
+    Scan(i64),
+    Changes { before: i64, after: i64 },
+}
+
+pub fn local(time: DateTime<Utc>) -> String {
+    time.with_timezone(&Local).format("%Y-%m-%d %H:%M").to_string()
+}
+
+#[component]
+pub fn Page() -> Element {
+    let app: App = use_context();
+    let mut viewing = app.viewing;
+    let Some(view) = viewing() else { return rsx! { List {} } };
+    rsx! {
+        p { button { onclick: move |_| viewing.set(None), "← All scans" } }
+        match view {
+            View::Scan(id) => rsx! { Details { key: "{id}", id } },
+            View::Changes { before, after } => rsx! { Changes { key: "{before}-{after}", before, after } },
+        }
+    }
+}
+
+#[component]
+fn List() -> Element {
+    let app: App = use_context();
+    let services: Services = use_context();
+    let store = services.store.clone();
+    let scans = use_resource(move || {
+        (app.revision)();
+        let store = store.clone();
+        async move { blocking(move || store.scans(MOST_ROWS)).await.map_err(|e| e.to_string()) }
+    });
+    let mut chosen = use_signal(Vec::<i64>::new);
+    let mut deleting = use_signal(|| None::<i64>);
+    let mut viewing = app.viewing;
+    let delete = move |id: i64| {
+        let store = services.store.clone();
+        async move {
+            deleting.set(None);
+            match blocking(move || store.delete_scan(id)).await {
+                Ok(()) => {
+                    chosen.write().retain(|c| *c != id);
+                    app.changed();
+                }
+                Err(error) => app.report(error),
+            }
+        }
+    };
+    let list = match &*scans.read() {
+        None => return rsx! { p { class: "muted", "Loading…" } },
+        Some(Err(error)) => return rsx! { p { class: "note error", "{error}" } },
+        Some(Ok(list)) => list.clone(),
+    };
+    if list.is_empty() {
+        return rsx! { section { class: "panel", p { class: "muted", "No scans are saved yet. Start one on the Scan tab." } } };
+    }
+    rsx! {
+        section { class: "panel table",
+            div { class: "row",
+                h2 { "Saved scans" }
+                button {
+                    class: "push",
+                    disabled: chosen.read().len() != 2,
+                    onclick: move |_| {
+                        let mut pair = chosen();
+                        pair.sort();
+                        viewing.set(Some(View::Changes { before: pair[0], after: pair[1] }));
+                    },
+                    if chosen.read().len() == 2 { "Compare the two" } else { "Tick two scans to compare" }
+                }
+            }
+            table {
+                thead { tr {
+                    th { "" } th { "Started" } th { "Name" } th { "Site" } th { "Status" } th { "Alive" } th { "Open" } th { "" }
+                } }
+                tbody {
+                    for scan in list {
+                        tr { key: "{scan.id}",
+                            td {
+                                input {
+                                    r#type: "checkbox",
+                                    aria_label: "Compare scan {scan.id}",
+                                    checked: chosen.read().contains(&scan.id),
+                                    onchange: move |e| {
+                                        let mut chosen = chosen.write();
+                                        chosen.retain(|id| *id != scan.id);
+                                        if e.checked() {
+                                            // A third tick replaces the oldest one.
+                                            if chosen.len() == 2 { chosen.remove(0); }
+                                            chosen.push(scan.id);
+                                        }
+                                    },
+                                }
+                            }
+                            td { {local(scan.started_at)} }
+                            td { class: "wrap", "{scan.name}" }
+                            td { "{scan.site}" }
+                            td { class: "{scan.status}", "{scan.status}" }
+                            td { "{scan.alive}" }
+                            td { "{scan.open}" }
+                            td {
+                                div { class: "row",
+                                    button { onclick: move |_| viewing.set(Some(View::Scan(scan.id))), "Open" }
+                                    if deleting() == Some(scan.id) {
+                                        button { class: "danger", onclick: { let delete = delete.clone(); move |_| delete(scan.id) }, "Really delete" }
+                                        button { onclick: move |_| deleting.set(None), "Keep" }
+                                    } else {
+                                        button { onclick: move |_| deleting.set(Some(scan.id)), "Delete" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn export(scan: &ScanRecord, extension: &str) -> Result<PathBuf, Error> {
+    let text = if extension == "csv" { report::scan_csv(scan)? } else { report::json(scan)? };
+    let folder = directories::UserDirs::new()
+        .and_then(|dirs| dirs.download_dir().map(PathBuf::from).or_else(|| Some(dirs.home_dir().to_path_buf())))
+        .ok_or_else(|| Error::Config("could not find your Downloads folder".into()))?;
+    std::fs::create_dir_all(&folder)?;
+    let path = folder.join(format!("{APP_NAME}-scan-{}.{extension}", scan.summary.id));
+    std::fs::write(&path, text)?;
+    Ok(path)
+}
+
+#[component]
+fn Details(id: i64) -> Element {
+    let app: App = use_context();
+    let services: Services = use_context();
+    let store = services.store.clone();
+    let record = use_resource(move || {
+        let store = store.clone();
+        async move { blocking(move || Ok((store.scan(id)?, store.previous_scan(id)?))).await.map_err(|e| e.to_string()) }
+    });
+    let mut saved = use_signal(|| None::<String>);
+    let mut viewing = app.viewing;
+    let guard = record.read();
+    let (scan, previous) = match &*guard {
+        None => return rsx! { p { class: "muted", "Loading…" } },
+        Some(Err(error)) => return rsx! { p { class: "note error", "{error}" } },
+        Some(Ok(pair)) => (&pair.0, pair.1),
+    };
+    let save = move |extension: &'static str| {
+        if let Some(Ok((scan, _))) = &*record.read() {
+            match export(scan, extension) {
+                Ok(path) => saved.set(Some(format!("Saved to {}", path.display()))),
+                Err(error) => app.report(error),
+            }
+        }
+    };
+    let s = &scan.summary;
+    let options = &scan.snapshot.settings;
+    let alive: Vec<_> = scan.results.iter().filter(|h| h.liveness == Liveness::Alive).collect();
+    let unknown = scan.results.iter().filter(|h| h.liveness == Liveness::Unknown).count();
+    let down = scan.results.iter().filter(|h| h.liveness == Liveness::Down).count();
+    let hidden = alive.len().saturating_sub(MOST_ROWS);
+    rsx! {
+        section { class: "panel",
+            div { class: "row",
+                h2 { "Scan {s.id}: {s.name}" }
+                if let Some(before) = previous {
+                    button { class: "push", onclick: move |_| viewing.set(Some(View::Changes { before, after: id })), "What changed?" }
+                }
+                button { class: if previous.is_none() { "push" }, onclick: { let mut save = save; move |_| save("csv") }, "Export CSV" }
+                button { onclick: { let mut save = save; move |_| save("json") }, "Export JSON" }
+            }
+            if let Some(text) = saved() {
+                p { class: "wrap", "{text}" }
+            }
+            div { class: "counts",
+                span { class: "{s.status}", "{s.status}" }
+                span { {local(s.started_at)} }
+                if !s.site.is_empty() { span { "Site: {s.site}" } }
+                span { b { "{alive.len()}" } " alive" }
+                span { b { "{unknown}" } " silent" }
+                span { b { "{down}" } " down" }
+            }
+            details {
+                summary { "Settings used" }
+                pre { class: "muted",
+                    "targets      {s.targets}\n"
+                    "tcp ports    {scan.snapshot.tcp_ports}\n"
+                    "udp ports    {scan.snapshot.udp_ports}\n"
+                    "method       {options.technique}, discovery {options.discovery}\n"
+                    "timing       {options.timeout_ms} ms, {options.retries} retries, {options.concurrency} at once\n"
+                    "interface    {scan.snapshot.outbound.clone().unwrap_or_default()}\n"
+                    "started by   {s.trigger}, elevated: {scan.snapshot.elevated}, version {scan.snapshot.version}"
+                }
+            }
+        }
+        section { class: "panel table",
+            if alive.is_empty() {
+                p { class: "muted", "No host answered." }
+            } else {
+                table {
+                    thead { tr { th { "Address" } th { "Name" } th { "MAC" } th { "Open ports" } th { "Other ports" } } }
+                    tbody {
+                        for host in alive.iter().take(MOST_ROWS) {
+                            tr { key: "{host.ip}",
+                                td { class: "mono", title: "{host.reason}", "{host.ip}" }
+                                td { class: "wrap", {host.hostname.clone().unwrap_or_default()} }
+                                td { class: "mono", {host.mac.clone().unwrap_or_default()} }
+                                td { Ports { open: host.open().cloned().collect::<Vec<_>>() } }
+                                td { class: "muted",
+                                    "{host.count(PortState::Closed)} closed, {host.count(PortState::Timeout)} silent"
+                                    if !host.complete { ", stopped early" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if hidden > 0 {
+                p { class: "muted", "{hidden} more hosts are not shown. The exports contain all of them." }
+            }
+        }
+    }
+}
+
+#[component]
+fn Changes(before: i64, after: i64) -> Element {
+    let services: Services = use_context();
+    let store = services.store.clone();
+    let text = use_resource(move || {
+        let store = store.clone();
+        async move {
+            blocking(move || {
+                let diff = compare::compare(&store.scan(before)?, &store.scan(after)?);
+                Ok(report::comparison_text(&diff))
+            })
+            .await
+            .map_err(|e| e.to_string())
+        }
+    });
+    rsx! {
+        section { class: "panel",
+            match &*text.read() {
+                None => rsx! { p { class: "muted", "Comparing…" } },
+                Some(Ok(text)) => rsx! { pre { "{text}" } },
+                Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
+            }
+        }
+    }
+}
