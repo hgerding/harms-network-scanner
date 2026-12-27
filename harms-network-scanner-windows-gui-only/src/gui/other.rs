@@ -1,13 +1,13 @@
 use std::cell::Cell;
 
 use harms_network_scanner_windows_gui_only::store::Schedule;
-use harms_network_scanner_windows_gui_only::{Error, net, report};
+use harms_network_scanner_windows_gui_only::{DONATE, Error, net, report};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::win::{BAD, Control, GOOD, MUTED, Table, TableRow, ask, copy_text, message, open_outside};
 use super::{App, EDGE, Layout, Page, button, id, label};
-use crate::guide::{PORT_PAGE, PORT_REGISTRY, topics};
+use crate::guide::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, topics};
 use crate::outside;
 
 const SHOW_COMMAND: &str = "Show &command line";
@@ -18,7 +18,7 @@ pub struct OtherPages {
     pub adapters: Table,
     topics: Control,
     pub topic: Control,
-    /// Opens the official list of ports; only there on the page about ports.
+    /// Opens a website; only there on topics that have a website.
     registry: Control,
     headings: [Control; 5],
     profile_actions: [Control; 2],
@@ -131,6 +131,15 @@ impl OtherPages {
     }
 }
 
+/// The button that a topic of the guide has, and where it leads.
+fn link_of(title: &str) -> Option<(&'static str, &'static str)> {
+    match title {
+        PORT_PAGE => Some(("Open the official list", PORT_REGISTRY)),
+        ABOUT_PAGE => DONATE.map(|link| ("Donate", link)),
+        _ => None,
+    }
+}
+
 impl App {
     /// Opens the guide at the topic with this title.
     pub fn open_guide(&self, title: &str) {
@@ -139,9 +148,13 @@ impl App {
         self.show_topic();
     }
 
-    pub fn open_port_registry(&self) {
-        if !open_outside(self.main.0, PORT_REGISTRY, "") {
-            message(self.main.0, &format!("Windows could not open {PORT_REGISTRY}."), MB_ICONWARNING);
+    /// Opens the website that belongs to the topic.
+    pub fn open_topic_link(&self) {
+        let title = self.other.topics.chosen_line().and_then(|i| topics().nth(i)).map_or("", |(title, _)| title);
+        if let Some((_, link)) = link_of(title)
+            && !open_outside(self.main.0, link, "")
+        {
+            message(self.main.0, &format!("Windows could not open {link}."), MB_ICONWARNING);
         }
     }
 
@@ -152,7 +165,9 @@ impl App {
         if let Some((title, text)) = self.other.topics.chosen_line().and_then(|i| topics().nth(i)) {
             self.other.headings[3].set_text(title);
             self.other.topic.set_text(text);
-            self.other.registry.show(title == PORT_PAGE);
+            let link = link_of(title);
+            self.other.registry.show(link.is_some());
+            self.other.registry.set_text(link.map_or("", |(label, _)| label));
         }
     }
 

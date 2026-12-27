@@ -1,6 +1,7 @@
 HARMS NETWORK SCANNER: USER GUIDE
 
 Scan only networks you own or have written permission to test.
+See "Responsible use" in this guide.
 
 
 START
@@ -396,6 +397,29 @@ and its SDK. It works for IPv4 over Ethernet or Wi-Fi. The normal connect scan
 finds the same open ports without any of that.
 
 
+CHANGING THE SETTINGS FILE BY HAND
+
+The settings, profiles and port lists are in one text file; "Files" says where.
+You can change it with any editor while the program is closed. The order of the
+settings does not matter, and one mistake never costs you the rest.
+
+  settings check          names every mistake with its line, and what is missing
+  settings check --yes    also writes the file anew with the defaults for those
+
+The window looks at the file when it opens, tells you the same, and asks first.
+A copy of your file is always kept, such as config-backup-2026-12-27.toml.
+
+A mistake in something harmless, such as a timeout, is replaced by the default.
+A mistake in something that decides what is scanned, such as the targets or
+"exclude", is different: the default could scan more than you meant. Such a
+profile or port list is not used, also not by a schedule, until you correct it.
+It stays in the file as you typed it. A line that made no sense at all is kept
+under the name "unreadable"; correct it and remove that name.
+
+A scan from the command line or a schedule never stops to ask. It names the
+mistakes and goes on with what it can use.
+
+
 FILES
 
   Windows   settings  %APPDATA%\harms-network-scanner\config\config.toml
@@ -404,6 +428,37 @@ FILES
             history   ~/.local/share/harms-network-scanner/scans.db
 
 --data-dir FOLDER keeps both in one folder instead.
+
+
+RESPONSIBLE USE
+
+This is a tool for looking after networks that you own or have permission to
+scan. Written permission is best.
+
+Like most network tools it can also be misused. What makes it useful, finding
+every device and every open port, cannot be separated from that. The program
+therefore leaves the choice, and the responsibility, to you.
+
+Scanning without permission may be against the law, or against the rules of
+your employer or your internet provider. A scan can also set off alarms, get
+your address blocked, or upset fragile equipment such as old printers and
+industrial controllers.
+
+The program is provided as is, without warranty of any kind, and its authors
+are not liable for damage that comes from using it.
+
+You may use, change and share it under the GNU Affero General Public License
+(AGPL), version 3 or later. If you pass the program on, or let others use a
+changed version over a network, you must also give them its source code under
+the same license. The full terms are in the file LICENSE.
+
+
+ABOUT THIS PROGRAM
+
+Every feature is included for everyone. Nothing is locked behind a payment, and
+nothing ever will be. If the program saves you time and you would like to say
+thanks, donations are welcome, but you never have to. A link for them will
+follow here.
 
 
 LIMITS

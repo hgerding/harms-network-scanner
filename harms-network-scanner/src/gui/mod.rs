@@ -14,12 +14,15 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use dioxus::desktop::{Config as WindowConfig, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
+use harms_network_scanner_core::check::Report;
 use harms_network_scanner_core::config::{Config, Paths};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{DISPLAY_NAME, NOTICE, ScanSettings, net};
 use tokio_util::sync::CancellationToken;
 use worker::{Live, Request};
+
+use crate::cli::USE_PAGE;
 
 const REMEMBER_AFTER: Duration = Duration::from_millis(400);
 
@@ -185,7 +188,9 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
 #[component]
 fn Root() -> Element {
     let services: Services = use_context();
-    let loaded = use_hook(|| Config::load(&services.paths.config).map_err(|e| e.to_string()));
+    let loaded = use_hook(|| Config::read(&services.paths.config).map_err(|e| e.to_string()));
+    let mistakes = use_signal(|| loaded.as_ref().map_or_else(|_| Report::default(), |(_, report)| report.clone()));
+    let loaded = loaded.map(|(config, _)| config);
     let last = use_hook(|| {
         let config = loaded.clone().unwrap_or_default();
         let last = config.last.filter(|_| !config.start_fresh).map(|settings| (config.last_profile, settings));
@@ -215,11 +220,8 @@ fn Root() -> Element {
         let (profile, settings, path) = ((app.profile)(), (app.form)(), config_path.clone());
         async move {
             tokio::time::sleep(REMEMBER_AFTER).await;
-            // Not worth a message. A file that cannot be read is reported when the window opens.
-            let _ = Config::update(&path, |c| {
-                (c.last_profile, c.last) = (profile, Some(settings));
-                Ok(())
-            });
+            // Not worth a message. Mistakes in the file are reported when the window opens.
+            let _ = Config::remember(&path, |c| (c.last_profile, c.last) = (profile, Some(settings)));
         }
     });
     use_coroutine(move |requests: UnboundedReceiver<Request>| worker::run(app, services.clone(), requests));
@@ -269,13 +271,61 @@ fn Root() -> Element {
                     Tab::Guide => rsx! { other::Guide {} },
                 }
             }
-            footer { "{NOTICE}" }
+            footer {
+                "{NOTICE} "
+                button { class: "link", onclick: move |_| app.open_guide(USE_PAGE), "Responsible use" }
+            }
         }
         if let Some(place) = (app.place)() {
             device::Dialog { key: "{place}", place }
         }
-        if show_notice {
+        if !mistakes.read().is_clean() {
+            Mistakes { report: mistakes }
+        } else if show_notice {
             Notice {}
+        }
+    }
+}
+
+/// Shown once when the window opens and somebody made mistakes in the settings file.
+#[component]
+fn Mistakes(report: Signal<Report>) -> Element {
+    let app: App = use_context();
+    let mut report = report;
+    let path = use_context::<Services>().paths.config;
+    let shown = path.display().to_string();
+    let can_correct = report.read().can_correct();
+    rsx! {
+        div { class: "veil",
+            div { class: "dialog wide", role: "dialog", aria_modal: "true", aria_labelledby: "mistakes-title",
+                h2 { id: "mistakes-title", "Your settings file needs a look" }
+                p { "Everything else in " span { class: "mono wrap", "{shown}" } " is used as you wrote it." }
+                ul { class: "mistakes",
+                    for line in report.read().lines() {
+                        li { "{line}" }
+                    }
+                }
+                if can_correct {
+                    p { "Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them." }
+                    p { class: "muted", "Until then your last setup is not remembered." }
+                }
+                div { class: "row",
+                    button { class: "primary", onclick: move |_| report.set(Report::default()), if can_correct { "Not now" } else { "OK" } }
+                    if can_correct {
+                        button {
+                            onclick: move |_| {
+                                match Config::correct(&path) {
+                                    Ok(Some(copy)) => app.report(format!("The settings file is in order again. Copy of the old one: {}", copy.display())),
+                                    Ok(None) => {}
+                                    Err(error) => app.report(error),
+                                }
+                                report.set(Report::default());
+                            },
+                            "Yes, use the defaults"
+                        }
+                    }
+                }
+            }
         }
     }
 }

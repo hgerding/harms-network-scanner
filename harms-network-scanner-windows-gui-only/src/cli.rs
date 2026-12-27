@@ -14,8 +14,8 @@ use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
 use harms_network_scanner_windows_gui_only::store::Store;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
-    APP_NAME, Cancel, Error, NOTICE, ScanEvent, ScanSettings, ScanStatus, backups, compare, net, object, plan, report,
-    sys,
+    APP_NAME, Cancel, Error, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, backups, compare, net, object, plan,
+    report, sys,
 };
 
 use crate::args::{self, Args};
@@ -77,6 +77,55 @@ fn output(args: &Args, csv: bool) -> Result<Output> {
         Some("csv") => Err("this command has no CSV form; use table or json".to_string().into()),
         Some(other) => Err(format!("\"{other}\" is not an output form").into()),
     }
+}
+
+/// Asks on the terminal. Without one, for example in a scheduled task, the answer is no at once.
+fn confirmed(question: &str) -> Result<bool> {
+    if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+        return Ok(false);
+    }
+    eprint!("{question} [y/N] ");
+    let mut answer = String::new();
+    std::io::stdin().read_line(&mut answer).map_err(Error::Io)?;
+    Ok(matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
+}
+
+/// The settings, with a word about each mistake in them. A scan must not stop to ask about it.
+fn saved(paths: &Paths) -> Result<Settings> {
+    let (settings, report) = Settings::read(&paths.settings)?;
+    if !report.problems.is_empty() {
+        eprintln!("Mistakes in {}:", paths.settings.display());
+        for problem in &report.problems {
+            eprintln!("  line {}: {}", problem.line, problem.text);
+        }
+        eprintln!("To go through them, run: settings check\n");
+    }
+    Ok(settings)
+}
+
+fn check_settings(path: &Path, yes: bool) -> Result<u8> {
+    let (settings, report) = Settings::read(path)?;
+    for line in report.lines() {
+        eprintln!("{line}");
+    }
+    let mut left = report.can_correct();
+    if !left && report.problems.is_empty() {
+        eprintln!("{}: every setting is in order.", path.display());
+    }
+    if left {
+        let question = "Write the file anew with the defaults for these? A copy of the file is kept.";
+        if yes || confirmed(question)? {
+            let copy = Settings::correct(path)?;
+            eprintln!("Done.{}", copy.map_or(String::new(), |c| format!(" Copy of the old file: {}", c.display())));
+            left = false;
+        } else {
+            eprintln!("Nothing was changed. To write the file anew with the defaults, add --yes.");
+        }
+    }
+    for aside in &settings.aside {
+        eprintln!("The {} \"{}\" stays as you typed it. Correct it in {}.", aside.title(), aside.name, path.display());
+    }
+    Ok(u8::from(left || !settings.aside.is_empty()))
 }
 
 /// Every option is optional, so a profile can supply what the command line leaves out.
@@ -165,7 +214,7 @@ fn id(text: &str) -> Result<i64> {
 
 fn dispatch(args: &Args) -> Result<u8> {
     if args.has("version") {
-        print(&format!("{APP_NAME} {}\n", env!("CARGO_PKG_VERSION")))?;
+        print(&format!("{APP_NAME} {}\n{TERMS}\n", env!("CARGO_PKG_VERSION")))?;
         return Ok(0);
     }
     if args.has("help") {
@@ -173,7 +222,7 @@ fn dispatch(args: &Args) -> Result<u8> {
         return Ok(0);
     }
     let paths = Paths::find(args.get("data-dir").map(Path::new))?;
-    let saved = || Settings::load(&paths.settings);
+    let saved = || saved(&paths);
     let store = || Store::open(&paths.database);
     match args.command {
         "" => {
@@ -290,9 +339,10 @@ fn dispatch(args: &Args) -> Result<u8> {
             let files: Vec<PathBuf> = args.words.iter().map(PathBuf::from).collect();
             new_makers(Makers::import(paths.data_folder(), &today(), &files))?;
         }
+        "settings check" => return check_settings(&paths.settings, args.has("yes")),
         "clear settings" => {
             // A file that cannot be read is one reason to clear it.
-            let lost = saved().map_or_else(|_| "all settings".into(), |s| s.contents());
+            let lost = Settings::load(&paths.settings).map_or_else(|_| "all settings".into(), |s| s.contents());
             if !args.has("yes") {
                 return Err(format!("this would remove {lost}. To do it, add --yes").into());
             }
@@ -400,7 +450,10 @@ fn dispatch(args: &Args) -> Result<u8> {
         "schedule remove" => store()?.remove_schedule(id(&args.words[0])?)?,
         "schedule enable" => store()?.enable_schedule(id(&args.words[0])?, true)?,
         "schedule disable" => store()?.enable_schedule(id(&args.words[0])?, false)?,
-        "schedule run" => return run_schedules(args.has("once"), &paths.settings, &store()?),
+        "schedule run" => {
+            saved()?;
+            return run_schedules(args.has("once"), &paths.settings, &store()?);
+        }
         other => unreachable!("{other} is in the table but not here"),
     }
     Ok(0)
@@ -427,7 +480,7 @@ fn scan(args: &Args, paths: &Paths) -> Result<u8> {
     if args.has("diff") && output != Output::Table {
         return Err("--diff adds text to the table; for json, run the diff command afterwards".to_string().into());
     }
-    let settings = scan_settings(args, &args.words, &Settings::load(&paths.settings)?)?;
+    let settings = scan_settings(args, &args.words, &saved(paths)?)?;
     let name = args.get("name").or_else(|| args.get("profile"));
     let store = Store::open(&paths.database)?;
     let stop = Cancel::default();

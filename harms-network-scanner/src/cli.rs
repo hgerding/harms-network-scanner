@@ -3,6 +3,7 @@
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -13,7 +14,7 @@ use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{
-    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, Technique, compare, net, plan, report,
+    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, Technique, compare, net, plan, report,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -23,7 +24,7 @@ use harms_network_scanner_core::Proto;
 pub const GUIDE: &str = include_str!("../GUIDE.md");
 
 #[derive(Parser)]
-#[command(version, about = "Finds hosts and open ports, remembers every scan, and shows what changed.", after_help = NOTICE)]
+#[command(version, long_version = LONG_VERSION.as_str(), about = "Finds hosts and open ports, remembers every scan, and shows what changed.", after_help = NOTICE)]
 pub struct Args {
     /// Stay in the terminal even without a command
     #[arg(long, global = true)]
@@ -99,6 +100,9 @@ pub enum Command {
     /// Lists of ports by name: those that come with the program, and your own
     #[command(subcommand)]
     Ports(PortsCommand),
+    /// Look for mistakes in the settings file, for example after changing it by hand
+    #[command(subcommand)]
+    Settings(SettingsCommand),
     /// Start over: forget the settings, or erase the saved scans. Both keep a backup
     #[command(subcommand)]
     Clear(ClearCommand),
@@ -157,6 +161,16 @@ pub enum PortsCommand {
     Export { file: PathBuf },
     /// Add the lists from such a file; a list with the same name is replaced
     Import { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+pub enum SettingsCommand {
+    /// Name every mistake and every missing setting, and offer to put in the defaults
+    Check {
+        /// Put in the defaults without asking; a copy of the file is kept
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -390,7 +404,7 @@ pub fn run(args: Args) -> Result<ExitCode> {
 }
 
 async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
-    let config = || Config::load(&paths.config);
+    let config = || saved(paths);
     let store = || Store::open(&paths.database).with_context(|| format!("could not open {}", paths.database.display()));
     match command {
         Command::Scan { options, describe: true, output, .. } | Command::Describe { options, output } => {
@@ -469,6 +483,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             eprintln!("Deleted scan {id}.");
         }
         Command::Profile(command) => profile(command, paths)?,
+        Command::Settings(SettingsCommand::Check { yes }) => return check_settings(&paths.config, yes),
         Command::Clear(command) => clear(command, paths, store)?,
         Command::Backup(command) => backup(command, paths, store)?,
         Command::Ports(command) => port_lists(command, paths)?,
@@ -588,7 +603,7 @@ fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
     match command {
         ProfileCommand::List { output } => {
             no_csv(output)?;
-            let config = Config::load(&paths.config)?;
+            let config = saved(paths)?;
             if output == Output::Json {
                 return print(&report::json(&config.profiles)?);
             }
@@ -602,7 +617,7 @@ fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
             print(&report::table(&["NAME", "SITE", "TCP", "UDP", "TARGETS"], &rows))
         }
         ProfileCommand::Save { profile_name, options } => {
-            let settings = options.settings(&Config::load(&paths.config)?)?;
+            let settings = options.settings(&saved(paths)?)?;
             plan::describe(&settings).context("this profile could not be scanned")?;
             Config::update(&paths.config, |c| c.set_profile(&profile_name, settings))?;
             eprintln!("Saved profile \"{}\" in {}.", profile_name.trim(), paths.config.display());
@@ -620,7 +635,7 @@ fn port_lists(command: PortsCommand, paths: &Paths) -> Result<()> {
     match command {
         PortsCommand::List { output } => {
             no_csv(output)?;
-            let config = Config::load(&paths.config)?;
+            let config = saved(paths)?;
             let own = config.port_lists.iter().map(|(name, p)| [name, p.tcp.as_str(), p.udp.as_str(), "your own"]);
             let rows = own.chain(LISTS.iter().map(|l| [l.word, l.tcp, l.udp, l.title]));
             if output == Output::Json {
@@ -644,7 +659,7 @@ fn port_lists(command: PortsCommand, paths: &Paths) -> Result<()> {
             Ok(())
         }
         PortsCommand::Export { file } => {
-            let text = Config::load(&paths.config)?.exported_lists()?;
+            let text = saved(paths)?.exported_lists()?;
             std::fs::write(&file, text).with_context(|| format!("could not write {}", file.display()))
         }
         PortsCommand::Import { file } => {
@@ -655,6 +670,55 @@ fn port_lists(command: PortsCommand, paths: &Paths) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Asks on the terminal. Without one, for example in a scheduled task, the answer is no at once.
+fn confirmed(question: &str) -> Result<bool> {
+    if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+        return Ok(false);
+    }
+    eprint!("{question} [y/N] ");
+    let mut answer = String::new();
+    std::io::stdin().read_line(&mut answer)?;
+    Ok(matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
+}
+
+/// The settings, with a word about each mistake in them. A scan must not stop to ask about it.
+fn saved(paths: &Paths) -> Result<Config> {
+    let (settings, report) = Config::read(&paths.config)?;
+    if !report.problems.is_empty() {
+        eprintln!("Mistakes in {}:", paths.config.display());
+        for problem in &report.problems {
+            eprintln!("  line {}: {}", problem.line, problem.text);
+        }
+        eprintln!("To go through them, run: settings check\n");
+    }
+    Ok(settings)
+}
+
+fn check_settings(path: &Path, yes: bool) -> Result<ExitCode> {
+    let (settings, report) = Config::read(path)?;
+    for line in report.lines() {
+        eprintln!("{line}");
+    }
+    let mut left = report.can_correct();
+    if !left && report.problems.is_empty() {
+        eprintln!("{}: every setting is in order.", path.display());
+    }
+    if left {
+        let question = "Write the file anew with the defaults for these? A copy of the file is kept.";
+        if yes || confirmed(question)? {
+            let copy = Config::correct(path)?;
+            eprintln!("Done.{}", copy.map_or(String::new(), |c| format!(" Copy of the old file: {}", c.display())));
+            left = false;
+        } else {
+            eprintln!("Nothing was changed. To write the file anew with the defaults, add --yes.");
+        }
+    }
+    for aside in &settings.aside {
+        eprintln!("The {} \"{}\" stays as you typed it. Correct it in {}.", aside.title(), aside.name, path.display());
+    }
+    Ok(ExitCode::from(u8::from(left || !settings.aside.is_empty())))
 }
 
 fn clear(command: ClearCommand, paths: &Paths, store: impl Fn() -> Result<Store>) -> Result<()> {
@@ -754,14 +818,17 @@ async fn schedule(command: ScheduleCommand, paths: &Paths, store: &Store) -> Res
             print(&report::table(&["ID", "PROFILE", "EVERY", "NEXT", "LAST SCAN", "LAST ERROR"], &rows))?;
         }
         ScheduleCommand::Add { profile, every } => {
-            Config::load(&paths.config)?.profile(&profile)?;
+            saved(paths)?.profile(&profile)?;
             let id = store.add_schedule(&profile, every)?;
             eprintln!("Added schedule {id}. It runs while the window or \"schedule run\" is open.");
         }
         ScheduleCommand::Remove { id } => store.remove_schedule(id)?,
         ScheduleCommand::Enable { id } => store.enable_schedule(id, true)?,
         ScheduleCommand::Disable { id } => store.enable_schedule(id, false)?,
-        ScheduleCommand::Run { once } => return run_schedules(once, &paths.config, store).await,
+        ScheduleCommand::Run { once } => {
+            saved(paths)?;
+            return run_schedules(once, &paths.config, store).await;
+        }
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -807,6 +874,9 @@ async fn run_schedules(once: bool, config: &Path, store: &Store) -> Result<ExitC
     }
 }
 
+/// What `--version` prints after the name.
+static LONG_VERSION: LazyLock<String> = LazyLock::new(|| format!("{}\n{TERMS}", env!("CARGO_PKG_VERSION")));
+
 /// The topics of the guide with their text. A topic starts with a line in capitals.
 pub fn topics() -> Vec<(&'static str, String)> {
     let mut found: Vec<(&str, String)> = Vec::new();
@@ -833,6 +903,8 @@ pub fn topics() -> Vec<(&'static str, String)> {
 pub const PORT_REGISTRY: &str = "https://www.iana.org/assignments/service-names-port-numbers";
 #[cfg(any(feature = "gui", test))]
 pub const PORT_PAGE: &str = "WELL-KNOWN PORTS";
+#[cfg(any(feature = "gui", test))]
+pub const USE_PAGE: &str = "RESPONSIBLE USE";
 
 /// What a port is for in plain words, from the table in the guide.
 #[cfg(any(feature = "gui", test))]

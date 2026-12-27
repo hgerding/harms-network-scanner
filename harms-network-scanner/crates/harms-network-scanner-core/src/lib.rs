@@ -1,6 +1,7 @@
 //! Scanning, storage and comparison logic. This crate knows nothing about any user interface.
 
 pub mod backups;
+pub mod check;
 pub mod compare;
 pub mod config;
 mod discover;
@@ -21,6 +22,12 @@ pub use types::*;
 pub const APP_NAME: &str = "harms-network-scanner";
 pub const DISPLAY_NAME: &str = "Harms Network Scanner";
 pub const NOTICE: &str = "Scan only networks you own or have written permission to test.";
+/// The terms in short, for places where the whole license does not fit.
+pub const TERMS: &str = "Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public \
+    License, version 3 or later. It comes without any warranty. See the file LICENSE.";
+/// Where to donate. With a link here the window shows a button for it. The README and the guide say
+/// "A link for them will follow here", so put it there too.
+pub const DONATE: Option<&str> = None;
 
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]

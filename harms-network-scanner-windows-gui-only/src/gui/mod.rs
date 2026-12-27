@@ -15,6 +15,7 @@ use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::ptr::{null, null_mut};
 
+use harms_network_scanner_windows_gui_only::check::Report;
 use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::net::Interface;
 use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
@@ -31,7 +32,7 @@ use windows_sys::Win32::UI::Shell::{SHGSI_ICON, SHGetStockIconInfo, SHSTOCKICONI
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use win::{
-    ACCENT, BAD, Control, Fonts, MUTED, Paper, SS_CENTERIMAGE, SS_NOPREFIX, Said, TEXT, WHITE, message, rgb, wide,
+    ACCENT, BAD, Control, Fonts, MUTED, Paper, SS_CENTERIMAGE, SS_NOPREFIX, Said, TEXT, WHITE, ask, message, rgb, wide,
 };
 
 const MAIN_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnly";
@@ -182,9 +183,9 @@ thread_local! {
 /// Opens the window and stays until it is closed.
 pub fn run(folder: Option<&str>) -> Result<()> {
     let paths = Paths::find(folder.map(Path::new))?;
-    let result = Settings::load(&paths.settings).and_then(|settings| {
+    let result = Settings::read(&paths.settings).and_then(|(settings, report)| {
         let store = Store::open(&paths.database)?;
-        open(paths, store, settings)
+        open(paths, store, settings, &report)
     });
     if let Err(error) = &result {
         // There may be no console to print to.
@@ -193,7 +194,7 @@ pub fn run(folder: Option<&str>) -> Result<()> {
     result
 }
 
-fn open(paths: Paths, store: Store, settings: Settings) -> Result<()> {
+fn open(paths: Paths, store: Store, settings: Settings, report: &Report) -> Result<()> {
     // SAFETY: plain start-up calls. Every pointer is to a live value, every text ends with a zero, and
     // the window procedures have the right signature and stay for the life of the program.
     unsafe {
@@ -248,6 +249,7 @@ fn open(paths: Paths, store: Store, settings: Settings) -> Result<()> {
         let app: &'static App = Box::leak(Box::new(App::new(Control(main), paths, store, settings)));
         APP.set(Some(app));
         app.start();
+        app.show_mistakes(report);
 
         let mut message: MSG = std::mem::zeroed();
         while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
@@ -450,6 +452,35 @@ impl App {
     /// Reports a failed action and says whether there was a result.
     fn told<T>(&self, result: Result<T>) -> Option<T> {
         result.map_err(|error| message(self.main.0, &error.to_string(), MB_ICONWARNING)).ok()
+    }
+
+    /// Names what is wrong in a settings file that somebody changed, and offers to put in the defaults.
+    fn show_mistakes(&self, report: &Report) {
+        const MOST: usize = 12;
+        if report.is_clean() {
+            return;
+        }
+        let path = &self.paths.settings;
+        let lines = report.lines();
+        let mut text = format!("Your settings file needs a look: {}\n", path.display());
+        for line in lines.iter().take(MOST) {
+            text += &format!("\n- {line}");
+        }
+        if lines.len() > MOST {
+            text += &format!("\n- and {} more; the command \"settings check\" shows them all", lines.len() - MOST);
+        }
+        text += "\n\nEverything else in it is used as you wrote it.";
+        if !report.can_correct() {
+            return message(self.main.0, &text, MB_ICONWARNING);
+        }
+        text += "\n\nWrite the file anew with the defaults for these? A copy of your file is kept. Profiles and port \
+                 lists that are not used stay in it as you typed them. With No, your last setup is not remembered.";
+        if ask(self.main.0, &text)
+            && let Some(Some(copy)) = self.told(Settings::correct(path))
+        {
+            let done = format!("The settings file is in order again.\n\nCopy of the old one: {}", copy.display());
+            message(self.main.0, &done, MB_ICONINFORMATION);
+        }
     }
 
     /// Changes the settings file and what depends on it.
@@ -762,7 +793,7 @@ impl App {
             id::BACKUPS => self.flip_backups(),
             id::RESTORE => self.restore_backup(),
             id::DELETE_BACKUP => self.delete_backup(),
-            id::PORT_REGISTRY => self.open_port_registry(),
+            id::PORT_REGISTRY => self.open_topic_link(),
             id::RESET => self.reset_form(),
             id::SAVE_LIST => self.save_own_list(),
             id::REMOVE_LIST => self.remove_own_list(),

@@ -1,6 +1,7 @@
 //! Scanning, storage and comparison. This library knows nothing about any user interface.
 
 pub mod backups;
+pub mod check;
 pub mod compare;
 mod db;
 mod discover;
@@ -32,6 +33,12 @@ pub use types::*;
 pub const APP_NAME: &str = "harms-network-scanner-windows-gui-only";
 pub const DISPLAY_NAME: &str = "Harms Network Scanner Windows GUI Only";
 pub const NOTICE: &str = "Scan only networks you own or have written permission to test.";
+/// The terms in short, for places where the whole license does not fit.
+pub const TERMS: &str = "Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public \
+    License, version 3 or later. It comes without any warranty. See the file LICENSE.";
+/// Where to donate. With a link here the window shows a button for it. The README and the guide say
+/// "A link for them will follow here", so put it there too.
+pub const DONATE: Option<&str> = None;
 
 #[derive(Debug)]
 #[non_exhaustive]

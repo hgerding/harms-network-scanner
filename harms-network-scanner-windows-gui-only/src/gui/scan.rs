@@ -320,10 +320,7 @@ impl App {
         if let Ok(settings) = self.read_form() {
             let profile = self.scan.profile.borrow().clone();
             // The window may be closing, so a full disk must not hold it open with a message.
-            let _ = Settings::update(&self.paths.settings, |s| {
-                s.last = Some((profile, settings));
-                Ok(())
-            });
+            let _ = Settings::remember(&self.paths.settings, |s| s.last = Some((profile, settings)));
         }
     }
 

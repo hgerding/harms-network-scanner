@@ -7,6 +7,19 @@ use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 use crate::cli::{PORT_PAGE, PORT_REGISTRY};
 
+/// Names the profiles and port lists with a mistake in the settings file.
+#[component]
+fn NotUsed() -> Element {
+    let app: App = use_context();
+    rsx! {
+        for aside in app.config.read().aside.iter() {
+            p { class: "note",
+                "The {aside.title()} \"{aside.name}\" is not used until it is corrected in the settings file: {aside.reason}. You can also save it again under the same name."
+            }
+        }
+    }
+}
+
 #[component]
 pub fn Profiles() -> Element {
     let app: App = use_context();
@@ -50,6 +63,7 @@ pub fn Profiles() -> Element {
     };
     if profiles.is_empty() {
         return rsx! {
+            NotUsed {}
             section { class: "panel",
                 h2 { "Profiles" }
                 p { class: "muted", "Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule." }
@@ -57,6 +71,7 @@ pub fn Profiles() -> Element {
         };
     }
     rsx! {
+        NotUsed {}
         section { class: "panel table",
             div { class: "row",
                 h2 { "Profiles" }

@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
+use toml::de::{DeTable, DeValue};
 
+use crate::check::{self, Aside, Broken, Document, Entry, PORT_LISTS, PROFILES, Raw, Report, VERSION, VERSION_FIELD};
 use crate::ports::{LISTS, PortSet};
 use crate::report::count;
 use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, invalid};
@@ -68,33 +70,52 @@ pub struct Config {
     pub last: Option<ScanSettings>,
     pub port_lists: BTreeMap<String, Ports>,
     pub profiles: BTreeMap<String, ScanSettings>,
+    /// Profiles and port lists with a mistake in them that could change what is scanned.
+    #[serde(skip)]
+    pub aside: Vec<Aside>,
 }
 
 impl Config {
-    pub fn load(path: &Path) -> Result<Self> {
-        match std::fs::read_to_string(path) {
-            Ok(text) => toml::from_str(&text).map_err(|e| Error::Config(format!("{}: {e}", path.display()))),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+    /// What can be used of the file, and what is wrong with it.
+    pub fn read(path: &Path) -> Result<(Self, Report)> {
+        match std::fs::read(path) {
+            Ok(bytes) => Ok(check::settings_from(&document(&check::text_of(path, bytes)?))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok((Self::default(), Report::default())),
             Err(e) => Err(Error::Config(format!("{}: {e}", path.display()))),
         }
     }
 
-    /// Writes beside the old file and swaps, so a crash cannot leave half a file.
-    fn save(&self, path: &Path) -> Result<()> {
-        let text = toml::to_string_pretty(self).map_err(|e| Error::Config(e.to_string()))?;
-        if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder)?;
-        }
-        let draft = path.with_extension(format!("toml.{}.tmp", std::process::id()));
-        std::fs::write(&draft, text)?;
-        std::fs::rename(&draft, path)?;
-        Ok(())
+    /// The same for who has no use for the mistakes.
+    pub fn load(path: &Path) -> Result<Self> {
+        Self::read(path).map(|(settings, _)| settings)
     }
 
-    /// Reads the file again before changing it, so edits made elsewhere meanwhile survive.
+    /// The file as it is written, with what is set aside in it.
+    pub(crate) fn to_text(&self) -> Result<String> {
+        let wrong = |e: toml::ser::Error| Error::Config(e.to_string());
+        let mut all = toml::Table::try_from(self).map_err(wrong)?;
+        all.insert(VERSION_FIELD.into(), i64::from(VERSION).into());
+        for aside in &self.aside {
+            let group = all.entry(aside.kind).or_insert_with(|| toml::Table::new().into());
+            if let toml::Value::Table(group) = group {
+                group.insert(aside.name.clone(), to_toml(&aside.value));
+            }
+        }
+        toml::to_string_pretty(&all).map_err(wrong)
+    }
+
+    fn save(&self, path: &Path) -> Result<()> {
+        swap_in(path, self.to_text()?.as_bytes())
+    }
+
+    /// Reads the file again before changing it, so edits made elsewhere meanwhile survive. A file with
+    /// mistakes in it is copied first, because writing it anew drops them.
     pub fn update(path: &Path, change: impl FnOnce(&mut Self) -> Result<()>) -> Result<Self> {
-        let mut config = Self::load(path)?;
+        let (mut config, report) = Self::read(path)?;
         change(&mut config)?;
+        if report.loses_something() {
+            Self::back_up(path)?;
+        }
         config.save(path)?;
         Ok(config)
     }
@@ -110,6 +131,25 @@ impl Config {
         Ok(Some(copy))
     }
 
+    /// For what the program saves by itself: leaves a file alone that the person still has to look at.
+    pub fn remember(path: &Path, change: impl FnOnce(&mut Self)) -> Result<()> {
+        let (mut settings, report) = Self::read(path)?;
+        if report.can_correct() {
+            return Ok(());
+        }
+        change(&mut settings);
+        settings.save(path)
+    }
+
+    /// Writes the file anew: with defaults for what is wrong or missing, and with the profiles and port
+    /// lists that are set aside as they are. Returns the copy of the old file.
+    pub fn correct(path: &Path) -> Result<Option<PathBuf>> {
+        let settings = Self::load(path)?;
+        let copy = Self::back_up(path)?;
+        settings.save(path)?;
+        Ok(copy)
+    }
+
     /// Back to an empty file, after making a backup, which is returned.
     pub fn clear(path: &Path) -> Result<Option<PathBuf>> {
         let copy = Self::back_up(path)?;
@@ -119,9 +159,9 @@ impl Config {
 
     /// Puts a backup in the place of the settings, after making a backup of those too.
     pub fn restore(path: &Path, backup: &Path) -> Result<Option<PathBuf>> {
-        let old = Self::load(backup)?;
+        Self::load(backup)?;
         let copy = Self::back_up(path)?;
-        old.save(path)?;
+        swap_in(path, &std::fs::read(backup)?)?;
         Ok(copy)
     }
 
@@ -135,11 +175,15 @@ impl Config {
     }
 
     pub fn profile(&self, name: &str) -> Result<&ScanSettings> {
-        self.profiles.get(name).ok_or_else(|| Error::NotFound(format!("profile \"{name}\"")))
+        self.profiles.get(name).ok_or_else(|| {
+            self.set_aside(PROFILES, name).unwrap_or_else(|| Error::NotFound(format!("profile \"{name}\"")))
+        })
     }
 
     pub fn set_profile(&mut self, name: &str, settings: ScanSettings) -> Result<()> {
-        self.profiles.insert(checked_name(name, "a profile")?, settings);
+        let name = checked_name(name, "a profile")?;
+        self.aside.retain(|a| a.kind != PROFILES || a.name != name);
+        self.profiles.insert(name, settings);
         Ok(())
     }
 
@@ -147,10 +191,9 @@ impl Config {
     pub fn port_list(&self, name: &str) -> Result<Ports> {
         let own = || self.port_lists.get(name).cloned();
         let built_in = LISTS.iter().find(|l| l.word == name || l.title == name);
-        built_in
-            .map(|l| Ports { tcp: l.tcp.into(), udp: l.udp.into() })
-            .or_else(own)
-            .ok_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
+        built_in.map(|l| Ports { tcp: l.tcp.into(), udp: l.udp.into() }).or_else(own).ok_or_else(|| {
+            self.set_aside(PORT_LISTS, name).unwrap_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
+        })
     }
 
     pub fn set_port_list(&mut self, name: &str, tcp: &str, udp: &str) -> Result<()> {
@@ -162,12 +205,14 @@ impl Config {
         let ports = Ports { tcp: or_none(tcp), udp: or_none(udp) };
         PortSet::parse(&ports.tcp, Proto::Tcp)?;
         PortSet::parse(&ports.udp, Proto::Udp)?;
+        self.aside.retain(|a| a.kind != PORT_LISTS || a.name != name);
         self.port_lists.insert(name, ports);
         Ok(())
     }
 
     pub fn remove_port_list(&mut self, name: &str) -> Result<()> {
-        self.port_lists.remove(name).map(|_| ()).ok_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
+        let known = self.port_lists.remove(name).is_some() || self.forget_aside(PORT_LISTS, name);
+        if known { Ok(()) } else { Err(Error::NotFound(format!("port list \"{name}\""))) }
     }
 
     /// The person's own port lists as a file for another computer or another version.
@@ -187,8 +232,30 @@ impl Config {
     }
 
     pub fn remove_profile(&mut self, name: &str) -> Result<()> {
-        self.profiles.remove(name).map(|_| ()).ok_or_else(|| Error::NotFound(format!("profile \"{name}\"")))
+        let known = self.profiles.remove(name).is_some() || self.forget_aside(PROFILES, name);
+        if known { Ok(()) } else { Err(Error::NotFound(format!("profile \"{name}\""))) }
     }
+
+    fn set_aside(&self, kind: &str, name: &str) -> Option<Error> {
+        self.aside.iter().find(|a| a.kind == kind && a.name == name).map(Aside::error)
+    }
+
+    fn forget_aside(&mut self, kind: &str, name: &str) -> bool {
+        let before = self.aside.len();
+        self.aside.retain(|a| a.kind != kind || a.name != name);
+        self.aside.len() < before
+    }
+}
+
+/// Writes beside the old file and swaps, so a crash cannot leave half a file.
+fn swap_in(path: &Path, bytes: &[u8]) -> Result<()> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let draft = path.with_extension(format!("toml.{}.tmp", std::process::id()));
+    std::fs::write(&draft, bytes)?;
+    std::fs::rename(&draft, path)?;
+    Ok(())
 }
 
 fn checked_name(name: &str, what: &str) -> Result<String> {
@@ -197,6 +264,90 @@ fn checked_name(name: &str, what: &str) -> Result<String> {
         return Err(invalid(format!("{what} needs a name")));
     }
     Ok(name.to_string())
+}
+
+/// Reads the file line by line where it has to: a line that is not TOML is noted and taken out.
+pub(crate) fn document(text: &str) -> Document {
+    let original: Vec<&str> = text.lines().collect();
+    let mut lines = original.clone();
+    let mut broken = Vec::new();
+    let is_heading = |line: &str| line.trim_start().starts_with('[');
+    loop {
+        let joined = lines.join("\n");
+        let error = match DeTable::parse(&joined) {
+            Ok(table) => return Document { entries: entries(table.get_ref(), &joined), broken },
+            Err(error) => error,
+        };
+        let at = error.span().map_or(0, |span| span.start.min(joined.len()));
+        let mut line = joined.as_bytes()[..at].iter().filter(|b| **b == b'\n').count();
+        // Text that never ends is noticed after its last line.
+        while line > 0 && lines.get(line).is_none_or(|l| l.trim().is_empty()) {
+            line -= 1;
+        }
+        if lines.get(line).is_none_or(|l| l.trim().is_empty()) {
+            return Document { entries: Vec::new(), broken };
+        }
+        let heading = (0..=line).rev().find(|n| is_heading(original[*n]));
+        let inside = heading.map_or(Vec::new(), |n| names(original[n]));
+        // Without its heading, what follows would end up in the group above.
+        let group =
+            if is_heading(lines[line]) { lines[line + 1..].iter().take_while(|l| !is_heading(l)).count() } else { 0 };
+        let mut text = lines[line].trim().to_string();
+        if group > 0 {
+            text += " and everything below it up to the next heading";
+        }
+        broken.push(Broken { line: line + 1, text, inside });
+        lines[line..=line + group].fill("");
+    }
+}
+
+/// The names in a heading such as `[profiles."head office"]`.
+fn names(heading: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    if let Ok(table) = DeTable::parse(heading.trim()) {
+        let mut inner = table.get_ref();
+        while let Some((name, value)) = inner.iter().next() {
+            names.push(name.get_ref().to_string());
+            let DeValue::Table(next) = value.get_ref() else { break };
+            inner = next;
+        }
+    }
+    names
+}
+
+fn entries(table: &DeTable<'_>, text: &str) -> Vec<Entry> {
+    let mut entries: Vec<(usize, Entry)> = table
+        .iter()
+        .map(|(name, value)| {
+            let start = name.span().start;
+            let line = text.as_bytes()[..start].iter().filter(|b| **b == b'\n').count() + 1;
+            let number =
+                |digits: &str| digits.replace('_', "").parse().map_or_else(|_| Raw::Other(digits.into()), Raw::Number);
+            let raw = match value.get_ref() {
+                DeValue::String(text) => Raw::Text(text.to_string()),
+                DeValue::Boolean(value) => Raw::YesNo(*value),
+                DeValue::Integer(value) => number(&value.to_string()),
+                DeValue::Float(value) => number(&value.to_string()),
+                DeValue::Table(inner) => Raw::Table(self::entries(inner, text)),
+                _ => Raw::Other(text[value.span()].to_string()),
+            };
+            (start, Entry { name: name.get_ref().to_string(), line, value: raw })
+        })
+        .collect();
+    entries.sort_by_key(|(start, _)| *start);
+    entries.into_iter().map(|(_, entry)| entry).collect()
+}
+
+fn to_toml(value: &Raw) -> toml::Value {
+    match value {
+        Raw::YesNo(value) => (*value).into(),
+        Raw::Number(value) if value.fract() == 0.0 && value.abs() < 9e15 => (*value as i64).into(),
+        Raw::Number(value) => (*value).into(),
+        Raw::Text(value) | Raw::Other(value) => value.as_str().into(),
+        Raw::Table(fields) => {
+            fields.iter().map(|f| (f.name.clone(), to_toml(&f.value))).collect::<toml::Table>().into()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -241,8 +392,9 @@ mod tests {
 
     #[test]
     fn short_profiles_use_defaults_and_typos_are_reported() {
-        let config: Config = toml::from_str("[profiles.home]\ntargets = \"10.0.0.0/24\"").unwrap();
+        let read = |text: &str| check::settings_from(&document(text));
+        let (config, report) = read("[profiles.home]\ntargets = \"10.0.0.0/24\"");
         assert_eq!(config.profiles["home"].timeout_ms, ScanSettings::default().timeout_ms);
-        assert!(toml::from_str::<Config>("[profiles.home]\ntimeout = 5").is_err());
+        assert!(report.is_clean() && read("[profiles.home]\ntimeout = 5").0.profile("home").is_err());
     }
 }

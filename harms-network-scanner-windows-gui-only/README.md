@@ -95,4 +95,29 @@ Direct calls to the system are the lines marked `unsafe`. They are only in `src/
 2026-12-25, taken from the npm package [oui-data](https://github.com/silverwind/oui-data) 2.1.89,
 Copyright (c) silverwind, BSD 2-Clause; the full text is in [data/LICENSE](data/LICENSE).
 
-License: MIT, see [LICENSE](LICENSE).
+## Responsible use
+
+This is a tool for looking after networks that you own or have permission to scan. Like most network
+tools it can also be misused, and what makes it useful cannot be separated from that. Scanning without
+permission may be against the law or your provider's rules. You are responsible for how you use it.
+
+It is provided as is, without warranty of any kind.
+
+## Free, all of it
+
+This program is free, and every feature is included for everyone. Nothing is locked behind a payment, and
+nothing ever will be. If it saves you time and you would like to say thanks, donations are welcome, but
+you never have to. A link for them will follow here.
+
+## License
+
+Copyright (C) 2026 hgerding
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. The full text is in [LICENSE](LICENSE).
+
+In short: anyone may use, change and share it. Whoever passes it on, or lets others use a changed
+version over a network, must give them the source code under the same license.
+
+The three crates and the list of adapter makers keep their own licenses, which are named above.

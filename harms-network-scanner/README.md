@@ -108,6 +108,29 @@ Things to know before you start:
 
 `cargo test --workspace` runs the tests, including real scans of sockets opened on this computer.
 
+## Responsible use
+
+This is a tool for looking after networks that you own or have permission to scan. Like most network
+tools it can also be misused, and what makes it useful cannot be separated from that. Scanning without
+permission may be against the law or your provider's rules. You are responsible for how you use it.
+
+It is provided as is, without warranty of any kind.
+
+## Free, all of it
+
+This program is free, and every feature is included for everyone. Nothing is locked behind a payment, and
+nothing ever will be. If it saves you time and you would like to say thanks, donations are welcome, but
+you never have to. A link for them will follow here.
+
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Copyright (C) 2026 hgerding
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. The full text is in [LICENSE](LICENSE).
+
+In short: anyone may use, change and share it. Whoever passes it on, or lets others use a changed
+version over a network, must give them the source code under the same license.
+
+The crates it uses keep their own licenses, which are listed in [CRATES.md](CRATES.md).

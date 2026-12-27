@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::check::{self, Aside, Document, PORT_LISTS, PROFILES, Raw, Report, VERSION};
 use crate::json::Json;
 use crate::ports::{LISTS, PortSet};
 use crate::report::count;
@@ -84,15 +85,24 @@ pub struct Settings {
     pub last: Option<(String, ScanSettings)>,
     pub profiles: BTreeMap<String, ScanSettings>,
     pub port_lists: BTreeMap<String, Ports>,
+    /// Profiles and port lists with a mistake in them that could change what is scanned.
+    pub aside: Vec<Aside>,
 }
 
 impl Settings {
-    fn to_json(&self) -> Json {
-        let profiles = self.profiles.iter().map(|(name, s)| (name.clone(), s.to_json())).collect();
+    /// The file as it is written, with what is set aside in it.
+    pub(crate) fn to_json(&self) -> Json {
+        let aside =
+            |kind| self.aside.iter().filter(move |a| a.kind == kind).map(|a| (a.name.clone(), to_json(&a.value)));
+        let profiles =
+            self.profiles.iter().map(|(name, s)| (name.clone(), s.to_json())).chain(aside(PROFILES)).collect();
+        let Json::Object(mut port_lists) = self.lists_to_json() else { unreachable!("made as an object") };
+        port_lists.extend(aside(PORT_LISTS));
         let last = self.last.as_ref().map_or(Json::Null, |(profile, settings)| {
             object! { "profile" => profile.as_str(), "settings" => settings.to_json() }
         });
         object! {
+            "file_version" => VERSION,
             "notice_dismissed" => self.notice_dismissed,
             "only_open" => self.only_open,
             "show_makers" => self.show_makers,
@@ -101,76 +111,36 @@ impl Settings {
             "include_gateway" => self.include_gateway,
             "last" => last,
             "profiles" => Json::Object(profiles),
-            "port_lists" => self.lists_to_json(),
+            "port_lists" => Json::Object(port_lists),
         }
     }
 
-    fn from_json(json: &Json) -> std::result::Result<Self, String> {
-        let Json::Object(fields) = json else { return Err("expected { }".into()) };
-        let mut settings = Self::default();
-        for (name, value) in fields {
-            match (name.as_str(), value) {
-                ("notice_dismissed", Json::Bool(value)) => settings.notice_dismissed = *value,
-                ("only_open", Json::Bool(value)) => settings.only_open = *value,
-                ("show_makers", Json::Bool(value)) => settings.show_makers = *value,
-                ("menu_at_side", Json::Bool(value)) => settings.menu_at_side = *value,
-                ("start_fresh", Json::Bool(value)) => settings.start_fresh = *value,
-                ("include_gateway", Json::Bool(value)) => settings.include_gateway = *value,
-                ("last", Json::Null) => {}
-                ("last", last @ Json::Object(_)) => {
-                    let profile = last.get("profile").and_then(Json::as_str).unwrap_or_default().to_string();
-                    // Not worth refusing to start for.
-                    let found = last.get("settings").and_then(|s| ScanSettings::from_json(s).ok());
-                    settings.last = found.map(|s| (profile, s));
-                }
-                ("port_lists", Json::Object(lists)) => {
-                    settings.port_lists.extend(lists.iter().map(|(name, list)| (name.clone(), Ports::from_json(list))));
-                }
-                ("profiles", Json::Object(profiles)) => {
-                    for (name, profile) in profiles {
-                        let profile =
-                            ScanSettings::from_json(profile).map_err(|e| format!("profile \"{name}\": {e}"))?;
-                        settings.profiles.insert(name.clone(), profile);
-                    }
-                }
-                (
-                    "notice_dismissed" | "only_open" | "show_makers" | "menu_at_side" | "start_fresh"
-                    | "include_gateway" | "last" | "profiles" | "port_lists",
-                    _,
-                ) => return Err(format!("\"{name}\" has the wrong kind of value")),
-                _ => return Err(format!("\"{name}\" is not a setting")),
-            }
+    /// What can be used of the file, and what is wrong with it.
+    pub fn read(path: &Path) -> Result<(Self, Report)> {
+        match std::fs::read(path) {
+            Ok(bytes) => Ok(check::settings_from(&document(&check::text_of(path, bytes)?))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok((Self::default(), Report::default())),
+            Err(e) => Err(Error::Settings(format!("{}: {e}", path.display()))),
         }
-        Ok(settings)
     }
 
+    /// The same for who has no use for the mistakes.
     pub fn load(path: &Path) -> Result<Self> {
-        let wrong = |e: &dyn std::fmt::Display| Error::Settings(format!("{}: {e}", path.display()));
-        match std::fs::read_to_string(path) {
-            // Some Windows editors put an invisible mark at the start.
-            Ok(text) => Json::parse(text.trim_start_matches('\u{feff}'))
-                .and_then(|json| Self::from_json(&json))
-                .map_err(|e| wrong(&e)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(e) => Err(wrong(&e)),
-        }
+        Self::read(path).map(|(settings, _)| settings)
     }
 
-    /// Writes beside the old file and swaps, so a crash cannot leave half a file.
     fn save(&self, path: &Path) -> Result<()> {
-        if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder)?;
-        }
-        let draft = path.with_extension(format!("json.{}.tmp", std::process::id()));
-        std::fs::write(&draft, self.to_json().pretty())?;
-        std::fs::rename(&draft, path)?;
-        Ok(())
+        swap_in(path, self.to_json().pretty().as_bytes())
     }
 
-    /// Reads the file again before changing it, so edits made elsewhere meanwhile survive.
+    /// Reads the file again before changing it, so edits made elsewhere meanwhile survive. A file with
+    /// mistakes in it is copied first, because writing it anew drops them.
     pub fn update(path: &Path, change: impl FnOnce(&mut Self) -> Result<()>) -> Result<Self> {
-        let mut settings = Self::load(path)?;
+        let (mut settings, report) = Self::read(path)?;
         change(&mut settings)?;
+        if report.loses_something() {
+            Self::back_up(path)?;
+        }
         settings.save(path)?;
         Ok(settings)
     }
@@ -186,6 +156,25 @@ impl Settings {
         Ok(Some(copy))
     }
 
+    /// For what the program saves by itself: leaves a file alone that the person still has to look at.
+    pub fn remember(path: &Path, change: impl FnOnce(&mut Self)) -> Result<()> {
+        let (mut settings, report) = Self::read(path)?;
+        if report.can_correct() {
+            return Ok(());
+        }
+        change(&mut settings);
+        settings.save(path)
+    }
+
+    /// Writes the file anew: with defaults for what is wrong or missing, and with the profiles and port
+    /// lists that are set aside as they are. Returns the copy of the old file.
+    pub fn correct(path: &Path) -> Result<Option<PathBuf>> {
+        let settings = Self::load(path)?;
+        let copy = Self::back_up(path)?;
+        settings.save(path)?;
+        Ok(copy)
+    }
+
     /// Back to an empty file, after making a backup, which is returned.
     pub fn clear(path: &Path) -> Result<Option<PathBuf>> {
         let copy = Self::back_up(path)?;
@@ -195,9 +184,9 @@ impl Settings {
 
     /// Puts a backup in the place of the settings, after making a backup of those too.
     pub fn restore(path: &Path, backup: &Path) -> Result<Option<PathBuf>> {
-        let old = Self::load(backup)?;
+        Self::load(backup)?;
         let copy = Self::back_up(path)?;
-        old.save(path)?;
+        swap_in(path, &std::fs::read(backup)?)?;
         Ok(copy)
     }
 
@@ -211,11 +200,15 @@ impl Settings {
     }
 
     pub fn profile(&self, name: &str) -> Result<&ScanSettings> {
-        self.profiles.get(name).ok_or_else(|| Error::NotFound(format!("profile \"{name}\"")))
+        self.profiles.get(name).ok_or_else(|| {
+            self.set_aside(PROFILES, name).unwrap_or_else(|| Error::NotFound(format!("profile \"{name}\"")))
+        })
     }
 
     pub fn set_profile(&mut self, name: &str, settings: ScanSettings) -> Result<()> {
-        self.profiles.insert(checked_name(name, "a profile")?, settings);
+        let name = checked_name(name, "a profile")?;
+        self.aside.retain(|a| a.kind != PROFILES || a.name != name);
+        self.profiles.insert(name, settings);
         Ok(())
     }
 
@@ -223,10 +216,9 @@ impl Settings {
     pub fn port_list(&self, name: &str) -> Result<Ports> {
         let own = || self.port_lists.get(name).cloned();
         let built_in = LISTS.iter().find(|l| l.word == name || l.title == name);
-        built_in
-            .map(|l| Ports { tcp: l.tcp.into(), udp: l.udp.into() })
-            .or_else(own)
-            .ok_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
+        built_in.map(|l| Ports { tcp: l.tcp.into(), udp: l.udp.into() }).or_else(own).ok_or_else(|| {
+            self.set_aside(PORT_LISTS, name).unwrap_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
+        })
     }
 
     pub fn set_port_list(&mut self, name: &str, tcp: &str, udp: &str) -> Result<()> {
@@ -238,6 +230,7 @@ impl Settings {
         let ports = Ports { tcp: or_none(tcp), udp: or_none(udp) };
         PortSet::parse(&ports.tcp, Proto::Tcp)?;
         PortSet::parse(&ports.udp, Proto::Udp)?;
+        self.aside.retain(|a| a.kind != PORT_LISTS || a.name != name);
         self.port_lists.insert(name, ports);
         Ok(())
     }
@@ -268,12 +261,35 @@ impl Settings {
     }
 
     pub fn remove_port_list(&mut self, name: &str) -> Result<()> {
-        self.port_lists.remove(name).map(|_| ()).ok_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
+        let known = self.port_lists.remove(name).is_some() || self.forget_aside(PORT_LISTS, name);
+        if known { Ok(()) } else { Err(Error::NotFound(format!("port list \"{name}\""))) }
     }
 
     pub fn remove_profile(&mut self, name: &str) -> Result<()> {
-        self.profiles.remove(name).map(|_| ()).ok_or_else(|| Error::NotFound(format!("profile \"{name}\"")))
+        let known = self.profiles.remove(name).is_some() || self.forget_aside(PROFILES, name);
+        if known { Ok(()) } else { Err(Error::NotFound(format!("profile \"{name}\""))) }
     }
+
+    fn set_aside(&self, kind: &str, name: &str) -> Option<Error> {
+        self.aside.iter().find(|a| a.kind == kind && a.name == name).map(Aside::error)
+    }
+
+    fn forget_aside(&mut self, kind: &str, name: &str) -> bool {
+        let before = self.aside.len();
+        self.aside.retain(|a| a.kind != kind || a.name != name);
+        self.aside.len() < before
+    }
+}
+
+/// Writes beside the old file and swaps, so a crash cannot leave half a file.
+fn swap_in(path: &Path, bytes: &[u8]) -> Result<()> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let draft = path.with_extension(format!("json.{}.tmp", std::process::id()));
+    std::fs::write(&draft, bytes)?;
+    std::fs::rename(&draft, path)?;
+    Ok(())
 }
 
 fn checked_name(name: &str, what: &str) -> Result<String> {
@@ -282,6 +298,19 @@ fn checked_name(name: &str, what: &str) -> Result<String> {
         return Err(invalid(format!("{what} needs a name")));
     }
     Ok(name.to_string())
+}
+
+pub(crate) fn document(text: &str) -> Document {
+    Json::parse_loosely(text)
+}
+
+fn to_json(value: &Raw) -> Json {
+    match value {
+        Raw::YesNo(value) => (*value).into(),
+        Raw::Number(value) => (*value).into(),
+        Raw::Text(value) | Raw::Other(value) => value.as_str().into(),
+        Raw::Table(fields) => Json::Object(fields.iter().map(|f| (f.name.clone(), to_json(&f.value))).collect()),
+    }
 }
 
 #[cfg(test)]
@@ -325,10 +354,11 @@ mod tests {
 
     #[test]
     fn short_profiles_use_defaults_and_typos_are_reported() {
-        let read = |text: &str| Settings::from_json(&Json::parse(text).unwrap());
-        let settings = read("{\"profiles\": {\"home\": {\"targets\": \"10.0.0.0/24\"}}}").unwrap();
+        let read = |text: &str| check::settings_from(&document(text));
+        let (settings, report) = read("{\"profiles\": {\"home\": {\"targets\": \"10.0.0.0/24\"}}}");
         assert_eq!(settings.profiles["home"].timeout_ms, ScanSettings::default().timeout_ms);
-        assert!(read("{\"profiles\": {\"home\": {\"timeout\": 5}}}").unwrap_err().contains("home"));
-        assert!(read("{\"profile\": {}}").is_err());
+        assert!(report.is_clean());
+        assert!(read("{\"profiles\": {\"home\": {\"timeout\": 5}}}").0.profile("home").is_err());
+        assert!(!read("{\"profile\": {}}").1.is_clean());
     }
 }

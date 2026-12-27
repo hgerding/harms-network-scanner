@@ -3,6 +3,8 @@
 
 use std::fmt::Write;
 
+use crate::check::{Broken, Document, Entry, Raw};
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Json {
     Null,
@@ -101,6 +103,133 @@ impl Json {
             return Err(reader.wrong("nothing more"));
         }
         Ok(value)
+    }
+}
+
+/// Reads a file that a person changed by hand: what cannot be read is noted, and reading goes on after it.
+struct Loose<'a> {
+    reader: Reader<'a>,
+    broken: Vec<Broken>,
+    inside: Vec<String>,
+}
+
+impl Json {
+    pub(crate) fn parse_loosely(text: &str) -> Document {
+        let mut loose = Loose { reader: Reader { text, at: 0 }, broken: Vec::new(), inside: Vec::new() };
+        loose.reader.space();
+        if loose.reader.peek().is_none() {
+            return Document::default();
+        }
+        if !loose.reader.take("{") {
+            loose.skip();
+        }
+        let entries = loose.table();
+        loose.reader.space();
+        if loose.reader.peek().is_some() {
+            loose.skip();
+        }
+        Document { entries, broken: loose.broken }
+    }
+}
+
+impl Loose<'_> {
+    fn line(&self) -> usize {
+        self.reader.text[..self.reader.at].matches('\n').count() + 1
+    }
+
+    /// Notes the current line and moves to the next one. Returns the line.
+    fn skip(&mut self) -> String {
+        let (text, at) = (self.reader.text, self.reader.at);
+        let start = text[..at].rfind('\n').map_or(0, |n| n + 1);
+        let end = text[at..].find('\n').map_or(text.len(), |n| at + n);
+        let line = text[start..end].trim().to_string();
+        self.broken.push(Broken { line: self.line(), text: line.clone(), inside: self.inside.clone() });
+        self.reader.at = end;
+        line
+    }
+
+    /// The rest of a table, after its opening bracket. A comma too many or too few changes nothing.
+    fn table(&mut self) -> Vec<Entry> {
+        let mut entries = Vec::new();
+        loop {
+            self.reader.space();
+            let line = self.line();
+            match self.reader.peek() {
+                None => {
+                    // Whatever stood in the missing rest is lost.
+                    let text = "the end of the file, where a } is missing".to_string();
+                    self.broken.push(Broken { line, text, inside: self.inside.clone() });
+                    return entries;
+                }
+                Some('}') => {
+                    self.reader.at += 1;
+                    return entries;
+                }
+                Some(',') => {
+                    self.reader.at += 1;
+                    continue;
+                }
+                Some(_) => {}
+            }
+            let start = self.reader.at;
+            let name = self.reader.string().ok().filter(|_| {
+                self.reader.space();
+                self.reader.take(":")
+            });
+            if let Some(name) = name {
+                self.inside.push(name.clone());
+                if let Some(value) = self.value() {
+                    entries.push(Entry { name, line, value });
+                }
+                self.inside.pop();
+                continue;
+            }
+            self.reader.at = start;
+            let text = self.skip();
+            // The name of a group is wrong, but what is in it still belongs together.
+            if text.ends_with('{') && self.inside.len() < MAX_DEPTH {
+                let name = text.trim_end_matches(['{', ' ', ':']).trim_matches('"').to_string();
+                self.broken.pop();
+                self.inside.push(name.clone());
+                self.broken.push(Broken { line, text, inside: self.inside.clone() });
+                let value = Raw::Table(self.table());
+                self.inside.pop();
+                entries.push(Entry { name, line, value });
+            }
+        }
+    }
+
+    fn value(&mut self) -> Option<Raw> {
+        self.reader.space();
+        let start = self.reader.at;
+        if self.inside.len() < MAX_DEPTH && self.reader.take("{") {
+            return Some(Raw::Table(self.table()));
+        }
+        let read = self.reader.value(self.inside.len());
+        self.reader.space();
+        // After a value there is a comma, the end of the group, or the next name.
+        let ended = matches!(self.reader.peek(), None | Some(',' | '}' | '"'));
+        match read {
+            Ok(Json::Bool(value)) if ended => Some(Raw::YesNo(value)),
+            Ok(Json::Number(value)) if ended => Some(Raw::Number(value)),
+            Ok(Json::Text(value)) if ended => Some(Raw::Text(value)),
+            Ok(Json::Null) if ended => Some(Raw::Other("null".into())),
+            Ok(_) if ended => Some(Raw::Other("a list".into())),
+            _ => {
+                self.reader.at = start;
+                let (broken, line) = (self.broken.len(), self.line());
+                let text = self.skip();
+                // A group may end on the same line.
+                let rest = &self.reader.text[start..self.reader.at];
+                if let Some(end) = rest.find(['}', ',']).filter(|_| !rest.starts_with('"')) {
+                    self.reader.at = start + end;
+                }
+                self.inside.pop();
+                self.broken[broken] = Broken { line, text, inside: self.inside.clone() };
+                self.inside.push(String::new());
+                None
+            }
+        }
     }
 }
 

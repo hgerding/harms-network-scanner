@@ -5,13 +5,13 @@ use harms_network_scanner_core::backups::{self, Backup, Kind};
 use harms_network_scanner_core::config::Config;
 use harms_network_scanner_core::ports::{LISTS, PortSet};
 use harms_network_scanner_core::runner::blocking;
-use harms_network_scanner_core::{Error, Proto, report, services};
+use harms_network_scanner_core::{DISPLAY_NAME, DONATE, Error, Proto, TERMS, report, services};
 
 use super::history::downloads;
 use super::scan::{Check, Text};
 use super::table::{Heads, use_sorting};
 use super::{App, Services};
-use crate::cli::purpose;
+use crate::cli::{USE_PAGE, purpose};
 
 #[component]
 pub fn Page() -> Element {
@@ -54,6 +54,16 @@ pub fn Page() -> Element {
             h2 { "Files" }
             p { "Settings, profiles and port lists: " span { class: "mono wrap", "{paths.config.display()}" } }
             p { "Saved scans: " span { class: "mono wrap", "{paths.database.display()}" } }
+        }
+        section { class: "panel",
+            h2 { "About" }
+            p { "{DISPLAY_NAME} " {env!("CARGO_PKG_VERSION")} }
+            p { "Every feature is included for everyone. Nothing is locked behind a payment, and nothing ever will be. If the program saves you time and you would like to say thanks, donations are welcome, but you never have to." }
+            if let Some(link) = DONATE {
+                p { a { class: "button", href: link, "Donate" } }
+            }
+            p { class: "muted", "{TERMS}" }
+            button { onclick: move |_| app.open_guide(USE_PAGE), "Responsible use" }
         }
         PortLists {}
     }

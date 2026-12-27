@@ -17,6 +17,8 @@ pub fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
 /// The official list of all ports, for what the guide does not name.
 #[cfg(any(windows, test))]
 pub const PORT_REGISTRY: &str = "https://www.iana.org/assignments/service-names-port-numbers";
+#[cfg(windows)]
+pub const ABOUT_PAGE: &str = "About this program";
 #[cfg(any(windows, test))]
 pub const PORT_PAGE: &str = "Well-known ports";
 

@@ -1,6 +1,7 @@
 # Start here
 
 Scan only networks you own or have written permission to test.
+See "Responsible use" in this guide.
 
 This program finds the devices on a network and the ports they have open, keeps
 every scan, and shows what changed between two scans.
@@ -784,6 +785,29 @@ On the command line, without --yes these only say what would happen:
   harms-network-scanner-windows-gui-only backup delete scans-backup-2026-12-27.db --yes
 
 
+# Changing the settings file by hand
+
+The settings, profiles and port lists are in one text file; "Files" says where.
+You can change it with any editor while the program is closed. The order of the
+settings does not matter, and one mistake never costs you the rest.
+
+  settings check          names every mistake with its line, and what is missing
+  settings check --yes    also writes the file anew with the defaults for those
+
+The window looks at the file when it opens, tells you the same, and asks first.
+A copy of your file is always kept, such as settings-backup-2026-12-27.json.
+
+A mistake in something harmless, such as a timeout, is replaced by the default.
+A mistake in something that decides what is scanned, such as the targets or
+"exclude", is different: the default could scan more than you meant. Such a
+profile or port list is not used, also not by a schedule, until you correct it.
+It stays in the file as you typed it. A line that made no sense at all is kept
+under the name "unreadable"; correct it and remove that name.
+
+A scan from the command line or a schedule never stops to ask. It names the
+mistakes and goes on with what it can use.
+
+
 # Files
 
 To keep both files in a folder of your choice, start the program with
@@ -793,6 +817,37 @@ To keep both files in a folder of your choice, start the program with
 
 Files you make yourself go where you say: the export buttons ask for a place,
 and on the command line you type it, as in "show 3 -o csv > C:\Scans\scan.csv".
+
+
+# Responsible use
+
+This is a tool for looking after networks that you own or have permission to
+scan. Written permission is best.
+
+Like most network tools it can also be misused. What makes it useful, finding
+every device and every open port, cannot be separated from that. The program
+therefore leaves the choice, and the responsibility, to you.
+
+Scanning without permission may be against the law, or against the rules of
+your employer or your internet provider. A scan can also set off alarms, get
+your address blocked, or upset fragile equipment such as old printers and
+industrial controllers.
+
+The program is provided as is, without warranty of any kind, and its authors
+are not liable for damage that comes from using it.
+
+You may use, change and share it under the GNU Affero General Public License
+(AGPL), version 3 or later. If you pass the program on, or let others use a
+changed version over a network, you must also give them its source code under
+the same license. The full terms are in the file LICENSE.
+
+
+# About this program
+
+Every feature is included for everyone. Nothing is locked behind a payment, and
+nothing ever will be. If the program saves you time and you would like to say
+thanks, donations are welcome, but you never have to. A link for them will
+follow here.
 
 
 # Limits

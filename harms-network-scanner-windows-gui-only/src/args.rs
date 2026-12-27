@@ -161,6 +161,13 @@ const COMMANDS: &[Command] = &[
         &[&[long("once", "", "Run what is due now and exit; for cron or Windows Task Scheduler")]],
         "Run schedules as they come due, until stopped",
     ),
+    command(
+        "settings check",
+        "",
+        (0, 0),
+        &[&[long("yes", "", "Put in the defaults without asking; a copy of the file is kept")]],
+        "Find mistakes in the settings file; offers to put in the defaults",
+    ),
     command("clear settings", "", (0, 0), &[YES], "Forget all profiles, port lists and preferences; keeps a backup"),
     command("clear history", "", (0, 0), &[YES], "Erase all saved scans and schedules; keeps a backup"),
     command("backup list", "", (0, 0), &[], "List the backups that were made before clearing or erasing"),

@@ -2,7 +2,7 @@
 name = "harms-network-scanner-windows-gui-only"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 description = "Network and port scanner for Windows with a window, a command line and saved history, built on two crates."
 
 # For an audit: these are all the crates. What each one is for, who publishes it and which files here
