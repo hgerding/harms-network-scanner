@@ -1,7 +1,6 @@
 //! One probe of one port. Each technique is a `PortScanner`; the engine does not know which it has.
 
 pub mod connect;
-#[cfg(feature = "raw-scan")]
 pub mod syn;
 pub mod udp;
 

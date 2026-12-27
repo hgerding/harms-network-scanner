@@ -129,11 +129,8 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
         warnings.push(why_no_mac(&set, &route, interfaces));
     }
     if settings.technique == Technique::Syn {
-        if !cfg!(feature = "raw-scan") {
-            return Err(invalid("this build has no SYN scanner; use connect, or build with --features raw-scan"));
-        }
-        if !net::is_elevated() {
-            return Err(invalid("a SYN scan needs administrator or root rights; use connect instead"));
+        if let Some(problem) = net::syn_problem() {
+            return Err(invalid(problem));
         }
         if settings.banners {
             warnings.push("a SYN scan never completes a connection, so it reads no banners".into());

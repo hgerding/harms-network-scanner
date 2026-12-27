@@ -72,6 +72,25 @@ jobs:
           $app scan 8.8.8.8 -p none --discovery arp --describe
           $app guide arp
           $app schedule command 1 --linux
+      - name: A SYN scan without Npcap says what to install
+        run: |
+          app="target/release/harms-network-scanner-windows-gui-only.exe --data-dir $RUNNER_TEMP/scanner"
+          ! $app scan 127.0.0.1 -p 445 --technique syn 2> syn.txt
+          cat syn.txt
+          grep "npcap.com" syn.txt
+      - name: A SYN scan works once Npcap is installed
+        # This older version still installs without questions. Its website is not part of this project,
+        # so its bad days do not fail the check.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/npcap.exe" https://npcap.com/dist/npcap-0.96.exe
+          powershell -Command "(Get-AuthenticodeSignature '$(cygpath -w "$RUNNER_TEMP/npcap.exe")') | Format-List Status, SignerCertificate"
+          powershell -Command "Start-Process -Wait '$(cygpath -w "$RUNNER_TEMP/npcap.exe")' -ArgumentList '/S'"
+          ls -l /c/Windows/System32/Npcap
+          app="target/release/harms-network-scanner-windows-gui-only.exe --data-dir $RUNNER_TEMP/scanner"
+          $app scan github.com -p 443,444 --technique syn --discovery off | tee syn.txt
+          grep "443.*open" syn.txt
       - name: Fetch the list of adapter makers
         # IEEE's website is not part of this project, so its bad days do not fail the check.
         continue-on-error: true

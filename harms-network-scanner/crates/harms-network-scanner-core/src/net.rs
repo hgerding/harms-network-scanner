@@ -40,6 +40,9 @@ impl Network {
 pub struct Interface {
     pub index: u32,
     pub name: String,
+    /// The name that programs use. On Windows it is a long number in braces.
+    #[serde(skip)]
+    pub device: String,
     /// The name a person recognises, such as "Realtek USB GbE Family Controller".
     pub label: String,
     pub state: String,
@@ -121,6 +124,7 @@ fn convert(raw: netdev::Interface) -> Interface {
     Interface {
         index: raw.index,
         name: raw.friendly_name.clone().filter(|_| cfg!(windows)).unwrap_or_else(|| raw.name.clone()),
+        device: raw.name.clone(),
         label,
         state: raw.oper_state().to_string().to_ascii_lowercase(),
         up: raw.is_up() && raw.is_running(),
@@ -230,12 +234,27 @@ pub fn is_elevated() -> bool {
     false
 }
 
+pub use crate::link::syn_problem;
+
+pub const NPCAP_SITE: &str = "https://npcap.com";
+pub const NPCAP_LICENSE: &str = "https://github.com/nmap/npcap/blob/master/LICENSE";
+/// What the choice of a SYN scan is called, with what it needs on this system.
+pub const SYN_LABEL: &str = if cfg!(windows) { "SYN scan (requires Npcap)" } else { "SYN scan (requires root)" };
+/// Said instead of starting a SYN scan that cannot work.
+pub const NPCAP_MISSING: &str = "A SYN scan needs Npcap, which is not installed on this computer.\n\n\
+    Npcap is a separate program. It is not included because its license does not let us pass it on with this one.\n\n\
+    To use SYN scans, download the Npcap installer from https://npcap.com and run it. Then start the scan again. \
+    It works by itself from then on.\n\n\
+    Npcap has its own license. Please review it to see whether you're allowed to use it, especially at work: \
+    https://github.com/nmap/npcap/blob/master/LICENSE\n\n\
+    Or choose Connect as the TCP method. It finds the same open ports in nearly every case and needs nothing extra.";
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Capabilities {
     pub elevated: bool,
     pub ping: bool,
-    /// This build contains the SYN scanner.
-    pub raw_scan_built: bool,
+    /// SYN scans can work here now.
+    pub syn: bool,
     pub notes: Vec<String>,
 }
 
@@ -243,17 +262,16 @@ pub struct Capabilities {
 pub async fn capabilities() -> Capabilities {
     let elevated = is_elevated();
     let ping = crate::discover::Pinger::new(&Route::default()).available();
-    let raw_scan_built = cfg!(feature = "raw-scan");
+    let syn = syn_problem().is_none();
     let mut notes = Vec::new();
     if !ping {
         notes.push("ping is not allowed here, so discovery relies on ARP and TCP".to_string());
     }
-    if !raw_scan_built {
-        notes.push("SYN scanning needs a build with the raw-scan feature".into());
-    } else if !elevated {
-        notes.push("SYN scanning needs administrator or root rights".into());
+    if !syn {
+        let needs = if cfg!(windows) { "Npcap, which is not installed" } else { "root rights" };
+        notes.push(format!("SYN scanning needs {needs}. See \"SYN scan\" in the guide"));
     }
-    Capabilities { elevated, ping, raw_scan_built, notes }
+    Capabilities { elevated, ping, syn, notes }
 }
 
 /// Reverse DNS through the system resolver, which also knows the hosts file. May block for seconds.

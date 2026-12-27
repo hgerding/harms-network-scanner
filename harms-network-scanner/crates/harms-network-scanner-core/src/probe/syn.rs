@@ -2,8 +2,12 @@
 //!
 //! The operating system did not open these connections, so it resets them itself when a SYN-ACK
 //! arrives. IPv4 over Ethernet only; anything else falls back to a normal connection.
+//!
+//! Every received byte comes from strangers. It is only read through checked slices, so a malformed
+//! packet can at worst be ignored.
 
 use std::collections::HashMap;
+use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, TcpListener};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -12,32 +16,25 @@ use std::time::Duration;
 
 use futures::FutureExt;
 use futures::future::BoxFuture;
-use pnet::datalink::{self, Channel, DataLinkReceiver, DataLinkSender};
-use pnet::packet::Packet;
-use pnet::packet::arp::{ArpHardwareTypes, ArpOperations, ArpPacket, MutableArpPacket};
-use pnet::packet::ethernet::{EtherTypes, EthernetPacket, MutableEthernetPacket};
-use pnet::packet::ip::IpNextHeaderProtocols;
-use pnet::packet::ipv4::{self, Ipv4Packet, MutableIpv4Packet};
-use pnet::packet::tcp::{self, MutableTcpPacket, TcpFlags, TcpOption, TcpPacket};
-use pnet::util::MacAddr;
 use tokio::sync::oneshot;
 
 use super::connect::ConnectScanner;
 use super::{Answer, PortScanner};
+use crate::link::RawLink;
 use crate::net::{Interface, Network, outbound_interface, source_for};
 use crate::{PortState, Result, invalid};
 
-const ETHERNET: usize = 14;
-const IP: usize = 20;
-/// With an MSS option, because some firewalls drop a SYN that has none.
-const TCP: usize = 24;
+type Mac = [u8; 6];
 
-type Waiting = Mutex<HashMap<(Ipv4Addr, u16), oneshot::Sender<PortState>>>;
+const FIN_SYN_RST_ACK: u8 = 0x17;
+const SYN: u8 = 0x02;
+const RST: u8 = 0x04;
+const SYN_ACK: u8 = 0x12;
 
 #[derive(Default)]
 struct Shared {
-    waiting: Waiting,
-    macs: Mutex<HashMap<Ipv4Addr, MacAddr>>,
+    waiting: Mutex<HashMap<(Ipv4Addr, u16), oneshot::Sender<PortState>>>,
+    macs: Mutex<HashMap<Ipv4Addr, Mac>>,
     stop: AtomicBool,
 }
 
@@ -47,10 +44,11 @@ pub struct SynScanner {
     segments: Vec<Network>,
     gateway: Option<Ipv4Addr>,
     source: Ipv4Addr,
-    source_mac: MacAddr,
+    source_mac: Mac,
     /// Bound and never used, so no other program gets this port and its traffic mixed with ours.
-    reserved: TcpListener,
-    sender: Mutex<Box<dyn DataLinkSender>>,
+    _reserved: TcpListener,
+    source_port: u16,
+    link: Arc<RawLink>,
     shared: Arc<Shared>,
 }
 
@@ -75,51 +73,44 @@ impl SynScanner {
         let Some(IpAddr::V4(source)) = source else {
             return Err(invalid(format!("interface \"{}\" has no IPv4 address for a SYN scan", chosen.name)));
         };
-        let device = datalink::interfaces()
-            .into_iter()
-            .find(|i| i.ips.iter().any(|net| net.ip() == IpAddr::V4(source)))
-            .ok_or_else(|| invalid(format!("no capture device for interface \"{}\"", chosen.name)))?;
-        let source_mac = device
+        let source_mac = chosen
             .mac
-            .filter(|mac| *mac != MacAddr::zero())
+            .as_deref()
+            .and_then(parse_mac)
             .ok_or_else(|| invalid(format!("interface \"{}\" is not Ethernet; use a connect scan", chosen.name)))?;
-        let config = datalink::Config { read_timeout: Some(Duration::from_millis(100)), ..Default::default() };
-        let (sender, receiver) = match datalink::channel(&device, config)? {
-            Channel::Ethernet(sender, receiver) => (sender, receiver),
-            _ => return Err(invalid("this interface does not carry Ethernet frames")),
-        };
+        let link = Arc::new(RawLink::open(chosen)?);
         let reserved = TcpListener::bind((source, 0))?;
-        // Only the reservation matters; drop anything that connects.
-        reserved.set_nonblocking(true)?;
-        let port = reserved.local_addr()?.port();
+        let source_port = reserved.local_addr()?.port();
         let shared = Arc::new(Shared::default());
-        let thread_shared = shared.clone();
-        std::thread::Builder::new()
-            .name("syn-receiver".into())
-            .spawn(move || receive(receiver, port, source, &thread_shared))?;
+        let (thread_link, thread_shared) = (link.clone(), shared.clone());
+        std::thread::Builder::new().name("syn-receiver".into()).spawn(move || {
+            let mut buffer = [0u8; 2048];
+            while !thread_shared.stop.load(Relaxed) {
+                match thread_link.receive(&mut buffer) {
+                    Ok(Some(length)) => {
+                        handle(&buffer[..length], source_port, source, &thread_shared);
+                    }
+                    Ok(None) => {}
+                    Err(_) => std::thread::sleep(Duration::from_millis(10)),
+                }
+            }
+        })?;
         Ok(Self {
             own: interfaces.iter().flat_map(|i| i.networks.clone()).collect(),
             segments: chosen.networks.clone(),
-            gateway: chosen.gateways.iter().find_map(|ip| match ip {
-                IpAddr::V4(ip) => Some(*ip),
-                IpAddr::V6(_) => None,
-            }),
+            gateway: chosen.gateways.iter().find_map(|ip| if let IpAddr::V4(ip) = ip { Some(*ip) } else { None }),
             source,
             source_mac,
-            reserved,
-            sender: Mutex::new(sender),
+            _reserved: reserved,
+            source_port,
+            link,
             shared,
             fallback,
         })
     }
 
-    fn send(&self, frame: &[u8]) -> io::Result<()> {
-        let mut sender = self.sender.lock().map_err(|_| io::Error::other("sender failed"))?;
-        sender.send_to(frame, None).unwrap_or_else(|| Err(io::Error::other("no send buffer")))
-    }
-
     /// Asks for the MAC of the next hop. `None` when nobody owns the address.
-    async fn next_hop(&self, ip: Ipv4Addr) -> io::Result<Option<MacAddr>> {
+    async fn next_hop(&self, ip: Ipv4Addr) -> io::Result<Option<Mac>> {
         let hop = if self.segments.iter().any(|n| n.contains(ip.into())) {
             ip
         } else {
@@ -130,7 +121,7 @@ impl SynScanner {
             if let Some(mac) = known() {
                 return Ok(Some(mac));
             }
-            self.send(&arp_request(self.source_mac, self.source, hop))?;
+            self.link.send(&arp_request(self.source_mac, self.source, hop))?;
             for _ in 0..20 {
                 tokio::time::sleep(Duration::from_millis(5 * (attempt + 1))).await;
                 if known().is_some() {
@@ -146,8 +137,7 @@ impl SynScanner {
         let (tell, answer) = oneshot::channel();
         let key = (ip, port);
         self.shared.waiting.lock().map_err(|_| io::Error::other("receiver failed"))?.insert(key, tell);
-        let source_port = self.reserved.local_addr()?.port();
-        let sent = self.send(&syn_frame(self.source_mac, mac, self.source, ip, source_port, port));
+        let sent = self.link.send(&syn_frame(self.source_mac, mac, self.source, ip, self.source_port, port));
         let state = match sent {
             Ok(()) => tokio::time::timeout(self.fallback.timeout, answer).await,
             Err(error) => {
@@ -183,137 +173,134 @@ impl PortScanner for SynScanner {
     }
 }
 
-fn receive(mut receiver: Box<dyn DataLinkReceiver>, our_port: u16, our_ip: Ipv4Addr, shared: &Shared) {
-    while !shared.stop.load(Relaxed) {
-        match receiver.next() {
-            Ok(frame) => {
-                handle(frame, our_port, our_ip, shared);
-            }
-            Err(e) if matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {}
-            Err(_) => std::thread::sleep(Duration::from_millis(10)),
-        }
-    }
+fn parse_mac(text: &str) -> Option<Mac> {
+    let bytes = text.split([':', '-']).map(|part| u8::from_str_radix(part, 16).ok()).collect::<Option<Vec<_>>>()?;
+    bytes.try_into().ok()
 }
 
+fn read<const N: usize>(bytes: &[u8], at: usize) -> Option<[u8; N]> {
+    bytes.get(at..at + N)?.try_into().ok()
+}
+
+/// `None` for everything that is not an answer to one of our probes.
 fn handle(frame: &[u8], our_port: u16, our_ip: Ipv4Addr, shared: &Shared) -> Option<()> {
-    let ethernet = EthernetPacket::new(frame)?;
-    match ethernet.get_ethertype() {
-        EtherTypes::Arp => {
-            let arp = ArpPacket::new(ethernet.payload())?;
-            if arp.get_operation() == ArpOperations::Reply && arp.get_target_proto_addr() == our_ip {
-                shared.macs.lock().ok()?.insert(arp.get_sender_proto_addr(), arp.get_sender_hw_addr());
+    let body = frame.get(14..)?;
+    match read(frame, 12)? {
+        [0x08, 0x06] => {
+            let is_reply = read(body, 0)? == [0, 1, 8, 0, 6, 4, 0, 2];
+            if is_reply && Ipv4Addr::from(read::<4>(body, 24)?) == our_ip {
+                shared.macs.lock().ok()?.insert(read::<4>(body, 14)?.into(), read(body, 8)?);
             }
         }
-        EtherTypes::Ipv4 => {
-            let ip = Ipv4Packet::new(ethernet.payload())?;
-            if ip.get_next_level_protocol() != IpNextHeaderProtocols::Tcp || ip.get_destination() != our_ip {
+        [0x08, 0x00] => {
+            let [first] = read(body, 0)?;
+            let is_first_fragment = u16::from_be_bytes(read(body, 6)?) & 0x1FFF == 0;
+            let to_us = Ipv4Addr::from(read::<4>(body, 16)?) == our_ip;
+            if first >> 4 != 4 || read(body, 9)? != [6] || !is_first_fragment || !to_us {
                 return None;
             }
-            let tcp = TcpPacket::new(ip.payload())?;
-            if tcp.get_destination() != our_port {
+            let tcp = body.get((first & 0x0F) as usize * 4..)?;
+            if u16::from_be_bytes(read(tcp, 2)?) != our_port {
                 return None;
             }
-            let flags = tcp.get_flags();
-            let state = if flags & TcpFlags::RST != 0 {
-                PortState::Closed
-            } else if flags & (TcpFlags::SYN | TcpFlags::ACK) == TcpFlags::SYN | TcpFlags::ACK {
-                PortState::Open
-            } else {
-                return None;
+            let [flags] = read(tcp, 13)?;
+            let state = match flags & FIN_SYN_RST_ACK {
+                SYN_ACK => PortState::Open,
+                f if f & RST != 0 => PortState::Closed,
+                _ => return None,
             };
-            let waiting = shared.waiting.lock().ok()?.remove(&(ip.get_source(), tcp.get_source()))?;
-            let _ = waiting.send(state);
+            let from = (Ipv4Addr::from(read::<4>(body, 12)?), u16::from_be_bytes(read(tcp, 0)?));
+            let _ = shared.waiting.lock().ok()?.remove(&from)?.send(state);
         }
-        _ => {}
+        _ => return None,
     }
     Some(())
 }
 
-fn arp_request(mac: MacAddr, source: Ipv4Addr, target: Ipv4Addr) -> Vec<u8> {
-    let mut frame = vec![0u8; ETHERNET + 28];
-    let (head, body) = frame.split_at_mut(ETHERNET);
-    let mut ethernet = MutableEthernetPacket::new(head).expect("sized above");
-    ethernet.set_destination(MacAddr::broadcast());
-    ethernet.set_source(mac);
-    ethernet.set_ethertype(EtherTypes::Arp);
-    let mut arp = MutableArpPacket::new(body).expect("sized above");
-    arp.set_hardware_type(ArpHardwareTypes::Ethernet);
-    arp.set_protocol_type(EtherTypes::Ipv4);
-    arp.set_hw_addr_len(6);
-    arp.set_proto_addr_len(4);
-    arp.set_operation(ArpOperations::Request);
-    arp.set_sender_hw_addr(mac);
-    arp.set_sender_proto_addr(source);
-    arp.set_target_proto_addr(target);
-    frame
+fn arp_request(mac: Mac, source: Ipv4Addr, target: Ipv4Addr) -> Vec<u8> {
+    [&[0xFF; 6][..], &mac, &[0x08, 0x06, 0, 1, 8, 0, 6, 4, 0, 1], &mac, &source.octets(), &[0; 6], &target.octets()]
+        .concat()
 }
 
-fn syn_frame(
-    from_mac: MacAddr,
-    to_mac: MacAddr,
-    from: Ipv4Addr,
-    to: Ipv4Addr,
-    from_port: u16,
-    to_port: u16,
-) -> Vec<u8> {
-    use std::hash::{BuildHasher, RandomState};
-    let mut frame = vec![0u8; ETHERNET + IP + TCP];
-    let (head, rest) = frame.split_at_mut(ETHERNET);
-    let (ip_part, tcp_part) = rest.split_at_mut(IP);
-    let mut ethernet = MutableEthernetPacket::new(head).expect("sized above");
-    ethernet.set_destination(to_mac);
-    ethernet.set_source(from_mac);
-    ethernet.set_ethertype(EtherTypes::Ipv4);
+/// The Internet checksum: the inverted ones'-complement sum of 16-bit words.
+fn checksum(parts: &[&[u8]]) -> [u8; 2] {
+    // Each part has an even length, so words never straddle two of them.
+    let words = parts.iter().flat_map(|part| part.chunks(2)).map(|w| u16::from_be_bytes([w[0], w[1]]) as u32);
+    let mut sum: u32 = words.sum();
+    while sum > 0xFFFF {
+        sum = (sum & 0xFFFF) + (sum >> 16);
+    }
+    (!(sum as u16)).to_be_bytes()
+}
 
-    let random = RandomState::new().hash_one((to, to_port));
-    let mut ip = MutableIpv4Packet::new(ip_part).expect("sized above");
-    ip.set_version(4);
-    ip.set_header_length((IP / 4) as u8);
-    ip.set_total_length((IP + TCP) as u16);
-    ip.set_identification((random >> 32) as u16);
-    ip.set_ttl(64);
-    ip.set_next_level_protocol(IpNextHeaderProtocols::Tcp);
-    ip.set_source(from);
-    ip.set_destination(to);
-    ip.set_checksum(ipv4::checksum(&ip.to_immutable()));
+fn syn_frame(from_mac: Mac, to_mac: Mac, from: Ipv4Addr, to: Ipv4Addr, from_port: u16, to_port: u16) -> Vec<u8> {
+    let random = RandomState::new().hash_one((to, to_port)).to_be_bytes();
+    // Version and length, total length 44, random id, no fragments, TTL 64, TCP.
+    let mut ip = [0x45, 0, 0, 44, random[0], random[1], 0, 0, 64, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    ip[12..16].copy_from_slice(&from.octets());
+    ip[16..].copy_from_slice(&to.octets());
+    let sum = checksum(&[&ip]);
+    ip[10..12].copy_from_slice(&sum);
 
-    let mut packet = MutableTcpPacket::new(tcp_part).expect("sized above");
-    packet.set_source(from_port);
-    packet.set_destination(to_port);
-    packet.set_sequence(random as u32);
-    packet.set_data_offset((TCP / 4) as u8);
-    packet.set_flags(TcpFlags::SYN);
-    packet.set_window(64240);
-    packet.set_options(&[TcpOption::mss(1460)]);
-    packet.set_checksum(tcp::ipv4_checksum(&packet.to_immutable(), &from, &to));
-    frame
+    let mut tcp = [0u8; 24];
+    tcp[..2].copy_from_slice(&from_port.to_be_bytes());
+    tcp[2..4].copy_from_slice(&to_port.to_be_bytes());
+    tcp[4..8].copy_from_slice(&random[2..6]);
+    tcp[12..16].copy_from_slice(&[6 << 4, SYN, 0xFA, 0xF0]);
+    // An MSS option of 1460, because some firewalls drop a SYN that has none.
+    tcp[20..].copy_from_slice(&[2, 4, 0x05, 0xB4]);
+    let sum = checksum(&[&from.octets(), &to.octets(), &[0, 6, 0, 24], &tcp]);
+    tcp[16..18].copy_from_slice(&sum);
+
+    [&to_mac[..], &from_mac, &[0x08, 0x00], &ip, &tcp].concat()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const US: Ipv4Addr = Ipv4Addr::new(10, 0, 0, 1);
+    const THEM: Ipv4Addr = Ipv4Addr::new(10, 0, 0, 2);
+
     #[test]
     fn answers_reach_the_right_probe() {
-        let (us, them) = (Ipv4Addr::new(10, 0, 0, 1), Ipv4Addr::new(10, 0, 0, 2));
         let shared = Shared::default();
         let (tell, mut answer) = oneshot::channel();
-        shared.waiting.lock().unwrap().insert((them, 80), tell);
-        let mut reply = syn_frame(MacAddr::zero(), MacAddr::zero(), them, us, 80, 5000);
-        assert!(handle(&reply, 5000, us, &shared).is_none(), "a bare SYN is not an answer");
-        reply[ETHERNET + IP + 13] = TcpFlags::SYN | TcpFlags::ACK;
-        assert!(handle(&reply, 5001, us, &shared).is_none(), "another program's port");
-        handle(&reply, 5000, us, &shared).unwrap();
+        shared.waiting.lock().unwrap().insert((THEM, 80), tell);
+        let mut reply = syn_frame([0; 6], [0; 6], THEM, US, 80, 5000);
+        assert!(handle(&reply, 5000, US, &shared).is_none(), "a bare SYN is not an answer");
+        reply[14 + 20 + 13] = SYN_ACK;
+        assert!(handle(&reply, 5001, US, &shared).is_none(), "another program's port");
+        handle(&reply, 5000, US, &shared).unwrap();
         assert_eq!(answer.try_recv(), Ok(PortState::Open));
     }
 
     #[test]
-    fn syn_has_valid_checksums() {
-        let (us, them) = (Ipv4Addr::new(10, 0, 0, 1), Ipv4Addr::new(10, 0, 0, 2));
-        let frame = syn_frame(MacAddr::zero(), MacAddr::zero(), us, them, 5000, 443);
-        let ip = Ipv4Packet::new(&frame[ETHERNET..]).unwrap();
-        assert_eq!(ip.get_checksum(), ipv4::checksum(&ip));
-        let packet = TcpPacket::new(ip.payload()).unwrap();
-        assert_eq!(packet.get_checksum(), tcp::ipv4_checksum(&packet, &us, &them));
+    fn damaged_frames_are_ignored() {
+        let shared = Shared::default();
+        let mut good = syn_frame([0; 6], [0; 6], THEM, US, 80, 5000);
+        good[14 + 20 + 13] = SYN_ACK;
+        for frame in [good, arp_request([1; 6], THEM, US)] {
+            for length in 0..frame.len() {
+                handle(&frame[..length], 5000, US, &shared);
+            }
+            for at in 0..frame.len() {
+                for value in 0..=255 {
+                    let mut damaged = frame.clone();
+                    damaged[at] = value;
+                    handle(&damaged, 5000, US, &shared);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn checksums_verify() {
+        // A correct header sums to zero when its own checksum is included.
+        let frame = syn_frame([0; 6], [0; 6], US, THEM, 5000, 443);
+        assert_eq!(checksum(&[&frame[14..34]]), [0, 0]);
+        assert_eq!(checksum(&[&US.octets(), &THEM.octets(), &[0, 6, 0, 24], &frame[34..]]), [0, 0]);
+        // The worked example from RFC 1071, section 3.
+        assert_eq!(checksum(&[&[0x00, 0x01, 0xf2, 0x03, 0xf4, 0xf5, 0xf6, 0xf7]]), (!0xddf2u16).to_be_bytes());
     }
 }

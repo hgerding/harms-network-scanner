@@ -5,7 +5,7 @@ use harms_network_scanner_core::{net, report};
 use super::history::local;
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
-use crate::cli::{PORT_PAGE, PORT_REGISTRY};
+use crate::cli::{PORT_PAGE, PORT_REGISTRY, SYN_PAGE};
 
 /// Names the profiles and port lists with a mistake in the settings file.
 #[component]
@@ -269,6 +269,9 @@ pub fn Guide() -> Element {
                     h2 { {in_sentence(title)} }
                     if *title == PORT_PAGE {
                         a { class: "button primary push", href: PORT_REGISTRY, "Open the official list" }
+                    }
+                    if *title == SYN_PAGE {
+                        a { class: "button primary push", href: net::NPCAP_SITE, "Get Npcap" }
                     }
                 }
                 pre { {text.trim_matches('\n')} }

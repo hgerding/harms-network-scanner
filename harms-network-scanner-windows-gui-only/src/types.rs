@@ -63,7 +63,7 @@ word_enum!(
 word_enum!(Technique {
     /// A normal connection. Needs no special rights.
     Connect = "connect",
-    /// Half-open scan with hand-made packets. Needs elevation, and Npcap on Windows.
+    /// Half-open scan with hand-made packets. Needs Npcap on Windows and root on Linux.
     Syn = "syn",
 });
 

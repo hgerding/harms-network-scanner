@@ -67,14 +67,14 @@ the command line: `cargo build --release --no-default-features`.
 |---|---|
 | Everything | `cargo build --release` |
 | Terminal only, no graphics dependencies | `cargo build --release --no-default-features` |
-| With the SYN scanner (needs the Npcap SDK on Windows) | add `--features raw-scan` |
 
 ## What it does
 
 - Reads blocks, netmasks, ranges, wildcards, lists, files and names, and shows what they cover before sending anything
 - Finds hosts by ARP, ping and TCP, without administrator rights, and reports alive, down or unknown
 - Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
-- Optional SYN scan
+- SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
+  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux it requires root
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped
 - Compares two scans, only where both really looked
 - Profiles, site labels, schedules, JSON and CSV

@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::Controls::{PBM_SETPOS, PBM_SETRANGE32};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::device::{SHOW, Show};
-use super::win::{Control, SS_OWNERDRAW, Table, TableRow, ask, ask_or_cancel, message};
+use super::win::{Control, SS_OWNERDRAW, Table, TableRow, ask, ask_or_cancel, message, open_outside};
 use super::{App, EDGE, Layout, Page, button, device, id, label};
 
 pub const START: &str = "Start scan";
@@ -69,7 +69,7 @@ const DISCOVERY: [(Discovery, &str); 4] = [
     (Discovery::Tcp, "TCP only"),
     (Discovery::Off, "Skip, scan all"),
 ];
-const TECHNIQUE: [(Technique, &str); 2] = [(Technique::Connect, "Connect"), (Technique::Syn, "SYN (administrator)")];
+const TECHNIQUE: [(Technique, &str); 2] = [(Technique::Connect, "Connect"), (Technique::Syn, net::SYN_LABEL)];
 
 /// A scan on its own thread. The window only looks at what it left here.
 struct Job {
@@ -197,7 +197,7 @@ impl ScanPage {
                 name("Find hosts"),
                 combo(page, id::FIELD, false),
                 name("TCP method"),
-                combo(page, id::FIELD, false),
+                combo(page, id::TECHNIQUE, false),
                 name("Timeout (ms)"),
                 field(page),
                 name("Extra tries"),
@@ -668,16 +668,32 @@ impl App {
         } else {
             match self.read_form().and_then(|settings| plan::describe(&settings)) {
                 Ok(plan) => summary(&plan),
-                Err(error) => format!("Not ready: {error}"),
+                // The first line says it. Choosing or starting a SYN scan shows the rest.
+                Err(error) => format!("Not ready: {}", error.to_string().lines().next().unwrap_or_default()),
             }
         };
         self.scan.plan.set_text(&text);
+    }
+
+    /// Explains what a SYN scan needs when that is missing, and offers to open the website for it.
+    pub fn may_use_technique(&self) -> bool {
+        let chosen = self.scan.options[9].chosen().map(|i| TECHNIQUE[i].0);
+        let Some(problem) = net::syn_problem().filter(|_| chosen == Some(Technique::Syn)) else { return true };
+        if ask(self.main.0, &format!("{problem}\n\nOpen the website of Npcap now?"))
+            && !open_outside(self.main.0, net::NPCAP_SITE, "")
+        {
+            message(self.main.0, &format!("Windows could not open {}.", net::NPCAP_SITE), MB_ICONWARNING);
+        }
+        false
     }
 
     pub fn start_or_stop(&self) {
         if let Some(job) = &*self.scan.job.borrow() {
             job.stop.stop();
             self.scan.status.set_text("Stopping…");
+            return;
+        }
+        if !self.may_use_technique() {
             return;
         }
         let ready = self.read_form().and_then(|settings| plan::describe(&settings).map(|_| settings));

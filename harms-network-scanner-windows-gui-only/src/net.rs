@@ -207,6 +207,20 @@ pub fn outbound_interface(ip: IpAddr, list: &[Interface]) -> Option<&Interface> 
     list.iter().find(|i| i.networks.iter().any(|n| n.address == source))
 }
 
+pub use crate::sys::syn_problem;
+
+pub const NPCAP_SITE: &str = "https://npcap.com";
+/// What the choice of a SYN scan is called, with what it needs on this system.
+pub const SYN_LABEL: &str = if cfg!(windows) { "SYN scan (requires Npcap)" } else { "SYN scan (requires root)" };
+/// Said instead of starting a SYN scan that cannot work.
+pub const NPCAP_MISSING: &str = "A SYN scan needs Npcap, which is not installed on this computer.\n\n\
+    Npcap is a separate program. It is not included because its license does not let us pass it on with this one.\n\n\
+    To use SYN scans, download the Npcap installer from https://npcap.com and run it. Then start the scan again. \
+    It works by itself from then on.\n\n\
+    Npcap has its own license. Please review it to see whether you're allowed to use it, especially at work: \
+    https://github.com/nmap/npcap/blob/master/LICENSE\n\n\
+    Or choose Connect as the TCP method. It finds the same open ports in nearly every case and needs nothing extra.";
+
 #[derive(Debug, Clone)]
 pub struct Capabilities {
     pub elevated: bool,
@@ -221,8 +235,9 @@ pub fn capabilities() -> Capabilities {
     if !ping {
         notes.push("ping is not allowed here, so discovery relies on ARP and TCP".to_string());
     }
-    if !elevated {
-        notes.push("SYN scanning needs administrator or root rights".into());
+    if syn_problem().is_some() {
+        let needs = if cfg!(windows) { "Npcap, which is not installed" } else { "root rights" };
+        notes.push(format!("SYN scanning needs {needs}. See \"SYN scan\" in the guide"));
     }
     Capabilities { elevated, ping, notes }
 }

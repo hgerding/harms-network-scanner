@@ -9,7 +9,6 @@ default-run = "harms-network-scanner"
 [features]
 default = ["gui"]
 gui = ["dep:dioxus"]
-raw-scan = ["harms-network-scanner-core/raw-scan"]
 
 [dependencies]
 # Error messages of the command line.

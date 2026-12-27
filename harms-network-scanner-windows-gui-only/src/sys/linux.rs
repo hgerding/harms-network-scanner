@@ -288,6 +288,11 @@ pub fn is_elevated() -> bool {
     unsafe { libc::geteuid() == 0 }
 }
 
+/// Why a SYN scan cannot work here now, if so.
+pub fn syn_problem() -> Option<&'static str> {
+    (!is_elevated()).then_some("a SYN scan needs root rights; start the program with sudo, or use connect instead")
+}
+
 /// Year, month, day, hour and minute here.
 pub fn local_time(time: Time) -> Option<[i64; 5]> {
     let seconds: libc::time_t = time.0.div_euclid(1000);

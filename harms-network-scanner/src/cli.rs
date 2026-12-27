@@ -273,7 +273,7 @@ pub struct ScanOptions {
     /// UDP ports: 53,161, or common, none
     #[arg(short, long)]
     udp: Option<String>,
-    /// connect needs no special rights; syn needs the raw-scan build and elevation
+    /// connect always works; syn needs Npcap on Windows, root on Linux
     #[arg(long, value_name = "connect|syn")]
     technique: Option<Technique>,
     /// How to find hosts; off scans every address
@@ -903,6 +903,9 @@ pub fn topics() -> Vec<(&'static str, String)> {
 pub const PORT_REGISTRY: &str = "https://www.iana.org/assignments/service-names-port-numbers";
 #[cfg(any(feature = "gui", test))]
 pub const PORT_PAGE: &str = "WELL-KNOWN PORTS";
+/// The topic of the guide that is about SYN scans.
+#[cfg(feature = "gui")]
+pub const SYN_PAGE: &str = "SYN SCAN";
 #[cfg(any(feature = "gui", test))]
 pub const USE_PAGE: &str = "RESPONSIBLE USE";
 

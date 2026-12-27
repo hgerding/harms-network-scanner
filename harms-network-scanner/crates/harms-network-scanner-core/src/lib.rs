@@ -6,6 +6,7 @@ pub mod compare;
 pub mod config;
 mod discover;
 pub mod engine;
+mod link;
 pub mod net;
 pub mod plan;
 pub mod ports;

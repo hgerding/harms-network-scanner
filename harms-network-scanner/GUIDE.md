@@ -391,10 +391,37 @@ SPEED AND ACCURACY
 
 SYN SCAN
 
---technique syn never completes a connection. It needs administrator or root
-rights and a build with the raw-scan feature, which on Windows also needs Npcap
-and its SDK. It works for IPv4 over Ethernet or Wi-Fi. The normal connect scan
-finds the same open ports without any of that.
+A SYN scan asks whether a port is open but never completes the connection. Choose
+it under TCP method on the Scan page, or with --technique syn.
+
+You rarely need it. The normal way, Connect, finds the same open ports in nearly
+every case and needs nothing extra.
+
+What it needs
+  Windows   Npcap, a separate program that sends and receives such packets.
+            This program ships without it, because the license of Npcap does
+            not let us pass it on with other programs
+  Linux     root rights: start the program with sudo. No Npcap
+
+Installing Npcap on Windows
+  1  Read the license of Npcap (see below)
+  2  Download the installer from https://npcap.com and run it. The choices it
+     suggests are fine
+  3  Start the scan again. Nothing in this program has to be changed or
+     compiled again
+
+If you tick "Restrict Npcap driver's access to Administrators only" in that
+installer, this program also has to be started as administrator for SYN scans.
+
+Npcap has its own license. Please review it to see whether you're allowed to use
+it, especially at work:
+
+  https://github.com/nmap/npcap/blob/master/LICENSE
+
+Good to know
+  It works for IPv4 over Ethernet or Wi-Fi. Other addresses, and this computer
+  itself, are checked with Connect.
+  It never completes a connection, so it reads no greetings from open ports.
 
 
 CHANGING THE SETTINGS FILE BY HAND

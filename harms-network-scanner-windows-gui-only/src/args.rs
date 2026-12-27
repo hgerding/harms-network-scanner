@@ -41,7 +41,7 @@ const SCAN: &[Opt] = &[
     long("port-list", "NAME", "A named list of ports, such as web, rdp or dns (see the ports list command)"),
     opt('p', "ports", "PORTS", "TCP ports: 22,80,8000-8100, or quick, common, well-known, web, all, none"),
     opt('u', "udp", "PORTS", "UDP ports: 53,161, or common, none"),
-    long("technique", "connect|syn", "connect needs no special rights; syn needs elevation, and Npcap on Windows"),
+    long("technique", "connect|syn", "connect always works; syn needs Npcap on Windows, root on Linux"),
     long("discovery", "auto|arp|tcp|off", "How to find hosts; off scans every address"),
     long("skip-unknown", "", "Do not port-scan addresses that stayed silent during discovery"),
     long("scan-unknown", "", "Port-scan silent addresses too (the default)"),

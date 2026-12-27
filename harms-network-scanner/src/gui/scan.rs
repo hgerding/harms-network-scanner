@@ -14,7 +14,7 @@ use super::history::View;
 use super::table::{Heads, Search, use_sorting};
 use super::worker::Request;
 use super::{App, Tab};
-use crate::cli::PORT_PAGE;
+use crate::cli::{PORT_PAGE, SYN_PAGE};
 
 /// More rows than this make the window slow; the saved scan always has all of them.
 const MOST_ROWS: usize = 300;
@@ -462,7 +462,7 @@ fn Form() -> Element {
     let worker = use_coroutine_handle::<Request>();
     let mut form = app.form;
     // Wait for a pause in the typing.
-    let described = use_resource(move || {
+    let mut described = use_resource(move || {
         let settings = form();
         let adapters = (app.adapters)();
         async move {
@@ -479,6 +479,7 @@ fn Form() -> Element {
     let ready = !empty && !wrong;
     let running = app.running.read().clone();
     let mut resetting = use_signal(|| false);
+    let mut npcap = use_signal(|| false);
     rsx! {
         Profile { ready }
         section { class: "panel",
@@ -486,14 +487,23 @@ fn Form() -> Element {
             LeaveOut {}
             PortFields {}
             Text { label: "Site (optional)", value: s.site.clone(), hint: "Where this network is", oninput: move |v| form.write().site = v }
-            Options {}
+            Options { npcap }
             if empty {
                 p { class: "muted", "Type a target to start a scan." }
             } else {
                 // What was said about earlier settings must not stay beside new ones.
                 match &*described.read() {
                     Some((settings, Ok(plan))) if *settings == s => rsx! { PlanSummary { text: summary(plan), warnings: plan.warnings.clone() } },
-                    Some((settings, Err(error))) if *settings == s => rsx! { p { class: "note error", "{error}" } },
+                    Some((settings, Err(error))) if *settings == s => rsx! {
+                        // The first line says it. For a SYN scan a dialog has the rest.
+                        p { class: "note error", {error.lines().next().unwrap_or_default()} }
+                        if error == net::NPCAP_MISSING {
+                            div { class: "row",
+                                button { onclick: move |_| npcap.set(true), "What to do…" }
+                                button { onclick: move |_| described.restart(), "Check again" }
+                            }
+                        }
+                    },
                     _ => rsx! { p { class: "muted", "Checking…" } },
                 }
             }
@@ -519,6 +529,9 @@ fn Form() -> Element {
                 }
                 button { class: "push", title: "Back to the defaults", onclick: move |_| resetting.toggle(), "Reset" }
             }
+            if npcap() {
+                NpcapMissing { open: npcap }
+            }
             if resetting() {
                 div { class: "ask spaced",
                     p { "Set this page back to the defaults? Profiles, port lists and saved scans stay." }
@@ -532,9 +545,40 @@ fn Form() -> Element {
     }
 }
 
+/// What to do when somebody wants a SYN scan and Npcap is not installed.
 #[component]
-fn Options() -> Element {
+fn NpcapMissing(open: Signal<bool>) -> Element {
     let app: App = use_context();
+    let mut form = app.form;
+    let mut open = open;
+    rsx! {
+        div { class: "veil",
+            div { class: "dialog wide", role: "dialog", aria_modal: "true", aria_labelledby: "npcap-title",
+                h2 { id: "npcap-title", "SYN scan requires Npcap" }
+                p { class: "lines", "{net::NPCAP_MISSING}" }
+                div { class: "row",
+                    a { class: "button primary", href: net::NPCAP_SITE, "Get Npcap" }
+                    a { class: "button", href: net::NPCAP_LICENSE, "Read its license" }
+                    button { onclick: move |_| app.open_guide(SYN_PAGE), "Open the guide" }
+                    button {
+                        class: "push",
+                        onclick: move |_| {
+                            form.write().technique = Technique::Connect;
+                            open.set(false);
+                        },
+                        "Use Connect"
+                    }
+                    button { onclick: move |_| open.set(false), "Close" }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn Options(npcap: Signal<bool>) -> Element {
+    let app: App = use_context();
+    let mut npcap = npcap;
     let mut form = app.form;
     let s: ScanSettings = form();
     rsx! {
@@ -542,7 +586,7 @@ fn Options() -> Element {
             summary { "More options" }
             SendFrom {}
             div { class: "pair",
-                label { class: "field",
+                label { class: "field full",
                     span { title: "Automatically: ARP on your own network, ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.", "Find hosts (?)" }
                     select {
                         onchange: move |e| if let Ok(v) = e.value().parse() { form.write().discovery = v },
@@ -551,11 +595,14 @@ fn Options() -> Element {
                         }
                     }
                 }
-                label { class: "field",
+                label { class: "field full",
                     span { "TCP method" }
                     select {
-                        onchange: move |e| if let Ok(v) = e.value().parse() { form.write().technique = v },
-                        for (value, label) in [(Technique::Connect, "Connect"), (Technique::Syn, "SYN (elevated)")] {
+                        onchange: move |e| if let Ok(v) = e.value().parse() {
+                            form.write().technique = v;
+                            npcap.set(v == Technique::Syn && net::syn_problem() == Some(net::NPCAP_MISSING));
+                        },
+                        for (value, label) in [(Technique::Connect, "Connect"), (Technique::Syn, net::SYN_LABEL)] {
                             option { value: "{value}", selected: s.technique == value, "{label}" }
                         }
                     }

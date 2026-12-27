@@ -96,13 +96,10 @@ pub async fn scan(prepared: Prepared, cancel: CancellationToken, events: mpsc::S
 
     let connect = ConnectScanner { route: route.clone(), timeout, banners: settings.banners };
     let tcp: Arc<dyn PortScanner> = match settings.technique {
-        #[cfg(feature = "raw-scan")]
         Technique::Syn => {
             let first = prepared.plan.set.iter().next();
             Arc::new(crate::probe::syn::SynScanner::new(connect, &interfaces, first)?)
         }
-        #[cfg(not(feature = "raw-scan"))]
-        Technique::Syn => return Err(crate::invalid("this build has no SYN scanner")),
         Technique::Connect => Arc::new(connect),
     };
     let udp = Arc::new(UdpScanner { route: route.clone(), timeout });

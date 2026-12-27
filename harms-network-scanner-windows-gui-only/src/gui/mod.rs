@@ -75,6 +75,7 @@ mod id {
     pub const TARGET_HELP: u16 = 214;
     pub const PORT_HELP: u16 = 215;
     pub const FIND_HELP: u16 = 220;
+    pub const TECHNIQUE: u16 = 221;
     pub const CLEAR: u16 = 216;
     pub const SCANS: u16 = 300;
     pub const DETAILS: u16 = 301;
@@ -702,6 +703,13 @@ impl App {
     fn command(&self, from: u16, code: u32) {
         if from == id::FIELD && matches!(code, EN_CHANGE | CBN_EDITCHANGE | CBN_SELCHANGE | BN_CLICKED) {
             self.soon();
+            return;
+        }
+        if from == id::TECHNIQUE {
+            if code == CBN_SELCHANGE {
+                self.soon();
+                self.may_use_technique();
+            }
             return;
         }
         if from == id::COMPARE_CHOICE {

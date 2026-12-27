@@ -1,8 +1,10 @@
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, c_void};
+use std::ffi::{OsString, c_char, c_int, c_void};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream, UdpSocket};
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{FromRawSocket, OwnedSocket};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
 use std::sync::{Mutex, Once, OnceLock};
 use std::time::{Duration, Instant};
@@ -18,7 +20,7 @@ use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 use windows_sys::Win32::UI::Shell::IsUserAnAdmin;
 
-use crate::net::{Interface, Network};
+use crate::net::{Interface, NPCAP_MISSING, NPCAP_SITE, Network};
 use crate::time::Time;
 use crate::{Cancel, Result, SLICE, invalid};
 
@@ -356,6 +358,21 @@ pub fn is_elevated() -> bool {
     unsafe { IsUserAnAdmin() != 0 }
 }
 
+/// Why a SYN scan cannot work here now, if so. Npcap itself decides who may use it: everybody, unless
+/// it was installed for administrators only.
+pub fn syn_problem() -> Option<&'static str> {
+    (!npcap().is_file()).then_some(NPCAP_MISSING)
+}
+
+/// Where the installer of Npcap puts its library.
+fn npcap() -> PathBuf {
+    let mut folder = [0u16; 512];
+    // SAFETY: the buffer is live and passed with its real size.
+    let length = unsafe { GetSystemDirectoryW(folder.as_mut_ptr(), folder.len() as u32) } as usize;
+    let folder = OsString::from_wide(folder.get(..length).unwrap_or_default());
+    PathBuf::from(folder).join("Npcap\\wpcap.dll")
+}
+
 /// Year, month, day, hour and minute here.
 pub fn local_time(time: Time) -> Option<[i64; 5]> {
     // Windows counts tenths of microseconds since 1601.
@@ -440,28 +457,33 @@ impl RawLink {
     pub fn open(interface: &Interface) -> Result<Self> {
         const ENOUGH_FOR_HEADERS: c_int = 256;
         const WAIT_MS: c_int = 20;
-        let missing = || invalid("a SYN scan needs Npcap (npcap.com); use connect instead");
+        let path = npcap();
+        if !path.is_file() {
+            return Err(invalid(NPCAP_MISSING));
+        }
+        let broken =
+            || invalid(format!("Npcap does not work here; install it again from {NPCAP_SITE}, or use connect"));
+        let path: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
         let device = format!("\\Device\\NPF_{}\0", interface.device);
         // SAFETY: the library is loaded by its full path from the system folder. The function types are
         // those of the pcap interface, texts end with a zero, and the error buffer has pcap's size.
         unsafe {
-            let mut path = [0u16; 512];
-            let length = GetSystemDirectoryW(path.as_mut_ptr(), 400) as usize;
-            for (slot, unit) in path[length..].iter_mut().zip("\\Npcap\\wpcap.dll\0".encode_utf16()) {
-                *slot = unit;
-            }
             let library = LoadLibraryExW(path.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH);
             if library.is_null() {
-                return Err(missing());
+                return Err(broken());
             }
-            let find = |name: &'static [u8]| GetProcAddress(library, name.as_ptr()).ok_or_else(missing);
+            let find = |name: &'static [u8]| GetProcAddress(library, name.as_ptr()).ok_or_else(broken);
             let open = std::mem::transmute::<AnyFunction, PcapOpen>(find(b"pcap_open_live\0")?);
             let mut error = [0u8; 256];
             let mut start = || {
                 let handle = open(device.as_ptr().cast(), ENOUGH_FOR_HEADERS, 0, WAIT_MS, error.as_mut_ptr().cast());
                 if handle.is_null() {
                     let text = String::from_utf8_lossy(error.split(|b| *b == 0).next().unwrap_or_default());
-                    return Err(invalid(format!("Npcap could not open \"{}\": {text}", interface.name)));
+                    return Err(invalid(format!(
+                        "Npcap could not open \"{}\": {text}. If Npcap was installed for administrators only, start \
+                         this program as administrator",
+                        interface.name
+                    )));
                 }
                 Ok(Handle(handle))
             };

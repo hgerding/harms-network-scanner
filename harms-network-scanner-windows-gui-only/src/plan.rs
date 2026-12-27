@@ -118,8 +118,8 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
         warnings.push(why_no_mac(&set, &route, &interfaces));
     }
     if settings.technique == Technique::Syn {
-        if !sys::is_elevated() {
-            return Err(invalid("a SYN scan needs administrator or root rights; use connect instead"));
+        if let Some(problem) = net::syn_problem() {
+            return Err(invalid(problem));
         }
         if settings.banners {
             warnings.push("a SYN scan never completes a connection, so it reads no banners".into());

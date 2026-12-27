@@ -19,6 +19,9 @@ pub fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
 pub const PORT_REGISTRY: &str = "https://www.iana.org/assignments/service-names-port-numbers";
 #[cfg(windows)]
 pub const ABOUT_PAGE: &str = "About this program";
+/// The topic of the guide that is about SYN scans.
+#[cfg(windows)]
+pub const SYN_PAGE: &str = "SYN scan";
 #[cfg(any(windows, test))]
 pub const PORT_PAGE: &str = "Well-known ports";
 

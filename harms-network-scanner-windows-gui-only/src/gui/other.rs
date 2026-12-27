@@ -7,7 +7,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::win::{BAD, Control, GOOD, MUTED, Table, TableRow, ask, copy_text, message, open_outside};
 use super::{App, EDGE, Layout, Page, button, id, label};
-use crate::guide::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, topics};
+use crate::guide::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE, topics};
 use crate::outside;
 
 const SHOW_COMMAND: &str = "Show &command line";
@@ -135,6 +135,7 @@ impl OtherPages {
 fn link_of(title: &str) -> Option<(&'static str, &'static str)> {
     match title {
         PORT_PAGE => Some(("Open the official list", PORT_REGISTRY)),
+        SYN_PAGE => Some(("Get Npcap", net::NPCAP_SITE)),
         ABOUT_PAGE => DONATE.map(|link| ("Donate", link)),
         _ => None,
     }
