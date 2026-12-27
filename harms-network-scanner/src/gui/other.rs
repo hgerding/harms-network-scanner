@@ -69,10 +69,10 @@ pub fn Profiles() -> Element {
                             td {
                                 div { class: "row",
                                     button {
-                                        onclick: move |_| {
-                                            app.load(settings.clone());
+                                        onclick: { let load_name = name.clone(); move |_| {
+                                            app.load(&load_name, settings.clone());
                                             tab.set(Tab::Scan);
-                                        },
+                                        } },
                                         "Load"
                                     }
                                     button {

@@ -125,9 +125,10 @@ impl FromStr for TargetSpec {
             for piece in line.split([',', ';']) {
                 let mut words: Vec<String> = Vec::new();
                 for word in piece.split_whitespace() {
-                    // "a - b" is one range typed with spaces.
+                    // "a - b" is one range and "a / 24" one block, typed with spaces.
+                    let joins = ['-', '/'];
                     match words.last_mut() {
-                        Some(last) if word.starts_with('-') || last.ends_with('-') => last.push_str(word),
+                        Some(last) if word.starts_with(joins) || last.ends_with(joins) => last.push_str(word),
                         _ => words.push(word.to_string()),
                     }
                 }
@@ -172,18 +173,20 @@ fn parse_kind(input: &str) -> Result<ItemKind> {
         return Err(invalid(format!("\"{input}\": leave out the %zone and choose the interface instead")));
     }
     if let Some((address, suffix)) = input.split_once('/') {
-        let ip = parse_ip(address)?;
-        return block(ip, parse_prefix(suffix, ip.is_ipv6())?);
+        let ip = parse_ip(&network(address).0)?;
+        return block(ip, parse_prefix(ip, suffix)?);
     }
     if let Ok(ip) = input.parse::<IpAddr>() {
         return block(ip, if ip.is_ipv6() { 128 } else { 32 });
     }
     if input.contains('*') {
-        let base = input
-            .strip_suffix(".*")
-            .filter(|base| !base.contains('*'))
-            .ok_or_else(|| invalid(format!("\"{input}\": only the last number can be *, as in 192.168.1.*")))?;
-        return block(parse_ip(&format!("{base}.0"))?, 24);
+        let (base, numbers) = network(input);
+        if base.contains('*') || input.split('.').count() != 4 {
+            return Err(invalid(format!(
+                "\"{input}\": * stands for all numbers at the end, as in 192.168.1.* or 192.168.*.*"
+            )));
+        }
+        return block(parse_ip(&base)?, numbers * 8);
     }
     // Names cannot be all digits, dots and dashes, so "10.0.0.300" is a typo and not a name.
     let has_letters = input.chars().any(|c| c.is_ascii_alphabetic());
@@ -211,11 +214,29 @@ fn parse_kind(input: &str) -> Result<ItemKind> {
     parse_ip(input).and_then(|ip| block(ip, if ip.is_ipv6() { 128 } else { 32 }))
 }
 
+/// Reads "192.168.1.*" and "192.168.1" as 192.168.1.0, and says how many numbers were given.
+fn network(text: &str) -> (String, u8) {
+    let mut parts: Vec<&str> = text.split('.').collect();
+    let given = parts.iter().rposition(|part| *part != "*").map_or(0, |last| last + 1);
+    if given == 0 || !(2..=4).contains(&parts.len()) || text.contains(':') {
+        return (text.to_string(), 0);
+    }
+    parts.truncate(given);
+    parts.resize(4, "0");
+    (parts.join("."), given as u8)
+}
+
 fn parse_ip(text: &str) -> Result<IpAddr> {
     text.parse().map_err(|_| {
         let numbers: Vec<_> = text.split('.').collect();
+        let network = numbers.len() == 3 || numbers.len() == 4 && numbers[3].is_empty();
         let hint = if text.contains(':') {
             "not a valid IPv6 address"
+        } else if network && numbers[..3].iter().all(|n| n.parse::<u8>().is_ok()) {
+            let start = numbers[..3].join(".");
+            return invalid(format!(
+                "\"{text}\" is not complete; for the whole network type {start}.* or {start}.0/24"
+            ));
         } else if numbers.len() != 4 {
             "an IPv4 address needs four numbers"
         } else {
@@ -225,7 +246,8 @@ fn parse_ip(text: &str) -> Result<IpAddr> {
     })
 }
 
-fn parse_prefix(text: &str, v6: bool) -> Result<u8> {
+fn parse_prefix(ip: IpAddr, text: &str) -> Result<u8> {
+    let v6 = ip.is_ipv6();
     if let (false, Ok(mask)) = (v6, text.parse::<Ipv4Addr>()) {
         let bits = u32::from(mask);
         if bits.leading_ones() + bits.trailing_zeros() < 32 {
@@ -233,11 +255,13 @@ fn parse_prefix(text: &str, v6: bool) -> Result<u8> {
         }
         return Ok(bits.leading_ones() as u8);
     }
-    let limit = if v6 { 128 } else { 32 };
-    text.parse()
-        .ok()
-        .filter(|prefix| *prefix <= limit)
-        .ok_or_else(|| invalid(format!("\"/{text}\": the prefix must be 0 to {limit}")))
+    let (limit, usual) = if v6 { (128, 120) } else { (32, 24) };
+    if text.is_empty() {
+        return Err(invalid(format!("\"{ip}/\" needs a number after the slash, as in {ip}/{usual}")));
+    }
+    text.parse().ok().filter(|prefix| *prefix <= limit).ok_or_else(|| {
+        invalid(format!("\"{ip}/{text}\": the number after the slash must be 0 to {limit}, as in {ip}/{usual}"))
+    })
 }
 
 fn block(ip: IpAddr, prefix: u8) -> Result<ItemKind> {
@@ -382,10 +406,26 @@ mod tests {
             "10.20.30.1 255.255.255.0",
             "10.20.30.0/255.255.255.0",
             "10.20.30.*",
+            "10.20.30.*/24",
+            "10.20.30/24",
             "10.20.30.0-255",
             "10.20.30.0 - 10.20.30.255",
+            "10.20.30.0 /24",
+            "10.20.30.0/ 24",
+            "10.20.30.0 / 255.255.255.0",
         ] {
             assert_eq!(canonical(text), ("10.20.30.0/24".into(), 256), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_slash_without_a_size_says_what_is_missing() {
+        let error = "192.168.1.0/".parse::<TargetSpec>().unwrap_err().to_string();
+        assert!(error.contains("192.168.1.0/24"), "{error}");
+        assert_eq!(canonical("10.0.0.1 / 24, 10.0.1.5").1, 257);
+        for text in ["192.168.1", "192.168.1."] {
+            let error = text.parse::<TargetSpec>().unwrap_err().to_string();
+            assert!(error.contains("192.168.1.*"), "{error}");
         }
     }
 
@@ -393,6 +433,8 @@ mod tests {
     fn single_hosts_ranges_and_wide_blocks() {
         assert_eq!(canonical("10.20.30.1"), canonical("10.20.30.1/32"));
         assert_eq!(canonical("10.20.30.1-254").1, 254);
+        assert_eq!(canonical("10.10.*.*"), canonical("10.10/16"));
+        assert_eq!(canonical("10.10.*.*").1, 65536);
         assert_eq!(canonical("10.20.30.1-10.20.31.1").1, 257);
         assert_eq!(canonical("10.20.30.1/31"), ("10.20.30.0/31".into(), 2));
         let wide = spec("10.0.0.0/23").addresses();

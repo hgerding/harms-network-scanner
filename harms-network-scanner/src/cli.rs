@@ -15,7 +15,7 @@ use harms_network_scanner_core::{
 };
 use tokio_util::sync::CancellationToken;
 
-pub const GUIDE: &str = include_str!("../docs/GUIDE.md");
+pub const GUIDE: &str = include_str!("../GUIDE.md");
 
 #[derive(Parser)]
 #[command(version, about = "Finds hosts and open ports, remembers every scan, and shows what changed.", after_help = NOTICE)]
@@ -94,8 +94,11 @@ pub enum Command {
     /// Repeat a profile at a fixed interval
     #[command(subcommand)]
     Schedule(ScheduleCommand),
-    /// Print the user guide
-    Guide,
+    /// Read the user guide: lists the topics, or prints one of them
+    Guide {
+        /// A topic or the start of its name, or "all"
+        topic: Vec<String>,
+    },
     /// Open the window
     Gui,
 }
@@ -377,7 +380,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         }
         Command::Profile(command) => profile(command, paths)?,
         Command::Schedule(command) => return schedule(command, paths, &store()?).await,
-        Command::Guide => print(GUIDE)?,
+        Command::Guide { topic } => print(&guide(&topic.join(" "))?)?,
         Command::Gui => unreachable!("handled before the command line starts"),
     }
     Ok(ExitCode::SUCCESS)
@@ -598,9 +601,57 @@ async fn run_schedules(once: bool, config: &Path, store: &Store) -> Result<ExitC
     }
 }
 
+/// The topics of the guide with their text. A topic starts with a line in capitals.
+fn topics() -> Vec<(&'static str, String)> {
+    let mut found: Vec<(&str, String)> = Vec::new();
+    let mut after_gap = false;
+    for line in GUIDE.lines().skip(1) {
+        let heading = after_gap
+            && line.starts_with(|c: char| c.is_ascii_uppercase())
+            && !line.contains(|c: char| c.is_ascii_lowercase());
+        match found.last_mut() {
+            _ if heading => found.push((line, String::new())),
+            Some((_, text)) => {
+                text.push_str(line);
+                text.push('\n');
+            }
+            None => {}
+        }
+        after_gap = line.is_empty();
+    }
+    found
+}
+
+fn guide(wanted: &str) -> anyhow::Result<String> {
+    let wanted = wanted.trim().to_uppercase();
+    let topics = topics();
+    if wanted == "ALL" {
+        return Ok(GUIDE.to_string());
+    }
+    if wanted.is_empty() {
+        let list: String = topics.iter().map(|(title, _)| format!("  {}\n", title.to_lowercase())).collect();
+        let example = "Read one with its name or the start of it, such as:  guide targets\nEverything:  guide all\n";
+        return Ok(format!("The guide has these topics:\n\n{list}\n{example}"));
+    }
+    let found =
+        topics.iter().find(|t| t.0.starts_with(&wanted)).or_else(|| topics.iter().find(|t| t.0.contains(&wanted)));
+    let (title, text) = found.ok_or_else(|| {
+        anyhow::anyhow!("the guide has no topic \"{}\"; type \"guide\" to see them", wanted.to_lowercase())
+    })?;
+    Ok(format!("{title}\n\n{}\n", text.trim_matches('\n')))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_guide_is_found_by_topic() {
+        assert!(guide("arp").unwrap().contains("--discovery arp"));
+        assert!(guide("").unwrap().lines().count() > 8);
+        assert_eq!(guide("all").unwrap(), GUIDE);
+        assert!(guide("cooking").is_err());
+    }
 
     #[test]
     fn arguments_are_consistent() {

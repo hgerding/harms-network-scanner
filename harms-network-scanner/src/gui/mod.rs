@@ -1,5 +1,6 @@
 //! The desktop window. It only calls what the command line calls; no scan logic lives here.
 
+mod device;
 mod history;
 mod other;
 mod scan;
@@ -11,8 +12,9 @@ use anyhow::{Context, Result};
 use dioxus::desktop::{Config as WindowConfig, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
-use harms_network_scanner_core::{DISPLAY_NAME, NOTICE, ScanSettings};
+use harms_network_scanner_core::{DISPLAY_NAME, NOTICE, ScanSettings, net};
 use tokio_util::sync::CancellationToken;
 use worker::{Live, Request};
 
@@ -36,6 +38,8 @@ enum Tab {
 struct App {
     tab: Signal<Tab>,
     form: Signal<ScanSettings>,
+    /// The profile the form belongs to, or nothing. Stays while the form is changed.
+    profile: Signal<String>,
     /// Goes up when the form is replaced rather than typed in.
     loaded: Signal<u64>,
     config: Signal<Config>,
@@ -45,6 +49,10 @@ struct App {
     revision: Signal<u64>,
     message: Signal<Option<String>>,
     viewing: Signal<Option<history::View>>,
+    /// The address the person clicked.
+    place: Signal<Option<device::Place>>,
+    /// Read once, because Windows can take a while to list them.
+    adapters: Signal<Vec<net::Interface>>,
 }
 
 impl App {
@@ -52,9 +60,20 @@ impl App {
         self.message.set(Some(error.to_string()));
     }
 
-    fn load(mut self, settings: ScanSettings) {
+    /// Fills the form with settings that belong to a profile, or to none when the name is empty.
+    fn load(mut self, profile: &str, settings: ScanSettings) {
+        self.profile.set(profile.to_string());
         self.form.set(settings);
         self.loaded += 1;
+    }
+
+    fn find_adapters(mut self) {
+        spawn(async move {
+            match blocking(|| Ok(net::interfaces())).await {
+                Ok(list) => self.adapters.set(list),
+                Err(error) => self.report(error),
+            }
+        });
     }
 
     fn changed(mut self) {
@@ -101,6 +120,7 @@ fn Root() -> Element {
     let app = App {
         tab: use_signal(|| Tab::Scan),
         form: use_signal(worker::starting_settings),
+        profile: use_signal(String::new),
         loaded: use_signal(|| 0),
         config: use_signal(|| loaded.clone().unwrap_or_default()),
         live: use_signal(Live::default),
@@ -108,8 +128,11 @@ fn Root() -> Element {
         revision: use_signal(|| 0),
         message: use_signal(|| loaded.clone().err()),
         viewing: use_signal(|| None),
+        place: use_signal(|| None),
+        adapters: use_signal(Vec::new),
     };
     use_context_provider(|| app);
+    use_hook(move || app.find_adapters());
     use_coroutine(move |requests: UnboundedReceiver<Request>| worker::run(app, services.clone(), requests));
 
     let mut tab = app.tab;
@@ -156,6 +179,9 @@ fn Root() -> Element {
                 }
             }
             footer { "{NOTICE}" }
+        }
+        if let Some(place) = (app.place)() {
+            device::Dialog { key: "{place}", place }
         }
         if show_notice {
             Notice {}

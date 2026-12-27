@@ -5,8 +5,9 @@ use dioxus::prelude::*;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{APP_NAME, Error, Liveness, PortState, ScanRecord, compare, report};
 
-use super::scan::Ports;
-use super::{App, Services};
+use super::device::Address;
+use super::scan::{OnlyOpen, Ports};
+use super::{App, Services, Tab};
 
 const MOST_ROWS: usize = 500;
 
@@ -15,6 +16,25 @@ pub enum View {
     Scan(i64),
     Changes { before: i64, after: i64 },
 }
+
+#[derive(Clone, Copy, PartialEq)]
+enum Column {
+    Started,
+    Name,
+    Site,
+    Status,
+    Alive,
+    Open,
+}
+
+const COLUMNS: [(Column, &str); 6] = [
+    (Column::Started, "Started"),
+    (Column::Name, "Name"),
+    (Column::Site, "Site"),
+    (Column::Status, "Status"),
+    (Column::Alive, "Alive"),
+    (Column::Open, "Open"),
+];
 
 pub fn local(time: DateTime<Utc>) -> String {
     time.with_timezone(&Local).format("%Y-%m-%d %H:%M").to_string()
@@ -60,7 +80,9 @@ fn List() -> Element {
             }
         }
     };
-    let list = match &*scans.read() {
+    let mut sorted = use_signal(|| (Column::Started, true));
+    let mut wanted = use_signal(String::new);
+    let mut list = match &*scans.read() {
         None => return rsx! { p { class: "muted", "Loading…" } },
         Some(Err(error)) => return rsx! { p { class: "note error", "{error}" } },
         Some(Ok(list)) => list.clone(),
@@ -68,10 +90,35 @@ fn List() -> Element {
     if list.is_empty() {
         return rsx! { section { class: "panel", p { class: "muted", "No scans are saved yet. Start one on the Scan tab." } } };
     }
+    let words = wanted.read().to_lowercase();
+    list.retain(|s| {
+        let text = format!("{} {} {} {} {}", local(s.started_at), s.name, s.site, s.status, s.targets).to_lowercase();
+        words.split_whitespace().all(|word| text.contains(word))
+    });
+    let (column, down) = sorted();
+    list.sort_by(|a, b| {
+        let order = match column {
+            Column::Started => a.started_at.cmp(&b.started_at),
+            Column::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            Column::Site => a.site.to_lowercase().cmp(&b.site.to_lowercase()),
+            Column::Status => a.status.to_string().cmp(&b.status.to_string()),
+            Column::Alive => a.alive.cmp(&b.alive),
+            Column::Open => a.open.cmp(&b.open),
+        };
+        // Equal ones stay with the newest first.
+        (if down { order.reverse() } else { order }).then(b.id.cmp(&a.id))
+    });
     rsx! {
         section { class: "panel table",
             div { class: "row",
                 h2 { "Saved scans" }
+                input {
+                    class: "search",
+                    r#type: "search",
+                    aria_label: "Search the saved scans",
+                    placeholder: "Search name, site, target or date",
+                    oninput: move |e| wanted.set(e.value()),
+                }
                 button {
                     class: "push",
                     disabled: chosen.read().len() != 2,
@@ -85,7 +132,22 @@ fn List() -> Element {
             }
             table {
                 thead { tr {
-                    th { "" } th { "Started" } th { "Name" } th { "Site" } th { "Status" } th { "Alive" } th { "Open" } th { "" }
+                    th { "" }
+                    for (which, label) in COLUMNS {
+                        th { aria_sort: if column != which { "none" } else if down { "descending" } else { "ascending" },
+                            button {
+                                class: "sort",
+                                onclick: move |_| {
+                                    // Text starts at A; dates and numbers start with the most.
+                                    let first = !matches!(which, Column::Name | Column::Site | Column::Status);
+                                    sorted.set((which, if column == which { !down } else { first }));
+                                },
+                                "{label}"
+                                if column == which { if down { " ▼" } else { " ▲" } }
+                            }
+                        }
+                    }
+                    th { "" }
                 } }
                 tbody {
                     for scan in list {
@@ -152,7 +214,7 @@ fn Details(id: i64) -> Element {
         async move { blocking(move || Ok((store.scan(id)?, store.previous_scan(id)?))).await.map_err(|e| e.to_string()) }
     });
     let mut saved = use_signal(|| None::<String>);
-    let mut viewing = app.viewing;
+    let (mut viewing, mut tab) = (app.viewing, app.tab);
     let guard = record.read();
     let (scan, previous) = match &*guard {
         None => return rsx! { p { class: "muted", "Loading…" } },
@@ -170,9 +232,11 @@ fn Details(id: i64) -> Element {
     let s = &scan.summary;
     let options = &scan.snapshot.settings;
     let alive: Vec<_> = scan.results.iter().filter(|h| h.liveness == Liveness::Alive).collect();
+    let only_open = app.config.read().only_open;
+    let shown: Vec<_> = alive.iter().filter(|h| !only_open || h.open().next().is_some()).collect();
     let unknown = scan.results.iter().filter(|h| h.liveness == Liveness::Unknown).count();
     let down = scan.results.iter().filter(|h| h.liveness == Liveness::Down).count();
-    let hidden = alive.len().saturating_sub(MOST_ROWS);
+    let hidden = shown.len().saturating_sub(MOST_ROWS);
     rsx! {
         section { class: "panel",
             div { class: "row",
@@ -182,6 +246,14 @@ fn Details(id: i64) -> Element {
                 }
                 button { class: if previous.is_none() { "push" }, onclick: { let mut save = save; move |_| save("csv") }, "Export CSV" }
                 button { onclick: { let mut save = save; move |_| save("json") }, "Export JSON" }
+                button {
+                    onclick: { let (settings, name) = (options.clone(), s.name.clone()); move |_| {
+                        let known = app.config.read().profiles.contains_key(&name);
+                        app.load(if known { &name } else { "" }, settings.clone());
+                        tab.set(Tab::Scan);
+                    } },
+                    "Scan again…"
+                }
             }
             if let Some(text) = saved() {
                 p { class: "wrap", "{text}" }
@@ -211,15 +283,16 @@ fn Details(id: i64) -> Element {
             if alive.is_empty() {
                 p { class: "muted", "No host answered." }
             } else {
+                OnlyOpen { hidden: alive.len() - shown.len() }
                 table {
                     thead { tr { th { "Address" } th { "Name" } th { "MAC" } th { "Open ports" } th { "Other ports" } } }
                     tbody {
-                        for host in alive.iter().take(MOST_ROWS) {
+                        for host in shown.iter().take(MOST_ROWS) {
                             tr { key: "{host.ip}",
-                                td { class: "mono", title: "{host.reason}", "{host.ip}" }
+                                td { class: "mono", title: "{host.reason}", Address { ip: host.ip } }
                                 td { class: "wrap", {host.hostname.clone().unwrap_or_default()} }
                                 td { class: "mono", {host.mac.clone().unwrap_or_default()} }
-                                td { Ports { open: host.open().cloned().collect::<Vec<_>>() } }
+                                td { Ports { ip: host.ip, open: host.open().cloned().collect::<Vec<_>>() } }
                                 td { class: "muted",
                                     "{host.count(PortState::Closed)} closed, {host.count(PortState::Timeout)} silent"
                                     if !host.complete { ", stopped early" }

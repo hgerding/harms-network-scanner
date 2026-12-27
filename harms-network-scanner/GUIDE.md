@@ -29,6 +29,26 @@ targets from a file.
 "describe" (or "scan --describe") shows what would be scanned and sends nothing.
 
 
+
+ARP, FOR DEVICES THAT HIDE
+
+On your own network every device must answer the question "who has this
+address?", called ARP, even when its firewall blocks ping and every port. The
+normal way to find hosts uses it already, together with ping and a few ports.
+Such a device shows as alive, with its MAC address. It is asked again in every
+scan, so a device that was just unplugged does not count as present.
+
+  scan 192.168.1.0/24 -p none --discovery arp
+
+uses ARP alone and makes a quick list of what is plugged in. In the window it is
+"Find hosts: ARP only" under More options.
+
+ARP does not travel through a router. For any other range, such as a branch
+office or a network behind a VPN, it finds nothing and MAC addresses cannot be
+seen. The program warns about that. To use ARP there, run the program on a
+computer in that network.
+
+
 PORTS
 
   -p 22,80,8000-8100     TCP ports
@@ -73,6 +93,7 @@ COMMANDS
   schedule add NAME --every 6h
   schedule run          run schedules as they come due
   schedule run --once   run what is due and stop, for Windows Task Scheduler
+  guide [TOPIC]         this guide, or one topic of it, such as: guide arp
 
 -o json and -o csv change the output of scan and show; most lists offer json.
 Results go to stdout and messages to stderr, so this works:

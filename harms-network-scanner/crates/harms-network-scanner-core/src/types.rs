@@ -65,6 +65,8 @@ word_enum!(Technique {
 word_enum!(Discovery {
     /// ARP on the local segment, ping and TCP-ping, whatever works without elevation.
     Auto = "auto",
+    /// ARP only. Finds devices that block everything else, on the local segment.
+    Arp = "arp",
     /// TCP-ping only.
     Tcp = "tcp",
     /// Skip discovery and scan every address.

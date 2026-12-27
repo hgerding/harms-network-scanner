@@ -39,7 +39,7 @@ pub struct Discoverer {
     permits: Arc<Semaphore>,
     own: Vec<Network>,
     /// Networks on this segment, where ARP settles the question.
-    segments: Vec<Network>,
+    segments: Vec<(u32, Network)>,
     known_before: HashSet<Ipv4Addr>,
     pinger: Pinger,
 }
@@ -63,7 +63,7 @@ impl Discoverer {
             .iter()
             .filter(|i| i.up && !i.loopback && i.mac.is_some())
             .filter(|i| route.interface.as_ref().is_none_or(|chosen| chosen.index == i.index))
-            .flat_map(|i| i.networks.iter().filter(|n| n.address.is_ipv4()).cloned())
+            .flat_map(|i| i.networks.iter().filter(|n| n.address.is_ipv4()).map(|n| (i.index, n.clone())))
             .collect();
         let pinger = if mode == Discovery::Auto { Pinger::new(&route) } else { Pinger::none() };
         let known_before = net::neighbours().into_iter().filter(|(_, mac)| mac.is_some()).map(|(ip, _)| ip).collect();
@@ -78,11 +78,25 @@ impl Discoverer {
             return Found { liveness: Liveness::Alive, reason: "this computer".into(), latency: None, mac: None };
         }
 
-        let on_segment = self.mode == Discovery::Auto && self.segments.iter().any(|n| n.contains(ip));
+        let segment = self.segments.iter().find(|(_, n)| n.contains(ip)).map(|(interface, _)| *interface);
+        let segment = segment.filter(|_| matches!(self.mode, Discovery::Auto | Discovery::Arp));
+        let on_segment = segment.is_some();
+        let arp_only = self.mode == Discovery::Arp;
+        if arp_only && !on_segment {
+            let reason = "ARP does not reach past the local network".into();
+            return Found { liveness: Liveness::Unknown, reason, latency: None, mac: None };
+        }
+        let alone = if arp_only { "answered ARP" } else { "answered ARP only" };
         let started = Instant::now();
         let mut attempts: FuturesUnordered<BoxFuture<'_, Option<Reply>>> = FuturesUnordered::new();
         // ARP has the last word on this segment, so a few ports are enough there.
-        for port in TCP_PING.into_iter().take(if on_segment { 3 } else { TCP_PING.len() }) {
+        // Linux has no way to ask ARP directly, so there they also make the system ask.
+        let ports = match (arp_only, on_segment) {
+            (true, _) if cfg!(windows) => 0,
+            (_, true) => 3,
+            _ => TCP_PING.len(),
+        };
+        for port in TCP_PING.into_iter().take(ports) {
             attempts.push(self.tcp_ping(ip, port).boxed());
         }
         if self.mode == Discovery::Auto {
@@ -90,10 +104,10 @@ impl Discoverer {
         }
         let mut no_arp_reply = false;
         #[cfg(windows)]
-        if let (true, IpAddr::V4(v4)) = (on_segment, ip) {
+        if let (Some(interface), IpAddr::V4(v4)) = (segment, ip) {
             let source = self.route.source(false);
             // Windows waits a few seconds for an ARP reply, and its answer decides the matter.
-            let arp = tokio::task::spawn_blocking(move || windows_arp(v4, source));
+            let arp = tokio::task::spawn_blocking(move || windows_arp(v4, source, interface));
             let quick = async {
                 while let Some(reply) = attempts.next().await {
                     if reply.is_some() {
@@ -110,7 +124,7 @@ impl Discoverer {
                         None => {
                             return Found {
                                 liveness: Liveness::Alive,
-                                reason: "answered ARP only".into(),
+                                reason: alone.into(),
                                 latency: None,
                                 mac: Some(mac),
                             };
@@ -127,6 +141,9 @@ impl Discoverer {
         }
         while let Some(reply) = attempts.next().await {
             if let Some(mut reply) = reply {
+                if arp_only {
+                    break;
+                }
                 if on_segment {
                     reply.mac = self.neighbour(ip).flatten();
                 }
@@ -145,12 +162,7 @@ impl Discoverer {
             }
             match entry {
                 Some(Some(mac)) => {
-                    return Found {
-                        liveness: Liveness::Alive,
-                        reason: "answered ARP only".into(),
-                        latency: None,
-                        mac: Some(mac),
-                    };
+                    return Found { liveness: Liveness::Alive, reason: alone.into(), latency: None, mac: Some(mac) };
                 }
                 Some(None) => no_arp_reply = true,
                 None => {}
@@ -333,19 +345,35 @@ fn windows_ping(ip: Ipv4Addr, source: Option<IpAddr>, timeout: Duration) -> Opti
 
 /// `None` when ARP could not be tried, `Some(None)` when nobody answered.
 #[cfg(windows)]
-fn windows_arp(ip: Ipv4Addr, source: Option<IpAddr>) -> Option<Option<String>> {
-    use windows_sys::Win32::NetworkManagement::IpHelper::SendARP;
+fn windows_arp(ip: Ipv4Addr, source: Option<IpAddr>, interface: u32) -> Option<Option<String>> {
+    use windows_sys::Win32::NetworkManagement::IpHelper::{MIB_IPNET_ROW2, ResolveIpNetEntry2, SendARP};
+    use windows_sys::Win32::Networking::WinSock::AF_INET;
     const NO_ERROR: u32 = 0;
     const ERROR_GEN_FAILURE: u32 = 31;
     const ERROR_BAD_NET_NAME: u32 = 67;
+    let text = |mac: &[u8]| Some(mac.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":"));
+    // SendARP may answer from the system's table, where a host that has just gone stays for a while.
+    // This call drops that entry and asks again.
+    // SAFETY: all-zero is a valid row, and the row outlives the call. No source address is given.
+    let (code, row) = unsafe {
+        let mut row: MIB_IPNET_ROW2 = std::mem::zeroed();
+        row.Address.Ipv4.sin_family = AF_INET;
+        row.Address.Ipv4.sin_addr.S_un.S_addr = native(Some(ip.into()));
+        row.InterfaceIndex = interface;
+        (ResolveIpNetEntry2(&mut row, std::ptr::null()), row)
+    };
+    match code {
+        NO_ERROR if row.PhysicalAddressLength == 6 && row.PhysicalAddress[..6] != [0; 6] => {
+            return Some(text(&row.PhysicalAddress[..6]));
+        }
+        ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => return Some(None),
+        _ => {}
+    }
     let mut mac = [0u8; 8];
     let mut length = 6u32;
     // SAFETY: the buffer is larger than the length passed, and both outlive the call.
     match unsafe { SendARP(native(Some(ip.into())), native(source), mac.as_mut_ptr().cast(), &mut length) } {
-        NO_ERROR if length == 6 && mac[..6] != [0; 6] => {
-            let text: Vec<String> = mac[..6].iter().map(|b| format!("{b:02x}")).collect();
-            Some(Some(text.join(":")))
-        }
+        NO_ERROR if length == 6 && mac[..6] != [0; 6] => Some(text(&mac[..6])),
         ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => Some(None),
         _ => None,
     }

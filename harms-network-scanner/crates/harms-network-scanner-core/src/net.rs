@@ -69,6 +69,14 @@ impl Interface {
             .map(|spec: crate::target::TargetSpec| spec.canonical())
     }
 
+    /// For choosing an adapter: people know their address range better than the adapter's name.
+    pub fn with_range(&self) -> String {
+        let own = self.networks.first().map(|n| n.address.to_string());
+        let range = self.suggested_target().or(own).unwrap_or_else(|| "no address".into());
+        let internet = if self.gateways.is_empty() { "" } else { ", has a gateway" };
+        format!("{} ({range}{internet})", self.name)
+    }
+
     fn first(&self, v6: bool) -> Option<IpAddr> {
         let mut own = self.networks.iter().filter(|n| n.address.is_ipv6() == v6);
         own.clone().find(|n| !n.is_link_local()).or_else(|| own.next()).map(|n| n.address)
@@ -77,7 +85,7 @@ impl Interface {
 
 pub fn interfaces() -> Vec<Interface> {
     let mut list: Vec<Interface> = netdev::get_interfaces().into_iter().map(convert).collect();
-    list.sort_by_key(|i| (!i.default, !i.up, i.loopback, i.index));
+    list.sort_by_key(|i| (!i.default, !i.up, i.loopback, i.gateways.is_empty(), i.index));
     list
 }
 

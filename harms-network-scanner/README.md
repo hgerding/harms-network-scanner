@@ -6,18 +6,62 @@ the two share no code.
 
 > Scan only networks you own or have written permission to test.
 
-## Build and run
-
-You need a current Rust toolchain. On Windows, run these in this folder:
+## Run it
 
 ```
 cargo run --release                          # opens the window
 cargo run --release -- scan 192.168.1.0/24   # scans from the terminal
 ```
 
-The program ends up at `target/release/harms-network-scanner`. On Linux the window needs
-the WebKitGTK, GTK 3 and libxdo development packages (`libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev`
-on Ubuntu).
+The first time takes several minutes. After that only what changed is compiled again.
+
+## Compile it on Windows
+
+1. Install Rust from <https://rustup.rs>: download `rustup-init.exe` and run it. If it says that the
+   Visual Studio C++ Build Tools are missing, let it install them. Rust needs their linker.
+2. Close the terminal and open a new PowerShell, so that it finds `cargo`.
+3. Go to this folder and compile:
+
+   ```
+   cd C:\Projects\harms-network-scanner
+   cargo build --release
+   ```
+
+The finished program is `target\release\harms-network-scanner.exe`. Double-click it, or copy
+it anywhere; it needs no other files. The window uses WebView2, which comes with Windows 11 and is on
+most Windows 10 computers.
+
+## Compile it on Linux
+
+For Debian and Ubuntu; other systems have the same packages under similar names.
+
+1. Install a C compiler and the libraries, then Rust:
+
+   ```
+   sudo apt install curl build-essential pkg-config libssl-dev \
+     libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   . "$HOME/.cargo/env"
+   ```
+
+2. Go to this folder and compile:
+
+   ```
+   cargo build --release
+   ```
+
+The finished program is `target/release/harms-network-scanner`. The window works on Linux too, with
+the three libraries on the second line. For a server without a screen leave them out and compile only
+the command line: `cargo build --release --no-default-features`.
+
+## If it does not compile
+
+- `error: linker link.exe not found` (Windows): the C++ Build Tools are missing. Run the Visual Studio
+  Installer and add "Desktop development with C++".
+- `failed to remove file ... Access is denied` (Windows): the program is still running. Close it first.
+- An older Rust complains about the edition or a version: `rustup update`.
+
+## Other builds
 
 | Build | Command |
 |---|---|
@@ -35,7 +79,7 @@ on Ubuntu).
 - Compares two scans, only where both really looked
 - Profiles, site labels, schedules, JSON and CSV
 
-[docs/GUIDE.md](docs/GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
+[GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
 
 ## Layout
 

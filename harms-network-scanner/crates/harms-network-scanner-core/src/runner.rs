@@ -32,6 +32,8 @@ pub async fn run(
     cancel: CancellationToken,
     mut watch: impl FnMut(&ScanEvent),
 ) -> Result<Finished> {
+    // The guard below ends this scan only. Whoever started it may still have others to run.
+    let cancel = cancel.child_token();
     let prepared = tokio::select! {
         prepared = plan::prepare(settings) => prepared?,
         _ = cancel.cancelled() => return Err(invalid("stopped before the scan began")),

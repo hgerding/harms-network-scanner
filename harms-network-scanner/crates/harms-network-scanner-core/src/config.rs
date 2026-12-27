@@ -33,6 +33,8 @@ impl Paths {
 #[serde(default)]
 pub struct Config {
     pub notice_dismissed: bool,
+    /// Hide devices without an open port in the results.
+    pub only_open: bool,
     pub profiles: BTreeMap<String, ScanSettings>,
 }
 

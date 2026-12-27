@@ -181,6 +181,10 @@ pub fn common(proto: Proto) -> impl Iterator<Item = u16> {
     table(proto).iter().chain(BOTH).map(|(port, _)| *port)
 }
 
+pub fn speaks_https(port: u16) -> bool {
+    name(Proto::Tcp, port).is_some_and(|n| n.starts_with("https"))
+}
+
 pub fn speaks_http(port: u16) -> bool {
     name(Proto::Tcp, port).is_some_and(|n| n.starts_with("http") && !n.starts_with("https"))
 }

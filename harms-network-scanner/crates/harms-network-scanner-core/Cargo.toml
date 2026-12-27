@@ -29,7 +29,7 @@ libc = "0.2.192"
 surge-ping = "0.9.1"
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_Foundation", "Win32_System_IO", "Win32_UI_Shell"] }
+windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Foundation", "Win32_System_IO", "Win32_UI_Shell"] }
 
 [dev-dependencies]
 tokio = { version = "1.55.0", features = ["test-util"] }

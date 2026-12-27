@@ -10,7 +10,7 @@ pub mod ports;
 mod probe;
 pub mod report;
 pub mod runner;
-mod services;
+pub mod services;
 pub mod store;
 pub mod target;
 pub mod types;
