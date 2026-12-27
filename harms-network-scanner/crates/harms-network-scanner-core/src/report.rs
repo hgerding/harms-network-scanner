@@ -1,6 +1,8 @@
 //! Scans, comparisons and plans as text, JSON or CSV. Shared by the command line and the window.
 
+use std::collections::BTreeMap;
 use std::fmt::Write;
+use std::net::IpAddr;
 
 use serde::Serialize;
 
@@ -52,7 +54,11 @@ pub fn scan_text(scan: &ScanRecord) -> String {
         of(Liveness::Unknown).count(),
         of(Liveness::Down).count()
     );
-    for host in of(Liveness::Alive) {
+    let macs = scan.results.iter().filter_map(|h| Some((h.ip, h.mac.clone()?))).collect();
+    let same = same_device(&macs);
+    let mut alive: Vec<_> = of(Liveness::Alive).collect();
+    alive.sort_by_key(|h| device_key(h.ip, &same));
+    for host in alive {
         let _ = write!(text, "{}", host.ip);
         for extra in [&host.hostname, &host.mac].into_iter().flatten() {
             let _ = write!(text, "  {extra}");
@@ -61,6 +67,10 @@ pub fn scan_text(scan: &ScanRecord) -> String {
             let _ = write!(text, "  {latency} ms");
         }
         let _ = writeln!(text, "  ({})", host.reason);
+        if let Some(others) = same.get(&host.ip) {
+            let others: Vec<_> = others.iter().map(ToString::to_string).collect();
+            let _ = writeln!(text, "  the same device as {}", others.join(", "));
+        }
         let rows: Vec<Vec<String>> = host
             .open()
             .map(|p| {
@@ -92,6 +102,26 @@ pub fn scan_text(scan: &ScanRecord) -> String {
             writeln!(text, "{} gave no answer, which does not prove absence.", count(unknown, "address", "addresses"));
     }
     text
+}
+
+/// The other addresses of the devices that have both IPv4 and IPv6 addresses in a scan. They are the
+/// ones with the same MAC address.
+pub fn same_device(macs: &BTreeMap<IpAddr, String>) -> BTreeMap<IpAddr, Vec<IpAddr>> {
+    let mut devices: BTreeMap<&str, Vec<IpAddr>> = BTreeMap::new();
+    for (ip, mac) in macs {
+        devices.entry(mac).or_default().push(*ip);
+    }
+    let mixed = devices.into_values().filter(|ips| ips.len() > 1 && ips.iter().any(IpAddr::is_ipv6));
+    mixed.flat_map(|ips| ips.clone().into_iter().map(move |ip| (ip, without(&ips, ip)))).collect()
+}
+
+fn without(ips: &[IpAddr], ip: IpAddr) -> Vec<IpAddr> {
+    ips.iter().copied().filter(|other| *other != ip).collect()
+}
+
+/// Sorts by address, with all addresses of one device behind its first one.
+pub fn device_key(ip: IpAddr, same: &BTreeMap<IpAddr, Vec<IpAddr>>) -> (IpAddr, IpAddr) {
+    (same.get(&ip).into_iter().flatten().copied().fold(ip, IpAddr::min), ip)
 }
 
 /// A spreadsheet runs cells that start like a formula, and banners come from strangers.

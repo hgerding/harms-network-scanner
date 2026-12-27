@@ -21,7 +21,10 @@ impl PortSet {
                 "common" => ranges.extend(services::common(proto).map(|p| (p, p))),
                 "quick" if proto == Proto::Tcp => ranges.extend(QUICK.iter().map(|p| (*p, *p))),
                 "web" => ranges.extend([80, 443, 3000, 5000, 8000, 8008, 8080, 8081, 8443, 8888, 9443].map(|p| (p, p))),
-                word => ranges.push(parse_range(word)?),
+                word => match UDP_LISTS.iter().find(|l| l.0 == word && proto == Proto::Udp) {
+                    Some((.., ports)) => ranges.extend(Self::parse(ports, proto)?.ranges),
+                    None => ranges.push(parse_range(word)?),
+                },
             }
         }
         Ok(Self::from_ranges(ranges))
@@ -150,11 +153,33 @@ pub const LISTS: &[PortList] = &[
         "22,23,80,443,623,830,4443,8006,8080,8291,8443,10000",
         "161,623",
     ),
+    list("vpn", "VPN gateways", "443,1194,1723", "500,1194,1701,4500,51820"),
     list("containers", "Containers and virtual machines", "902,2375,2376,5000,6443,8006,8443,9443,10250", "none"),
     // Whole ranges.
     list("well-known", "Well-known ports (1 to 1023)", "well-known", "none"),
     list("all", "All 65,535 ports", "all", "none"),
     list("none", "No ports, only find devices", "none", "none"),
+];
+
+/// UDP ports for each purpose: word, title and ports. They are apart from the lists above, because UDP
+/// is slow and most services have none.
+pub const UDP_LISTS: &[(&str, &str, &str)] = &[
+    ("none", "No UDP ports", "none"),
+    ("common", "Popular: common services", "common"),
+    ("exposed", "Popular: often left open by mistake", "53,69,111,123,137,161,389,1434,1900,3702,5353,11211"),
+    ("dns", "DNS servers", "53"),
+    ("network-services", "Network services (DNS, NTP, SNMP, LDAP)", "53,123,161,389"),
+    ("directory", "Windows domain controllers", "53,88,123,137,389,464"),
+    ("file-sharing", "File sharing", "69,111,137,138,2049"),
+    ("databases", "Databases", "1434"),
+    ("vpn", "VPN gateways", "500,1194,1701,4500,51820"),
+    ("printers", "Printers", "161,3702,5353"),
+    ("cameras", "Cameras and recorders", "1900,3702"),
+    ("smart-home", "Smart home and media players", "1900,5353"),
+    ("phones", "Internet phones (SIP)", "3478,5060"),
+    ("management", "Routers, switches and servers", "161,623"),
+    ("well-known", "Well-known ports (1 to 1023)", "well-known"),
+    ("all", "All 65,535 ports", "all"),
 ];
 
 #[cfg(test)]
@@ -194,6 +219,22 @@ mod tests {
         for text in ["0", "65536", "90-80", "http", "-5", "1-"] {
             assert!(PortSet::parse(text, Proto::Tcp).is_err(), "{text}");
         }
+    }
+
+    #[test]
+    fn udp_lists_can_be_scanned_and_typed() {
+        let udp = |text: &str| PortSet::parse(text, Proto::Udp).unwrap();
+        for (word, title, ports) in UDP_LISTS {
+            assert_eq!(udp(word), udp(ports), "{word}");
+            assert_eq!(udp(word).is_empty(), *word == "none");
+            let same = LISTS
+                .iter()
+                .find(|l| l.word == *word)
+                .is_none_or(|l| l.title == *title || ["none", "common"].contains(word));
+            assert!(same, "{word}");
+        }
+        assert_eq!(udp("vpn,53").count(), 6);
+        assert!(PortSet::parse("vpn", Proto::Tcp).is_err());
     }
 
     #[test]

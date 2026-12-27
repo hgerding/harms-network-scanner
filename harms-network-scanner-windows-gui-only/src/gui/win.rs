@@ -14,8 +14,8 @@ use windows_sys::Win32::Foundation::{COLORREF, GlobalFree, HWND, LPARAM, LRESULT
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows_sys::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
-use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, GetSaveFileNameW, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT,
     OFN_PATHMUSTEXIST, OPENFILENAMEW,
@@ -160,6 +160,13 @@ impl Control {
         const HOW: u32 = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS;
         // SAFETY: takes any handle and plain numbers.
         unsafe { SetWindowPos(self.0, null_mut(), x, y, width.max(0), height.max(0), HOW) };
+    }
+
+    /// Makes Tab visit this control right after the other one.
+    pub fn follow(self, other: Self) {
+        const HOW: SET_WINDOW_POS_FLAGS = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+        // SAFETY: takes any handles.
+        unsafe { SetWindowPos(self.0, other.0, 0, 0, 0, 0, HOW) };
     }
 
     pub fn size(self) -> (i32, i32) {
@@ -701,6 +708,42 @@ pub fn ask_careful(owner: HWND, question: &str) -> bool {
     unsafe { MessageBoxW(owner, wide(question).as_ptr(), title.as_ptr(), style) == IDYES }
 }
 
+/// A box with its own words on the buttons, next to "Close". Returns which of them was pressed.
+pub fn choose(owner: HWND, heading: &str, text: &str, buttons: &[&str]) -> Option<usize> {
+    const FIRST: i32 = 100;
+    type Show = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut i32) -> i32;
+    let title = wide(harms_network_scanner_windows_gui_only::DISPLAY_NAME);
+    let (heading, content) = (wide(heading), wide(text));
+    let texts: Vec<_> = buttons.iter().map(|text| wide(text)).collect();
+    let list =
+        (FIRST..).zip(&texts).map(|(id, text)| TASKDIALOG_BUTTON { nButtonID: id, pszButtonText: text.as_ptr() });
+    let list: Vec<_> = list.collect();
+    let mut chosen = 0;
+    // SAFETY: the function has this type since Windows Vista, and every pointer is to a live value. It is
+    // looked up here because the old version of the library, which programs without a manifest get, lacks it.
+    let shown = unsafe {
+        let library = LoadLibraryW(wide("comctl32.dll").as_ptr());
+        GetProcAddress(library, c"TaskDialogIndirect".as_ptr().cast()).is_some_and(|show| {
+            let show: Show = std::mem::transmute(show);
+            let mut config: TASKDIALOGCONFIG = std::mem::zeroed();
+            config.cbSize = size_of::<TASKDIALOGCONFIG>() as u32;
+            config.hwndParent = owner;
+            config.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
+            config.dwCommonButtons = TDCBF_CLOSE_BUTTON;
+            config.pszWindowTitle = title.as_ptr();
+            config.pszMainInstruction = heading.as_ptr();
+            config.pszContent = content.as_ptr();
+            config.cButtons = list.len() as u32;
+            config.pButtons = list.as_ptr();
+            show(&config, &mut chosen, null_mut(), null_mut()) == 0
+        })
+    };
+    if !shown {
+        return ask(owner, &format!("{text}\n\n{}?", buttons.first()?)).then_some(0);
+    }
+    usize::try_from(chosen - FIRST).ok().filter(|chosen| *chosen < buttons.len())
+}
+
 /// Yes, no, or `None` to do nothing at all.
 pub fn ask_or_cancel(owner: HWND, question: &str) -> Option<bool> {
     let title = wide(harms_network_scanner_windows_gui_only::DISPLAY_NAME);
@@ -728,14 +771,6 @@ pub fn popup(owner: HWND, lines: &[(&str, bool)]) -> usize {
         DestroyMenu(menu);
         chosen.max(0) as usize
     }
-}
-
-/// Where Windows keeps its own programs. A full path, so that no other program of the same name runs.
-pub fn system_program(name: &str) -> String {
-    let mut path = [0u16; 512];
-    // SAFETY: the buffer has the length passed.
-    let length = unsafe { GetSystemDirectoryW(path.as_mut_ptr(), path.len() as u32) } as usize;
-    format!("{}\\{name}", String::from_utf16_lossy(&path[..length.min(path.len())]))
 }
 
 /// Opens a web address, a network folder or a program the way a double-click would.

@@ -6,7 +6,7 @@ use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{APP_NAME, Error, Liveness, PortState, ScanRecord, compare, report};
 
 use super::device::Address;
-use super::scan::{OnlyOpen, Ports};
+use super::scan::{OnlyOpen, Ports, SameDevice};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 
@@ -244,6 +244,10 @@ fn Details(id: i64) -> Element {
     let unknown = scan.results.iter().filter(|h| h.liveness == Liveness::Unknown).count();
     let down = scan.results.iter().filter(|h| h.liveness == Liveness::Down).count();
     let not_shown = alive.len() - shown.len();
+    let macs = alive.iter().filter_map(|h| Some((h.ip, h.mac.clone()?))).collect();
+    let same = report::same_device(&macs);
+    let mut shown = shown;
+    shown.sort_by_key(|h| report::device_key(h.ip, &same));
     let shown = sorting.apply(shown, |h| {
         let open: Vec<_> = h
             .open()
@@ -317,7 +321,7 @@ fn Details(id: i64) -> Element {
                     tbody {
                         for host in shown.iter().take(MOST_ROWS) {
                             tr { key: "{host.ip}",
-                                td { class: "mono", title: "{host.reason}", Address { ip: host.ip } }
+                                td { class: "mono", title: "{host.reason}", Address { ip: host.ip } SameDevice { first: report::device_key(host.ip, &same).0, ip: host.ip } }
                                 td { class: "wrap", {host.hostname.clone().unwrap_or_default()} }
                                 td { class: "mono", {host.mac.clone().unwrap_or_default()} }
                                 td { Ports { ip: host.ip, open: host.open().cloned().collect::<Vec<_>>() } }

@@ -4,14 +4,15 @@ use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
+use harms_network_scanner_windows_gui_only::ipv6::{self, Neighbour};
 use harms_network_scanner_windows_gui_only::plan::{self, Plan};
-use harms_network_scanner_windows_gui_only::ports::LISTS;
+use harms_network_scanner_windows_gui_only::ports::{LISTS, UDP_LISTS};
 use harms_network_scanner_windows_gui_only::runner::{self, Finished};
-use harms_network_scanner_windows_gui_only::settings::{Ports, Settings};
+use harms_network_scanner_windows_gui_only::settings::Settings;
 use harms_network_scanner_windows_gui_only::target::TargetSpec;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
-    Cancel, Discovery, Error, HostReport, Liveness, NOTICE, PortRun, Progress, Result, ScanEvent, ScanSettings,
+    Cancel, Discovery, Error, HostReport, Liveness, NOTICE, PortRun, Progress, Proto, Result, ScanEvent, ScanSettings,
     ScanStatus, Technique, compare, net, report,
 };
 use windows_sys::Win32::Foundation::HWND;
@@ -33,12 +34,16 @@ Type what to scan, one per line or with commas between:
 printer.local \u{2013} one device by name
 
 The number after the slash is the size of the network. Most home and office networks use /24.
-The Adapters page can fill in your own network.
+The Adapters page can fill in your own network. \"Find IPv6 devices\" adds the devices nearby that \
+have an IPv6 address.
 
 Click for more in the guide.";
 const PORT_HELP: &str = "\
 Pick a list for what you are looking for, such as web servers or Remote Desktop, \
 or type ports below: 80,443,8000-8100
+
+TCP is what most services use. A few use UDP, such as DNS, VPNs and SNMP. UDP is slow to scan, \
+so it starts at none.
 
 A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. \
 The guide says what each one is for.
@@ -47,7 +52,7 @@ You can make your own lists on the Settings page.
 
 Click for more in the guide.";
 const FIND_HELP: &str = "\
-Automatically: ARP on your own network, together with ping and a few ports. This also finds devices \
+Automatically: ARP on your own network (Neighbor Discovery for IPv6), together with ping and a few ports. This also finds devices \
 whose firewall hides everything.
 
 ARP only: a quick, quiet list of what is plugged in. It works on your own network, \
@@ -58,6 +63,7 @@ TCP only: a few ports, for networks where ping is unwelcome.
 Click for more in the guide.";
 /// The last line of the port lists, for ports typed by hand.
 const OWN_PORTS: &str = "Typed by hand below";
+const FIND_IPV6: &str = "Find IPv6 devices";
 const AUTOMATIC: &str = "Automatic";
 const LEFT_WIDTH: i32 = 330;
 /// Choices for what a finished scan is compared with.
@@ -70,6 +76,8 @@ const DISCOVERY: [(Discovery, &str); 4] = [
     (Discovery::Off, "Skip, scan all"),
 ];
 const TECHNIQUE: [(Technique, &str); 2] = [(Technique::Connect, "Connect"), (Technique::Syn, net::SYN_LABEL)];
+
+type Ipv6Search = JoinHandle<Result<Vec<Neighbour>>>;
 
 /// A scan on its own thread. The window only looks at what it left here.
 struct Job {
@@ -95,6 +103,9 @@ pub struct ScanPage {
     /// The question marks beside the targets and the port list.
     /// For the targets, the ports and finding hosts.
     help: [Control; 3],
+    /// The label and the list for UDP, beside the ones for TCP.
+    udp_list: [Control; 2],
+    find_ipv6: Control,
     clear: Control,
     /// Puts the gateway under "Leave out".
     use_gateway: Control,
@@ -120,6 +131,8 @@ pub struct ScanPage {
     pub results: Table,
     options_shown: Cell<bool>,
     job: RefCell<Option<Job>>,
+    /// The adapter it looks on, and the thread.
+    ipv6_search: RefCell<Option<(String, Ipv6Search)>>,
     live: RefCell<Live>,
     finished: Cell<Option<i64>>,
     outcome: RefCell<String>,
@@ -166,7 +179,7 @@ impl ScanPage {
                 name("What to scan"),
                 Control::new(page, "EDIT", "", targets_style, WS_EX_CLIENTEDGE, id::FIELD),
                 name("A network, a range, an address or a name, one per line"),
-                name("Port list"),
+                name("TCP port list"),
                 combo(page, id::PORT_LIST, false),
                 name("TCP ports"),
                 combo(page, id::FIELD, true),
@@ -184,6 +197,8 @@ impl ScanPage {
                     mark
                 },
             ),
+            udp_list: [name("UDP port list"), combo(page, id::UDP_LIST, false)],
+            find_ipv6: button(page, FIND_IPV6, id::FIND_IPV6),
             clear: button(page, "Clear", id::CLEAR),
             use_gateway: button(page, "Gateway", id::USE_GATEWAY),
             reset: button(page, "Rese&t", id::RESET),
@@ -235,6 +250,7 @@ impl ScanPage {
             ],
             options_shown: Cell::new(false),
             job: RefCell::default(),
+            ipv6_search: RefCell::default(),
             live: RefCell::default(),
             finished: Cell::new(None),
             outcome: RefCell::default(),
@@ -243,6 +259,8 @@ impl ScanPage {
             left_out: RefCell::default(),
             emptied: Cell::new(false),
         };
+        results_page.udp_list[0].follow(results_page.basics[4]);
+        results_page.udp_list[1].follow(results_page.udp_list[0]);
         results_page.fill_choices();
         results_page
     }
@@ -341,13 +359,20 @@ impl App {
 
         let b = &p.basics;
         to.put(b[0], EDGE, top, 80, 20);
+        to.put(p.find_ipv6, EDGE + LEFT_WIDTH - 60 - 8 - 130, top - 5, 130, 23);
         to.put(p.clear, EDGE + LEFT_WIDTH - 60, top - 5, 60, 23);
         to.put(p.help[0], EDGE + 82, top - 3, 20, 20);
         to.put(b[1], EDGE, top + 21, LEFT_WIDTH, 64);
         to.put(b[2], EDGE, top + 88, LEFT_WIDTH, 20);
-        to.put(b[3], EDGE, top + 114, 50, 20);
-        to.put(p.help[1], EDGE + 52, top + 111, 20, 20);
-        to.put(b[4], EDGE, top + 135, LEFT_WIDTH, 400);
+        to.put(b[3], EDGE, top + 114, 80, 20);
+        to.put(p.help[1], EDGE + 84, top + 111, 20, 20);
+        to.put(b[4], EDGE, top + 135, half, 400);
+        to.put(p.udp_list[0], right_half, top + 114, half, 20);
+        to.put(p.udp_list[1], right_half, top + 135, half, 400);
+        // The names are longer than the boxes, so the open lists are wider.
+        for list in [b[4], p.udp_list[1]] {
+            list.send(CB_SETDROPPEDWIDTH, to.px(LEFT_WIDTH) as usize, 0);
+        }
         to.put(b[5], EDGE, top + 166, half, 20);
         to.put(b[6], EDGE, top + 187, half, 240);
         to.put(b[7], right_half, top + 166, half, 20);
@@ -417,7 +442,12 @@ impl App {
         let shown = !p.options_shown.get();
         p.options_shown.set(shown);
         p.basics.iter().for_each(|c| c.show(!shown));
-        p.options[..4].iter().chain(&p.help[..2]).chain([&p.clear, &p.use_gateway]).for_each(|c| c.show(!shown));
+        p.options[..4]
+            .iter()
+            .chain(&p.help[..2])
+            .chain(&p.udp_list)
+            .chain([&p.find_ipv6, &p.clear, &p.use_gateway])
+            .for_each(|c| c.show(!shown));
         p.options[4..].iter().chain([&p.refresh, &p.help[2]]).for_each(|c| c.show(shown));
         p.more.set_text(if shown { "&Back" } else { "&More options" });
         self.arrange();
@@ -608,41 +638,61 @@ impl App {
         })
     }
 
-    /// All port lists by the name they are shown with.
-    fn port_lists(&self) -> Vec<(String, Ports)> {
-        let built_in = LISTS.iter().map(|l| (l.title.to_string(), Ports { tcp: l.tcp.into(), udp: l.udp.into() }));
+    /// The lists for one kind of ports, by the name they are shown with.
+    fn port_lists(&self, proto: Proto) -> Vec<(String, String)> {
+        let udp = proto == Proto::Udp;
+        let built_in: Vec<_> = if udp {
+            UDP_LISTS.iter().map(|(_, title, ports)| (title.to_string(), ports.to_string())).collect()
+        } else {
+            LISTS.iter().map(|list| (list.title.to_string(), list.tcp.to_string())).collect()
+        };
         let own = self.settings.borrow().port_lists.clone();
-        // The person's own come first, because they made them for a reason.
-        own.into_iter().chain(built_in).collect()
+        let own = own.into_iter().map(|(name, ports)| (name, if udp { ports.udp } else { ports.tcp }));
+        // The person's own come first, because they made them for a reason. Only UDP starts with none.
+        let none = usize::from(udp);
+        let mut lists = built_in;
+        lists.splice(none..none, own.filter(|(_, ports)| ports != "none"));
+        lists
     }
 
-    pub fn show_port_lists(&self) {
-        let lists = self.port_lists();
-        let names: Vec<&str> = lists.iter().map(|(name, _)| name.as_str()).chain([OWN_PORTS]).collect();
-        self.scan.basics[4].set_items(&names);
-        self.match_port_list();
-    }
-
-    /// Shows which list the two port fields hold at the moment.
-    fn match_port_list(&self) {
-        let b = &self.scan.basics;
-        let now = Ports { tcp: b[6].text().trim().into(), udp: b[8].text().trim().into() };
-        let lists = self.port_lists();
-        let place = lists.iter().position(|(_, ports)| *ports == now).unwrap_or(lists.len());
-        if b[4].chosen() != Some(place) {
-            b[4].choose(place);
+    /// The pull-down list and the field below it.
+    fn port_controls(&self, proto: Proto) -> (Control, Control) {
+        let p = &self.scan;
+        match proto {
+            Proto::Tcp => (p.basics[4], p.basics[6]),
+            _ => (p.udp_list[1], p.basics[8]),
         }
     }
 
-    pub fn pick_port_list(&self) {
-        let b = &self.scan.basics;
-        match b[4].chosen().and_then(|i| self.port_lists().into_iter().nth(i)) {
+    pub fn show_port_lists(&self) {
+        for proto in [Proto::Tcp, Proto::Udp] {
+            let lists = self.port_lists(proto);
+            let names: Vec<&str> = lists.iter().map(|(name, _)| name.as_str()).chain([OWN_PORTS]).collect();
+            self.port_controls(proto).0.set_items(&names);
+        }
+        self.match_port_lists();
+    }
+
+    /// Shows which lists the two port fields hold at the moment.
+    fn match_port_lists(&self) {
+        for proto in [Proto::Tcp, Proto::Udp] {
+            let (choice, field) = self.port_controls(proto);
+            let (now, lists) = (field.text(), self.port_lists(proto));
+            let place = lists.iter().position(|(_, ports)| ports == now.trim()).unwrap_or(lists.len());
+            if choice.chosen() != Some(place) {
+                choice.choose(place);
+            }
+        }
+    }
+
+    pub fn pick_port_list(&self, proto: Proto) {
+        let (choice, field) = self.port_controls(proto);
+        match choice.chosen().and_then(|i| self.port_lists(proto).into_iter().nth(i)) {
             Some((_, ports)) => {
-                b[6].set_text(&ports.tcp);
-                b[8].set_text(&ports.udp);
+                field.set_text(&ports);
                 self.soon();
             }
-            None => b[6].focus(),
+            None => field.focus(),
         }
     }
 
@@ -661,7 +711,7 @@ impl App {
     /// Says what would be scanned, or what is wrong, without sending anything.
     pub fn describe(&self) {
         self.follow_gateway();
-        self.match_port_list();
+        self.match_port_lists();
         self.describe_profile();
         let text = if self.scan.basics[1].text().trim().is_empty() {
             "Enter what to scan. The Adapters page can fill it in for you.".to_string()
@@ -920,6 +970,53 @@ impl App {
         self.scan.basics[1].set_text("");
         self.scan.focus();
         self.soon();
+    }
+
+    /// Looks for IPv6 devices on the adapter of this scan. The answers are collected later.
+    pub fn find_ipv6(&self) {
+        let p = &self.scan;
+        if p.ipv6_search.borrow().is_some() {
+            return;
+        }
+        self.find_adapters();
+        let found = ipv6::adapter(&self.chosen_adapter(), &self.adapters.borrow()).cloned();
+        let Some(adapter) = self.told(found) else { return };
+        let name = adapter.name.clone();
+        let thread = std::thread::spawn(move || ipv6::find(&adapter, &Cancel::default()));
+        *p.ipv6_search.borrow_mut() = Some((name, thread));
+        p.find_ipv6.set_text("Looking…");
+        p.find_ipv6.enable(false);
+    }
+
+    /// Called several times a second.
+    pub fn follow_ipv6_search(&self) {
+        let p = &self.scan;
+        if !p.ipv6_search.borrow().as_ref().is_some_and(|(_, thread)| thread.is_finished()) {
+            return;
+        }
+        let Some((adapter, thread)) = p.ipv6_search.take() else { return };
+        p.find_ipv6.set_text(FIND_IPV6);
+        p.find_ipv6.enable(true);
+        let crashed = || Err(Error::Invalid("the search crashed; this is a bug".into()));
+        let Some(found) = self.told(thread.join().unwrap_or_else(|_| crashed())) else { return };
+        let devices = ipv6::one_each(&found);
+        if devices.is_empty() {
+            let text = format!("No IPv6 device answered on \"{adapter}\".");
+            return message(self.main.0, &text, MB_ICONINFORMATION);
+        }
+        let old = p.basics[1].text();
+        let mut lines: Vec<String> = old.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+        let new = devices.iter().map(|ip| ip.to_string()).filter(|ip| !old.contains(ip.as_str()));
+        lines.extend(new.collect::<Vec<_>>());
+        p.basics[1].set_text(&lines.join("\r\n"));
+        // Addresses of the local network only mean something together with their adapter.
+        self.show_adapter_choices(&adapter);
+        self.soon();
+        let devices = report::count(devices.len(), "IPv6 device", "IPv6 devices");
+        let text = format!(
+            "Found {devices} on \"{adapter}\" and added them under \"What to scan\". Press \"{START}\" to scan them."
+        );
+        message(self.main.0, &text, MB_ICONINFORMATION);
     }
 
     pub fn pick_profile(&self) {

@@ -130,7 +130,12 @@ pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, stop: &
     // SAFETY: every pointer is to a live value and is passed with its real size.
     unsafe {
         if let Some(source) = source {
-            let (address, length) = native(SocketAddr::new(source, 0));
+            let mut source = SocketAddr::new(source, 0);
+            if let (SocketAddr::V6(source), SocketAddr::V6(target)) = (&mut source, target) {
+                // A link-local address only means something together with its adapter.
+                source.set_scope_id(target.scope_id());
+            }
+            let (address, length) = native(source);
             checked(libc::bind(fd, (&raw const address).cast(), length)).ok()?;
         }
         let (address, length) = native(target);
@@ -149,13 +154,75 @@ pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, stop: &
 }
 
 /// Linux has no call for this. Its neighbour table answers the same question afterwards.
-pub fn arp(_: Ipv4Addr, _: Option<IpAddr>, _: u32) -> Option<Option<[u8; 6]>> {
+pub fn resolve(_: IpAddr, _: Option<IpAddr>, _: u32) -> Option<Option<[u8; 6]>> {
     None
 }
 
 /// IPv4 neighbours, with a MAC when ARP was answered.
 pub fn neighbours() -> HashMap<Ipv4Addr, Option<[u8; 6]>> {
     parse_arp(&std::fs::read_to_string("/proc/net/arp").unwrap_or_default())
+}
+
+/// IPv6 neighbours with the number of their adapter, and a MAC when Neighbor Discovery was answered.
+pub fn neighbours6() -> Vec<(Ipv6Addr, u32, Option<[u8; 6]>)> {
+    // A request for the whole table (RTM_GETNEIGH, REQUEST | DUMP), then which family.
+    let mut request = [0u8; 28];
+    request[..4].copy_from_slice(&28u32.to_ne_bytes());
+    request[4..6].copy_from_slice(&30u16.to_ne_bytes());
+    request[6..8].copy_from_slice(&0x301u16.to_ne_bytes());
+    request[16] = libc::AF_INET6 as u8;
+    let mut list = Vec::new();
+    let Ok(socket) = socket(libc::AF_NETLINK, libc::SOCK_RAW, libc::NETLINK_ROUTE) else { return list };
+    let fd = socket.as_raw_fd();
+    // SAFETY: the request is live and passed with its real size.
+    if unsafe { libc::send(fd, request.as_ptr().cast(), request.len(), 0) } < 0 {
+        return list;
+    }
+    let mut buffer = vec![0u8; 32 * 1024];
+    while let Ok(Some(true)) = wait(fd, libc::POLLIN, SLICE, &Cancel::default()) {
+        // SAFETY: the buffer is live and passed with its real size.
+        let length = unsafe { libc::recv(fd, buffer.as_mut_ptr().cast(), buffer.len(), 0) };
+        if length <= 0 || !parse_neighbours(&buffer[..length as usize], &mut list) {
+            break;
+        }
+    }
+    list
+}
+
+/// Reads one part of the table. Returns whether more is to come.
+fn parse_neighbours(mut bytes: &[u8], list: &mut Vec<(Ipv6Addr, u32, Option<[u8; 6]>)>) -> bool {
+    const NEIGHBOUR: u16 = 28;
+    const HEADERS: usize = 16 + 12;
+    const INCOMPLETE_OR_FAILED: u16 = 0x01 | 0x20;
+    fn read<const N: usize>(bytes: &[u8], at: usize) -> Option<[u8; N]> {
+        bytes.get(at..at + N)?.try_into().ok()
+    }
+    // Each message and each attribute starts with its length and is filled up to four bytes.
+    while let (Some(length), Some(kind)) = (read(bytes, 0), read(bytes, 4)) {
+        let length = u32::from_ne_bytes(length) as usize;
+        if u16::from_ne_bytes(kind) != NEIGHBOUR || length < HEADERS || length > bytes.len() {
+            return false;
+        }
+        let message = &bytes[..length];
+        let index = i32::from_ne_bytes(read(message, 20).unwrap_or_default());
+        let state = u16::from_ne_bytes(read(message, 24).unwrap_or_default());
+        let (mut ip, mut mac) = (None, None);
+        let mut rest = &message[HEADERS..];
+        while let (Some(length), Some(kind)) = (read(rest, 0), read(rest, 2)) {
+            let length = u16::from_ne_bytes(length) as usize;
+            match u16::from_ne_bytes(kind) {
+                1 if length == 20 => ip = read::<16>(rest, 4).map(Ipv6Addr::from),
+                2 if length == 10 => mac = read::<6>(rest, 4),
+                _ => {}
+            }
+            rest = rest.get(length.max(4).next_multiple_of(4)..).unwrap_or_default();
+        }
+        if let Some(ip) = ip.filter(|ip| !ip.is_multicast()) {
+            list.push((ip, index as u32, mac.filter(|mac| state & INCOMPLETE_OR_FAILED == 0 && *mac != [0; 6])));
+        }
+        bytes = bytes.get(length.next_multiple_of(4)..).unwrap_or_default();
+    }
+    true
 }
 
 fn parse_arp(text: &str) -> HashMap<Ipv4Addr, Option<[u8; 6]>> {
@@ -392,6 +459,31 @@ impl RawLink {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_ipv6_neighbours() {
+        let entry = |state: u8, last: u8| {
+            let mut m = vec![0u8; 28];
+            m[..4].copy_from_slice(&60u32.to_ne_bytes());
+            m[4..6].copy_from_slice(&28u16.to_ne_bytes());
+            m[20..24].copy_from_slice(&3i32.to_ne_bytes());
+            m[24..26].copy_from_slice(&(state as u16).to_ne_bytes());
+            m.extend([20u16.to_ne_bytes(), 1u16.to_ne_bytes()].concat());
+            m.extend([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, last]);
+            m.extend([10u16.to_ne_bytes(), 2u16.to_ne_bytes()].concat());
+            m.extend([2, 0, 0, 0, 0, last, 0, 0]);
+            m
+        };
+        let done = [20u32.to_ne_bytes().as_slice(), &3u16.to_ne_bytes(), &[0; 14]].concat();
+        let all = [entry(0x02, 1), entry(0x20, 2), done].concat();
+        let mut list = Vec::new();
+        assert!(!parse_neighbours(&all, &mut list), "the end was reached");
+        let ip = |last| Ipv6Addr::new(0xfe80, 0, 0, 0, 0, 0, 0, last);
+        assert_eq!(list, [(ip(1), 3, Some([2, 0, 0, 0, 0, 1])), (ip(2), 3, None)]);
+        for length in 0..all.len() {
+            parse_neighbours(&all[..length], &mut Vec::new());
+        }
+    }
 
     #[test]
     fn reads_the_kernel_tables() {

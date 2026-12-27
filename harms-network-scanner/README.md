@@ -74,6 +74,8 @@ the command line: `cargo build --release --no-default-features`.
 
 - Reads blocks, netmasks, ranges, wildcards, lists, files and names, and shows what they cover before sending anything
 - Finds hosts by ARP, ping and TCP, without administrator rights, and reports alive, down or unknown
+- Finds the IPv6 devices on the local network, and shows the IPv4 and IPv6 addresses of a device together
+- Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
 - Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
 - SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
   [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux it requires root
@@ -95,7 +97,7 @@ Things to know before you start:
 - `cargo audit` reports `chrono` (dates and times) as unmaintained, RUSTSEC-2026-0543. That is no known
   weakness, but nobody promises to fix one.
 - The SQLite database in `rusqlite` is written in C.
-- Code here that calls the system directly is in `src/main.rs` and, in the core, in `net.rs`, `plan.rs`,
+- Code here that calls the system directly is in `src/main.rs` and, in the core, in `neighbours.rs`, `net.rs`, `plan.rs`,
   `discover.rs` and `probe/connect.rs`. Search for `unsafe`.
 - The command line alone needs 82 crates: `cargo build --release --no-default-features`.
 - Version 2 (`harms-network-scanner-windows-gui-only`) does the same work with two.

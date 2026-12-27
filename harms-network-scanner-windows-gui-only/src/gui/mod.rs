@@ -20,7 +20,7 @@ use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::net::Interface;
 use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
 use harms_network_scanner_windows_gui_only::store::Store;
-use harms_network_scanner_windows_gui_only::{DISPLAY_NAME, Error, Result};
+use harms_network_scanner_windows_gui_only::{DISPLAY_NAME, Error, Proto, Result};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
@@ -76,6 +76,8 @@ mod id {
     pub const FIND_HELP: u16 = 220;
     pub const TECHNIQUE: u16 = 221;
     pub const CLEAR: u16 = 216;
+    pub const UDP_LIST: u16 = 222;
+    pub const FIND_IPV6: u16 = 223;
     pub const SCANS: u16 = 300;
     pub const DETAILS: u16 = 301;
     pub const COMPARE_LAST: u16 = 302;
@@ -622,6 +624,7 @@ impl App {
                 TICK => {
                     self.follow_scan();
                     self.follow_update();
+                    self.follow_ipv6_search();
                 }
                 SCHEDULES => self.start_due_schedule(),
                 SOON => {
@@ -720,9 +723,10 @@ impl App {
             }
             return;
         }
-        if from == id::PORT_LIST || from == id::MENU_PLACE {
+        if from == id::PORT_LIST || from == id::UDP_LIST || from == id::MENU_PLACE {
             match (code, from) {
-                (CBN_SELCHANGE, id::PORT_LIST) => self.pick_port_list(),
+                (CBN_SELCHANGE, id::PORT_LIST) => self.pick_port_list(Proto::Tcp),
+                (CBN_SELCHANGE, id::UDP_LIST) => self.pick_port_list(Proto::Udp),
                 // Moving things while the list is open would make it forget the choice.
                 (CBN_SELCHANGE | CBN_CLOSEUP, id::MENU_PLACE) => self.move_menu(code == CBN_CLOSEUP),
                 _ => {}
@@ -759,6 +763,7 @@ impl App {
             id::REFRESH_SEND => self.refresh_adapter_choices(),
             id::USE_AGAIN => self.use_scan_again(),
             id::CLEAR => self.clear_targets(),
+            id::FIND_IPV6 => self.find_ipv6(),
             id::MORE => self.flip_options(),
             id::TARGET_HELP => self.open_guide("Targets"),
             id::FIND_HELP => self.open_guide("ARP"),

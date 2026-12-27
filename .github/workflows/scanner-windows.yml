@@ -41,6 +41,17 @@ jobs:
           $app scan 127.0.0.1 -p 130-140,445,1 --name self
           $app scan 127.0.0.1 -p 130-140,445,1 --diff -q
           $app show -o csv
+      - name: Find IPv6 devices, and nobody at an address that is free
+        run: |
+          app="target/release/harms-network-scanner.exe --data-dir $RUNNER_TEMP/scanner"
+          name=$($app interfaces -o json | jq -r '[.. | objects | select(.default == true)][0].name')
+          $app find-ipv6 -i "$name"
+          $app scan fe80::dead:beef -i "$name" -p none -q -o json | tee free.txt
+          grep "no Neighbor Discovery reply" free.txt
+          for ip in $($app find-ipv6 -i "$name" -o json | jq -r '.devices[].ip' | head -2); do
+            $app scan "$ip" -i "$name" -p none --discovery arp -q | tee found.txt
+            grep "answered Neighbor Discovery" found.txt
+          done
       - name: The program file has the logo
         shell: pwsh
         run: |

@@ -6,7 +6,9 @@ pub mod compare;
 pub mod config;
 mod discover;
 pub mod engine;
+pub mod ipv6;
 mod link;
+mod neighbours;
 pub mod net;
 pub mod plan;
 pub mod ports;
@@ -17,6 +19,7 @@ pub mod services;
 pub mod store;
 pub mod target;
 pub mod types;
+pub mod ways;
 
 pub use types::*;
 

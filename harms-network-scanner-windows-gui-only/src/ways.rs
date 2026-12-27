@@ -1,0 +1,307 @@
+//! What to do with a device or a port that the person clicked: a page for the browser, a program that
+//! speaks the language of the service, or only an explanation. Nothing here contacts the device.
+
+use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
+
+use crate::{Proto, services};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    /// For the person's own browser.
+    Page(String),
+    /// Always a full path, so that no other program of the same name runs. No argument has spaces.
+    Program { path: PathBuf, arguments: Vec<String> },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Way {
+    /// What the port is for and what to know before going there.
+    pub text: String,
+    /// The words on the button and what it does. `None` when nothing fits.
+    pub main: Option<(String, Action)>,
+    /// A web address that might work, for a port that nobody knows.
+    pub maybe: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Service {
+    Web,
+    SecureWeb,
+    Ssh,
+    Telnet,
+    Ftp,
+    RemoteDesktop,
+    Shares,
+    Vnc,
+    /// Known, but no usual program goes with it.
+    Other,
+    Unknown,
+}
+
+/// Programs people install themselves, and below which folder of installed programs.
+const PUTTY: &[&str] = &["PuTTY\\putty.exe"];
+const FTP: &[&str] = &["FileZilla FTP Client\\filezilla.exe", "WinSCP\\WinSCP.exe"];
+const VNC: &[&str] = &[
+    "TightVNC\\tvnviewer.exe",
+    "RealVNC\\VNC Viewer\\vncviewer.exe",
+    "uvnc bvba\\UltraVNC\\vncviewer.exe",
+    "TigerVNC\\vncviewer.exe",
+];
+
+/// What the device said counts more than the number of the port.
+fn service(port: u16, banner: &str, known: bool) -> Service {
+    let banner = banner.to_ascii_lowercase();
+    if banner.starts_with("ssh-") {
+        return Service::Ssh;
+    }
+    if banner.starts_with("rfb ") {
+        return Service::Vnc;
+    }
+    if banner.starts_with("220") && banner.contains("ftp") {
+        return Service::Ftp;
+    }
+    if banner.starts_with("http/") && !services::speaks_https(port) {
+        return Service::Web;
+    }
+    match services::name(Proto::Tcp, port).unwrap_or_default() {
+        "ssh" | "ssh-alt" => Service::Ssh,
+        "telnet" => Service::Telnet,
+        "ftp" | "ftp-alt" => Service::Ftp,
+        "rdp" => Service::RemoteDesktop,
+        "smb" | "netbios-ssn" => Service::Shares,
+        "cpanel-tls" | "webmin" | "synology-https" => Service::SecureWeb,
+        "cpanel" | "kibana" | "vnc-http" | "weblogic" | "abyss" | "ipp" => Service::Web,
+        _ if (5900..=5903).contains(&port) => Service::Vnc,
+        _ if services::speaks_https(port) => Service::SecureWeb,
+        _ if services::speaks_http(port) => Service::Web,
+        _ if known => Service::Other,
+        _ => Service::Unknown,
+    }
+}
+
+/// `banner` is what the port said in the scan, and `purpose` what it is usually for.
+pub fn way_to(ip: IpAddr, port: Option<u16>, banner: &str, purpose: Option<&str>) -> Way {
+    Finder { windows: cfg!(windows), installed: &installed, zone: &zone }.way_to(ip, port, banner, purpose)
+}
+
+struct Finder<'a> {
+    windows: bool,
+    /// The full path of the first of these programs that is there.
+    installed: &'a dyn Fn(&[&str]) -> Option<PathBuf>,
+    /// The number of the adapter behind which a link-local address was seen.
+    zone: &'a dyn Fn(IpAddr) -> Option<u32>,
+}
+
+impl Finder<'_> {
+    fn way_to(&self, ip: IpAddr, port: Option<u16>, banner: &str, purpose: Option<&str>) -> Way {
+        let link_local = matches!(ip, IpAddr::V6(v6) if v6.is_unicast_link_local());
+        let Some(port) = port else {
+            return match link_local {
+                true => Way { text: OTHER_ADDRESS.into(), ..Way::default() },
+                false => page(format!("http://{}", in_address(ip)), "Go to this device in your browser?".into()),
+            };
+        };
+        let at = SocketAddr::new(ip, port);
+        let service = service(port, banner, purpose.is_some());
+        let mut text = purpose.map(|p| format!("{}.", p.trim_end_matches('.'))).unwrap_or_default();
+        let mut add = |more: &str| {
+            text.push_str(if text.is_empty() { "" } else { "\n\n" });
+            text.push_str(more);
+        };
+        let unprotected = "Passwords are sent unprotected, so others on the network could read them.";
+        // Browsers and most programs have no place for the adapter that such an address needs.
+        if link_local && !matches!(service, Service::Ssh | Service::Telnet | Service::Shares | Service::Other) {
+            add(OTHER_ADDRESS);
+            return Way { text, ..Way::default() };
+        }
+        let zone = if link_local { (self.zone)(ip) } else { None };
+        let host = zone.map_or(ip.to_string(), |zone| format!("{ip}%{zone}"));
+        let main = match service {
+            Service::Web => return page(format!("http://{at}"), text),
+            Service::SecureWeb => {
+                add("The browser may warn about the certificate. That is usual for devices on your own network.");
+                return page(format!("https://{at}"), text);
+            }
+            Service::Unknown => {
+                add("This port is not in the list of well-known ports, so it is not clear which program fits.");
+                return Way { text, main: None, maybe: Some(format!("http://{at}/")) };
+            }
+            Service::Other => {
+                add("No program on this computer is known to go with it.");
+                None
+            }
+            _ if !self.windows => {
+                add("Programs are only started on Windows. Copy the address to use it in your own program.");
+                None
+            }
+            Service::Ssh | Service::Telnet => {
+                let ssh = service == Service::Ssh;
+                if !ssh {
+                    add(unprotected);
+                }
+                let (name, kind) = if ssh { ("SSH", "-ssh") } else { ("Telnet", "-telnet") };
+                let port = port.to_string();
+                if let Some(putty) = (self.installed)(PUTTY) {
+                    program(&format!("Open {name} in PuTTY"), putty, &[kind, "-P", &port, &host])
+                } else if ssh {
+                    let own = (self.installed)(&["System32\\OpenSSH\\ssh.exe"]);
+                    add(match own {
+                        Some(_) => "It signs in with your Windows user name. PuTTY, once installed, asks for a name.",
+                        None => "Windows has no SSH program on this computer. Install PuTTY and try again.",
+                    });
+                    own.and_then(|path| program("Start SSH", path, &["-p", &port, &host]))
+                } else if let Some(telnet) = (self.installed)(&["System32\\telnet.exe"]) {
+                    program("Start Telnet", telnet, &[&host, &port])
+                } else {
+                    add("Windows has a Telnet program, but it is turned off. To turn it on, open Windows Features, \
+                         tick \"Telnet Client\" and press OK. Then try again. PuTTY works too.");
+                    // Windows only lets its own desktop start this one without questions.
+                    let desktop = (self.installed)(&["explorer.exe"]);
+                    let features = (self.installed)(&["System32\\OptionalFeatures.exe"]);
+                    desktop.zip(features).and_then(|(desktop, features)| {
+                        program("Open Windows Features", desktop, &[&features.to_string_lossy()])
+                    })
+                }
+            }
+            Service::Ftp => {
+                add(unprotected);
+                let address = format!("ftp://{at}/");
+                let own = (self.installed)(FTP).or_else(|| (self.installed)(&["explorer.exe"]));
+                own.and_then(|path| program("Open FTP", path, &[&address]))
+            }
+            Service::RemoteDesktop => (self.installed)(&["System32\\mstsc.exe"])
+                .and_then(|path| program("Open Remote Desktop", path, &[&format!("/v:{at}")])),
+            Service::Shares => {
+                let host = match ip {
+                    IpAddr::V4(_) => ip.to_string(),
+                    // How Windows writes an IPv6 address where no colons are allowed.
+                    IpAddr::V6(_) => format!("{}.ipv6-literal.net", host.replace(':', "-").replace('%', "s")),
+                };
+                (self.installed)(&["explorer.exe"])
+                    .and_then(|path| program("Open shared folders", path, &[&format!("\\\\{host}")]))
+            }
+            Service::Vnc => {
+                let viewer = (self.installed)(VNC);
+                if viewer.is_none() {
+                    add("No VNC viewer was found on this computer. Install one, such as TightVNC, and try again.");
+                }
+                viewer.and_then(|path| program("Open VNC viewer", path, &[&format!("{}::{port}", in_address(ip))]))
+            }
+        };
+        Way { text, main, maybe: None }
+    }
+}
+
+const OTHER_ADDRESS: &str = "Browsers and most programs cannot open an address that starts with fe80, because it only \
+                             means something on one network adapter. Use another address of this device.";
+
+fn page(address: String, text: String) -> Way {
+    let address = format!("{address}/");
+    let text = if text.is_empty() { "This port answered like a web server.".into() } else { text };
+    Way { text, main: Some((format!("Open {address}"), Action::Page(address))), maybe: None }
+}
+
+fn program(button: &str, path: PathBuf, arguments: &[&str]) -> Option<(String, Action)> {
+    let arguments = arguments.iter().map(|a| a.to_string()).collect();
+    Some((button.into(), Action::Program { path, arguments }))
+}
+
+fn in_address(ip: IpAddr) -> String {
+    match ip {
+        IpAddr::V4(ip) => ip.to_string(),
+        IpAddr::V6(ip) => format!("[{ip}]"),
+    }
+}
+
+fn installed(names: &[&str]) -> Option<PathBuf> {
+    let folder = |variable: &str| std::env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute());
+    let folders = [
+        folder("SystemRoot"),
+        folder("ProgramFiles"),
+        folder("ProgramFiles(x86)"),
+        folder("LOCALAPPDATA").map(|path| path.join("Programs")),
+    ];
+    let paths = names.iter().flat_map(|name| folders.iter().flatten().map(move |folder| folder.join(name)));
+    paths.into_iter().find(|path| path.is_file())
+}
+
+fn zone(ip: IpAddr) -> Option<u32> {
+    crate::sys::neighbours6().into_iter().find(|(other, ..)| IpAddr::V6(*other) == ip).map(|(_, index, _)| index)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EVERYTHING: fn(&[&str]) -> Option<PathBuf> = |names| Some(PathBuf::from(names[0]));
+    const WINDOWS: fn(&[&str]) -> Option<PathBuf> = |names| {
+        let own = names[0].starts_with("System32") || names[0] == "explorer.exe";
+        (own && names[0] != "System32\\telnet.exe").then(|| PathBuf::from(names[0]))
+    };
+
+    fn way(installed: fn(&[&str]) -> Option<PathBuf>, ip: &str, port: u16, banner: &str) -> Way {
+        let purpose = services::name(Proto::Tcp, port);
+        let finder = Finder { windows: true, installed: &installed, zone: &|_| Some(7) };
+        finder.way_to(ip.parse().unwrap(), Some(port), banner, purpose)
+    }
+
+    /// The program with its arguments, or the address of the page.
+    fn opens(way: &Way) -> String {
+        match &way.main {
+            Some((_, Action::Page(address))) => address.clone(),
+            Some((_, Action::Program { path, arguments })) => format!("{} {}", path.display(), arguments.join(" ")),
+            None => String::new(),
+        }
+    }
+
+    #[test]
+    fn each_port_opens_with_what_fits() {
+        for (port, banner, wanted) in [
+            (443, "", "https://10.0.0.5:443/"),
+            (8080, "", "http://10.0.0.5:8080/"),
+            (10000, "", "https://10.0.0.5:10000/"),
+            (22, "", "PuTTY\\putty.exe -ssh -P 22 10.0.0.5"),
+            (2222, "", "PuTTY\\putty.exe -ssh -P 2222 10.0.0.5"),
+            (23, "", "PuTTY\\putty.exe -telnet -P 23 10.0.0.5"),
+            (21, "", "FileZilla FTP Client\\filezilla.exe ftp://10.0.0.5:21/"),
+            (3389, "", "System32\\mstsc.exe /v:10.0.0.5:3389"),
+            (445, "", "explorer.exe \\\\10.0.0.5"),
+            (5901, "", "TightVNC\\tvnviewer.exe 10.0.0.5::5901"),
+            (9100, "", ""),
+            // What it says counts more than the number.
+            (4022, "SSH-2.0-dropbear", "PuTTY\\putty.exe -ssh -P 4022 10.0.0.5"),
+            (23, "HTTP/1.1 200 OK", "http://10.0.0.5:23/"),
+        ] {
+            let way = way(EVERYTHING, "10.0.0.5", port, banner);
+            assert_eq!((opens(&way).as_str(), way.maybe), (wanted, None), "{port}");
+        }
+        let unknown = way(EVERYTHING, "10.0.0.5", 4022, "");
+        assert_eq!((unknown.main, unknown.maybe.as_deref()), (None, Some("http://10.0.0.5:4022/")));
+    }
+
+    #[test]
+    fn a_missing_program_is_explained() {
+        let telnet = way(WINDOWS, "10.0.0.5", 23, "");
+        assert_eq!(opens(&telnet), "explorer.exe System32\\OptionalFeatures.exe");
+        assert!(telnet.text.contains("tick \"Telnet Client\"") && telnet.text.contains("unprotected"));
+        assert_eq!(opens(&way(WINDOWS, "10.0.0.5", 22, "")), "System32\\OpenSSH\\ssh.exe -p 22 10.0.0.5");
+        assert_eq!(opens(&way(WINDOWS, "10.0.0.5", 21, "")), "explorer.exe ftp://10.0.0.5:21/");
+        let vnc = way(WINDOWS, "10.0.0.5", 5900, "");
+        assert!(vnc.main.is_none() && vnc.text.contains("TightVNC"));
+    }
+
+    #[test]
+    fn ipv6_addresses_are_written_as_each_program_wants() {
+        let opened = |ip, port| opens(&way(EVERYTHING, ip, port, ""));
+        assert_eq!(opened("2001:db8::5", 80), "http://[2001:db8::5]:80/");
+        assert_eq!(opened("2001:db8::5", 445), "explorer.exe \\\\2001-db8--5.ipv6-literal.net");
+        assert_eq!(opened("fe80::5", 445), "explorer.exe \\\\fe80--5s7.ipv6-literal.net");
+        assert_eq!(opened("fe80::5", 22), "PuTTY\\putty.exe -ssh -P 22 fe80::5%7");
+        let web = way(EVERYTHING, "fe80::5", 80, "");
+        assert!(web.main.is_none() && web.maybe.is_none() && web.text.contains("another address"));
+        let device = |ip: &str| way_to(ip.parse().unwrap(), None, "", None);
+        assert_eq!(opens(&device("10.0.0.5")), "http://10.0.0.5/");
+        assert_eq!(opens(&device("fe80::1")), "");
+    }
+}

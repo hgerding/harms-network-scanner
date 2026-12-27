@@ -2,8 +2,10 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use harms_network_scanner_core::config::Config;
+use harms_network_scanner_core::ipv6;
 use harms_network_scanner_core::plan::{self, Plan};
-use harms_network_scanner_core::ports::LISTS;
+use harms_network_scanner_core::ports::{LISTS, UDP_LISTS};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{
     Discovery, PortRun, Proto, ScanSettings, ScanStatus, Technique, net, report,
@@ -207,6 +209,37 @@ fn Targets() -> Element {
     let mut emptied = use_signal(|| 0u32);
     let value = form.peek().targets.clone();
     let empty = form.read().targets.is_empty();
+    let mut looking = use_signal(|| false);
+    let mut outcome = use_signal(|| None::<String>);
+    let find_ipv6 = move |_| async move {
+        looking.set(true);
+        outcome.set(None);
+        let wanted = form.peek().interface.clone();
+        let found = blocking(move || {
+            let list = net::interfaces();
+            let adapter = ipv6::adapter(&wanted, &list)?;
+            Ok((adapter.name.clone(), ipv6::one_each(&ipv6::find(adapter)?)))
+        });
+        match found.await {
+            Ok((adapter, devices)) if devices.is_empty() => {
+                outcome.set(Some(format!("No IPv6 device answered on \"{adapter}\".")));
+            }
+            Ok((adapter, devices)) => {
+                let old = form.peek().targets.clone();
+                let mut lines: Vec<String> = old.lines().map(|l| l.trim().to_string()).collect();
+                lines.retain(|line| !line.is_empty());
+                lines.extend(devices.iter().map(|ip| ip.to_string()).filter(|ip| !old.contains(ip.as_str())));
+                form.write().targets = lines.join("\n");
+                emptied += 1;
+                // Addresses of the local network only mean something together with their adapter.
+                app.choose_adapter(&adapter);
+                let devices = report::count(devices.len(), "IPv6 device", "IPv6 devices");
+                outcome.set(Some(format!("Found {devices} on \"{adapter}\". They are in the list above.")));
+            }
+            Err(error) => app.report(error),
+        }
+        looking.set(false);
+    };
     rsx! {
         div { class: "head",
             label { r#for: "targets", "Targets" }
@@ -236,7 +269,7 @@ fn Targets() -> Element {
                 p { code { "192.168.1.10-20" } "a part of it, from .10 to .20" }
                 p { code { "192.168.1.10" } "one device" }
                 p { code { "printer.local" } "one device by name" }
-                p { "The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network." }
+                p { "The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. \"Find IPv6 devices\" adds the devices nearby that have an IPv6 address." }
                 button { class: "small", onclick: move |_| app.open_guide("TARGETS"), "Open the guide" }
             }
         }
@@ -249,6 +282,18 @@ fn Targets() -> Element {
                     placeholder: "Type a network or an address",
                     spellcheck: "false",
                     oninput: move |e| form.write().targets = e.value(),
+                }
+            }
+            div { class: "row spaced",
+                button {
+                    class: "small",
+                    disabled: looking(),
+                    title: "Asks the devices on your own network to show themselves over IPv6 and adds them here",
+                    onclick: find_ipv6,
+                    if looking() { "Looking…" } else { "Find IPv6 devices" }
+                }
+                if let Some(text) = outcome() {
+                    span { class: "muted", role: "status", "{text}" }
                 }
             }
         }
@@ -310,22 +355,71 @@ fn LeaveOut() -> Element {
     }
 }
 
+/// The lists for one kind of ports, as name to pick them by, title and ports. The person's own come first.
+fn port_lists(config: &Config, proto: Proto) -> [Vec<(String, String, String)>; 2] {
+    let udp = proto == Proto::Udp;
+    let own = config.port_lists.iter().map(|(name, ports)| {
+        let ports = if udp { &ports.udp } else { &ports.tcp };
+        (name.clone(), name.clone(), ports.clone())
+    });
+    let ready_made = if udp {
+        UDP_LISTS.iter().map(|(word, title, ports)| (word.to_string(), title.to_string(), ports.to_string())).collect()
+    } else {
+        LISTS.iter().map(|l| (l.word.to_string(), l.title.to_string(), l.tcp.to_string())).collect()
+    };
+    [own.filter(|(.., ports)| !ports.is_empty() && ports != "none").collect(), ready_made]
+}
+
+/// The name of the list that holds these ports.
+fn listed(lists: &[Vec<(String, String, String)>; 2], ports: &str) -> Option<String> {
+    let ports = if ports.trim().is_empty() { "none" } else { ports.trim() };
+    lists.iter().flatten().find(|list| list.2 == ports).map(|list| list.0.clone())
+}
+
+#[component]
+fn PortList(proto: Proto, picked: EventHandler<String>) -> Element {
+    let app: App = use_context();
+    let udp = proto == Proto::Udp;
+    let lists = port_lists(&app.config.read(), proto);
+    let form = app.form.read();
+    let found = listed(&lists, if udp { &form.udp } else { &form.tcp });
+    rsx! {
+        label { class: "field",
+            span { if udp { "UDP list" } else { "TCP list" } }
+            select {
+                onchange: move |e| {
+                    let lists = port_lists(&app.config.peek(), proto);
+                    let chosen = lists.into_iter().flatten().find(|list| list.0 == e.value());
+                    if let Some((.., ports)) = chosen {
+                        picked.call(ports);
+                    }
+                },
+                option { value: "", selected: found.is_none(), disabled: found.is_some(), "Typed below" }
+                for (label, list) in ["My lists", "Ready-made"].into_iter().zip(lists) {
+                    if !list.is_empty() {
+                        optgroup { key: "{label}", label,
+                            for (name, title, _) in list {
+                                option { key: "{name}", value: "{name}", selected: found.as_ref() == Some(&name), "{title}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[component]
 fn PortFields() -> Element {
     let app: App = use_context();
     let (mut form, mut tab) = (app.form, app.tab);
     let mut filled = use_signal(|| 0u32);
     let mut name = use_signal(|| None::<String>);
-    let (tcp, udp) = {
-        let s = form.read();
-        (s.tcp.trim().to_string(), s.udp.trim().to_string())
+    let all_listed = {
+        let (config, form) = (app.config.read(), form.read());
+        listed(&port_lists(&config, Proto::Tcp), &form.tcp).is_some()
+            && listed(&port_lists(&config, Proto::Udp), &form.udp).is_some()
     };
-    let config = app.config.read();
-    let same = |a: &str, b: &str| a == tcp && (b == udp || (b == "none" && udp.is_empty()));
-    let own: Vec<(String, bool)> = config.port_lists.iter().map(|(n, p)| (n.clone(), same(&p.tcp, &p.udp))).collect();
-    let found_own = own.iter().find(|(_, same)| *same).map(|(name, _)| name.clone());
-    let found = LISTS.iter().find(|l| found_own.is_none() && same(l.tcp, l.udp)).map(|l| l.word);
-    let listed = found.is_some() || found_own.is_some();
     let save = move || {
         let wanted = name().unwrap_or_default().trim().to_string();
         let ports = form();
@@ -335,11 +429,11 @@ fn PortFields() -> Element {
     };
     rsx! {
         div { class: "head",
-            label { r#for: "port-list", "Ports to look for" }
+            span { "Ports to look for" }
             button {
                 class: "round",
                 aria_label: "What ports are for",
-                title: "A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Click to see what each one is for.",
+                title: "A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Most services use TCP. A few use UDP, such as DNS and VPNs; it is slow to scan, so it starts at none. Click to see what each port is for.",
                 onclick: move |_| app.open_guide(PORT_PAGE),
                 "?"
             }
@@ -349,31 +443,17 @@ fn PortFields() -> Element {
                 document::eval("setTimeout(() => document.getElementById('port-lists')?.scrollIntoView(), 100)");
             }, "My lists…" }
         }
-        div { class: "field",
-            select {
-                id: "port-list",
-                onchange: move |e| match app.config.peek().port_list(&e.value()) {
-                    Ok(ports) => {
-                        form.with_mut(|f| (f.tcp, f.udp) = (ports.tcp, ports.udp));
-                        name.set(None);
-                        filled += 1;
-                    }
-                    Err(error) => app.report(error),
-                },
-                option { value: "", selected: !listed, disabled: listed, "Typed below" }
-                if !own.is_empty() {
-                    optgroup { label: "My lists",
-                        for (name, _) in own {
-                            option { key: "{name}", value: "{name}", selected: found_own.as_ref() == Some(&name), "{name}" }
-                        }
-                    }
-                }
-                optgroup { label: "Ready-made",
-                    for list in LISTS {
-                        option { key: "{list.word}", value: "{list.word}", selected: found == Some(list.word), "{list.title}" }
-                    }
-                }
-            }
+        div { class: "pair",
+            PortList { proto: Proto::Tcp, picked: move |ports| {
+                form.write().tcp = ports;
+                name.set(None);
+                filled += 1;
+            } }
+            PortList { proto: Proto::Udp, picked: move |ports| {
+                form.write().udp = ports;
+                name.set(None);
+                filled += 1;
+            } }
         }
         for number in [filled()] {
             div { key: "{number}", class: "pair",
@@ -393,7 +473,7 @@ fn PortFields() -> Element {
                 button { class: "primary", onclick: { let mut save = save; move |_| save() }, "Save" }
                 button { onclick: move |_| name.set(None), "Cancel" }
             }
-        } else if !listed {
+        } else if !all_listed {
             button { class: "small field", onclick: move |_| name.set(Some(String::new())), "Save these ports as a list…" }
         }
     }
@@ -587,7 +667,7 @@ fn Options(npcap: Signal<bool>) -> Element {
             SendFrom {}
             div { class: "pair",
                 label { class: "field full",
-                    span { title: "Automatically: ARP on your own network, ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.", "Find hosts (?)" }
+                    span { title: "Automatically: ARP on your own network (Neighbor Discovery for IPv6), ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.", "Find hosts (?)" }
                     select {
                         onchange: move |e| if let Ok(v) = e.value().parse() { form.write().discovery = v },
                         for (value, label) in [(Discovery::Auto, "Automatically"), (Discovery::Arp, "ARP only"), (Discovery::Tcp, "TCP only"), (Discovery::Off, "Skip, scan all")] {
@@ -659,7 +739,7 @@ pub fn Ports(ip: IpAddr, open: Vec<PortRun>) -> Element {
             div { key: "{port.label()}", class: "port mono",
                 span { class: "open",
                     if port.proto == Proto::Tcp {
-                        Address { ip, port: port.start, proto: port.proto }
+                        Address { ip, port: port.start, proto: port.proto, banner: port.banner.clone().unwrap_or_default() }
                     } else {
                         "{port.label()}"
                     }
@@ -667,6 +747,16 @@ pub fn Ports(ip: IpAddr, open: Vec<PortRun>) -> Element {
                 span { {port.service.clone().unwrap_or_default()} }
                 span { class: "muted wrap", {port.banner.clone().unwrap_or_default()} }
             }
+        }
+    }
+}
+
+/// Stands under the second and further addresses of a device.
+#[component]
+pub fn SameDevice(first: IpAddr, ip: IpAddr) -> Element {
+    rsx! {
+        if first != ip {
+            div { class: "muted small-text", "same device as {first}" }
         }
     }
 }
@@ -694,6 +784,10 @@ fn Results() -> Element {
     let only_open = app.config.read().only_open;
     let shown: Vec<_> = live.hosts.iter().filter(|(_, host)| !only_open || !host.open.is_empty()).collect();
     let not_shown = live.hosts.len() - shown.len();
+    let macs = live.hosts.iter().filter_map(|(ip, host)| Some((*ip, host.report.as_ref()?.mac.clone()?))).collect();
+    let same = report::same_device(&macs);
+    let mut shown = shown;
+    shown.sort_by_key(|(ip, _)| report::device_key(**ip, &same));
     let shown = sorting.apply(shown, |(ip, host)| {
         let name = host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default();
         let open: Vec<_> = host
@@ -751,7 +845,7 @@ fn Results() -> Element {
                     tbody {
                         for (ip, host) in shown.iter().take(MOST_ROWS) {
                             tr { key: "{ip}",
-                                td { class: "mono", Address { ip: **ip } }
+                                td { class: "mono", Address { ip: **ip } SameDevice { first: report::device_key(**ip, &same).0, ip: **ip } }
                                 td { class: "wrap", {host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default()} }
                                 td {
                                     if host.open.is_empty() {

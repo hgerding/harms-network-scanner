@@ -108,3 +108,4 @@ button.chosen, button.chosen:hover:not(:disabled) { background: var(--accent); b
 .topics button { border: 0; background: none; text-align: left; }
 .topics button:hover { background: var(--hover); }
 .topics button.current { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
+.small-text { font-size: 11px; }

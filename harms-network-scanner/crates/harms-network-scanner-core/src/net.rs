@@ -36,7 +36,7 @@ impl Network {
 }
 
 /// One adapter. Read fresh each time: a VPN that is down now may be up in a minute.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Default, Debug, Clone, Serialize)]
 pub struct Interface {
     pub index: u32,
     pub name: String,

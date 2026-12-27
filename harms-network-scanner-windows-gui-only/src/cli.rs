@@ -14,8 +14,8 @@ use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
 use harms_network_scanner_windows_gui_only::store::Store;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
-    APP_NAME, Cancel, Error, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, backups, compare, net, object, plan,
-    report, sys,
+    APP_NAME, Cancel, Error, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, backups, compare, ipv6, net, object,
+    plan, report, sys,
 };
 
 use crate::args::{self, Args};
@@ -246,6 +246,7 @@ fn dispatch(args: &Args) -> Result<u8> {
             print(&if output == Output::Json { Json::from(&plan).pretty() } else { report::plan_text(&plan) })?;
         }
         "interfaces" => interfaces(output(args, false)?)?,
+        "find-ipv6" => find_ipv6(&paths, args.get("interface").unwrap_or_default(), output(args, false)?)?,
         "history" => {
             let output = output(args, false)?;
             let scans = store()?.scans(args.number("limit")?.unwrap_or(20))?;
@@ -574,6 +575,26 @@ fn progress(quiet: bool) -> impl FnMut(&ScanEvent) {
         ),
         _ => {}
     }
+}
+
+fn find_ipv6(paths: &Paths, adapter: &str, output: Output) -> Result<()> {
+    let list = net::interfaces()?;
+    let named = if adapter.is_empty() { String::new() } else { net::find_interface(adapter, &list)?.name };
+    let adapter = ipv6::adapter(&named, &list)?;
+    let found = ipv6::find(adapter, &Cancel::default())?;
+    if output == Output::Json {
+        let list: Json = found.iter().map(|n| object! { "ip" => n.ip.to_string(), "mac" => n.mac.as_str() }).collect();
+        return print(&object! { "interface" => adapter.name.as_str(), "devices" => list }.pretty());
+    }
+    if found.is_empty() {
+        return print(&format!("No IPv6 device answered on \"{}\".\n", adapter.name));
+    }
+    let makers = Makers::load(paths.data_folder());
+    let rows: Vec<_> =
+        found.iter().map(|n| vec![n.ip.to_string(), n.mac.clone(), makers.of(&n.mac).to_string()]).collect();
+    let mut text = report::table(&["ADDRESS", "MAC", "ADAPTER MAKER"], &rows);
+    text.push_str(&format!("\nTo scan one that starts with fe80, add -i \"{}\".\n", adapter.name));
+    print(&text)
 }
 
 fn interfaces(output: Output) -> Result<()> {

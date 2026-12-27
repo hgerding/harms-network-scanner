@@ -2,18 +2,23 @@
 
 use std::io::Write;
 use std::net::{IpAddr, SocketAddr};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 use dioxus::prelude::*;
-use harms_network_scanner_core::{Proto, services};
+use harms_network_scanner_core::Proto;
+use harms_network_scanner_core::ways::{Action, way_to};
 
 use super::App;
+use crate::cli::purpose;
 
 /// A device, or one of its TCP ports.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Place {
     pub ip: IpAddr,
     pub port: Option<u16>,
+    /// What the port said in the scan.
+    pub banner: String,
 }
 
 impl std::fmt::Display for Place {
@@ -25,39 +30,9 @@ impl std::fmt::Display for Place {
     }
 }
 
-#[derive(Debug, PartialEq)]
-enum Way {
-    /// Opened by the person's own browser.
-    Page(String),
-    /// A program that comes with Windows, and what to pass to it.
-    Program { button: &'static str, path: &'static str, argument: String },
-}
-
-fn way_to(place: Place, windows: bool) -> Way {
-    let at = |port: u16| SocketAddr::new(place.ip, port);
-    let program = |button, path, argument| Way::Program { button, path, argument };
-    match place.port {
-        None if place.ip.is_ipv6() => Way::Page(format!("http://[{}]/", place.ip)),
-        None => Way::Page(format!("http://{}/", place.ip)),
-        Some(22) if windows => program("Start SSH", "System32\\OpenSSH\\ssh.exe", place.ip.to_string()),
-        Some(3389) if windows => program("Open Remote Desktop", "System32\\mstsc.exe", format!("/v:{}", at(3389))),
-        Some(139 | 445) if windows && place.ip.is_ipv4() => {
-            program("Open shared folders", "explorer.exe", format!("\\\\{}", place.ip))
-        }
-        Some(port) if services::speaks_https(port) => Way::Page(format!("https://{}/", at(port))),
-        Some(port) => Way::Page(format!("http://{}/", at(port))),
-    }
-}
-
-/// Programs are started by their full path, so a file with the same name elsewhere is never run.
-fn system_program(path: &str) -> Command {
-    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-    Command::new(std::path::Path::new(&windows).join(path))
-}
-
-fn start(path: &str, argument: &str) -> std::io::Result<()> {
-    let mut command = system_program(path);
-    command.arg(argument);
+fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
+    let mut command = Command::new(path);
+    command.args(arguments);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -72,7 +47,9 @@ fn start(path: &str, argument: &str) -> std::io::Result<()> {
 async fn copy(text: String) -> bool {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let mut command = system_program("System32\\clip.exe");
+    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    // By its full path, so a file with the same name elsewhere is never run.
+    let mut command = Command::new(Path::new(&windows).join("System32\\clip.exe"));
     command.creation_flags(CREATE_NO_WINDOW);
     pipe(command, &text).is_ok_and(|done| done)
 }
@@ -97,10 +74,17 @@ fn pipe(mut command: Command, text: &str) -> std::io::Result<bool> {
 
 /// Text that can be selected like any other. A click without a selection asks where to go.
 #[component]
-pub fn Address(ip: IpAddr, #[props(default)] port: Option<u16>, #[props(default)] proto: Option<Proto>) -> Element {
+pub fn Address(
+    ip: IpAddr,
+    #[props(default)] port: Option<u16>,
+    #[props(default)] proto: Option<Proto>,
+    #[props(default)] banner: String,
+) -> Element {
     let app: App = use_context();
     let mut asked = app.place;
-    let place = Place { ip, port };
+    let place = Place { ip, port, banner };
+    let title = format!("Click to open or copy {place}, or drag over it to select");
+    let same = place.clone();
     let text = match (port, proto) {
         (Some(port), Some(proto)) => format!("{port}/{proto}"),
         _ => ip.to_string(),
@@ -110,14 +94,14 @@ pub fn Address(ip: IpAddr, #[props(default)] port: Option<u16>, #[props(default)
             class: "address",
             role: "button",
             tabindex: "0",
-            title: "Click to open or copy {place}, or drag over it to select",
-            onclick: move |_| async move {
+            title,
+            onclick: move |_| { let place = place.clone(); async move {
                 let chosen = document::eval("return String(window.getSelection());").join::<String>().await;
                 if chosen.is_ok_and(|text| text.trim().is_empty()) {
                     asked.set(Some(place));
                 }
-            },
-            onkeydown: move |e| if e.key() == Key::Enter { asked.set(Some(place)) },
+            } },
+            onkeydown: move |e| if e.key() == Key::Enter { asked.set(Some(same.clone())) },
             "{text}"
         }
     }
@@ -128,6 +112,8 @@ pub fn Dialog(place: Place) -> Element {
     let app: App = use_context();
     let mut asked = app.place;
     let mut copied = use_signal(|| None::<String>);
+    let (ip, port, whole) = (place.ip, place.port, place.to_string());
+    let way = use_hook(|| way_to(ip, port, &place.banner, port.and_then(|port| purpose(Proto::Tcp, port)).as_deref()));
     let copy_text = move |text: String| {
         spawn(async move {
             if copy(text.clone()).await {
@@ -146,37 +132,35 @@ pub fn Dialog(place: Place) -> Element {
                 class: "dialog", role: "dialog", aria_modal: "true", aria_labelledby: "place-title",
                 onclick: move |e| e.stop_propagation(),
                 h2 { id: "place-title", class: "mono", "{place}" }
-                match way_to(place, cfg!(windows)) {
-                    Way::Page(address) => rsx! {
-                        p {
-                            if place.port.is_some_and(|p| !services::speaks_http(p) && !services::speaks_https(p)) {
-                                "This port is not usually a web page. You can still try it in your browser."
-                            } else {
-                                "Go to this device in your browser?"
-                            }
-                        }
-                        a { class: "button primary", href: "{address}", onmounted: focus, "Open {address}" }
+                for text in way.text.split("\n\n") {
+                    p { "{text}" }
+                }
+                match way.main {
+                    Some((button, Action::Page(address))) => rsx! {
+                        a { class: "button primary", href: "{address}", onmounted: focus, "{button}" }
                     },
-                    Way::Program { button, path, argument } => rsx! {
-                        p { "Go to this device?" }
+                    Some((button, Action::Program { path, arguments })) => rsx! {
                         button {
                             class: "primary",
                             onmounted: focus,
-                            onclick: move |_| match start(path, &argument) {
-                                Ok(()) => asked.set(None),
-                                Err(error) => {
-                                    asked.set(None);
-                                    app.report(format!("Windows could not start {path}: {error}"));
+                            onclick: move |_| {
+                                asked.set(None);
+                                if let Err(error) = start(&path, &arguments) {
+                                    app.report(format!("Windows could not start {}: {error}", path.display()));
                                 }
                             },
                             "{button}"
                         }
                     },
+                    None => rsx! {},
                 }
                 div { class: "row spaced",
-                    button { onclick: move |_| copy_text(place.ip.to_string()), "Copy address" }
-                    if place.port.is_some() {
-                        button { onclick: move |_| copy_text(place.to_string()), "Copy address and port" }
+                    if let Some(address) = way.maybe {
+                        a { class: "button", href: "{address}", "Try in browser" }
+                    }
+                    button { onclick: move |_| copy_text(ip.to_string()), "Copy address" }
+                    if port.is_some() {
+                        button { onclick: move |_| copy_text(whole.clone()), "Copy address and port" }
                     }
                     button { class: "push", onclick: move |_| asked.set(None), "Close" }
                 }
@@ -191,21 +175,4 @@ pub fn Dialog(place: Place) -> Element {
 async fn focus(element: MountedEvent) {
     // Without focus the dialog still works with the mouse.
     let _ = element.set_focus(true).await;
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn each_port_opens_with_what_fits() {
-        let way = |ip: &str, port| way_to(Place { ip: ip.parse().unwrap(), port }, true);
-        let page = |text: &str| Way::Page(text.into());
-        assert_eq!(way("10.0.0.5", None), page("http://10.0.0.5/"));
-        assert_eq!(way("fe80::1", None), page("http://[fe80::1]/"));
-        assert_eq!(way("10.0.0.5", Some(443)), page("https://10.0.0.5:443/"));
-        assert_eq!(way("10.0.0.5", Some(8080)), page("http://10.0.0.5:8080/"));
-        assert!(matches!(way("10.0.0.5", Some(3389)), Way::Program { argument, .. } if argument == "/v:10.0.0.5:3389"));
-        assert!(matches!(way("10.0.0.5", Some(445)), Way::Program { argument, .. } if argument == "\\\\10.0.0.5"));
-    }
 }

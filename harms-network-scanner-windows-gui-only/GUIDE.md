@@ -29,7 +29,9 @@ key, opens the help for that page.
 # The Scan page
 
 What to scan    networks, ranges, addresses or names; see "Targets"
-Port list       a ready-made choice of ports, such as web servers
+Find IPv6       adds the devices nearby that have an IPv6 address; see "IPv6"
+Port lists      ready-made choices of ports, such as web servers. TCP and UDP
+                each have their own, and UDP starts at none
 TCP / UDP ports the ports themselves, if you would rather type them
 Profile         a name for everything on this page, to use it again
 
@@ -67,9 +69,8 @@ Each line is an open port, or a device without any.
   Only show devices with open ports    hides the lines that say "none open"
 
 Right-click a line, or use the buttons below the list, to copy the address or
-the address with its port. Double-click a line to go there: web pages open in
-your browser, and SSH, Remote Desktop and shared folders in the Windows program
-for them. The program always asks first.
+the address with its port. Double-click a line to go there. The program says
+what the port is for and offers what fits; see "Going to a device".
 
 More options
   Send from          the network adapter to use, with its address range.
@@ -168,6 +169,62 @@ For ranges your computer is not in, choose "Automatically".
 found.
 
 
+# IPv6
+
+Besides an address such as 192.168.1.20 most devices also have IPv6 addresses.
+An IPv6 network is far too big to try every address: that would take longer than
+a lifetime. "Find IPv6 devices" on the Scan page asks everybody on your own
+network at once instead, and adds one address of each device that answers to
+what will be scanned. It takes a few seconds. The adapter it used is chosen
+under "Send from", because these addresses need that.
+
+  harms-network-scanner-windows-gui-only find-ipv6
+  harms-network-scanner-windows-gui-only find-ipv6 -i Wi-Fi
+
+lists all their IPv6 addresses, with the MAC address of each.
+
+It may miss devices. Windows computers, for example, ignore a question that is
+sent to everybody unless they have a service that answers it, and some Wi-Fi
+networks do not pass it on. Scan the normal range as well to be complete.
+
+You can also type an IPv6 address that you know. On your own network the program
+asks for it by Neighbor Discovery, which is to IPv6 what ARP is to IPv4: a
+device must answer even when its firewall blocks everything else, and the answer
+holds its MAC address. Neither travels through a router.
+
+One device, several addresses
+Addresses with the same MAC address belong to one device. When a scan holds both
+kinds, they stand together, and the others say "same device as 192.168.1.20".
+
+Addresses that start with fe80
+Every IPv6 device has one, but it only means something on one network adapter.
+Browsers and most programs cannot open it. Use another address of the device,
+such as the IPv4 one it stands with.
+
+
+# Going to a device
+
+Double-click a line of the results, or press "Go to". The program says what that
+port is for and offers what fits. It always asks first.
+
+  Web pages         your own browser
+  SSH, Telnet       PuTTY when it is installed, or else the program of Windows
+  Remote Desktop    the program of Windows
+  Shared folders    File Explorer
+  FTP               FileZilla or WinSCP when installed, or else File Explorer
+  VNC               TightVNC, RealVNC, UltraVNC or TigerVNC, when installed
+
+What the port said in the scan counts more than its number, so an SSH server on
+port 4022 opens with SSH. For a service without such a program, such as a
+database or a printer, you can copy the address. For a port nobody knows you can
+try the browser.
+
+Windows has a Telnet program, but it is turned off. To turn it on: open Start,
+type "Turn Windows features on or off", tick "Telnet Client" and press OK.
+Telnet and FTP send passwords unprotected, so others on the network could read
+them. Use SSH where the device allows it.
+
+
 # MAC addresses and makers
 
 Every network adapter has a MAC address, and its first half says who made the
@@ -251,7 +308,7 @@ and save it under the same name.
   192.168.1.250-192.168.2.5       any range
   192.168.1.10                    one device
   printer.local                   a name, looked up when the scan starts
-  2001:db8::10                    IPv6, one address or a small range
+  2001:db8::10                    IPv6, one address or a small range; see "IPv6"
 
 The number after the slash is the size of the network. A smaller number is a
 bigger network, and it doubles each step:
@@ -264,8 +321,8 @@ the networks of this computer and can fill them in.
 Separate several targets with commas, spaces or new lines. An address listed
 twice is scanned once. Text after # is ignored, so you can add notes.
 
-A scan holds at most 1,048,576 addresses. An IPv6 network cannot be swept; list
-the devices you know.
+A scan holds at most 1,048,576 addresses. An IPv6 network cannot
+be tried address by address; "Find IPv6 devices" finds what is there.
 
 
 # Ports and port lists
@@ -283,20 +340,31 @@ example. "Well-known ports" in this guide says what each number is for.
   all                 1 to 65535
   none                only find devices
 
-These work for TCP. For UDP, type ports or use common; the default is none.
+These work for UDP too, except quick and web. The default for UDP is none.
 
 A port list is a name for the ports you are after. The window offers them under
-"Port list". On the command line their names are:
+"TCP port list" and "UDP port list". On the command line their names are:
 
   quick  popular-50  common  exposed
   web  rdp  remote-access  file-sharing  mail  databases  dns  network-services
-  directory  printers  cameras  smart-home  phones  management  containers
+  directory  printers  cameras  smart-home  phones  management  vpn  containers
   well-known  all  none
 
 The first line holds mixed lists of ports that people look for most, for when
 you do not know what is on a network; "exposed" are services that are often left
 open by mistake. The others go deeper into one kind of service. The mixed lists
 were picked by hand and are not a measured ranking.
+
+UDP has its own list, which starts at none. Few services use UDP, and it is slow
+to scan: a closed or silent port gives no answer, so the program has to wait.
+Its names, for -u on the command line, are:
+
+  none  common  exposed  dns  network-services  directory  file-sharing
+  databases  vpn  printers  cameras  smart-home  phones  management  well-known
+  all
+
+A list of your own can hold both kinds, and then it stands in both lists of the
+window. With --port-list you get both at once.
 
 Make your own on the Settings page: press "Choose ports", click the ports you
 want, type a name and press "Save list". Or on the command line:
@@ -572,6 +640,7 @@ The examples below leave out the .\ to stay readable. They use 192.168.1.0/24;
 put your own network there. This shows which networks you are on:
 
   harms-network-scanner-windows-gui-only interfaces
+  harms-network-scanner-windows-gui-only find-ipv6
 
 This guide works there too. The first line lists the topics, the others read one:
 
@@ -882,5 +951,5 @@ follow here.
 # Limits
 
 The window exists on Windows only. On Linux this is a command line program.
-Ping covers IPv4 only on Windows. IPv6 devices there are found through TCP.
+An IPv6 network cannot be tried address by address; see "IPv6".
 MAC addresses appear for devices on your own segment.

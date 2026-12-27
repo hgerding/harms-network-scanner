@@ -14,7 +14,7 @@ use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{
-    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, Technique, compare, net, plan, report,
+    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, Technique, compare, ipv6, net, plan, report,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -66,6 +66,14 @@ pub enum Command {
     },
     /// List network adapters and what this program may do here
     Interfaces {
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Find the IPv6 devices on the local network
+    FindIpv6 {
+        /// Look on this adapter instead of the usual one
+        #[arg(short, long, value_name = "NAME")]
+        interface: Option<String>,
         #[arg(short, long, value_enum, default_value_t)]
         output: Output,
     },
@@ -437,6 +445,10 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             no_csv(output)?;
             interfaces(output).await?;
         }
+        Command::FindIpv6 { interface, output } => {
+            no_csv(output)?;
+            find_ipv6(interface, output).await?;
+        }
         Command::History { limit, output } => {
             no_csv(output)?;
             let scans = store()?.scans(limit)?;
@@ -557,6 +569,26 @@ fn progress(quiet: bool) -> impl FnMut(&ScanEvent) {
         }
         _ => {}
     }
+}
+
+async fn find_ipv6(wanted: Option<String>, output: Output) -> Result<()> {
+    let (adapter, found) = runner::blocking(move || {
+        let list = net::interfaces();
+        let named = wanted.map(|name| net::find_interface(&name, &list)).transpose()?.map(|i| i.name);
+        let adapter = ipv6::adapter(&named.unwrap_or_default(), &list)?;
+        Ok((adapter.name.clone(), ipv6::find(adapter)?))
+    })
+    .await?;
+    if output == Output::Json {
+        return print(&report::json(&serde_json::json!({ "interface": adapter, "devices": found }))?);
+    }
+    if found.is_empty() {
+        return print(&format!("No IPv6 device answered on \"{adapter}\".\n"));
+    }
+    let rows: Vec<Vec<String>> = found.iter().map(|n| vec![n.ip.to_string(), n.mac.clone()]).collect();
+    let mut text = report::table(&["ADDRESS", "MAC"], &rows);
+    text.push_str(&format!("\nTo scan one that starts with fe80, add -i \"{adapter}\".\n"));
+    print(&text)
 }
 
 async fn interfaces(output: Output) -> Result<()> {

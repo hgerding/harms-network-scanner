@@ -1,10 +1,10 @@
 //! Is there a host at this address? Three answers: alive, down, or unknown.
 //!
-//! Silence is not proof of absence. `Down` is only reported where ARP can prove it, on the local
-//! segment; everywhere else no reply means `Unknown`.
+//! Silence is not proof of absence. `Down` is only reported where ARP, or Neighbor Discovery for IPv6,
+//! can prove it, on the local segment; everywhere else no reply means `Unknown`.
 
 use std::collections::HashSet;
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
@@ -33,9 +33,9 @@ pub struct Discoverer {
     tcp: Arc<ConnectScanner>,
     ping: bool,
     own: Vec<Network>,
-    /// Networks on this segment, where ARP settles the question.
+    /// Networks on this segment, where ARP or Neighbor Discovery settles the question.
     segments: Vec<(u32, Network)>,
-    known_before: HashSet<Ipv4Addr>,
+    known_before: HashSet<IpAddr>,
 }
 
 /// What one attempt found out.
@@ -44,7 +44,7 @@ enum News {
         reason: String,
         latency: Duration,
     },
-    /// The outcome of asking ARP: the owner's MAC, or nobody.
+    /// The outcome of asking ARP or Neighbor Discovery: the owner's MAC, or nobody.
     Arp(Option<[u8; 6]>),
 }
 
@@ -55,14 +55,17 @@ impl Discoverer {
             .iter()
             .filter(|i| i.up && !i.loopback && i.mac.is_some())
             .filter(|i| chosen.is_none_or(|index| index == i.index))
-            .flat_map(|i| i.networks.iter().filter(|n| n.address.is_ipv4()).map(|n| (i.index, n.clone())))
+            .flat_map(|i| i.networks.iter().map(|n| (i.index, n.clone())))
             .collect();
+        let v4 = sys::neighbours().into_iter().map(|(ip, mac)| (ip.into(), mac));
+        let v6 = sys::neighbours6().into_iter().map(|(ip, _, mac)| (ip.into(), mac));
+        let known_before = v4.chain(v6).filter(|(_, mac)| mac.is_some()).map(|(ip, _)| ip).collect();
         Self {
             mode,
             ping: mode == Discovery::Auto && sys::ping_allowed(),
             own: interfaces.iter().flat_map(|i| i.networks.clone()).collect(),
             segments,
-            known_before: sys::neighbours().into_iter().filter(|(_, mac)| mac.is_some()).map(|(ip, _)| ip).collect(),
+            known_before,
             tcp,
         }
     }
@@ -82,8 +85,9 @@ impl Discoverer {
         let segment = segment.filter(|_| matches!(self.mode, Discovery::Auto | Discovery::Arp));
         let on_segment = segment.is_some();
         let arp_only = self.mode == Discovery::Arp;
+        let asking = if ip.is_ipv6() { "Neighbor Discovery" } else { "ARP" };
         if arp_only && !on_segment {
-            return Some(plain(Liveness::Unknown, "ARP does not reach past the local network"));
+            return Some(plain(Liveness::Unknown, &format!("{asking} does not reach past the local network")));
         }
         let (tell, news) = channel();
         // ARP has the last word on this segment, so a few ports are enough there.
@@ -114,10 +118,10 @@ impl Discoverer {
                 }
             });
         }
-        if let (true, Some(interface), IpAddr::V4(v4)) = (cfg!(windows), segment, ip) {
-            let (source, tell) = (self.tcp.route.source(false), tell.clone());
+        if let (true, Some(interface)) = (cfg!(windows), segment) {
+            let (source, tell) = (self.tcp.route.source(ip.is_ipv6()), tell.clone());
             pool.run(move || {
-                if let Some(answer) = sys::arp(v4, source, interface) {
+                if let Some(answer) = sys::resolve(ip, source, interface) {
                     let _ = tell.send(News::Arp(answer));
                 }
             });
@@ -142,8 +146,8 @@ impl Discoverer {
                 break;
             }
         }
-        if !cfg!(windows) && on_segment && !stop.is_stopped() {
-            arp = self.neighbour(ip, reply.is_none(), stop);
+        if let (false, Some(interface), false) = (cfg!(windows), segment, stop.is_stopped()) {
+            arp = self.neighbour(ip, interface, reply.is_none(), stop);
         }
         if reply.is_none() && stop.is_stopped() {
             return None;
@@ -155,22 +159,28 @@ impl Discoverer {
         Some(match (reply, arp) {
             (Some((reason, latency)), _) => Found { liveness: Liveness::Alive, reason, latency: Some(latency), mac },
             (None, Some(Some(_))) => {
-                Found { mac, ..plain(Liveness::Alive, if arp_only { "answered ARP" } else { "answered ARP only" }) }
+                let only = if arp_only { "" } else { " only" };
+                Found { mac, ..plain(Liveness::Alive, &format!("answered {asking}{only}")) }
             }
-            (None, Some(None)) => plain(Liveness::Down, "no ARP reply"),
+            (None, Some(None)) => plain(Liveness::Down, &format!("no {asking} reply")),
             (None, None) => plain(Liveness::Unknown, &format!("no reply in {} ms", started.elapsed().as_millis())),
         })
     }
 
     /// What Linux learned about the MAC while the attempts above were sent.
-    fn neighbour(&self, ip: IpAddr, silent: bool, stop: &Cancel) -> Option<Option<[u8; 6]>> {
-        let IpAddr::V4(ip) = ip else { return None };
-        let entry = sys::neighbours().remove(&ip);
+    fn neighbour(&self, ip: IpAddr, interface: u32, silent: bool, stop: &Cancel) -> Option<Option<[u8; 6]>> {
+        let look = || match ip {
+            IpAddr::V4(ip) => sys::neighbours().remove(&ip),
+            IpAddr::V6(ip) => {
+                sys::neighbours6().into_iter().find(|(other, i, _)| (*other, *i) == (ip, interface)).map(|e| e.2)
+            }
+        };
+        let entry = look();
         if silent && matches!(entry, Some(Some(_))) && self.known_before.contains(&ip) {
             // The entry may be left over from a host that has gone. The attempts make the system
             // check it again, and by then it is either confirmed or marked as failed.
             stop.sleep(ARP_RECHECK);
-            return sys::neighbours().remove(&ip);
+            return look();
         }
         entry
     }

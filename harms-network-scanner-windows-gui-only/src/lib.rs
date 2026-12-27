@@ -6,6 +6,7 @@ pub mod compare;
 mod db;
 mod discover;
 pub mod engine;
+pub mod ipv6;
 pub mod json;
 pub mod makers;
 pub mod net;
@@ -22,6 +23,7 @@ pub mod sys;
 pub mod target;
 pub mod time;
 pub mod types;
+pub mod ways;
 
 use std::fmt;
 use std::sync::Arc;

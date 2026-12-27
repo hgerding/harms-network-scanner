@@ -162,10 +162,10 @@ fn number(ip: Option<IpAddr>) -> u32 {
     }
 }
 
-/// IPv4 only; the call blocks for up to `limit`.
+/// Blocks for up to `limit`.
 pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, _: &Cancel) -> Option<Duration> {
     if target.is_ipv6() {
-        return None;
+        return ping6(target, source, limit);
     }
     const DATA: [u8; 32] = [0x61; 32];
     // Room for one reply, its data and an ICMP error, aligned for the struct read below.
@@ -197,8 +197,41 @@ pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, _: &Can
     }
 }
 
-/// `None` when ARP could not be tried, `Some(None)` when nobody answered. Blocks for a few seconds.
-pub fn arp(ip: Ipv4Addr, source: Option<IpAddr>, interface: u32) -> Option<Option<[u8; 6]>> {
+/// For a link-local target the zone says which adapter.
+fn ping6(target: SocketAddr, source: Option<IpAddr>, limit: Duration) -> Option<Duration> {
+    const DATA: [u8; 32] = [0x61; 32];
+    let mut buffer = [0u64; 32];
+    let (from, _) = native(SocketAddr::new(source.unwrap_or(Ipv6Addr::UNSPECIFIED.into()), 0));
+    let (to, _) = native(target);
+    // SAFETY: as in `ping`. Both addresses are IPv6 and live.
+    unsafe {
+        let handle = Icmp6CreateFile();
+        if handle == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let replies = Icmp6SendEcho2(
+            handle,
+            std::ptr::null_mut(),
+            None,
+            std::ptr::null(),
+            (&raw const from).cast(),
+            (&raw const to).cast(),
+            DATA.as_ptr().cast(),
+            DATA.len() as u16,
+            std::ptr::null(),
+            buffer.as_mut_ptr().cast(),
+            size_of_val(&buffer) as u32,
+            limit.as_millis() as u32,
+        );
+        let reply = (replies > 0).then(|| buffer.as_ptr().cast::<ICMPV6_ECHO_REPLY_LH>().read());
+        IcmpCloseHandle(handle);
+        reply.filter(|r| r.Status == 0).map(|r| Duration::from_millis(r.RoundTripTime as u64))
+    }
+}
+
+/// Asks who has this address: by ARP for IPv4, by Neighbor Discovery for IPv6. `None` when that could
+/// not be tried, `Some(None)` when nobody answered. Blocks for a few seconds.
+pub fn resolve(ip: IpAddr, source: Option<IpAddr>, interface: u32) -> Option<Option<[u8; 6]>> {
     const NO_ERROR: u32 = 0;
     const ERROR_GEN_FAILURE: u32 = 31;
     const ERROR_BAD_NET_NAME: u32 = 67;
@@ -207,8 +240,16 @@ pub fn arp(ip: Ipv4Addr, source: Option<IpAddr>, interface: u32) -> Option<Optio
     // SAFETY: all-zero is a valid row, and the row outlives the call. No source address is given.
     let (code, row) = unsafe {
         let mut row: MIB_IPNET_ROW2 = std::mem::zeroed();
-        row.Address.Ipv4.sin_family = AF_INET;
-        row.Address.Ipv4.sin_addr.S_un.S_addr = number(Some(ip.into()));
+        match ip {
+            IpAddr::V4(_) => {
+                row.Address.Ipv4.sin_family = AF_INET;
+                row.Address.Ipv4.sin_addr.S_un.S_addr = number(Some(ip));
+            }
+            IpAddr::V6(v6) => {
+                row.Address.Ipv6.sin6_family = AF_INET6;
+                row.Address.Ipv6.sin6_addr.u.Byte = v6.octets();
+            }
+        }
         row.InterfaceIndex = interface;
         (ResolveIpNetEntry2(&mut row, std::ptr::null()), row)
     };
@@ -217,21 +258,45 @@ pub fn arp(ip: Ipv4Addr, source: Option<IpAddr>, interface: u32) -> Option<Optio
             return Some(row.PhysicalAddress[..6].try_into().ok());
         }
         ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => return Some(None),
+        _ if ip.is_ipv6() => return None,
         _ => {}
     }
     let mut mac = [0u8; 6];
     let mut length = 6u32;
     // SAFETY: the buffer has the length passed, and both outlive the call.
-    match unsafe { SendARP(number(Some(ip.into())), number(source), mac.as_mut_ptr().cast(), &mut length) } {
+    match unsafe { SendARP(number(Some(ip)), number(source), mac.as_mut_ptr().cast(), &mut length) } {
         NO_ERROR if length == 6 && mac != [0; 6] => Some(Some(mac)),
         ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => Some(None),
         _ => None,
     }
 }
 
-/// Not needed here, because `arp` gives a direct answer.
+/// Not needed here, because `resolve` gives a direct answer.
 pub fn neighbours() -> HashMap<Ipv4Addr, Option<[u8; 6]>> {
     HashMap::new()
+}
+
+/// IPv6 neighbours with the number of their adapter, and a MAC when Neighbor Discovery was answered.
+pub fn neighbours6() -> Vec<(Ipv6Addr, u32, Option<[u8; 6]>)> {
+    let mut table: *mut MIB_IPNET_TABLE2 = std::ptr::null_mut();
+    // SAFETY: on success the table has as many rows as it says, and stays valid until it is freed. The
+    // rows are IPv6 because only those were asked for.
+    unsafe {
+        if GetIpNetTable2(AF_INET6, &mut table) != 0 || table.is_null() {
+            return Vec::new();
+        }
+        let rows = std::slice::from_raw_parts((&raw const (*table).Table).cast(), (*table).NumEntries as usize);
+        let list = rows.iter().filter_map(|row: &MIB_IPNET_ROW2| {
+            let ip = Ipv6Addr::from(row.Address.Ipv6.sin6_addr.u.Byte);
+            let mac: [u8; 6] = row.PhysicalAddress[..6].try_into().ok()?;
+            let known = row.State != NlnsUnreachable && row.State != NlnsIncomplete;
+            let good = known && row.PhysicalAddressLength == 6 && mac != [0; 6];
+            (!ip.is_multicast()).then_some((ip, row.InterfaceIndex, good.then_some(mac)))
+        });
+        let list = list.collect();
+        FreeMibTable(table.cast());
+        list
+    }
 }
 
 /// # Safety

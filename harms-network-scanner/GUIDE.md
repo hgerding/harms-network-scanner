@@ -21,7 +21,7 @@ TARGETS
   192.168.1.10-20                 a range in the last number
   192.168.1.250-192.168.2.5       any range
   printer.local                   a name, looked up when the scan starts
-  2001:db8::10                    IPv6, one address or a small range
+  2001:db8::10                    IPv6, one address or a small range; see "IPv6"
 
 Separate several targets with commas, spaces or new lines. An address listed
 twice is scanned once. --exclude leaves addresses out, and --targets-file reads
@@ -50,6 +50,39 @@ seen. The program warns about that. To use ARP there, run the program on a
 computer in that network.
 
 
+IPV6
+
+Besides an address such as 192.168.1.20 most devices also have IPv6 addresses.
+An IPv6 network is far too big to try every address: that would take longer than
+a lifetime. "Find IPv6 devices" on the Scan page asks everybody on your own
+network at once instead, and adds one address of each device that answers to
+what will be scanned. It takes a few seconds. The adapter it used is chosen
+under "Send from", because these addresses need that.
+
+  harms-network-scanner find-ipv6
+  harms-network-scanner find-ipv6 -i Wi-Fi
+
+lists all their IPv6 addresses, with the MAC address of each.
+
+It may miss devices. Windows computers, for example, ignore a question that is
+sent to everybody unless they have a service that answers it, and some Wi-Fi
+networks do not pass it on. Scan the normal range as well to be complete.
+
+You can also type an IPv6 address that you know. On your own network the program
+asks for it by Neighbor Discovery, which is to IPv6 what ARP is to IPv4: a
+device must answer even when its firewall blocks everything else, and the answer
+holds its MAC address. Neither travels through a router.
+
+One device, several addresses
+Addresses with the same MAC address belong to one device. When a scan holds both
+kinds, they stand together, and the others say "same device as 192.168.1.20".
+
+Addresses that start with fe80
+Every IPv6 device has one, but it only means something on one network adapter.
+Browsers and most programs cannot open it. Use another address of the device,
+such as the IPv4 one it stands with.
+
+
 PORTS
 
 A port is a numbered door of a device; web pages wait behind 80 and 443, for
@@ -64,19 +97,31 @@ example. "Well-known ports" in this guide says what each number is for.
   -p web                 usual web ports
   -p all                 1 to 65535
   -p none                only find hosts
-  -u 53,161  -u common   UDP ports (none by default)
+  -u 53,161  -u vpn      UDP ports (none by default)
 
 A port list is a name for the ports you are after. The Scan page offers them
-under "Ports to look for". On the command line their names are:
+under "Ports to look for", for TCP and for UDP. On the command line their names
+are:
 
   quick  popular-50  common  exposed
   web  rdp  remote-access  file-sharing  mail  databases  dns  network-services
-  directory  printers  cameras  smart-home  phones  management  containers
+  directory  printers  cameras  smart-home  phones  management  vpn  containers
   well-known  all  none
 
 The first line holds mixed lists of ports that people look for most; "exposed"
 are services that are often left open by mistake. They were picked by hand and
 are not a measured ranking.
+
+UDP has its own list, which starts at none. Few services use UDP, and it is slow
+to scan: a closed or silent port gives no answer, so the program has to wait.
+Its names, for -u on the command line, are:
+
+  none  common  exposed  dns  network-services  directory  file-sharing
+  databases  vpn  printers  cameras  smart-home  phones  management  well-known
+  all
+
+A list of your own can hold both kinds, and then it stands in both lists of the
+Scan page. With --port-list you get both at once.
 
 Make your own on the Settings page: click the ports you want, type a name and
 press "Save list". Or on the command line:
@@ -311,6 +356,31 @@ note says so. --include-gateway scans it, and so does naming only its address.
 Under Settings you can turn all this off. The field then starts empty, and Tab
 fills in the gateway.
 
+GOING TO A DEVICE OR A PORT
+
+Click an address or a port in the results. The program says what that port is
+for and offers what fits. It never goes anywhere without your click.
+
+  Web pages         your own browser
+  SSH, Telnet       PuTTY when it is installed, or else the program of Windows
+  Remote Desktop    the program of Windows
+  Shared folders    File Explorer
+  FTP               FileZilla or WinSCP when installed, or else File Explorer
+  VNC               TightVNC, RealVNC, UltraVNC or TigerVNC, when installed
+
+What the port said in the scan counts more than its number, so an SSH server on
+port 4022 opens with SSH. For a service without such a program, such as a
+database or a printer, you can copy the address. For a port nobody knows you can
+try the browser.
+
+Windows has a Telnet program, but it is turned off. To turn it on: open Start,
+type "Turn Windows features on or off", tick "Telnet Client" and press OK.
+Telnet and FTP send passwords unprotected, so others on the network could read
+them. Use SSH where the device allows it.
+
+
+SORTING
+
 Click a heading to sort a table, and again to turn it around. Opening the
 program again undoes sorting and searching.
 
@@ -344,6 +414,7 @@ COMMANDS
   scan TARGETS          scan and save; add --diff to see what changed
   describe TARGETS      show what a scan would do
   interfaces            network adapters, and what is possible on this computer
+  find-ipv6             the IPv6 devices on the local network
   history               saved scans
   show [ID]             one saved scan
   diff [ID]             changes since the previous scan of the same target
@@ -491,6 +562,5 @@ follow here.
 LIMITS
 
   A scan holds at most 1,048,576 addresses.
-  An IPv6 network cannot be swept; list the hosts you know.
-  Ping covers IPv4 only on Windows. IPv6 hosts there are found through TCP.
+  An IPv6 network cannot be tried address by address; see "IPv6".
   MAC addresses appear for hosts on your own segment, on Windows and Linux.

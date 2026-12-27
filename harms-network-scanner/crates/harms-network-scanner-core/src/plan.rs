@@ -211,7 +211,7 @@ fn beyond_arp(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> Targe
 
 /// The addresses that are not on the networks of these adapters.
 fn outside<'a>(set: &TargetSet, adapters: impl Iterator<Item = &'a Interface>) -> TargetSet {
-    adapters.flat_map(|i| &i.networks).filter(|n| n.address.is_ipv4()).fold(set.clone(), |far, n| {
+    adapters.flat_map(|i| &i.networks).fold(set.clone(), |far, n| {
         match format!("{}/{}", n.address, n.prefix).parse::<TargetSpec>() {
             Ok(block) => far.without(&block.addresses()),
             Err(_) => far,

@@ -4,15 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::net::{IpAddr, SocketAddr};
 
 use harms_network_scanner_windows_gui_only::compare::{Comparison, HostChange, PortChange};
-use harms_network_scanner_windows_gui_only::{
-    HostReport, Liveness, PortRun, PortState, Proto, ScanRecord, report, services,
-};
+use harms_network_scanner_windows_gui_only::ways::{Action, way_to};
+use harms_network_scanner_windows_gui_only::{HostReport, Liveness, PortRun, PortState, Proto, ScanRecord, report};
 use windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONWARNING;
 
 use super::App;
-use super::win::{
-    ACCENT, BAD, GOOD, MUTED, Table, TableRow, ask, copy_text, message, open_outside, popup, system_program,
-};
+use super::win::{ACCENT, BAD, GOOD, MUTED, Table, TableRow, choose, copy_text, message, open_outside, popup};
+use crate::guide;
 
 const NEW: &str = "New device";
 const MISSING: &str = "Missing";
@@ -56,6 +54,25 @@ pub fn host_rows(rows: &mut Vec<TableRow>, ip: IpAddr, name: &str, open: &[PortR
         rows.push(TableRow { color: Some((3, MUTED)), ..row("", ip, name, none, "", "") });
     }
     rows.extend(open.iter().map(|port| port_row(ip, name, port)));
+    number(rows);
+}
+
+/// Puts the IPv4 and IPv6 addresses of a device below each other, and says that they are one device.
+/// Changes stay on top.
+fn together(rows: &mut [TableRow], macs: &BTreeMap<IpAddr, String>) {
+    let same = report::same_device(macs);
+    if same.is_empty() {
+        return;
+    }
+    let first = |row: &TableRow| row.place.map(|(ip, _)| report::device_key(ip, &same));
+    rows.sort_by_key(|row| if row.cells[0].is_empty() { (true, first(row)) } else { (false, None) });
+    for row in rows.iter_mut() {
+        if let Some((first, _)) = first(row).filter(|(first, ip)| first != ip) {
+            let name = &mut row.cells[2];
+            let comma = if name.is_empty() { "" } else { ", " };
+            name.push_str(&format!("{comma}same device as {first}"));
+        }
+    }
     number(rows);
 }
 
@@ -219,35 +236,10 @@ pub fn headline(diff: &Comparison, before: &ScanRecord) -> String {
     text
 }
 
-/// How to reach a device: a sentence for the question, what to open, and with which arguments.
-fn way_to(ip: IpAddr, port: Option<u16>) -> (String, String, String) {
-    let at = |port: u16| SocketAddr::new(ip, port);
-    let web = |address: String| (format!("Open {address} in your browser?"), address, String::new());
-    match port {
-        None => web(format!("http://{}/", at(80).to_string().trim_end_matches(":80"))),
-        Some(22) => (
-            format!("Start an SSH session to {ip}? It opens a terminal and may ask for a password."),
-            system_program("OpenSSH\\ssh.exe"),
-            ip.to_string(),
-        ),
-        Some(3389) => {
-            (format!("Open Remote Desktop to {ip}?"), system_program("mstsc.exe"), format!("/v:{}", at(3389)))
-        }
-        Some(139 | 445) if ip.is_ipv4() => {
-            (format!("Open the shared folders of {ip}?"), format!("\\\\{ip}"), String::new())
-        }
-        Some(port) if services::speaks_https(port) => web(format!("https://{}/", at(port))),
-        Some(port) if services::speaks_http(port) => web(format!("http://{}/", at(port))),
-        Some(port) => {
-            let (_, address, none) = web(format!("http://{}/", at(port)));
-            (format!("Port {port} is not usually a web page. Try {address} in your browser anyway?"), address, none)
-        }
-    }
-}
-
 impl App {
     /// Fills a list of devices, with their network adapters if the person wants to see those.
     pub fn show_devices(&self, table: &Table, mut rows: Vec<TableRow>, macs: &BTreeMap<IpAddr, String>, keep: bool) {
+        together(&mut rows, macs);
         let wanted = self.settings.borrow().show_makers;
         table.set_columns(if wanted { &WITH_ADAPTER } else { &COLUMNS });
         if wanted {
@@ -262,9 +254,31 @@ impl App {
 
     /// Always asks first, because it contacts the device.
     pub fn go_to(&self, table: &Table) {
+        const SAYS: usize = 5;
         let Some((ip, port)) = table.selected_devices().first().copied() else { return };
-        let (question, what, arguments) = way_to(ip, port);
-        if ask(self.main.0, &question) && !open_outside(self.main.0, &what, &arguments) {
+        let place = port.map_or(ip.to_string(), |port| SocketAddr::new(ip, port).to_string());
+        let says = table.selected_cell(SAYS).unwrap_or_default();
+        let way = way_to(ip, port, &says, port.and_then(|port| guide::purpose(Proto::Tcp, port)));
+        let copy = if port.is_some() { "Copy address and port" } else { "Copy address" };
+        let mut buttons = Vec::new();
+        let mut actions = Vec::new();
+        if let Some((button, action)) = way.main {
+            buttons.push(button);
+            actions.push(action);
+        }
+        if let Some(address) = way.maybe {
+            buttons.push("Try in browser".into());
+            actions.push(Action::Page(address));
+        }
+        buttons.push(copy.into());
+        let buttons: Vec<&str> = buttons.iter().map(String::as_str).collect();
+        let Some(chosen) = choose(self.main.0, &place, &way.text, &buttons) else { return };
+        let (what, arguments) = match actions.into_iter().nth(chosen) {
+            Some(Action::Page(address)) => (address, String::new()),
+            Some(Action::Program { path, arguments }) => (path.display().to_string(), arguments.join(" ")),
+            None => return copy_text(&place),
+        };
+        if !open_outside(self.main.0, &what, &arguments) {
             message(self.main.0, &format!("Windows could not open {what}."), MB_ICONWARNING);
         }
     }
@@ -302,21 +316,5 @@ impl App {
             4 => self.go_to(table),
             _ => {}
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_port_leads_somewhere_sensible() {
-        let ip: IpAddr = "10.0.0.5".parse().unwrap();
-        assert_eq!(way_to(ip, None).1, "http://10.0.0.5/");
-        assert_eq!(way_to(ip, Some(443)).1, "https://10.0.0.5:443/");
-        assert_eq!(way_to(ip, Some(8080)).1, "http://10.0.0.5:8080/");
-        assert_eq!(way_to(ip, Some(445)).1, "\\\\10.0.0.5");
-        assert_eq!(way_to(ip, Some(3389)).2, "/v:10.0.0.5:3389");
-        assert_eq!(way_to("fe80::1".parse().unwrap(), None).1, "http://[fe80::1]/");
     }
 }
