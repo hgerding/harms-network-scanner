@@ -91,7 +91,8 @@ cargo build --release
 
 The program is `target/release/harms-network-scanner`. The window needs X, like every window there. For the
 command line alone, only the package `rust` is needed: `cargo build --release --no-default-features`.
-It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. If it runs out of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
+It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. If it runs out
+of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
 
 ## If it does not compile
 
