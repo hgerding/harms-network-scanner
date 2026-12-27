@@ -39,7 +39,7 @@ normal way to find hosts uses it already, together with ping and a few ports.
 Such a device shows as alive, with its MAC address. It is asked again in every
 scan, so a device that was just unplugged does not count as present.
 
-A Mac believes an answer for two minutes before it asks again, so a device that
+A Mac believes an answer for up to three minutes before it asks again, so a device that
 was unplugged just before the scan can still show as alive there. OpenBSD does
 not ask again for 20 minutes. A device that answered ARP before the scan and is
 silent now is therefore shown as unknown there, with its MAC address.

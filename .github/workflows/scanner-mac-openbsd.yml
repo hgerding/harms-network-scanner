@@ -54,7 +54,7 @@ jobs:
           test "$(grep -c "alive,answered ARP only" hidden.csv)" = 2
           grep "10.77.0.12,.*down,no ARP reply" hidden.csv
           sudo pkill -f "fake-device.py feth1 arp 11"
-          sleep 135
+          sleep 195
           $app scan 10.77.0.10-11 -p none -q -o csv | tee later.csv
           grep "10.77.0.10,.*alive,answered ARP only" later.csv
           grep "10.77.0.11,.*down,no ARP reply" later.csv
@@ -69,7 +69,6 @@ jobs:
           retention-days: 30
 
   openbsd:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -77,38 +76,50 @@ jobs:
       - uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
         with:
           release: "8.0"
+          copyback: false
           prepare: pkg_add rust webkitgtk41 gtk+3 xdotool jq ImageMagick
-          run: |
-            set -e
-            df -h
-            ulimit -d "$(ulimit -H -d)"
-            cd harms-network-scanner
-            export CARGO_TARGET_DIR=/home/target
-            cargo build --release --locked
-            cargo test --release --workspace --locked
-            useradd -m tester
-            cp /home/target/release/harms-network-scanner /usr/local/bin/
-            chmod 755 /usr/local/bin/harms-network-scanner
-            sh tests/use.sh /usr/local/bin/harms-network-scanner env
-            echo "== ping without root rights"
-            cp $(ls -t /home/target/release/deps/harms_network_scanner_core-* | grep -v '\.' | head -1) /usr/local/bin/core-tests
-            su -l tester -c "core-tests pings_this_computer"
-            su -l tester -c "sh $PWD/tests/use.sh /usr/local/bin/harms-network-scanner"
-            mkdir -p pictures
-            /usr/X11R6/bin/Xvfb :7 -screen 0 1300x900x24 > /dev/null 2>&1 &
-            sleep 3
-            export DISPLAY=:7 LIBGL_ALWAYS_SOFTWARE=1
-            harms-network-scanner --data-dir /tmp/window > window.log 2>&1 &
-            sleep 20
-            import -window root pictures/openbsd.png
-            cat window.log
-            pgrep -l harms-network
-            cp /home/target/release/harms-network-scanner harms-network-scanner-openbsd
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: harms-network-scanner-openbsd
-          path: |
-            harms-network-scanner/harms-network-scanner-openbsd
-            harms-network-scanner/pictures
-          retention-days: 30
+      - name: Compile
+        shell: openbsd {0}
+        run: |
+          set -e
+          df -h; sysctl hw.ncpu hw.physmem; rustc --version
+          mkdir -p /home/target
+          cd "$GITHUB_WORKSPACE/harms-network-scanner"
+          ulimit -d "$(ulimit -H -d)"
+          CARGO_TARGET_DIR=/home/target cargo build --release --locked
+          cp /home/target/release/harms-network-scanner /usr/local/bin/
+      - name: Test
+        shell: openbsd {0}
+        run: |
+          set -e
+          cd "$GITHUB_WORKSPACE/harms-network-scanner"
+          ulimit -d "$(ulimit -H -d)"
+          CARGO_TARGET_DIR=/home/target cargo test --release --workspace --locked
+          useradd -m tester
+          cp $(ls -t /home/target/release/deps/harms_network_scanner_core-* | grep -v '\.' | head -1) /usr/local/bin/core-tests
+          cp tests/use.sh /home/tester/
+          chmod 755 /usr/local/bin/core-tests /home/tester/use.sh
+      - name: Use the real program as root
+        shell: openbsd {0}
+        run: sh /home/tester/use.sh harms-network-scanner env
+      - name: Use the real program without root rights
+        shell: openbsd {0}
+        run: |
+          set -e
+          su -l tester -c "core-tests pings_this_computer"
+          su -l tester -c "sh use.sh harms-network-scanner"
+      - name: Open the window
+        shell: openbsd {0}
+        run: |
+          /usr/X11R6/bin/Xvfb :7 -screen 0 1300x900x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          export DISPLAY=:7 LIBGL_ALWAYS_SOFTWARE=1
+          harms-network-scanner --data-dir /tmp/window > /tmp/window.log 2>&1 &
+          sleep 25
+          import -window root -quality 45 /tmp/window.jpg
+          cat /tmp/xvfb.log /tmp/window.log
+          echo PICTURE; openssl base64 -in /tmp/window.jpg; echo PICTUREEND
+          pgrep -l harms-network
+          result=$?
+          pkill harms-network; pkill Xvfb
+          exit $result

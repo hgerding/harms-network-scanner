@@ -26,7 +26,7 @@ use crate::{Discovery, Liveness, PortState};
 const TCP_PING: [u16; 8] = [443, 80, 22, 445, 3389, 135, 53, 8080];
 
 /// Linux waits 5 seconds before it doubts a known neighbour, then asks three times. macOS asks again when
-/// it has not heard from a neighbour for two minutes, and forgets it 7 to 14 seconds later.
+/// it has not heard from a neighbour for one to three minutes, and forgets it 7 to 14 seconds later.
 const ARP_RECHECK: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 15 } else { 9 });
 
 #[derive(Debug, Clone)]
