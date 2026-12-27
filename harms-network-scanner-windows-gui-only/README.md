@@ -60,25 +60,34 @@ comparisons, profiles, schedules and exports. A computer that only runs the prog
 - An older Rust complains about the edition or a version: `rustup update`.
 - `unable to find library -lsqlite3` (Linux): `sudo apt install libsqlite3-dev`.
 
-## Two crates
+## The crates, for an audit
 
-On Windows it uses `windows-sys` and the `windows-link` that comes with it. Both are Microsoft's list
-of the functions in Windows and contain no logic. On Linux, where only the command line works, it
-uses `libc` instead.
+| Crate | What it is for | Published by | License | Runs while compiling |
+| --- | --- | --- | --- | --- |
+| windows-sys 0.61.2 | The names of the functions in Windows, so that Rust can call them. Holds no logic | [Microsoft](https://github.com/microsoft/windows-rs) | MIT or Apache-2.0 | no |
+| windows-link 0.2.1 | Comes with windows-sys and tells the compiler which Windows file holds a function | [Microsoft](https://github.com/microsoft/windows-rs) | MIT or Apache-2.0 | no |
+| libc 0.2.192 | The same for Linux, instead of the two above | [rust-lang](https://github.com/rust-lang/libc) | MIT or Apache-2.0 | yes, asks which system it is on |
 
-What other projects take from crates is written here or comes with the system:
+That is all: two on Windows, one on Linux. `cargo tree` shows the current state and `cargo audit`
+(after `cargo install cargo-audit`) looks for known problems. GitHub checks both on every change and
+fails above ten crates.
 
-| Part | Where |
+Fewer crates mean fewer strangers to trust, and also that nobody else checks this code. So the code in
+this folder is the larger part of an audit. Look at these files first:
+
+| File | Why |
 | --- | --- |
-| Database | the SQLite in Windows (`winsqlite3.dll`) or Linux, called from `src/db.rs` |
-| Window | Windows' own controls, `src/gui/` |
-| JSON, command line options | `src/json.rs`, `src/args.rs` |
-| Sockets, ping, ARP, raw packets | `src/sys/`, `src/raw.rs` |
-| Downloading the list of adapter makers | the `curl` in Windows or Linux, `src/makers.rs` |
+| `src/raw.rs` | Builds packets and reads the answers, which anyone on the network can send |
+| `src/probe.rs` | Reads what open ports say, also from strangers |
+| `src/sys/windows.rs`, `src/sys/linux.rs` | Call the system directly: sockets, ping, ARP, Npcap |
+| `src/db.rs` | Calls the SQLite in Windows (`winsqlite3.dll`) or Linux directly |
+| `src/gui/win.rs`, `src/gui/mod.rs` | Call Windows directly for the window |
+| `src/json.rs`, `src/args.rs` | Read the settings file, imported lists and the command line |
+| `src/makers.rs` | Starts `curl` from the system to fetch the list of adapter makers from IEEE, only when asked |
+| `build.rs` | Runs while compiling. Only adds `app.manifest` to the program |
 
-Fewer crates mean fewer strangers to trust, and also that nobody else checks this code. The parts
-that read data from the network deserve the closest look: `src/raw.rs`, `src/sys/`, and the greetings
-read in `src/probe.rs`.
+Direct calls to the system are the lines marked `unsafe`. They are only in `src/sys/`, `src/db.rs`,
+`src/gui/win.rs` and `src/gui/mod.rs`; the rest is checked by the compiler.
 
 ## Data that comes with it
 

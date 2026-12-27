@@ -81,6 +81,23 @@ the command line: `cargo build --release --no-default-features`.
 
 [GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
 
+## The crates, for an audit
+
+This version is built from 336 crates, most of them for the window (254). It asks for 17 by name, and
+`Cargo.toml` says above each of those what it is for. [CRATES.md](CRATES.md) lists all 336 with their
+purpose, publisher and license, grouped by the crate that brings them in, and marks the 79 that run code
+while compiling.
+
+Things to know before you start:
+
+- `cargo audit` reports `chrono` (dates and times) as unmaintained, RUSTSEC-2026-0543. That is no known
+  weakness, but nobody promises to fix one.
+- The SQLite database in `rusqlite` is written in C.
+- Code here that calls the system directly is in `src/main.rs` and, in the core, in `net.rs`, `plan.rs`,
+  `discover.rs` and `probe/connect.rs`. Search for `unsafe`.
+- The command line alone needs 82 crates: `cargo build --release --no-default-features`.
+- Version 2 (`harms-network-scanner-windows-gui-only`) does the same work with two.
+
 ## Layout
 
 | Path | What it is |

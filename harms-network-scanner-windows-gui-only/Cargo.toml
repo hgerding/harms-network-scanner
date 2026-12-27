@@ -5,8 +5,12 @@ edition = "2024"
 license = "MIT"
 description = "Network and port scanner for Windows with a window, a command line and saved history, built on two crates."
 
-# Keep this list short. Everything else is the standard library or the operating system itself.
-# windows-sys is Microsoft's own list of Windows functions; it brings one more crate, windows-link.
+# For an audit: these are all the crates. What each one is for, who publishes it and which files here
+# deserve the closest look is in README.md, "The crates, for an audit". Keep this list short.
+
+# Microsoft's own list of the functions in Windows, so that Rust can call them. Holds no logic.
+# Brings one more crate, windows-link, which names the Windows file a function is in.
+# Each feature below is one group of functions: GDI draws, WinSock is the network, and so on.
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
@@ -31,7 +35,7 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
-# Only for the Linux command line, which is mostly there to test the scanner.
+# The same for Linux, where only the command line works.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.192"
 
