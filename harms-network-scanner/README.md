@@ -56,6 +56,43 @@ The finished program is `target/release/harms-network-scanner`. The window works
 the three libraries on the second line. For a server without a screen leave them out and compile only
 the command line: `cargo build --release --no-default-features`.
 
+## Compile it on a Mac
+
+1. Install Apple's compiler and then Rust, in Terminal:
+
+   ```
+   xcode-select --install
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   . "$HOME/.cargo/env"
+   ```
+
+2. Go to this folder, compile, and make the app:
+
+   ```
+   cargo build --release
+   sh mac/make-app.sh
+   ```
+
+The app is `target/Harms Network Scanner.app`; drag it to Applications. The window uses WebKit, which is
+part of macOS. When the first scan starts, macOS asks whether the app may find devices on your local
+network. Without that permission it finds nothing there. Started from Terminal it needs no permission.
+
+The app is not signed with a paid Apple account. On the Mac that made it, it just opens. On another Mac,
+macOS refuses it until you allow it under System Settings, Privacy & Security.
+
+## Compile it on OpenBSD
+
+As root, install the packages, then compile as yourself in this folder:
+
+```
+pkg_add rust webkitgtk41 gtk+3 xdotool
+cargo build --release
+```
+
+The program is `target/release/harms-network-scanner`. The window needs X, like every window there. For the
+command line alone, only the package `rust` is needed: `cargo build --release --no-default-features`.
+If compiling runs out of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
+
 ## If it does not compile
 
 - `error: linker link.exe not found` (Windows): the C++ Build Tools are missing. Run the Visual Studio
@@ -78,7 +115,7 @@ the command line: `cargo build --release --no-default-features`.
 - Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
 - Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
 - SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
-  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux it requires root
+  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux, macOS and OpenBSD it requires root
 - Shows the MAC address of each device on your own network and who made its adapter, or why there is none
 - Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped

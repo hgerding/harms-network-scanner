@@ -39,6 +39,10 @@ normal way to find hosts uses it already, together with ping and a few ports.
 Such a device shows as alive, with its MAC address. It is asked again in every
 scan, so a device that was just unplugged does not count as present.
 
+A Mac and OpenBSD remember an answer for up to 20 minutes and do not ask again
+in that time. A device that answered ARP before the scan and is silent now is
+therefore shown there as unknown, with its MAC address, and not as alive.
+
   scan 192.168.1.0/24 -p none --discovery arp
 
 uses ARP alone and makes a quick list of what is plugged in. In the window it is
@@ -435,6 +439,10 @@ for and offers what fits. It never goes anywhere without your click.
   FTP               FileZilla or WinSCP when installed, or else File Explorer
   VNC               TightVNC, RealVNC, UltraVNC or TigerVNC, when installed
 
+That is how it goes on Windows. A Mac opens web pages, SSH in Terminal, shared
+folders in Finder and VNC in Screen Sharing. On Linux and OpenBSD the program
+opens web pages; for the rest, copy the address.
+
 What the port said in the scan counts more than its number, so an SSH server on
 port 4022 opens with SSH. For a service without such a program, such as a
 database or a printer, you can copy the address. For a port nobody knows you can
@@ -541,6 +549,8 @@ What it needs
             This program ships without it, because the license of Npcap does
             not let us pass it on with other programs
   Linux     root rights: start the program with sudo. No Npcap
+  Mac       root rights: start the program in Terminal with sudo. No Npcap
+  OpenBSD   root rights: start the program with doas. No Npcap
 
 Installing Npcap on Windows
   1  Read the license of Npcap (see below)
@@ -592,6 +602,8 @@ FILES
             history   %LOCALAPPDATA%\harms-network-scanner\data\scans.db
   Linux     settings  ~/.config/harms-network-scanner/config.toml
             history   ~/.local/share/harms-network-scanner/scans.db
+  OpenBSD   the same as Linux
+  Mac       both      ~/Library/Application Support/harms-network-scanner/
 
 --data-dir FOLDER keeps both in one folder instead.
 
@@ -631,4 +643,5 @@ LIMITS
 
   A scan holds at most 1,048,576 addresses.
   An IPv6 network cannot be tried address by address; see "IPv6".
-  MAC addresses appear for hosts on your own segment, on Windows and Linux.
+  MAC addresses appear for hosts on your own segment, on Windows,
+  Linux, macOS and OpenBSD.
