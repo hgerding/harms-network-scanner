@@ -81,7 +81,9 @@ mod tests {
         let program = Path::new("/opt/scanner");
         assert_eq!(scan_command(program, None, "home"), "/opt/scanner scan --quiet --profile=home");
         let command = scan_command(program, Some(Path::new("/data")), "home lan");
-        assert!(command.starts_with("/opt/scanner --data-dir /data scan --quiet ") && command.contains("home lan"));
+        // Windows puts the drive in front of "/data".
+        assert!(command.starts_with("/opt/scanner --data-dir ") && command.contains("data scan --quiet "), "{command}");
+        assert!(command.contains("home lan"));
     }
 
     #[test]

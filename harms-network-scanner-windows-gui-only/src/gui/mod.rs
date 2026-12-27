@@ -73,6 +73,7 @@ mod id {
     pub const PORT_LIST: u16 = 213;
     pub const TARGET_HELP: u16 = 214;
     pub const PORT_HELP: u16 = 215;
+    pub const FIND_HELP: u16 = 220;
     pub const CLEAR: u16 = 216;
     pub const SCANS: u16 = 300;
     pub const DETAILS: u16 = 301;
@@ -690,6 +691,7 @@ impl App {
             id::CLEAR => self.clear_targets(),
             id::MORE => self.flip_options(),
             id::TARGET_HELP => self.open_guide("Targets"),
+            id::FIND_HELP => self.open_guide("ARP"),
             id::PORT_HELP => self.open_guide("Ports and port lists"),
             id::PAGE_HELP => self.page_guide(),
             id::SAVE_PROFILE => self.save_profile(),
@@ -791,7 +793,7 @@ impl App {
             return;
         }
 
-        if matches!(id, id::TARGET_HELP | id::PORT_HELP | id::PAGE_HELP) {
+        if matches!(id, id::TARGET_HELP | id::PORT_HELP | id::FIND_HELP | id::PAGE_HELP) {
             let (inside, color) = if hot || is(ODS_FOCUS) { (ACCENT, WHITE) } else { (WHITE, ACCENT) };
             paper.fill(&area, WHITE);
             paper.round(&area, area.bottom - area.top, inside, ACCENT);

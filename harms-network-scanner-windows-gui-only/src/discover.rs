@@ -34,7 +34,7 @@ pub struct Discoverer {
     ping: bool,
     own: Vec<Network>,
     /// Networks on this segment, where ARP settles the question.
-    segments: Vec<Network>,
+    segments: Vec<(u32, Network)>,
     known_before: HashSet<Ipv4Addr>,
 }
 
@@ -55,7 +55,7 @@ impl Discoverer {
             .iter()
             .filter(|i| i.up && !i.loopback && i.mac.is_some())
             .filter(|i| chosen.is_none_or(|index| index == i.index))
-            .flat_map(|i| i.networks.iter().filter(|n| n.address.is_ipv4()).cloned())
+            .flat_map(|i| i.networks.iter().filter(|n| n.address.is_ipv4()).map(|n| (i.index, n.clone())))
             .collect();
         Self {
             mode,
@@ -78,10 +78,22 @@ impl Discoverer {
         }
 
         let started = Instant::now();
-        let on_segment = self.mode == Discovery::Auto && self.segments.iter().any(|n| n.contains(ip));
+        let segment = self.segments.iter().find(|(_, n)| n.contains(ip)).map(|(interface, _)| *interface);
+        let segment = segment.filter(|_| matches!(self.mode, Discovery::Auto | Discovery::Arp));
+        let on_segment = segment.is_some();
+        let arp_only = self.mode == Discovery::Arp;
+        if arp_only && !on_segment {
+            return Some(plain(Liveness::Unknown, "ARP does not reach past the local network"));
+        }
         let (tell, news) = channel();
         // ARP has the last word on this segment, so a few ports are enough there.
-        for port in TCP_PING.into_iter().take(if on_segment { 3 } else { TCP_PING.len() }) {
+        // Linux has no way to ask ARP directly, so there they also make the system ask.
+        let ports = match (arp_only, on_segment) {
+            (true, _) if cfg!(windows) => 0,
+            (_, true) => 3,
+            _ => TCP_PING.len(),
+        };
+        for port in TCP_PING.into_iter().take(ports) {
             let (tcp, tell, stop) = (self.tcp.clone(), tell.clone(), stop.clone());
             pool.run(move || {
                 let started = Instant::now();
@@ -102,10 +114,10 @@ impl Discoverer {
                 }
             });
         }
-        if let (true, true, IpAddr::V4(v4)) = (cfg!(windows), on_segment, ip) {
+        if let (true, Some(interface), IpAddr::V4(v4)) = (cfg!(windows), segment, ip) {
             let (source, tell) = (self.tcp.route.source(false), tell.clone());
             pool.run(move || {
-                if let Some(answer) = sys::arp(v4, source) {
+                if let Some(answer) = sys::arp(v4, source, interface) {
                     let _ = tell.send(News::Arp(answer));
                 }
             });
@@ -136,10 +148,15 @@ impl Discoverer {
         if reply.is_none() && stop.is_stopped() {
             return None;
         }
+        if arp_only {
+            reply = None;
+        }
         let mac = arp.flatten().map(mac_text);
         Some(match (reply, arp) {
             (Some((reason, latency)), _) => Found { liveness: Liveness::Alive, reason, latency: Some(latency), mac },
-            (None, Some(Some(_))) => Found { mac, ..plain(Liveness::Alive, "answered ARP only") },
+            (None, Some(Some(_))) => {
+                Found { mac, ..plain(Liveness::Alive, if arp_only { "answered ARP" } else { "answered ARP only" }) }
+            }
             (None, Some(None)) => plain(Liveness::Down, "no ARP reply"),
             (None, None) => plain(Liveness::Unknown, &format!("no reply in {} ms", started.elapsed().as_millis())),
         })

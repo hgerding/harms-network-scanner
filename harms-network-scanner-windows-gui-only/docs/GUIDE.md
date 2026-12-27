@@ -62,7 +62,8 @@ More options
   Send from          the network adapter to use. The list is remembered; press
                      Refresh after connecting a VPN or a dock
   Site notes         see "Site" above
-  Find hosts         how to look for devices before checking their ports
+  Find hosts         how to look for devices before checking their ports; see
+                     "ARP" for devices that hide
   TCP method         Connect works everywhere; see "SYN scan" for the other
   Timeout, tries, probes at once, per second     see "Speed and accuracy"
 
@@ -107,6 +108,37 @@ Let one of the two do the work: pause the schedule here if the other takes over.
 The network adapters of this computer, with their addresses and gateway. Choose
 one that is up and press "Scan this network" to fill in its network on the Scan
 page. The line at the bottom says what this computer cannot do, if anything.
+
+
+# ARP
+
+On your own network, a computer that wants to reach an address first asks
+everybody: "who has 192.168.1.20?" The question is called ARP, and every device
+must answer it to be able to use the network. A firewall can hide its ports and
+ignore ping, but the device still answers ARP. The answer holds its MAC address.
+
+"Find hosts: Automatically" already uses ARP together with ping and a few ports.
+A device that blocks everything else shows as alive, and pointing at it or
+opening it says "answered ARP only". It always asks again, so a device that was
+just unplugged does not count as present.
+
+"Find hosts: ARP only" uses nothing else. With "none" as TCP ports it makes a
+quick, quiet list of what is plugged in:
+
+  harms-network-scanner-windows-gui-only scan 192.168.1.0/24 -p none --discovery arp
+
+Only on your own network
+ARP does not travel through a router. For any other range, such as a branch
+office or a network behind a VPN, ARP finds nothing and MAC addresses cannot be
+seen. The program warns when you choose "ARP only" for such addresses, and you
+can still go ahead. What counts as your own network is every network on the
+Adapters page, or only those of the adapter chosen under "Send from".
+
+To scan another range with ARP, run the program on a computer in that network.
+For ranges your computer is not in, choose "Automatically".
+
+"TCP method" is something else: it is how ports are checked once a device is
+found.
 
 
 # MAC addresses and makers

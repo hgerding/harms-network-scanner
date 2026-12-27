@@ -43,6 +43,16 @@ or type ports below: 80,443,8000-8100
 You can make your own lists on the Settings page.
 
 Click for more in the guide.";
+const FIND_HELP: &str = "\
+Automatically: ARP on your own network, together with ping and a few ports. This also finds devices \
+whose firewall hides everything.
+
+ARP only: a quick, quiet list of what is plugged in. It works on your own network, \
+not through a router.
+
+TCP only: a few ports, for networks where ping is unwelcome.
+
+Click for more in the guide.";
 /// The last line of the port lists, for ports typed by hand.
 const OWN_PORTS: &str = "Typed by hand below";
 const AUTOMATIC: &str = "Automatic";
@@ -50,8 +60,12 @@ const LEFT_WIDTH: i32 = 330;
 /// Choices for what a finished scan is compared with.
 const COMPARE: [&str; 3] = ["the scan before it", "the original", "nothing"];
 
-const DISCOVERY: [(Discovery, &str); 3] =
-    [(Discovery::Auto, "Automatically"), (Discovery::Tcp, "TCP only"), (Discovery::Off, "Skip, scan all")];
+const DISCOVERY: [(Discovery, &str); 4] = [
+    (Discovery::Auto, "Automatically"),
+    (Discovery::Arp, "ARP only"),
+    (Discovery::Tcp, "TCP only"),
+    (Discovery::Off, "Skip, scan all"),
+];
 const TECHNIQUE: [(Technique, &str); 2] = [(Technique::Connect, "Connect"), (Technique::Syn, "SYN (administrator)")];
 
 /// A scan on its own thread. The window only looks at what it left here.
@@ -76,7 +90,8 @@ pub struct ScanPage {
     /// The first half of the form, and the second, which takes its place.
     basics: [Control; 13],
     /// The question marks beside the targets and the port list.
-    help: [Control; 2],
+    /// For the targets, the ports and finding hosts.
+    help: [Control; 3],
     clear: Control,
     /// The first two, for the site, stand among the basics.
     options: [Control; 23],
@@ -151,11 +166,13 @@ impl ScanPage {
                 button(page, "Sa&ve", id::SAVE_PROFILE),
                 name("Pick one to use it again, or type a name and save"),
             ],
-            help: [(id::TARGET_HELP, TARGET_HELP), (id::PORT_HELP, PORT_HELP)].map(|(id, text)| {
-                let mark = button(page, "Help", id);
-                mark.tip(page, text);
-                mark
-            }),
+            help: [(id::TARGET_HELP, TARGET_HELP), (id::PORT_HELP, PORT_HELP), (id::FIND_HELP, FIND_HELP)].map(
+                |(id, text)| {
+                    let mark = button(page, "Help", id);
+                    mark.tip(page, text);
+                    mark
+                },
+            ),
             clear: button(page, "Clear", id::CLEAR),
             options: [
                 name("Site (more notes under More options)"),
@@ -306,6 +323,7 @@ impl App {
         }
         to.put(o[18], EDGE, top + 255, LEFT_WIDTH, 20);
         to.put(o[19], EDGE, top + 276, LEFT_WIDTH, 48);
+        to.put(p.help[2], EDGE + 74, top + 99, 20, 20);
         for (index, check) in o[20..].iter().enumerate() {
             to.put(*check, EDGE, top + 330 + 22 * index as i32, LEFT_WIDTH, 22);
         }
@@ -346,8 +364,8 @@ impl App {
         let shown = !p.options_shown.get();
         p.options_shown.set(shown);
         p.basics.iter().for_each(|c| c.show(!shown));
-        p.options[..2].iter().chain(&p.help).chain([&p.clear]).for_each(|c| c.show(!shown));
-        p.options[2..].iter().chain([&p.refresh]).for_each(|c| c.show(shown));
+        p.options[..2].iter().chain(&p.help[..2]).chain([&p.clear]).for_each(|c| c.show(!shown));
+        p.options[2..].iter().chain([&p.refresh, &p.help[2]]).for_each(|c| c.show(shown));
         p.more.set_text(if shown { "&Back" } else { "&More options" });
         self.arrange();
         if shown { p.options[5].focus() } else { p.basics[1].focus() }

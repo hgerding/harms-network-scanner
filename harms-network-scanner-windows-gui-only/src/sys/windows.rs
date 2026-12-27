@@ -196,10 +196,27 @@ pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, _: &Can
 }
 
 /// `None` when ARP could not be tried, `Some(None)` when nobody answered. Blocks for a few seconds.
-pub fn arp(ip: Ipv4Addr, source: Option<IpAddr>) -> Option<Option<[u8; 6]>> {
+pub fn arp(ip: Ipv4Addr, source: Option<IpAddr>, interface: u32) -> Option<Option<[u8; 6]>> {
     const NO_ERROR: u32 = 0;
     const ERROR_GEN_FAILURE: u32 = 31;
     const ERROR_BAD_NET_NAME: u32 = 67;
+    // SendARP may answer from the system's table, where a host that has just gone stays for a while.
+    // This call drops that entry and asks again.
+    // SAFETY: all-zero is a valid row, and the row outlives the call. No source address is given.
+    let (code, row) = unsafe {
+        let mut row: MIB_IPNET_ROW2 = std::mem::zeroed();
+        row.Address.Ipv4.sin_family = AF_INET;
+        row.Address.Ipv4.sin_addr.S_un.S_addr = number(Some(ip.into()));
+        row.InterfaceIndex = interface;
+        (ResolveIpNetEntry2(&mut row, std::ptr::null()), row)
+    };
+    match code {
+        NO_ERROR if row.PhysicalAddressLength == 6 && row.PhysicalAddress[..6] != [0; 6] => {
+            return Some(row.PhysicalAddress[..6].try_into().ok());
+        }
+        ERROR_GEN_FAILURE | ERROR_BAD_NET_NAME => return Some(None),
+        _ => {}
+    }
     let mut mac = [0u8; 6];
     let mut length = 6u32;
     // SAFETY: the buffer has the length passed, and both outlive the call.

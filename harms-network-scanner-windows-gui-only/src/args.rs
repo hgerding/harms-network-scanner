@@ -41,7 +41,7 @@ const SCAN: &[Opt] = &[
     opt('p', "ports", "PORTS", "TCP ports: 22,80,8000-8100, or common, well-known, web, all, none"),
     opt('u', "udp", "PORTS", "UDP ports: 53,161, or common, none"),
     long("technique", "connect|syn", "connect needs no special rights; syn needs elevation, and Npcap on Windows"),
-    long("discovery", "auto|tcp|off", "How to find hosts; off scans every address"),
+    long("discovery", "auto|arp|tcp|off", "How to find hosts; off scans every address"),
     long("skip-unknown", "", "Do not port-scan addresses that stayed silent during discovery"),
     long("scan-unknown", "", "Port-scan silent addresses too (the default)"),
     opt('c', "concurrency", "N", "Probes in flight at once"),

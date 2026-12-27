@@ -149,7 +149,7 @@ pub fn ping(target: SocketAddr, source: Option<IpAddr>, limit: Duration, stop: &
 }
 
 /// Linux has no call for this. Its neighbour table answers the same question afterwards.
-pub fn arp(_: Ipv4Addr, _: Option<IpAddr>) -> Option<Option<[u8; 6]>> {
+pub fn arp(_: Ipv4Addr, _: Option<IpAddr>, _: u32) -> Option<Option<[u8; 6]>> {
     None
 }
 

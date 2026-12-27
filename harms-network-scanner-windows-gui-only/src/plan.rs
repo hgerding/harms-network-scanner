@@ -6,7 +6,7 @@ use std::net::{IpAddr, ToSocketAddrs};
 use std::sync::mpsc::channel;
 
 use crate::json::Json;
-use crate::net::{self, Route};
+use crate::net::{self, Interface, Route};
 use crate::ports::PortSet;
 use crate::target::{TargetSet, TargetSpec};
 use crate::{Cancel, Discovery, Error, Proto, Result, SLICE, ScanSettings, Snapshot, Technique, invalid, object, sys};
@@ -103,6 +103,16 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     if !udp.is_empty() {
         warnings.push("UDP ports that stay silent are reported as timeout, whether open or filtered".into());
     }
+    let far = beyond_arp(&set, &route, &interfaces);
+    if settings.discovery == Discovery::Arp && far.count() > 0 {
+        warnings.push(format!(
+            "ARP only works on a network this computer is directly connected to, so it will not find {}. \
+             See \"ARP\" in the guide",
+            shortened(&far.describe_spans())
+        ));
+    } else if settings.discovery == Discovery::Auto && far.count() > 0 && far.count() == set.count() {
+        warnings.push("these addresses are behind a router, so their MAC addresses cannot be seen".into());
+    }
     if settings.technique == Technique::Syn {
         if !sys::is_elevated() {
             return Err(invalid("a SYN scan needs administrator or root rights; use connect instead"));
@@ -160,6 +170,28 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
         route,
         canonical: spec.canonical(),
     })
+}
+
+/// The addresses that ARP cannot reach through the adapters this scan may use.
+fn beyond_arp(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> TargetSet {
+    let usable = interfaces
+        .iter()
+        .filter(|i| i.up && (i.loopback || i.mac.is_some()))
+        .filter(|i| i.loopback || route.interface.as_ref().is_none_or(|chosen| chosen.index == i.index));
+    usable.flat_map(|i| &i.networks).filter(|n| n.address.is_ipv4()).fold(set.clone(), |far, n| {
+        match format!("{}/{}", n.address, n.prefix).parse::<TargetSpec>() {
+            Ok(block) => far.without(&block.addresses()),
+            Err(_) => far,
+        }
+    })
+}
+
+/// The first few, because the message has to stay readable.
+fn shortened(ranges: &[String]) -> String {
+    const SHOWN: usize = 3;
+    let more = ranges.len().saturating_sub(SHOWN);
+    let text = ranges[..ranges.len() - more].join(", ");
+    if more == 0 { text } else { format!("{text} and {more} more ranges") }
 }
 
 fn check_limits(settings: &ScanSettings) -> Result<()> {
