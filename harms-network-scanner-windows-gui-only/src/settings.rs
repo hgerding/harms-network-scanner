@@ -59,6 +59,13 @@ pub struct Ports {
     pub udp: String,
 }
 
+impl Ports {
+    fn from_json(json: &Json) -> Self {
+        let text = |key| json.get(key).and_then(Json::as_str).unwrap_or("none").to_string();
+        Self { tcp: text("tcp"), udp: text("udp") }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Settings {
     pub notice_dismissed: bool,
@@ -68,6 +75,10 @@ pub struct Settings {
     pub show_makers: bool,
     /// The menu runs along the top of the window unless the person wants it at the side.
     pub menu_at_side: bool,
+    /// Open the window with an empty setup instead of the last one.
+    pub start_fresh: bool,
+    /// The setup and the chosen profile when the window was last used.
+    pub last: Option<(String, ScanSettings)>,
     pub profiles: BTreeMap<String, ScanSettings>,
     pub port_lists: BTreeMap<String, Ports>,
 }
@@ -75,15 +86,18 @@ pub struct Settings {
 impl Settings {
     fn to_json(&self) -> Json {
         let profiles = self.profiles.iter().map(|(name, s)| (name.clone(), s.to_json())).collect();
-        let port_list = |p: &Ports| object! { "tcp" => p.tcp.as_str(), "udp" => p.udp.as_str() };
-        let port_lists = self.port_lists.iter().map(|(name, p)| (name.clone(), port_list(p))).collect();
+        let last = self.last.as_ref().map_or(Json::Null, |(profile, settings)| {
+            object! { "profile" => profile.as_str(), "settings" => settings.to_json() }
+        });
         object! {
             "notice_dismissed" => self.notice_dismissed,
             "only_open" => self.only_open,
             "show_makers" => self.show_makers,
             "menu_at_side" => self.menu_at_side,
+            "start_fresh" => self.start_fresh,
+            "last" => last,
             "profiles" => Json::Object(profiles),
-            "port_lists" => Json::Object(port_lists),
+            "port_lists" => self.lists_to_json(),
         }
     }
 
@@ -96,11 +110,16 @@ impl Settings {
                 ("only_open", Json::Bool(value)) => settings.only_open = *value,
                 ("show_makers", Json::Bool(value)) => settings.show_makers = *value,
                 ("menu_at_side", Json::Bool(value)) => settings.menu_at_side = *value,
+                ("start_fresh", Json::Bool(value)) => settings.start_fresh = *value,
+                ("last", Json::Null) => {}
+                ("last", last @ Json::Object(_)) => {
+                    let profile = last.get("profile").and_then(Json::as_str).unwrap_or_default().to_string();
+                    // Not worth refusing to start for.
+                    let found = last.get("settings").and_then(|s| ScanSettings::from_json(s).ok());
+                    settings.last = found.map(|s| (profile, s));
+                }
                 ("port_lists", Json::Object(lists)) => {
-                    for (name, list) in lists {
-                        let text = |key| list.get(key).and_then(Json::as_str).unwrap_or("none").to_string();
-                        settings.port_lists.insert(name.clone(), Ports { tcp: text("tcp"), udp: text("udp") });
-                    }
+                    settings.port_lists.extend(lists.iter().map(|(name, list)| (name.clone(), Ports::from_json(list))));
                 }
                 ("profiles", Json::Object(profiles)) => {
                     for (name, profile) in profiles {
@@ -109,9 +128,11 @@ impl Settings {
                         settings.profiles.insert(name.clone(), profile);
                     }
                 }
-                ("notice_dismissed" | "only_open" | "show_makers" | "menu_at_side" | "profiles" | "port_lists", _) => {
-                    return Err(format!("\"{name}\" has the wrong kind of value"));
-                }
+                (
+                    "notice_dismissed" | "only_open" | "show_makers" | "menu_at_side" | "start_fresh" | "last"
+                    | "profiles" | "port_lists",
+                    _,
+                ) => return Err(format!("\"{name}\" has the wrong kind of value")),
                 _ => return Err(format!("\"{name}\" is not a setting")),
             }
         }
@@ -181,6 +202,31 @@ impl Settings {
         Ok(())
     }
 
+    fn lists_to_json(&self) -> Json {
+        let one = |p: &Ports| object! { "tcp" => p.tcp.as_str(), "udp" => p.udp.as_str() };
+        Json::Object(self.port_lists.iter().map(|(name, p)| (name.clone(), one(p))).collect())
+    }
+
+    /// The person's own port lists as a file for another computer or another version.
+    pub fn exported_lists(&self) -> String {
+        object! { "port_lists" => self.lists_to_json() }.pretty()
+    }
+
+    /// Adds the lists from such a file. A list with the same name is replaced. Returns their names.
+    pub fn import_lists(&mut self, text: &str) -> Result<Vec<String>> {
+        let json = Json::parse(text.trim_start_matches('\u{feff}')).map_err(|e| invalid(format!("this file: {e}")))?;
+        let Some(Json::Object(lists)) = json.get("port_lists") else {
+            return Err(invalid("this file holds no port lists"));
+        };
+        let mut names = Vec::new();
+        for (name, list) in lists {
+            let ports = Ports::from_json(list);
+            self.set_port_list(name, &ports.tcp, &ports.udp)?;
+            names.push(name.clone());
+        }
+        Ok(names)
+    }
+
     pub fn remove_port_list(&mut self, name: &str) -> Result<()> {
         self.port_lists.remove(name).map(|_| ()).ok_or_else(|| Error::NotFound(format!("port list \"{name}\"")))
     }
@@ -212,6 +258,7 @@ mod tests {
         let settings = Settings::update(&path, |s| {
             s.notice_dismissed = true;
             s.menu_at_side = true;
+            s.last = Some(("office lan".into(), lan.clone()));
             s.set_port_list("mine", "80,9000-9010", "")
         })
         .unwrap();
@@ -221,6 +268,10 @@ mod tests {
         let mut other = settings.clone();
         assert!(other.set_port_list("web", "80", "").is_err() && other.set_port_list("x", "99999", "").is_err());
         assert_eq!(Settings::load(&path).unwrap(), settings);
+        let mut elsewhere = Settings::default();
+        assert_eq!(elsewhere.import_lists(&settings.exported_lists()).unwrap(), ["mine"]);
+        assert_eq!(elsewhere.port_lists, settings.port_lists);
+        assert!(elsewhere.import_lists("{}").is_err() && elsewhere.import_lists("no").is_err());
         std::fs::remove_dir_all(folder).unwrap();
     }
 

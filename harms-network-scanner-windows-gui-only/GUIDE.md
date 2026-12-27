@@ -204,9 +204,14 @@ scans are kept" and "MAC addresses and makers".
 Menu
 Along the top of the window, or at its side.
 
+Start with the defaults
+The program opens with the Scan page as you left it. Tick this to start with the
+defaults every time. "Reset" on the Scan page does that once. Neither touches
+your profiles, port lists and saved scans.
+
 My port lists
-Name the ports you often look for. Type a name and the ports, and press "Save
-list". Your lists come first under "Port list" on the Scan page. To change a
+Name the ports you often look for. Press "Choose ports" to choose them, or type
+them, then give the list a name and press "Save list". Your lists come first under "Port list" on the Scan page. To change a
 list, click it, edit the ports and save it under the same name.
 
 
@@ -242,7 +247,10 @@ the devices you know.
 # Ports and port lists
 
   22,80,8000-8100     these ports
-  common              about 130 well-known services (the default)
+  quick               the 18 ports most often found open (the default):
+                      21-23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587, 993,
+                      995, 3389, 8080, 9100
+  common              about 130 well-known services
   web                 usual web ports
   well-known          1 to 1023
   all                 1 to 65535
@@ -253,13 +261,27 @@ These work for TCP. For UDP, type ports or use common; the default is none.
 A port list is a name for the ports you are after. The window offers them under
 "Port list". On the command line their names are:
 
-  common  web  rdp  remote-access  dns  file-sharing  mail  databases
-  printers  cameras  well-known  all  none
+  quick  popular-50  common  exposed
+  web  rdp  remote-access  file-sharing  mail  databases  dns  network-services
+  directory  printers  cameras  smart-home  phones  management  containers
+  well-known  all  none
 
-Make your own on the Settings page, or on the command line:
+The first line holds mixed lists of ports that people look for most, for when
+you do not know what is on a network; "exposed" are services that are often left
+open by mistake. The others go deeper into one kind of service. The mixed lists
+were picked by hand and are not a measured ranking.
+
+Make your own on the Settings page: press "Choose ports", click the ports you
+want, type a name and press "Save list". Or on the command line:
 
   harms-network-scanner-windows-gui-only ports save doors -p 80,554,8000-8010
   harms-network-scanner-windows-gui-only scan 192.168.1.0/24 --port-list doors
+
+Your lists stay when you install a newer version. To use them on another
+computer or in version 1, press "Export lists" and "Import lists", or:
+
+  harms-network-scanner-windows-gui-only ports export my-port-lists.json
+  harms-network-scanner-windows-gui-only ports import my-port-lists.json
 
 
 # What the results mean
@@ -325,7 +347,7 @@ This guide works there too. The first line lists the topics, the others read one
 
 A BASIC SCAN
 
-A whole network, with about 130 common ports on each device:
+A whole network, with the 18 most common ports on each device:
 
   harms-network-scanner-windows-gui-only scan 192.168.1.0/24
 

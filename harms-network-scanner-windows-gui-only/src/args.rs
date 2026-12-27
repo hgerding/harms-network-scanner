@@ -38,7 +38,7 @@ const SCAN: &[Opt] = &[
     long("targets-file", "FILE", "Read more targets from a file; # starts a comment"),
     opt('x', "exclude", "ADDRESSES", "Addresses to leave out"),
     long("port-list", "NAME", "A named list of ports, such as web, rdp or dns (see the ports list command)"),
-    opt('p', "ports", "PORTS", "TCP ports: 22,80,8000-8100, or common, well-known, web, all, none"),
+    opt('p', "ports", "PORTS", "TCP ports: 22,80,8000-8100, or quick, common, well-known, web, all, none"),
     opt('u', "udp", "PORTS", "UDP ports: 53,161, or common, none"),
     long("technique", "connect|syn", "connect needs no special rights; syn needs elevation, and Npcap on Windows"),
     long("discovery", "auto|arp|tcp|off", "How to find hosts; off scans every address"),
@@ -131,6 +131,8 @@ const COMMANDS: &[Command] = &[
         "Create or replace a port list of your own",
     ),
     command("ports remove", "NAME", (1, 1), &[], "Delete a port list of your own"),
+    command("ports export", "FILE", (1, 1), &[], "Write your own port lists to a file for another computer or version"),
+    command("ports import", "FILE", (1, 1), &[], "Add the port lists from such a file"),
     command("schedule list", "", (0, 0), &[TEXT_OR_JSON], "List schedules"),
     command(
         "schedule add",

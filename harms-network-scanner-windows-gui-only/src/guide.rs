@@ -6,7 +6,8 @@ pub const GUIDE: &str = include_str!("../GUIDE.md");
 pub fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
     let pages = GUIDE.trim_start_matches("# ").split("\n# ");
     pages.map(|page| {
-        page.split_once('\n').map_or((page, ""), |(title, text)| (title, text.trim_end().trim_matches('\n')))
+        page.split_once('\n')
+            .map_or((page, ""), |(title, text)| (title.trim_end(), text.trim_end().trim_start_matches(['\r', '\n'])))
     })
 }
 

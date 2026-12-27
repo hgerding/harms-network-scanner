@@ -22,7 +22,7 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
 };
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, SystemParametersInfoForDpi};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetKeyState, SetFocus, VK_CONTROL};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetKeyState, SetFocus, VK_CONTROL, VK_SPACE};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -348,6 +348,8 @@ pub enum Said {
     RightClick,
     Selection,
     DoubleClick,
+    /// A click on a row, or the space bar.
+    Press,
     Answer(LRESULT),
 }
 
@@ -575,6 +577,9 @@ impl Table {
                 }
                 LVN_KEYDOWN => {
                     let key = (*header.cast::<NMLVKEYDOWN>()).wVKey;
+                    if key == VK_SPACE {
+                        return Said::Press;
+                    }
                     if GetKeyState(VK_CONTROL as i32) < 0 {
                         match key {
                             0x43 => self.copy(),
@@ -585,6 +590,7 @@ impl Table {
                     Said::Nothing
                 }
                 NM_DBLCLK if (*header.cast::<NMITEMACTIVATE>()).iItem >= 0 => Said::DoubleClick,
+                NM_CLICK if (*header.cast::<NMITEMACTIVATE>()).iItem >= 0 => Said::Press,
                 NM_RETURN => Said::DoubleClick,
                 NM_RCLICK => Said::RightClick,
                 _ => Said::Nothing,

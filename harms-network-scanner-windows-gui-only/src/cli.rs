@@ -296,6 +296,13 @@ fn dispatch(args: &Args) -> Result<u8> {
             Settings::update(&paths.settings, |s| s.remove_port_list(&args.words[0]))?;
             eprintln!("Removed port list \"{}\".", args.words[0]);
         }
+        "ports export" => std::fs::write(&args.words[0], saved()?.exported_lists()).map_err(Error::from)?,
+        "ports import" => {
+            let text = std::fs::read_to_string(&args.words[0]).map_err(Error::from)?;
+            let mut names = Vec::new();
+            Settings::update(&paths.settings, |s| s.import_lists(&text).map(|found| names = found))?;
+            eprintln!("Added {}.", names.join(", "));
+        }
         "schedule list" => schedules(&store()?, output(args, false)?)?,
         "schedule add" => {
             let every =

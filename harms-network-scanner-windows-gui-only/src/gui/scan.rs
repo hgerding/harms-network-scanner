@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 use harms_network_scanner_windows_gui_only::plan::{self, Plan};
 use harms_network_scanner_windows_gui_only::ports::LISTS;
 use harms_network_scanner_windows_gui_only::runner::{self, Finished};
-use harms_network_scanner_windows_gui_only::settings::Ports;
+use harms_network_scanner_windows_gui_only::settings::{Ports, Settings};
 use harms_network_scanner_windows_gui_only::target::TargetSpec;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
@@ -93,6 +93,7 @@ pub struct ScanPage {
     /// For the targets, the ports and finding hosts.
     help: [Control; 3],
     clear: Control,
+    reset: Control,
     /// The first two, for the site, stand among the basics.
     options: [Control; 23],
     refresh: Control,
@@ -174,6 +175,7 @@ impl ScanPage {
                 },
             ),
             clear: button(page, "Clear", id::CLEAR),
+            reset: button(page, "Rese&t", id::RESET),
             options: [
                 name("Site (more notes under More options)"),
                 field(page),
@@ -232,7 +234,7 @@ impl ScanPage {
     }
 
     fn fill_choices(&self) {
-        self.basics[6].set_items(&["common", "well-known", "web", "all", "none"]);
+        self.basics[6].set_items(&["quick", "common", "well-known", "web", "all", "none"]);
         self.basics[8].set_items(&["none", "common"]);
         self.basics[10].combo_hint("Name");
         self.options[1].hint("Office, home…");
@@ -270,8 +272,40 @@ impl App {
     pub fn start_scan_page(&self) {
         // Offers the network this computer is on, so the first scan needs no typing.
         self.find_adapters();
+        let last = self.settings.borrow();
+        match last.last.clone().filter(|_| !last.start_fresh) {
+            Some((profile, settings)) => {
+                self.scan.show_profile_name(&profile);
+                self.fill_form(&settings);
+            }
+            None => self.fill_form(&self.usual_setup()),
+        }
+    }
+
+    fn usual_setup(&self) -> ScanSettings {
         let targets = self.adapters.borrow().iter().filter(|i| i.default).find_map(|i| i.suggested_target());
-        self.fill_form(&ScanSettings { targets: targets.unwrap_or_default(), ..Default::default() });
+        ScanSettings { targets: targets.unwrap_or_default(), ..Default::default() }
+    }
+
+    /// Back to how the page looks the very first time. Everything saved stays.
+    pub fn reset_form(&self) {
+        let question = "Set the Scan page back to the defaults? Your profiles, port lists and saved scans stay.";
+        if ask(self.main.0, question) {
+            self.scan.show_profile_name("");
+            self.fill_form(&self.usual_setup());
+        }
+    }
+
+    /// Remembers the page for the next time. A form with a mistake in it leaves the last one as it was.
+    pub fn keep_form(&self) {
+        if let Ok(settings) = self.read_form() {
+            let profile = self.scan.profile.borrow().clone();
+            // The window may be closing, so a full disk must not hold it open with a message.
+            let _ = Settings::update(&self.paths.settings, |s| {
+                s.last = Some((profile, settings));
+                Ok(())
+            });
+        }
     }
 
     pub fn arrange_scan(&self, to: &Layout, (width, height): (i32, i32)) {
@@ -329,7 +363,8 @@ impl App {
             to.put(*check, EDGE, top + 330 + 22 * index as i32, LEFT_WIDTH, 22);
         }
         let more = top + if p.options_shown.get() { 404 } else { 354 };
-        to.put(p.more, EDGE, more, LEFT_WIDTH, 30);
+        to.put(p.more, EDGE, more, LEFT_WIDTH - 98, 30);
+        to.put(p.reset, EDGE + LEFT_WIDTH - 90, more, 90, 30);
         to.put(p.start, EDGE, height - 42, LEFT_WIDTH, 42);
         to.put(p.plan, EDGE, more + 40, LEFT_WIDTH, height - 50 - (more + 40));
 
@@ -546,6 +581,7 @@ impl App {
         let ready = self.read_form().and_then(|settings| plan::describe(&settings).map(|_| settings));
         let Some(settings) = self.told(ready) else { return };
         let profile = self.settings.borrow().profiles.iter().find(|(_, p)| **p == settings).map(|(n, _)| n.clone());
+        self.keep_form();
         let store = self.store.clone();
         self.begin(move |stop, watch| {
             runner::run(&store, &settings, profile.as_deref(), "window", stop, watch).map(Some)

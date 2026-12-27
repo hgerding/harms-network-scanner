@@ -1,33 +1,49 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::Path;
 use std::thread::JoinHandle;
 
 use harms_network_scanner_windows_gui_only::makers::{Makers, SOURCE_NAME};
+use harms_network_scanner_windows_gui_only::ports::PortSet;
+use harms_network_scanner_windows_gui_only::settings::Settings;
 use harms_network_scanner_windows_gui_only::time::Time;
-use harms_network_scanner_windows_gui_only::{Error, Result};
+use harms_network_scanner_windows_gui_only::{Error, Proto, Result, services};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::scan::combo;
-use super::win::{Control, Table, TableRow, ask, ask_what_to_open, message, open_outside};
-use super::{App, EDGE, Layout, button, id, label};
+use super::win::{Control, Table, TableRow, ask, ask_what_to_open, ask_where_to_save, message, open_outside};
+use super::{App, EDGE, Layout, button, id, label, win};
+
+const HINT: &str = "Your own lists appear first under Port list on the Scan page. Click a list to change it.";
+const TICK_HINT: &str =
+    "Click a port to put it in the list below or take it out. Then give the list a name and save it.";
+const TICK: &str = "&Choose ports…";
+/// Added to the number of a UDP port to tell its row from the TCP one.
+const UDP: i64 = 1 << 16;
 
 pub struct SettingsPage {
     headings: [Control; 2],
     menu: [Control; 2],
+    start_fresh: Control,
     hint: Control,
     place: Control,
     open_folder: Control,
     makers: [Control; 3],
     update: RefCell<Option<JoinHandle<Result<Makers>>>>,
     pub lists: Table,
+    /// All ports with a name, to tick those that belong in the list below. Takes the place of `lists`.
+    pub ticks: Table,
+    ticking: Cell<bool>,
+    /// Tick ports, import, export.
+    list_actions: [Control; 3],
     /// Name, TCP and UDP, each a label and its field.
     fields: [Control; 6],
     actions: [Control; 2],
 }
 
 impl SettingsPage {
-    pub fn new(page: HWND, menu_at_side: bool, database: &Path) -> Self {
+    pub fn new(page: HWND, settings: &Settings, database: &Path) -> Self {
         let field = || {
             let style = WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32;
             Control::new(page, "EDIT", "", style, WS_EX_CLIENTEDGE, 0)
@@ -36,11 +52,15 @@ impl SettingsPage {
         let new = Self {
             headings: [label(page, "Settings", id::HEADING), label(page, "My port lists", id::HEADING)],
             menu: [name("Menu"), combo(page, id::MENU_PLACE, false)],
-            hint: label(
+            start_fresh: Control::new(
                 page,
-                "Your own lists appear first under Port list on the Scan page. Give a list a name and its ports, then save it.",
-                id::MUTED,
+                "BUTTON",
+                "Start with the defaults, not with the last setup",
+                WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32,
+                0,
+                id::START_FRESH,
             ),
+            hint: label(page, HINT, id::MUTED),
             place: label(page, &format!("Every scan is saved in {}", database.display()), id::MUTED),
             open_folder: button(page, "&Open folder", id::OPEN_FOLDER),
             makers: [
@@ -50,11 +70,21 @@ impl SettingsPage {
             ],
             update: RefCell::default(),
             lists: Table::new(page, id::LISTS, "My port lists", false),
+            ticks: Table::new(page, id::LISTS, "Ports to choose from", false),
+            ticking: Cell::new(false),
+            list_actions: [
+                button(page, TICK, id::TICK_PORTS),
+                button(page, "Import lists…", id::IMPORT_LISTS),
+                button(page, "Export lists…", id::EXPORT_LISTS),
+            ],
             fields: [name("Name"), field(), name("TCP ports"), field(), name("UDP ports"), field()],
             actions: [button(page, "Sa&ve list", id::SAVE_LIST), button(page, "&Remove", id::REMOVE_LIST)],
         };
         new.menu[1].set_items(&["along the top", "at the side"]);
-        new.menu[1].choose(menu_at_side.into());
+        new.menu[1].choose(settings.menu_at_side.into());
+        new.start_fresh.set_checked(settings.start_fresh);
+        new.ticks.set_columns(&[("Port", 14), ("Kind", 12), ("Usual service", 56), ("In the list", 18)]);
+        new.ticks.control.show(false);
         new.lists.set_columns(&[("Name", 30), ("TCP ports", 45), ("UDP ports", 25)]);
         new.lists.set_empty_text("No lists of your own yet.");
         new.fields[1].hint("Door cameras");
@@ -62,6 +92,11 @@ impl SettingsPage {
         new.fields[5].hint("none");
         new
     }
+}
+
+fn ports_in(field: Control, proto: Proto) -> Result<PortSet> {
+    let text = field.text();
+    PortSet::parse(if text.trim().is_empty() { "none" } else { &text }, proto)
 }
 
 fn today() -> String {
@@ -74,15 +109,21 @@ impl App {
         to.put(p.headings[0], EDGE, 18, width - 290, 36);
         to.put(p.menu[0], EDGE, 70, 60, 20);
         to.put(p.menu[1], EDGE + 64, 66, 180, 120);
-        to.put(p.place, EDGE + 270, 70, width - 270 - 120, 34);
-        to.put(p.open_folder, EDGE + width - 110, 64, 110, 30);
-        to.put(p.makers[0], EDGE, 113, width - 240, 34);
-        to.put(p.makers[1], EDGE + width - 228, 104, 110, 30);
-        to.put(p.makers[2], EDGE + width - 110, 104, 110, 30);
-        to.put(p.headings[1], EDGE, 158, width, 36);
-        to.put(p.hint, EDGE, 198, width, 20);
-        to.put(p.lists.control, EDGE, 226, width, height - 226 - 68);
-        p.lists.fit();
+        to.put(p.start_fresh, EDGE + 270, 69, 400, 22);
+        to.put(p.place, EDGE, 113, width - 120, 34);
+        to.put(p.open_folder, EDGE + width - 110, 104, 110, 30);
+        to.put(p.makers[0], EDGE, 151, width - 240, 34);
+        to.put(p.makers[1], EDGE + width - 228, 142, 110, 30);
+        to.put(p.makers[2], EDGE + width - 110, 142, 110, 30);
+        to.put(p.headings[1], EDGE, 192, width - 400, 36);
+        for (index, button) in (0..).zip(p.list_actions) {
+            to.put(button, EDGE + width - 386 + 132 * index, 192, 122, 30);
+        }
+        to.put(p.hint, EDGE, 230, width, 20);
+        for table in [&p.lists, &p.ticks] {
+            to.put(table.control, EDGE, 256, width, height - 256 - 68);
+            table.fit();
+        }
         let part = (width - 210 - 24) / 3;
         for (index, pair) in (0..).zip(p.fields.chunks(2)) {
             to.put(pair[0], EDGE + (part + 12) * index, height - 56, part, 20);
@@ -185,11 +226,89 @@ impl App {
         }
     }
 
+    /// Swaps the person's lists for all known ports, and back.
+    pub fn flip_ticks(&self) {
+        let p = &self.options;
+        let show = !p.ticking.get();
+        p.ticking.set(show);
+        if show {
+            self.show_ticks();
+        }
+        p.ticks.control.show(show);
+        p.lists.control.show(!show);
+        p.list_actions[0].set_text(if show { "&Back to my lists" } else { TICK });
+        p.hint.set_text(if show { TICK_HINT } else { HINT });
+    }
+
+    fn show_ticks(&self) {
+        let p = &self.options;
+        let mut rows = Vec::new();
+        for (proto, field, kind) in [(Proto::Tcp, 3, "TCP"), (Proto::Udp, 5, "UDP")] {
+            // While something is mistyped nothing is ticked; saving will name the mistake.
+            let chosen: HashSet<u16> = ports_in(p.fields[field], proto).map(|p| p.iter().collect()).unwrap_or_default();
+            for port in services::common(proto) {
+                let mark = if chosen.contains(&port) { "added" } else { "" };
+                let service = services::name(proto, port).unwrap_or_default();
+                let cells = vec![port.to_string(), kind.to_string(), service.to_string(), mark.to_string()];
+                rows.push(TableRow {
+                    id: i64::from(port) + if kind == "UDP" { UDP } else { 0 },
+                    cells,
+                    color: Some((3, win::GOOD)),
+                    ..Default::default()
+                });
+            }
+        }
+        p.ticks.set_rows(rows, true);
+    }
+
+    pub fn flip_port(&self) {
+        let p = &self.options;
+        let Some(id) = p.ticks.selected().first().copied() else { return };
+        let (field, proto) = if id >= UDP { (p.fields[5], Proto::Udp) } else { (p.fields[3], Proto::Tcp) };
+        if let Some(ports) = self.told(ports_in(field, proto)) {
+            field.set_text(&ports.flip((id % UDP) as u16).to_string());
+            self.show_ticks();
+        }
+    }
+
+    pub fn change_start(&self) {
+        let fresh = self.options.start_fresh.checked();
+        self.change_settings(|s| {
+            s.start_fresh = fresh;
+            Ok(())
+        });
+    }
+
+    pub fn export_lists(&self) {
+        if let Some(path) = ask_where_to_save(self.main.0, "my-port-lists.json", "json") {
+            self.told(std::fs::write(path, self.settings.borrow().exported_lists()).map_err(Error::from));
+        }
+    }
+
+    pub fn import_lists(&self) {
+        let Some(path) = ask_what_to_open(self.main.0, "json") else { return };
+        let Some(text) = self.told(std::fs::read_to_string(path).map_err(Error::from)) else { return };
+        let mut new = Settings::default();
+        let Some(names) = self.told(new.import_lists(&text)) else { return };
+        let known: Vec<String> =
+            names.iter().filter(|name| self.settings.borrow().port_lists.contains_key(*name)).cloned().collect();
+        let question = format!("You already have {}. Replace with the lists from the file?", known.join(", "));
+        if (known.is_empty() || ask(self.main.0, &question))
+            && self.change_settings(|s| s.import_lists(&text).map(drop))
+        {
+            self.show_own_lists();
+            self.show_port_lists();
+        }
+    }
+
     pub fn save_own_list(&self) {
         let [name, tcp, udp] = [1, 3, 5].map(|i| self.options.fields[i].text());
         if self.change_settings(|s| s.set_port_list(&name, &tcp, &udp)) {
             for index in [1, 3, 5] {
                 self.options.fields[index].set_text("");
+            }
+            if self.options.ticking.get() {
+                self.flip_ticks();
             }
             self.show_own_lists();
             self.show_port_lists();

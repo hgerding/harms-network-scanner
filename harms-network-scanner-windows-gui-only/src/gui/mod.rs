@@ -107,6 +107,11 @@ mod id {
     pub const OPEN_FOLDER: u16 = 604;
     pub const UPDATE_MAKERS: u16 = 605;
     pub const IMPORT_MAKERS: u16 = 606;
+    pub const TICK_PORTS: u16 = 607;
+    pub const EXPORT_LISTS: u16 = 608;
+    pub const IMPORT_LISTS: u16 = 609;
+    pub const START_FRESH: u16 = 610;
+    pub const RESET: u16 = 611;
     pub const SHOW_MAKERS: u16 = 217;
     pub const REFRESH_SEND: u16 = 218;
     pub const SEARCH: u16 = 219;
@@ -347,7 +352,7 @@ impl App {
             scan: scan::ScanPage::new(pages[0].0, !settings.notice_dismissed),
             history: history::HistoryPage::new(pages[1].0),
             other: other::OtherPages::new(pages[2].0, pages[3].0, pages[5].0),
-            options: settings::SettingsPage::new(pages[4].0, settings.menu_at_side, &paths.database),
+            options: settings::SettingsPage::new(pages[4].0, &settings, &paths.database),
             adapters: RefCell::default(),
             makers: RefCell::new(Makers::load(paths.data_folder())),
             settings: RefCell::new(settings),
@@ -409,7 +414,7 @@ impl App {
             Page::History => &[&self.history.scans],
             Page::Profiles => &[&self.other.profiles, &self.other.schedules],
             Page::Adapters => &[&self.other.adapters],
-            Page::Settings => &[&self.options.lists],
+            Page::Settings => &[&self.options.lists, &self.options.ticks],
             Page::Guide => &[],
         };
         tables.iter().for_each(|table| table.search(&text));
@@ -587,6 +592,7 @@ impl App {
             },
             WM_CLOSE => {
                 if self.may_close() {
+                    self.keep_form();
                     // SAFETY: the window belongs to this thread.
                     unsafe { DestroyWindow(self.main.0) };
                 }
@@ -618,6 +624,7 @@ impl App {
             &self.other.schedules,
             &self.other.adapters,
             &self.options.lists,
+            &self.options.ticks,
         ];
         let table = tables.into_iter().find(|t| t.control.0 == hwndFrom)?;
         let is_devices = [self.scan.results.control, self.history.details.control].contains(&table.control);
@@ -628,6 +635,10 @@ impl App {
             Said::Selection => self.soon(),
             Said::RightClick if is_devices => self.device_menu(table),
             Said::RightClick => {}
+            Said::Press if table.control == self.options.ticks.control => self.flip_port(),
+            Said::Press => {}
+            // The second click of a quick pair counts as well.
+            Said::DoubleClick if table.control == self.options.ticks.control => self.flip_port(),
             Said::DoubleClick => {
                 if is_devices {
                     self.go_to(table);
@@ -724,6 +735,11 @@ impl App {
             id::COPY_CRON => self.copy_command(3),
             id::SCAN_ADAPTER => self.scan_adapter(),
             id::OPEN_FOLDER => self.open_folder(),
+            id::TICK_PORTS => self.flip_ticks(),
+            id::EXPORT_LISTS => self.export_lists(),
+            id::IMPORT_LISTS => self.import_lists(),
+            id::START_FRESH => self.change_start(),
+            id::RESET => self.reset_form(),
             id::SAVE_LIST => self.save_own_list(),
             id::REMOVE_LIST => self.remove_own_list(),
             id::REFRESH_ADAPTERS => self.show_adapters(),
