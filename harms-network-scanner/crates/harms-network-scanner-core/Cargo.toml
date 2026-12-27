@@ -34,10 +34,14 @@ tokio-util = "0.7.20"
 toml = "1.2.3"
 
 [target."cfg(unix)".dependencies]
-# Direct calls to Linux.
+# Direct calls to Linux, macOS and OpenBSD.
 libc = "0.2.192"
-# Ping on Linux.
+# Ping on Linux and macOS, and for root on OpenBSD.
 surge-ping = "0.9.1"
+
+[target."cfg(target_os = \"macos\")".dependencies]
+# Choosing the adapter on macOS.
+socket2 = { version = "0.6.7", features = ["all"] }
 
 [target."cfg(windows)".dependencies]
 # Direct calls to Windows: ping, ARP, administrator check, finding Npcap.

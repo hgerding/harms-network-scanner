@@ -1,0 +1,330 @@
+//! What macOS and OpenBSD have in common: the table of neighbours, and whole Ethernet frames through the
+//! Berkeley Packet Filter. The layouts are those of `net/route.h` and `net/bpf.h`.
+
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+/// A neighbour, the number of the adapter it is behind, and its MAC when it answered.
+pub type Neighbour = (IpAddr, u32, Option<[u8; 6]>);
+
+/// Where the two systems differ in a message about one neighbour.
+#[derive(Clone, Copy)]
+struct Layout {
+    /// The length of the first part. OpenBSD writes it in each message.
+    header: Option<usize>,
+    index: usize,
+    addresses: usize,
+    /// Each address is filled up to a multiple of this.
+    align: usize,
+    inet6: u8,
+}
+
+#[cfg(any(target_os = "macos", test))]
+const MACOS: Layout = Layout { header: Some(92), index: 4, addresses: 12, align: 4, inet6: 30 };
+#[cfg(any(target_os = "openbsd", test))]
+const OPENBSD: Layout = Layout { header: None, index: 6, addresses: 12, align: 8, inet6: 24 };
+
+fn read<const N: usize>(bytes: &[u8], at: usize) -> Option<[u8; N]> {
+    bytes.get(at..at + N)?.try_into().ok()
+}
+
+fn parse(mut bytes: &[u8], layout: Layout) -> Vec<Neighbour> {
+    let mut list = Vec::new();
+    while let Some(length) = read(bytes, 0).map(|l| u16::from_ne_bytes(l) as usize) {
+        let Some(message) = bytes.get(..length).filter(|m| !m.is_empty()) else { break };
+        list.extend(one(message, layout));
+        bytes = &bytes[length..];
+    }
+    list
+}
+
+fn one(message: &[u8], layout: Layout) -> Option<Neighbour> {
+    const INET: u8 = 2;
+    const LINK: u8 = 18;
+    const TARGET_AND_ANSWER: u32 = 0b11;
+    let index = u16::from_ne_bytes(read(message, layout.index)?) as u32;
+    if u32::from_ne_bytes(read(message, layout.addresses)?) & TARGET_AND_ANSWER != TARGET_AND_ANSWER {
+        return None;
+    }
+    let header = layout.header.or_else(|| Some(u16::from_ne_bytes(read(message, 4)?) as usize))?;
+    let target = message.get(header..)?;
+    let length = (*target.first()? as usize).max(1).next_multiple_of(layout.align);
+    let ip: IpAddr = match *target.get(1)? {
+        INET => Ipv4Addr::from(read::<4>(target, 4)?).into(),
+        family if family == layout.inet6 => {
+            let mut ip: [u8; 16] = read(target, 8)?;
+            // Inside the system the number of the adapter is written into a link-local address.
+            if Ipv6Addr::from(ip).is_unicast_link_local() {
+                ip[2..4].fill(0);
+            }
+            Ipv6Addr::from(ip).into()
+        }
+        _ => return None,
+    };
+    let answer = target.get(length..)?;
+    if *answer.get(1)? != LINK {
+        return None;
+    }
+    let name_length = *answer.get(5)? as usize;
+    let mac = if *answer.get(6)? == 6 { read::<6>(answer, 8 + name_length) } else { None };
+    // Groups of devices are in the table as well.
+    let group = ip.is_multicast() || mac.is_some_and(|mac| mac[0] & 1 == 1);
+    (!group).then_some((ip, index, mac.filter(|mac| *mac != [0; 6])))
+}
+
+/// Takes the next frame out of what the packet filter delivered, and moves `at` behind it.
+fn next_frame<'a>(delivered: &'a [u8], at: &mut usize) -> Option<&'a [u8]> {
+    const ALIGN: usize = 4;
+    let rest = delivered.get(*at..)?;
+    let captured = u32::from_ne_bytes(read(rest, 8)?) as usize;
+    let header = u16::from_ne_bytes(read(rest, 16)?) as usize;
+    let frame = rest.get(header..header.checked_add(captured)?);
+    *at += (header + captured).max(1).next_multiple_of(ALIGN);
+    frame
+}
+
+#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+pub use system::{Bpf, table};
+
+#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+mod system {
+    use std::ffi::{c_int, c_ulong};
+    use std::fs::{File, OpenOptions};
+    use std::io::{self, Read, Write};
+    use std::os::fd::AsRawFd;
+    use std::sync::Mutex;
+
+    use super::*;
+
+    #[cfg(target_os = "macos")]
+    const LAYOUT: Layout = MACOS;
+    #[cfg(target_os = "openbsd")]
+    const LAYOUT: Layout = OPENBSD;
+
+    /// The neighbours the system knows by ARP, or with `v6` by Neighbor Discovery.
+    pub fn table(v6: bool) -> Vec<Neighbour> {
+        let family = if v6 { libc::AF_INET6 } else { libc::AF_INET };
+        let question = [
+            libc::CTL_NET,
+            libc::PF_ROUTE,
+            0,
+            family,
+            libc::NET_RT_FLAGS,
+            libc::RTF_LLINFO,
+            /* routing table */ 0,
+        ];
+        // Only OpenBSD has several routing tables.
+        let question = &question[..if cfg!(target_os = "openbsd") { 7 } else { 6 }];
+        // The table can grow between asking for its size and for its contents.
+        for _ in 0..3 {
+            let Ok(size) = ask(question, None) else { break };
+            let mut buffer = vec![0u8; size + size / 4 + 1024];
+            if let Ok(length) = ask(question, Some(&mut buffer)) {
+                return parse(&buffer[..length.min(buffer.len())], LAYOUT);
+            }
+        }
+        Vec::new()
+    }
+
+    /// Returns the length of the answer.
+    fn ask(question: &[c_int], buffer: Option<&mut [u8]>) -> io::Result<usize> {
+        let mut length = buffer.as_ref().map_or(0, |b| b.len());
+        let target = buffer.map_or(std::ptr::null_mut(), |b| b.as_mut_ptr());
+        // SAFETY: the question is only read, and the buffer is live and passed with its real size.
+        let result = unsafe {
+            libc::sysctl(
+                question.as_ptr().cast_mut(),
+                question.len() as _,
+                target.cast(),
+                &mut length,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if result == 0 { Ok(length) } else { Err(io::Error::last_os_error()) }
+    }
+
+    /// `_IOW('B', 109, struct timeval)`
+    const BIOCSRTIMEOUT: c_ulong = 0x8010_426d;
+
+    /// One adapter, opened for whole Ethernet frames.
+    pub struct Bpf {
+        file: File,
+        received: Mutex<Received>,
+    }
+
+    struct Received {
+        buffer: Vec<u8>,
+        length: usize,
+        at: usize,
+    }
+
+    impl Bpf {
+        pub fn open(adapter: &str) -> io::Result<Self> {
+            const WANTED_BUFFER: libc::c_uint = 512 * 1024;
+            let file = device()?;
+            let mut name = [0u8; 32];
+            // The rest of this `struct ifreq` is not used, and its name ends with a zero.
+            if adapter.len() >= libc::IFNAMSIZ {
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+            name[..adapter.len()].copy_from_slice(adapter.as_bytes());
+            let wait = libc::timeval { tv_sec: 0, tv_usec: 100_000 };
+            let mut size = WANTED_BUFFER;
+            let yes: libc::c_uint = 1;
+            // SAFETY: each call gets a live value of the type that belongs to it. The size of the buffer
+            // has to be set before the adapter.
+            unsafe {
+                control(&file, libc::BIOCSBLEN, (&raw mut size).cast())?;
+                control(&file, libc::BIOCSETIF, name.as_mut_ptr().cast())?;
+                control(&file, libc::BIOCIMMEDIATE, (&raw const yes).cast_mut().cast())?;
+                control(&file, libc::BIOCSHDRCMPLT, (&raw const yes).cast_mut().cast())?;
+                control(&file, BIOCSRTIMEOUT, (&raw const wait).cast_mut().cast())?;
+                control(&file, libc::BIOCGBLEN, (&raw mut size).cast())?;
+            }
+            let received = Received { buffer: vec![0; size as usize], length: 0, at: 0 };
+            Ok(Self { file, received: Mutex::new(received) })
+        }
+
+        pub fn send(&self, frame: &[u8]) -> io::Result<()> {
+            (&self.file).write(frame).map(drop)
+        }
+
+        /// `None` when nothing arrived for a moment.
+        pub fn receive(&self, buffer: &mut [u8]) -> io::Result<Option<usize>> {
+            let mut received = self.received.lock().map_err(|_| io::Error::other("receiver failed"))?;
+            let Received { buffer: all, length, at } = &mut *received;
+            if *at >= *length {
+                *at = 0;
+                *length = 0;
+                *length = match (&self.file).read(all) {
+                    Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted) => 0,
+                    other => other?,
+                };
+            }
+            let Some(frame) = next_frame(&all[..*length], at) else {
+                *at = *length;
+                return Ok(None);
+            };
+            let size = frame.len().min(buffer.len());
+            buffer[..size].copy_from_slice(&frame[..size]);
+            Ok(Some(size))
+        }
+    }
+
+    /// # Safety
+    /// `value` must point to what this request reads or writes.
+    unsafe fn control(file: &File, request: c_ulong, value: *mut libc::c_void) -> io::Result<()> {
+        // SAFETY: the caller answers for the value, and the file is open.
+        if unsafe { libc::ioctl(file.as_raw_fd(), request, value) } < 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(())
+        }
+    }
+
+    fn device() -> io::Result<File> {
+        let open = |path: &str| OpenOptions::new().read(true).write(true).open(path);
+        if cfg!(target_os = "openbsd") {
+            return open("/dev/bpf");
+        }
+        // Each of these can be used by one program at a time.
+        for number in 0..256 {
+            match open(&format!("/dev/bpf{number}")) {
+                Err(e) if e.kind() == io::ErrorKind::ResourceBusy => {}
+                other => return other,
+            }
+        }
+        Err(io::ErrorKind::ResourceBusy.into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MAC: [u8; 6] = [2, 0, 0, 0, 0, 9];
+
+    fn message(layout: Layout, ip: IpAddr, mac: Option<[u8; 6]>) -> Vec<u8> {
+        let header = layout.header.unwrap_or(96);
+        let mut m = vec![0u8; header];
+        if layout.header.is_none() {
+            m[4..6].copy_from_slice(&(header as u16).to_ne_bytes());
+        }
+        m[layout.index..][..2].copy_from_slice(&3u16.to_ne_bytes());
+        m[layout.addresses..][..4].copy_from_slice(&3u32.to_ne_bytes());
+        let target = match ip {
+            IpAddr::V4(ip) => [&[16, 2, 0, 0][..], &ip.octets(), &[0; 8]].concat(),
+            IpAddr::V6(ip) => [&[28, layout.inet6, 0, 0, 0, 0, 0, 0][..], &ip.octets(), &[0; 4]].concat(),
+        };
+        m.extend(target);
+        m.resize(header + (m.len() - header).next_multiple_of(layout.align), 0);
+        m.extend([20, 18, 3, 0, 6, 3, if mac.is_some() { 6 } else { 0 }, 0]);
+        m.extend(b"en0");
+        m.extend(mac.unwrap_or_default());
+        m.resize(m.len().next_multiple_of(8), 0);
+        let length = m.len() as u16;
+        m[..2].copy_from_slice(&length.to_ne_bytes());
+        m
+    }
+
+    #[test]
+    fn reads_the_neighbours_of_macos_and_openbsd() {
+        let ip = |text: &str| text.parse::<IpAddr>().unwrap();
+        for layout in [MACOS, OPENBSD] {
+            let all = [
+                message(layout, ip("10.0.0.9"), Some(MAC)),
+                message(layout, ip("10.0.0.10"), None),
+                message(layout, ip("10.0.0.255"), Some([0xff; 6])),
+                message(layout, ip("224.0.0.251"), Some([1, 0, 0x5e, 0, 0, 0xfb])),
+                message(layout, ip("fe80:3::9"), Some(MAC)),
+            ]
+            .concat();
+            let wanted = [(ip("10.0.0.9"), 3, Some(MAC)), (ip("10.0.0.10"), 3, None), (ip("fe80::9"), 3, Some(MAC))];
+            assert_eq!(parse(&all, layout), wanted);
+            for length in 0..all.len() {
+                parse(&all[..length], layout);
+            }
+            for at in 0..all.len() {
+                for value in 0..=255 {
+                    let mut damaged = all.clone();
+                    damaged[at] = value;
+                    parse(&damaged, layout);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn takes_every_frame_out_of_one_delivery() {
+        let frame = |data: &[u8]| {
+            let mut f = vec![0u8; 18];
+            f[8..12].copy_from_slice(&(data.len() as u32).to_ne_bytes());
+            f[16..18].copy_from_slice(&18u16.to_ne_bytes());
+            f.extend(data);
+            f.resize(f.len().next_multiple_of(4), 0);
+            f
+        };
+        let all = [frame(b"first"), frame(b"second one")].concat();
+        let mut at = 0;
+        assert_eq!(next_frame(&all, &mut at), Some(&b"first"[..]));
+        assert_eq!(next_frame(&all, &mut at), Some(&b"second one"[..]));
+        assert_eq!(next_frame(&all, &mut at), None);
+        for start in 0..all.len() {
+            for value in 0..=255 {
+                let mut damaged = all.clone();
+                damaged[start] = value;
+                let mut at = 0;
+                while next_frame(&damaged, &mut at).is_some() {}
+            }
+        }
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "openbsd"))]
+    #[test]
+    fn asks_the_system() {
+        // Which neighbours there are depends on the network, but asking has to work.
+        for v6 in [false, true] {
+            assert!(table(v6).iter().all(|(ip, index, _)| ip.is_ipv6() == v6 && *index > 0));
+        }
+    }
+}

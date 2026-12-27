@@ -36,6 +36,9 @@ pub fn classify(error: io::Error) -> io::Result<PortState> {
         TimedOut | HostUnreachable | NetworkUnreachable | PermissionDenied | NetworkDown => Ok(PortState::Timeout),
         // Windows says this about a remote address it will not talk to, such as a network address.
         AddrNotAvailable if cfg!(windows) => Ok(PortState::Timeout),
+        // macOS and OpenBSD say this when nobody answered ARP.
+        #[cfg(unix)]
+        _ if error.raw_os_error() == Some(libc::EHOSTDOWN) => Ok(PortState::Timeout),
         _ => Err(error),
     }
 }

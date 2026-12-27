@@ -179,9 +179,10 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
         with_logo(WindowBuilder::new()).with_title(DISPLAY_NAME).with_inner_size(LogicalSize::new(1180.0, 780.0));
     let config = WindowConfig::new()
         .with_window(window)
-        .with_menu(None)
         .with_data_directory(browser_data)
         .with_custom_head(format!("<style>{}</style>", include_str!("style.css")));
+    // On a Mac the keys for copy, paste and quit only work with the menu they belong to.
+    let config = if cfg!(target_os = "macos") { config } else { config.with_menu(None) };
     LaunchBuilder::desktop().with_cfg(config).with_context(Services { store, paths }).launch(Root);
     Ok(())
 }

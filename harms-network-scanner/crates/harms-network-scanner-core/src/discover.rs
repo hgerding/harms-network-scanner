@@ -99,7 +99,7 @@ impl Discoverer {
         let started = Instant::now();
         let mut attempts: FuturesUnordered<BoxFuture<'_, Option<Reply>>> = FuturesUnordered::new();
         // ARP has the last word on this segment, so a few ports are enough there.
-        // Linux has no way to ask ARP directly, so there they also make the system ask.
+        // Other systems have no way to ask ARP directly, so there they also make the system ask.
         let ports = match (arp_only, on_segment) {
             (true, _) if cfg!(windows) => 0,
             (_, true) => 3,
@@ -175,6 +175,11 @@ impl Discoverer {
             if matches!(entry, Some(Some(_))) && self.known_before.contains(&ip) {
                 // The entry may be left over from a host that has gone. The probes above make the
                 // system check it again, and by then it is either confirmed or marked as failed.
+                if cfg!(any(target_os = "macos", target_os = "openbsd")) {
+                    // These keep an entry for up to 20 minutes without checking it, so it proves nothing.
+                    let reason = format!("no reply; it answered {asking} earlier and may be gone now");
+                    return Found { liveness: Liveness::Unknown, reason, latency: None, mac: entry.flatten() };
+                }
                 tokio::time::sleep(ARP_RECHECK).await;
                 entry = self.neighbour(ip, interface);
             }
@@ -233,6 +238,34 @@ fn alive(reply: Reply) -> Found {
 pub struct Pinger {
     v4: Option<surge_ping::Client>,
     v6: Option<surge_ping::Client>,
+    #[cfg(target_os = "openbsd")]
+    enabled: bool,
+}
+
+/// OpenBSD lets nobody but root send a ping, except through its own program.
+#[cfg(target_os = "openbsd")]
+async fn ping_program(ip: IpAddr, timeout: Duration, route: &Route) -> io::Result<Option<Duration>> {
+    /// A user may not start many programs at once.
+    static AT_ONCE: Semaphore = Semaphore::const_new(24);
+    let _permit = AT_ONCE.acquire().await.map_err(io::Error::other)?;
+    let link_local = matches!(ip, IpAddr::V6(ip) if ip.is_unicast_link_local());
+    let target = if link_local { format!("{ip}%{}", route.scope()) } else { ip.to_string() };
+    let mut ping = std::process::Command::new(if ip.is_ipv6() { "/sbin/ping6" } else { "/sbin/ping" });
+    ping.args(["-n", "-q", "-c", "1", "-w", &timeout.as_secs_f64().ceil().max(1.0).to_string()]);
+    if let Some(source) = route.source(ip.is_ipv6()).filter(|_| !link_local) {
+        ping.args(["-I", &source.to_string()]);
+    }
+    ping.arg(target).stdin(std::process::Stdio::null());
+    let started = Instant::now();
+    let output = tokio::task::spawn_blocking(move || ping.output()).await.map_err(io::Error::other)??;
+    if !output.status.success() {
+        return Ok(None);
+    }
+    // round-trip min/avg/max/std-dev = 0.329/0.329/0.329/0.000 ms
+    let text = String::from_utf8_lossy(&output.stdout);
+    let shortest = text.rsplit_once("= ").and_then(|(_, times)| times.split('/').next()?.parse::<f64>().ok());
+    let shortest = shortest.and_then(|ms| Duration::try_from_secs_f64(ms / 1000.0).ok());
+    Ok(Some(shortest.unwrap_or_else(|| started.elapsed())))
 }
 
 #[cfg(unix)]
@@ -243,23 +276,42 @@ impl Pinger {
             let mut config = surge_ping::Config::builder().kind(kind);
             if let Some(interface) = &route.interface {
                 config = config.interface(&interface.name);
+                if let Some(index) = std::num::NonZeroU32::new(interface.index) {
+                    config = config.interface_index(index);
+                }
             }
             surge_ping::Client::new(&config.build()).ok()
         };
-        Self { v4: client(surge_ping::ICMP::V4), v6: client(surge_ping::ICMP::V6) }
+        Self {
+            v4: client(surge_ping::ICMP::V4),
+            v6: client(surge_ping::ICMP::V6),
+            #[cfg(target_os = "openbsd")]
+            enabled: true,
+        }
     }
 
     pub fn none() -> Self {
-        Self { v4: None, v6: None }
+        Self {
+            v4: None,
+            v6: None,
+            #[cfg(target_os = "openbsd")]
+            enabled: false,
+        }
     }
 
     pub fn available(&self) -> bool {
-        self.v4.is_some()
+        self.v4.is_some() || cfg!(target_os = "openbsd")
     }
 
     async fn ping(&self, ip: IpAddr, timeout: Duration, route: &Route) -> io::Result<Option<Duration>> {
         use std::hash::{BuildHasher, RandomState};
-        let Some(client) = (if ip.is_ipv6() { &self.v6 } else { &self.v4 }) else { return Ok(None) };
+        let Some(client) = (if ip.is_ipv6() { &self.v6 } else { &self.v4 }) else {
+            #[cfg(target_os = "openbsd")]
+            if self.enabled {
+                return ping_program(ip, timeout, route).await;
+            }
+            return Ok(None);
+        };
         let id = RandomState::new().hash_one(ip) as u16;
         let mut pinger = client.pinger(ip, surge_ping::PingIdentifier(id)).await;
         pinger.timeout(timeout).scope_id(route.scope());
@@ -364,5 +416,21 @@ fn windows_ping(ip: Ipv4Addr, source: Option<IpAddr>, timeout: Duration) -> Opti
         let reply = (replies > 0).then(|| buffer.as_ptr().cast::<ICMP_ECHO_REPLY>().read());
         IcmpCloseHandle(handle);
         reply.filter(|r| r.Status == 0).map(|r| Duration::from_millis(r.RoundTripTime as u64))
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn pings_this_computer() {
+        let route = Route::default();
+        let pinger = Pinger::new(&route);
+        // Some systems let this user send no ping, and then discovery goes on without it.
+        if pinger.available() {
+            let answer = pinger.ping([127, 0, 0, 1].into(), Duration::from_secs(2), &route).await;
+            assert!(matches!(answer, Ok(Some(_))), "{answer:?}");
+        }
     }
 }

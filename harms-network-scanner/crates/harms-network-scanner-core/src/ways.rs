@@ -82,11 +82,26 @@ fn service(port: u16, banner: &str, known: bool) -> Service {
 
 /// `banner` is what the port said in the scan, and `purpose` what it is usually for.
 pub fn way_to(ip: IpAddr, port: Option<u16>, banner: &str, purpose: Option<&str>) -> Way {
-    Finder { windows: cfg!(windows), installed: &installed, zone: &zone }.way_to(ip, port, banner, purpose)
+    Finder { system: OWN, installed: &installed, zone: &zone }.way_to(ip, port, banner, purpose)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum System {
+    Windows,
+    Mac,
+    Other,
+}
+
+const OWN: System = if cfg!(windows) {
+    System::Windows
+} else if cfg!(target_os = "macos") {
+    System::Mac
+} else {
+    System::Other
+};
+
 struct Finder<'a> {
-    windows: bool,
+    system: System,
     /// The full path of the first of these programs that is there.
     installed: &'a dyn Fn(&[&str]) -> Option<PathBuf>,
     /// The number of the adapter behind which a link-local address was seen.
@@ -131,8 +146,17 @@ impl Finder<'_> {
                 add("No program on this computer is known to go with it.");
                 None
             }
-            _ if !self.windows => {
-                add("Programs are only started on Windows. Copy the address to use it in your own program.");
+            // These come with every Mac, and it knows which program belongs to such an address.
+            Service::Ssh if self.system == System::Mac && !link_local => {
+                add("It signs in with your user name on this Mac.");
+                open_on_mac("Start SSH in Terminal", format!("ssh://{at}"))
+            }
+            Service::Vnc if self.system == System::Mac => open_on_mac("Open Screen Sharing", format!("vnc://{at}")),
+            Service::Shares if self.system == System::Mac && !link_local => {
+                open_on_mac("Open shared folders", format!("smb://{}", in_address(ip)))
+            }
+            _ if self.system != System::Windows => {
+                add("This program cannot start one for it here. Copy the address to use it in your own program.");
                 None
             }
             Service::Ssh | Service::Telnet => {
@@ -202,6 +226,10 @@ fn page(address: String, text: String) -> Way {
     Way { text, main: Some((format!("Open {address}"), Action::Page(address))), maybe: None }
 }
 
+fn open_on_mac(button: &str, address: String) -> Option<(String, Action)> {
+    program(button, "/usr/bin/open".into(), &[&address])
+}
+
 fn program(button: &str, path: PathBuf, arguments: &[&str]) -> Option<(String, Action)> {
     let arguments = arguments.iter().map(|a| a.to_string()).collect();
     Some((button.into(), Action::Program { path, arguments }))
@@ -242,7 +270,7 @@ mod tests {
 
     fn way(installed: fn(&[&str]) -> Option<PathBuf>, ip: &str, port: u16, banner: &str) -> Way {
         let purpose = services::name(Proto::Tcp, port);
-        let finder = Finder { windows: true, installed: &installed, zone: &|_| Some(7) };
+        let finder = Finder { system: System::Windows, installed: &installed, zone: &|_| Some(7) };
         finder.way_to(ip.parse().unwrap(), Some(port), banner, purpose)
     }
 
@@ -303,5 +331,24 @@ mod tests {
         let device = |ip: &str| way_to(ip.parse().unwrap(), None, "", None);
         assert_eq!(opens(&device("10.0.0.5")), "http://10.0.0.5/");
         assert_eq!(opens(&device("fe80::1")), "");
+    }
+
+    #[test]
+    fn a_mac_opens_what_it_has_and_others_only_explain() {
+        for (system, ip, port, wanted) in [
+            (System::Mac, "10.0.0.5", 22, "/usr/bin/open ssh://10.0.0.5:22"),
+            (System::Mac, "fd00::5", 22, "/usr/bin/open ssh://[fd00::5]:22"),
+            (System::Mac, "10.0.0.5", 5900, "/usr/bin/open vnc://10.0.0.5:5900"),
+            (System::Mac, "fd00::5", 445, "/usr/bin/open smb://[fd00::5]"),
+            (System::Mac, "10.0.0.5", 3389, ""),
+            (System::Mac, "fe80::5", 22, ""),
+            (System::Mac, "10.0.0.5", 80, "http://10.0.0.5:80/"),
+            (System::Other, "10.0.0.5", 22, ""),
+            (System::Other, "10.0.0.5", 80, "http://10.0.0.5:80/"),
+        ] {
+            let finder = Finder { system, installed: &EVERYTHING, zone: &|_| Some(7) };
+            let way = finder.way_to(ip.parse().unwrap(), Some(port), "", Some("test"));
+            assert_eq!(opens(&way), wanted, "{system:?} {ip} {port}");
+        }
     }
 }

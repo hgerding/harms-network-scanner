@@ -298,7 +298,7 @@ pub struct ScanOptions {
     /// UDP ports: 53,161, or common, none
     #[arg(short, long)]
     udp: Option<String>,
-    /// connect always works; syn needs Npcap on Windows, root on Linux
+    /// connect always works; syn needs Npcap on Windows, root elsewhere
     #[arg(long, value_name = "connect|syn")]
     technique: Option<Technique>,
     /// How to find hosts; off scans every address

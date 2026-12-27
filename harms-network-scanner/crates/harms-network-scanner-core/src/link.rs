@@ -1,5 +1,5 @@
 //! Sends and receives whole Ethernet frames, for the SYN scan: through Npcap on Windows, and through
-//! the kernel on Linux.
+//! the kernel on Linux, macOS and OpenBSD.
 
 pub use system::{RawLink, syn_problem};
 
@@ -158,17 +158,59 @@ mod system {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "openbsd"))]
+const ROOT_NEEDED: &str = if cfg!(target_os = "openbsd") {
+    "a SYN scan needs root rights; start the program with doas, or use connect instead"
+} else {
+    "a SYN scan needs root rights; start the program with sudo, or use connect instead"
+};
+
+#[cfg(any(target_os = "macos", target_os = "openbsd"))]
 mod system {
     use std::io;
-    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
+    use super::ROOT_NEEDED;
+    use crate::bsd::Bpf;
     use crate::net::{Interface, is_elevated};
     use crate::{Result, invalid};
 
     /// Why a SYN scan cannot work here now, if so.
     pub fn syn_problem() -> Option<&'static str> {
-        (!is_elevated()).then_some("a SYN scan needs root rights; start the program with sudo, or use connect instead")
+        (!is_elevated()).then_some(ROOT_NEEDED)
+    }
+
+    /// Sends and receives whole Ethernet frames.
+    pub struct RawLink(Bpf);
+
+    impl RawLink {
+        pub fn open(interface: &Interface) -> Result<Self> {
+            let failed = |e| invalid(format!("could not open \"{}\" for a SYN scan: {e}", interface.name));
+            Bpf::open(&interface.device).map(Self).map_err(failed)
+        }
+
+        pub fn send(&self, frame: &[u8]) -> io::Result<()> {
+            self.0.send(frame)
+        }
+
+        /// `None` when nothing arrived for a moment.
+        pub fn receive(&self, buffer: &mut [u8]) -> io::Result<Option<usize>> {
+            self.0.receive(buffer)
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod system {
+    use std::io;
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+
+    use super::ROOT_NEEDED;
+    use crate::net::{Interface, is_elevated};
+    use crate::{Result, invalid};
+
+    /// Why a SYN scan cannot work here now, if so.
+    pub fn syn_problem() -> Option<&'static str> {
+        (!is_elevated()).then_some(ROOT_NEEDED)
     }
 
     fn checked(result: libc::c_int) -> io::Result<libc::c_int> {
@@ -222,7 +264,7 @@ mod system {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos", target_os = "openbsd")))]
 mod system {
     use std::io;
 

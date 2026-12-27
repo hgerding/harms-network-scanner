@@ -54,7 +54,13 @@ async fn copy(text: String) -> bool {
     pipe(command, &text).is_ok_and(|done| done)
 }
 
-#[cfg(not(windows))]
+/// The page may only copy right after a click, and macOS counts that strictly.
+#[cfg(target_os = "macos")]
+async fn copy(text: String) -> bool {
+    pipe(Command::new("/usr/bin/pbcopy"), &text).is_ok_and(|done| done)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 async fn copy(text: String) -> bool {
     let script = "const area = document.createElement('textarea'); area.value = await dioxus.recv(); \
                   document.body.append(area); area.select(); const done = document.execCommand('copy'); \
@@ -63,7 +69,7 @@ async fn copy(text: String) -> bool {
     eval.send(text).is_ok() && eval.join::<bool>().await.unwrap_or(false)
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 fn pipe(mut command: Command, text: &str) -> std::io::Result<bool> {
     let mut child = command.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
     if let Some(mut input) = child.stdin.take() {
@@ -119,7 +125,8 @@ pub fn Dialog(place: Place) -> Element {
             if copy(text.clone()).await {
                 copied.set(Some(text));
             } else {
-                app.report("The address could not be copied. Select it with the mouse and press Ctrl+C.");
+                let keys = if cfg!(target_os = "macos") { "Command+C" } else { "Ctrl+C" };
+                app.report(format!("The address could not be copied. Select it with the mouse and press {keys}."));
             }
         });
     };
@@ -146,7 +153,7 @@ pub fn Dialog(place: Place) -> Element {
                             onclick: move |_| {
                                 asked.set(None);
                                 if let Err(error) = start(&path, &arguments) {
-                                    app.report(format!("Windows could not start {}: {error}", path.display()));
+                                    app.report(format!("{} could not be started: {error}", path.display()));
                                 }
                             },
                             "{button}"
