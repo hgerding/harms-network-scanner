@@ -18,7 +18,7 @@ new device is marked in green.
 
 Finding things in a list
 Click the heading of a column to sort by it, and again to reverse the order.
-Type in the search box at the top right, or press Ctrl+F, to see only the lines
+Type in the search box above the list, or press Ctrl+F, to see only the lines
 with those words: a site, a name, an address, a port or a maker. Clear the box
 to see everything.
 
@@ -30,8 +30,9 @@ key, opens the help for that page.
 
 What to scan    networks, ranges, addresses or names; see "Targets"
 Find IPv6       adds the devices nearby that have an IPv6 address; see "IPv6"
-Port lists      ready-made choices of ports, such as web servers, and your own.
-                The same lists work for TCP and UDP; UDP starts at none
+TCP / UDP list  ready-made choices of ports, such as web servers, and your own.
+                The same lists work for TCP and UDP; UDP starts at none.
+                "My lists" opens the place to make your own
 TCP / UDP ports the ports themselves, if you would rather type them
 Profile         a name for everything on this page, to use it again
 
@@ -61,18 +62,22 @@ missing. Under Settings you can turn this off; the field then starts empty, and
 pressing Tab in it fills in the gateway.
 
 Results
-Each line is an open port, or a device without any.
+Each device has its open ports together, one below the other, with a line under
+the device. If there is more than one network, each begins with a heading, such as
+"192.168.1.x". The headings show while the list is in the order of the addresses.
 
   Compare with    marks changes since the scan before it, or since the original
   Show            everything, only what changed, only new devices, only missing
                   devices, or only devices seen before
-  Only show devices with open ports    hides the lines that say "none open"
+  Only show devices with open ports    hides the devices that say "none open"
 
-Right-click a line, or use the buttons below the list, to copy the address or
-the address with its port. Double-click a line to go there. The program says
-what the port is for and offers what fits; see "Going to a device".
+Click an address or a port to open it or to copy it; see "Going to a device".
+Right-click a line to copy all of it.
 
 More options
+These open below the other fields. Scroll with the wheel of the mouse, the bar at
+the side or the Tab key. "Start scan" stays in view. "Fewer options" hides them.
+
   Send from          the network adapter to use, with its address range.
                      "Automatic" is the one Windows itself would use, normally
                      your internet connection. With two internet connections,
@@ -89,10 +94,10 @@ More options
 
 # History
 
-Every scan is saved here, also the ones you stopped. Click a scan to see it.
+Every scan is saved here, also the ones you stopped. Press "Open" to see one.
+"All scans" at the top left, or the Esc key, goes back to the list.
 
-To compare, choose one scan and press "Changes since the scan before" or
-"Since the original". Or hold Ctrl and click two scans to compare just those.
+To compare two scans, tick both and press "Compare the two".
 
   Keep as original   makes this scan the one that later scans of the same
                      targets are compared with. Each target has one original.
@@ -100,20 +105,23 @@ To compare, choose one scan and press "Changes since the scan before" or
                      you like, scan, or save them as a profile
   Export CSV         a table for Excel and other spreadsheets
   Export JSON        everything the scan recorded, for other programs
-  Delete             removes the chosen scans for good
+  Delete             removes the scan for good, after asking
 
 
 # Profiles and schedules
 
 A profile is a saved Scan page. Make one there, by typing a name under Profile
-and pressing Save. Here you can use it again or remove it.
+and pressing Save. Here "Load" puts it on the Scan page again, and "Remove"
+deletes it.
 
 To repeat a scan, choose a profile, enter the hours between scans and press "Add
 schedule". It runs at once and then at that pace, while this window is open. If
 the window was closed when a scan was due, it runs when you open it again.
 
 Using another scheduler
-Choose a schedule and press "Show command line". It gives these lines to copy:
+Choose a profile, enter the hours and press "See command line". You do not have
+to add a schedule for it. A schedule you already have shows the same button on
+its line. It gives these lines to copy:
 
   Command line     scans the profile once; any scheduler can run it
   Task Scheduler   paste it in a terminal, and Windows repeats the scan at the
@@ -133,9 +141,9 @@ Let one of the two do the work: pause the schedule here if the other takes over.
 
 # Adapters
 
-The network adapters of this computer, with their addresses and gateway. Choose
-one that is up and press "Scan this network" to fill in its network on the Scan
-page. The line at the bottom says what this computer cannot do, if anything.
+The network adapters of this computer, with their addresses and gateway. Press
+"Scan this network" behind one that is up to fill in its network on the Scan
+page. "Refresh" looks again after you connect something. The line at the bottom says what this computer cannot do, if anything.
 
 
 # ARP
@@ -204,8 +212,10 @@ such as the IPv4 one it stands with.
 
 # Going to a device
 
-Double-click a line of the results, or press "Go to". The program says what that
-port is for and offers what fits. It always asks first.
+Click an address or a port in the results. A small window says what that port is
+for and offers what fits. Nothing opens until you press its button. You can also
+copy the address there, with or without its port. With the keyboard, choose a
+line with the arrow keys and press Enter.
 
   Web pages         your own browser
   SSH, Telnet       PuTTY when it is installed, or else the program of Windows
@@ -311,11 +321,11 @@ To start over; see "Start over and backups". Clearing the settings keeps your
 scans, and erasing the scans keeps your settings.
 
 My port lists
-Name the ports you often look for. Press "Choose ports" to choose them, or type
-them, then give the list a name and press "Save list". One list works for both
-TCP and UDP. Enter "Other ports for UDP" only if those differ. Your lists come
-first in both pull-down lists on the Scan page. To change a list, click it, edit the ports
-and save it under the same name.
+Name the ports you often look for. Under "New list", type a name, click ports in
+the table or type them, and press "Save list". One list works for both TCP and
+UDP. Enter "Other ports for UDP" only if those differ. Your lists come first in
+both pull-down lists on the Scan page. "Change" behind a list puts it in the
+fields; save it under the same name.
 
 
 # Targets
@@ -365,7 +375,7 @@ example. "Well-known ports" in this guide says what each number is for.
 These work for UDP too, with the usual UDP ports. The default for UDP is none.
 
 A port list is a name for the ports you are after. The window offers them under
-"TCP port list" and "UDP port list". On the command line their names are:
+"TCP list" and "UDP list". On the command line their names are:
 
   quick  popular-50  common  exposed
   web  rdp  remote-access  file-sharing  mail  databases  dns  network-services
@@ -385,8 +395,8 @@ UDP starts at none, because few services use it and it is slow to scan: a silent
 port gives no answer, so the program has to wait. A list such as "Web servers"
 can be chosen for UDP, but hardly anything will answer; a note says so first.
 
-Make your own on the Settings page: press "Choose ports", click the ports you
-want, type a name and press "Save list". Or on the command line:
+Make your own on the Settings page, under "New list": click the ports you want,
+type a name and press "Save list". Or on the command line:
 
   harms-network-scanner-windows-gui-only ports save doors -p 80,554,8000-8010
   harms-network-scanner-windows-gui-only scan 192.168.1.0/24 -p doors
@@ -400,7 +410,7 @@ There is also --port-list NAME. It sets TCP, and UDP too when the list has UDP
 ports entered for it, as dns, network-services, phones, management and vpn do.
 
 Your lists stay when you install a newer version. To use them on another
-computer or in version 1, press "Export lists" and "Import lists", or:
+computer or in version 1, press "Export to a file" and "Import from a file", or:
 
   harms-network-scanner-windows-gui-only ports export my-port-lists.json
   harms-network-scanner-windows-gui-only ports import my-port-lists.json

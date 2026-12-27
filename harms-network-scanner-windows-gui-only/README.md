@@ -83,7 +83,7 @@ this folder is the larger part of an audit. Look at these files first:
 | `src/probe.rs` | Reads what open ports say, also from strangers |
 | `src/sys/windows.rs`, `src/sys/linux.rs` | Call the system directly: sockets, ping, ARP, Npcap |
 | `src/db.rs` | Calls the SQLite in Windows (`winsqlite3.dll`) or Linux directly |
-| `src/gui/win.rs`, `src/gui/mod.rs` | Call Windows directly for the window |
+| `src/gui/win.rs`, `src/gui/look.rs`, `src/gui/mod.rs` | Call Windows directly for the window and its looks |
 | `src/json.rs`, `src/args.rs` | Read the settings file, imported lists and the command line |
 | `src/makers.rs` | Starts `curl` from the system to fetch the list of adapter makers from IEEE, only when asked |
 | `build.rs` | Runs while compiling. Only adds `app.manifest` and the logo to the program |

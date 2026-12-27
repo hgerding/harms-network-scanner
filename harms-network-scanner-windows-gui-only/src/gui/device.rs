@@ -1,51 +1,60 @@
 //! Devices as rows of a table, what changed about them, and going to them.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
 use harms_network_scanner_windows_gui_only::compare::{Comparison, HostChange, PortChange};
 use harms_network_scanner_windows_gui_only::kind::kind_of;
 use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::ways::{Action, way_to};
 use harms_network_scanner_windows_gui_only::{HostReport, Liveness, PortRun, PortState, Proto, ScanRecord, report};
-use windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONWARNING;
+use windows_sys::Win32::Foundation::RECT;
+use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, WS_POPUP};
 
-use super::App;
-use super::win::{ACCENT, BAD, GOOD, MUTED, Table, TableRow, choose, copy_text, message, open_outside, popup};
+use super::look::{self, BAD, GOOD, MUTED, Surface, WHITE};
+use super::win::{Control, Table, TableRow, copy_text, message, open_outside, popup, wait_for_message};
+use super::{App, Layout, PAGE_CLASS, button, id, label};
 use crate::guide;
 
 const NEW: &str = "New device";
 const MISSING: &str = "Missing";
 
-const COLUMNS: [(&str, i32); 7] = [
-    ("Change", 11),
-    ("Address", 14),
-    ("Name", 15),
-    ("Port", 10),
-    ("Service", 11),
-    ("What it says", 20),
-    ("Kind of device", 19),
-];
+/// The columns, with those that the list needs at the moment. Those from "Open ports" to "What it says" are
+/// about one port, the others about the device.
+pub fn columns(with_adapter: bool, with_change: bool, with_others: bool) -> Vec<(&'static str, i32)> {
+    let adapter = ("MAC address and maker", 20);
+    let kind = if with_adapter { 18 } else { 24 };
+    let mut all = vec![("Address", 14), ("Name", 13), ("Kind of device", kind)];
+    all.extend(with_adapter.then_some(adapter));
+    all.extend([("Open ports", 10), ("Service", 10), ("What it says", 18)]);
+    if with_change {
+        all.insert(0, ("Change", 11));
+    }
+    all.extend(with_others.then_some(("Other ports", 12)));
+    all
+}
 
-const WITH_ADAPTER: [(&str, i32); 8] = [
-    ("Change", 8),
-    ("Address", 12),
-    ("Name", 11),
-    ("Port", 8),
-    ("Service", 8),
-    ("What it says", 11),
-    ("Kind of device", 18),
-    ("MAC address and maker", 24),
-];
-
-pub fn columns(with_adapter: bool) -> &'static [(&'static str, i32)] {
-    if with_adapter { &WITH_ADAPTER } else { &COLUMNS }
+/// The network that an address belongs to, as the heading above its devices. Most networks have 256 addresses, and
+/// a larger one is easier to read in such parts too.
+fn network_of(ip: IpAddr) -> (u128, String) {
+    match ip {
+        IpAddr::V4(ip) => {
+            let [a, b, c, _] = ip.octets();
+            (u128::from(ip.to_bits() >> 8), format!("{a}.{b}.{c}.x"))
+        }
+        IpAddr::V6(ip) => {
+            let network = Ipv6Addr::from_bits(ip.to_bits() & !u128::from(u64::MAX));
+            (network.to_bits().max(1 << 64), format!("IPv6 {network}/64"))
+        }
+    }
 }
 
 /// The network adapters of the devices in a list, and what kind of devices they probably are.
 #[derive(Default)]
 pub struct Adapters {
     pub macs: BTreeMap<IpAddr, String>,
+    /// How many ports were closed or silent. Only for the page about one scan.
+    pub others: BTreeMap<IpAddr, String>,
     /// Why the others have none.
     unknown: BTreeMap<IpAddr, String>,
     kinds: BTreeMap<IpAddr, String>,
@@ -64,10 +73,19 @@ impl Adapters {
 
     fn text(&self, ip: IpAddr, makers: &Makers) -> String {
         match self.macs.get(&ip) {
-            Some(mac) => format!("{mac}  {}", makers.of(mac)),
+            Some(mac) => format!("{mac}\n{}", makers.of(mac)),
             None => self.unknown.get(&ip).cloned().unwrap_or_default(),
         }
     }
+}
+
+/// For the page about one scan, which has room for it.
+pub fn other_ports(scan: &ScanRecord) -> BTreeMap<IpAddr, String> {
+    let text = |host: &HostReport| {
+        let early = if host.complete { "" } else { ", stopped early" };
+        format!("{} closed, {} silent{early}", host.count(PortState::Closed), host.count(PortState::Timeout))
+    };
+    scan.results.iter().map(|host| (host.ip, text(host))).collect()
 }
 
 /// Of the devices in a scan, and of those that are missing from it.
@@ -101,20 +119,23 @@ pub fn host_rows(rows: &mut Vec<TableRow>, ip: IpAddr, name: &str, open: &[PortR
     number(rows);
 }
 
-/// Puts the IPv4 and IPv6 addresses of a device below each other, and says that they are one device.
-/// Changes stay on top.
+/// Puts all rows of a device below each other, network by network. The IPv6 addresses of a device come after its
+/// IPv4 address, with a note that they are one device. Devices with changes come first in their network.
 fn together(rows: &mut [TableRow], macs: &BTreeMap<IpAddr, String>) {
     let same = report::same_device(macs);
-    if same.is_empty() {
-        return;
-    }
-    let first = |row: &TableRow| row.place.map(|(ip, _)| report::device_key(ip, &same));
-    rows.sort_by_key(|row| if row.cells[0].is_empty() { (true, first(row)) } else { (false, None) });
+    let changed: BTreeSet<IpAddr> =
+        rows.iter().filter(|row| !row.cells[0].is_empty()).filter_map(|row| Some(row.place?.0)).collect();
+    rows.sort_by_cached_key(|row| {
+        let (ip, _) = row.place?;
+        let (first, ip) = report::device_key(ip, &same);
+        let changed = [first, ip].iter().any(|ip| changed.contains(ip));
+        Some((network_of(first).0, !changed, first, ip, row.cells[0].is_empty()))
+    });
     for row in rows.iter_mut() {
-        if let Some((first, _)) = first(row).filter(|(first, ip)| first != ip) {
-            let name = &mut row.cells[2];
-            let comma = if name.is_empty() { "" } else { ", " };
-            name.push_str(&format!("{comma}same device as {first}"));
+        let Some((first, ip)) = row.place.map(|(ip, _)| report::device_key(ip, &same)) else { continue };
+        row.network = network_of(first).1;
+        if first != ip {
+            row.cells[1].push_str(&format!("\nsame device as {first}"));
         }
     }
     number(rows);
@@ -205,7 +226,7 @@ pub fn rows(scan: &ScanRecord, diff: Option<&Comparison>, show: Show, only_open:
         }
         for change in &diff.details {
             let what = format!("{}: {} → {}", change.what, change.before, change.after);
-            rows.push(mark(row("", change.ip, &name(&change.ip), "", "", &what), "Changed", ACCENT));
+            rows.push(mark(row("", change.ip, &name(&change.ip), "", "", &what), "Changed", GOOD));
         }
         if !everything {
             // Hundreds of ports usually change together, so they share a row.
@@ -285,47 +306,147 @@ impl App {
     pub fn show_devices(&self, table: &Table, mut rows: Vec<TableRow>, adapters: &Adapters, keep: bool) {
         together(&mut rows, &adapters.macs);
         let wanted = !self.settings.borrow().hide_makers;
-        table.set_columns(columns(wanted));
+        let changes = rows.iter().any(|row| !row.cells[0].is_empty());
+        let others = !adapters.others.is_empty();
+        table.set_columns(&columns(wanted, changes, others));
         let makers = self.makers.borrow();
         for row in &mut rows {
-            let kind = row.place.and_then(|(ip, _)| adapters.kinds.get(&ip));
-            row.cells.push(kind.cloned().unwrap_or_default());
+            let Some((ip, _)) = row.place else { continue };
+            // The reason for the guess goes on a line of its own where there is room.
+            let kind = adapters.kinds.get(&ip).map(|kind| kind.replacen(", probably", "\nprobably", 1));
+            let mut about = vec![kind.unwrap_or_default()];
             if wanted {
-                row.cells.push(row.place.map(|(ip, _)| adapters.text(ip, &makers)).unwrap_or_default());
+                about.push(adapters.text(ip, &makers));
             }
+            // The rows were made with the change, the address and the name first, and then the port.
+            let mut moved = about.len();
+            row.cells.splice(3..3, about);
+            if !changes {
+                row.cells.remove(0);
+                moved -= 1;
+            }
+            if others {
+                row.cells.push(adapters.others.get(&ip).cloned().unwrap_or_default());
+            }
+            row.color = row.color.map(|(cell, color)| (if cell < 3 { cell } else { cell + moved }, color));
         }
         table.set_rows(rows, keep);
     }
 
-    /// Always asks first, because it contacts the device.
-    pub fn go_to(&self, table: &Table) {
-        const SAYS: usize = 5;
-        let Some((ip, port)) = table.selected_devices().first().copied() else { return };
+    /// Asks what to do with an address, because going to it contacts the device.
+    pub fn go_to(&self, table: &Table, ip: IpAddr, port: Option<u16>) {
         let place = port.map_or(ip.to_string(), |port| SocketAddr::new(ip, port).to_string());
-        let says = table.selected_cell(SAYS).unwrap_or_default();
+        let says = table.says(ip, port);
         let way = way_to(ip, port, &says, port.and_then(|port| guide::purpose(Proto::Tcp, port)));
-        let copy = if port.is_some() { "Copy address and port" } else { "Copy address" };
         let mut buttons = Vec::new();
         let mut actions = Vec::new();
         if let Some((button, action)) = way.main {
-            buttons.push(button);
-            actions.push(action);
+            buttons.push((button, id::BOX_OPEN));
+            actions.push((id::BOX_OPEN, action));
         }
         if let Some(address) = way.maybe {
-            buttons.push("Try in browser".into());
-            actions.push(Action::Page(address));
+            buttons.push(("Try in browser".into(), id::BOX_TRY));
+            actions.push((id::BOX_TRY, Action::Page(address)));
         }
-        buttons.push(copy.into());
-        let buttons: Vec<&str> = buttons.iter().map(String::as_str).collect();
-        let Some(chosen) = choose(self.main.0, &place, &way.text, &buttons) else { return };
-        let (what, arguments) = match actions.into_iter().nth(chosen) {
-            Some(Action::Page(address)) => (address, String::new()),
-            Some(Action::Program { path, arguments }) => (path.display().to_string(), arguments.join(" ")),
-            None => return copy_text(&place),
+        buttons.push(("Copy address".into(), id::BOX_COPY));
+        if port.is_some() {
+            buttons.push(("Copy address and port".into(), id::BOX_COPY_PORT));
+        }
+        let chosen = self.show_box(&place, &way.text, &buttons, |id| {
+            let text = if id == id::BOX_COPY { ip.to_string() } else { place.clone() };
+            matches!(id, id::BOX_COPY | id::BOX_COPY_PORT).then(|| {
+                copy_text(&text);
+                format!("Copied {text}")
+            })
+        });
+        let (what, arguments) = match actions.into_iter().find(|(id, _)| Some(*id) == chosen) {
+            Some((_, Action::Page(address))) => (address, String::new()),
+            Some((_, Action::Program { path, arguments })) => (path.display().to_string(), arguments.join(" ")),
+            None => return,
         };
         if !open_outside(self.main.0, &what, &arguments) {
             message(self.main.0, &format!("Windows could not open {what}."), MB_ICONWARNING);
         }
+    }
+
+    /// The box that opens over the window. The buttons that `stays` answers with a text leave it open and show the
+    /// text; the others close it and are the result.
+    fn show_box(
+        &self,
+        title: &str,
+        text: &str,
+        buttons: &[(String, u16)],
+        stays: impl Fn(u16) -> Option<String>,
+    ) -> Option<u16> {
+        const WIDTH: i32 = 480;
+        const EDGE: i32 = 20;
+        if self.boxed.get().is_some() {
+            return None;
+        }
+        let window = Control::new(self.main.0, PAGE_CLASS, title, WS_POPUP | WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, 0);
+        let heading = label(window.0, title, id::HEADING);
+        let words = label(window.0, text, 0);
+        let made: Vec<Control> = buttons.iter().map(|(text, id)| button(window.0, text, *id)).collect();
+        let close = button(window.0, "Close", id::BOX_CLOSE);
+        let copied = label(window.0, "", id::MUTED);
+        let to = Layout { dpi: self.main.dpi(), up: 0 };
+        let inner = WIDTH - 2 * EDGE;
+        {
+            let fonts = self.fonts.borrow();
+            heading.set_font(fonts.heading);
+            [words, close, copied].iter().chain(&made).for_each(|control| control.set_font(fonts.normal));
+        }
+        to.put(heading, EDGE, EDGE - 2, inner, 24);
+        let tall = to.units(words.text_height(to.px(inner))) + 4;
+        to.put(words, EDGE, EDGE + 32, inner, tall);
+        let mut y = EDGE + 32 + tall + 14;
+        // The way to open it has a line of its own.
+        let copies = made.len() - usize::from(buttons[0].1 == id::BOX_OPEN);
+        let (first, others) = made.split_at(made.len() - copies);
+        if !first.is_empty() {
+            to.row(EDGE, y, 34, first);
+            y += 34 + 10;
+        }
+        to.row(EDGE, y, 32, others);
+        to.row_right(WIDTH - EDGE, y, 32, &[close]);
+        to.put(copied, EDGE, y + 32 + 8, inner, 20);
+        let height = y + 32 + 8 + 20 + 10;
+        let (whole, line) = (to.area(0, 0, WIDTH, height), to.px(1));
+        let lines = vec![
+            RECT { bottom: line, ..whole },
+            RECT { right: line, ..whole },
+            RECT { top: whole.bottom - line, ..whole },
+            RECT { left: whole.right - line, ..whole },
+        ];
+        look::set_surface(window, Surface { back: WHITE, lines, ..Default::default() });
+        let around = self.main.area();
+        let left = (around.left + around.right - whole.right) / 2;
+        let top = (around.top + around.bottom - whole.bottom) / 2;
+        window.place(left, top, whole.right, whole.bottom);
+
+        self.boxed.set(Some(0));
+        self.main.enable(false);
+        window.show(true);
+        made[0].focus();
+        let chosen = loop {
+            wait_for_message(window);
+            match self.boxed.get() {
+                Some(0) => {}
+                Some(id) => {
+                    self.boxed.set(Some(0));
+                    match stays(id) {
+                        Some(text) => copied.set_text(&text),
+                        None => break Some(id).filter(|id| *id != id::BOX_CLOSE),
+                    }
+                }
+                None => break None,
+            }
+        };
+        self.boxed.set(None);
+        // In this order, or another program would come to the front.
+        self.main.enable(true);
+        window.destroy();
+        chosen
     }
 
     /// Copies each address once, in the order of the list.
@@ -358,7 +479,7 @@ impl App {
             1 => self.copy_devices(table, false),
             2 => self.copy_devices(table, true),
             3 => table.copy(),
-            4 => self.go_to(table),
+            4 => self.go_to(table, *ip, *port),
             _ => {}
         }
     }

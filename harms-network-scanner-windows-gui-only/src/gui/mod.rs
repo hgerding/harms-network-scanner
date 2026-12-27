@@ -6,6 +6,7 @@
 
 mod device;
 mod history;
+mod look;
 mod other;
 mod scan;
 mod settings;
@@ -20,7 +21,7 @@ use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::net::Interface;
 use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
 use harms_network_scanner_windows_gui_only::store::Store;
-use harms_network_scanner_windows_gui_only::{DISPLAY_NAME, Error, Proto, Result};
+use harms_network_scanner_windows_gui_only::{DISPLAY_NAME, Error, NOTICE, Proto, Result};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
@@ -30,33 +31,39 @@ use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, 
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F, VK_F1, VK_SHIFT, VK_TAB};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use win::{
-    ACCENT, BAD, Control, Fonts, MUTED, Paper, SS_CENTERIMAGE, SS_NOPREFIX, Said, TEXT, WHITE, ask, message, rgb, wide,
+use crate::guide::{ABOUT_PAGE, topics};
+use look::{
+    ACCENT, ACCENT_HOT, BAD, FAINT, FAINT_LINE, GOOD, HOVER, LINE, MUTED, ON_ACCENT, PAGE, STOP, STOP_HOT, Scroll,
+    TEXT, WHITE, Wheel,
 };
+use win::{Control, Fonts, Paper, SS_NOPREFIX, Said, ask, message, wide};
 
 const MAIN_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnly";
 const PAGE_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnlyPage";
 
-const SIDE: u32 = 0xF4F6F5;
-const SIDE_CHOSEN: u32 = 0xFFFFFF;
-const SIDE_HOT: u32 = 0xE8EFED;
 const SIDE_WIDTH: i32 = 200;
-const TOP_HEIGHT: i32 = 50;
-/// Empty space around the content of a page.
-const EDGE: i32 = 24;
+const TOP_HEIGHT: i32 = 47;
+/// Empty space beside the cards of a page, above them, between them, and inside them.
+const EDGE: i32 = 18;
+/// The line at the bottom of the window.
+const FOOTER: i32 = 27;
+const CARD: i32 = 16;
+const GAP: i32 = 14;
+const PAD: i32 = 14;
+
+/// Of text fields and pull-down lists.
+const FIELD_HEIGHT: i32 = 30;
 
 /// Numbers of the controls, by which their messages are told apart.
 #[rustfmt::skip]
 mod id {
     pub const ENTER: u16 = 1;
+    pub const ESCAPE: u16 = 2;
     pub const MENU: u16 = 100; // and the numbers after it, one for each page
     pub const HEADING: u16 = 110;
     pub const MUTED: u16 = 111;
     pub const WARNING: u16 = 112;
-    pub const NOTICE: u16 = 113;
-    pub const NOTICE_SEEN: u16 = 114;
     pub const LABEL: u16 = 115;
-    pub const STRONG: u16 = 116;
     pub const START: u16 = 200;
     pub const MORE: u16 = 201;
     pub const SAVE_PROFILE: u16 = 202;
@@ -65,9 +72,6 @@ mod id {
     pub const TILE: u16 = 205;
     pub const OPEN_IN_HISTORY: u16 = 206;
     pub const RESULTS: u16 = 207;
-    pub const COPY_ADDRESS: u16 = 208;
-    pub const COPY_WITH_PORT: u16 = 209;
-    pub const GO_TO: u16 = 210;
     pub const COMPARE_CHOICE: u16 = 211;
     pub const ONLY_OPEN: u16 = 212;
     pub const PORT_LIST: u16 = 213;
@@ -85,32 +89,40 @@ mod id {
     pub const MARK_ORIGINAL: u16 = 307;
     pub const EXPORT_CSV: u16 = 303;
     pub const EXPORT_JSON: u16 = 304;
-    pub const DELETE_SCAN: u16 = 305;
     pub const PROFILES: u16 = 400;
-    pub const LOAD_PROFILE: u16 = 401;
-    pub const REMOVE_PROFILE: u16 = 402;
     pub const SCHEDULES: u16 = 403;
     pub const ADD_SCHEDULE: u16 = 404;
-    pub const PAUSE_SCHEDULE: u16 = 405;
-    pub const REMOVE_SCHEDULE: u16 = 406;
     pub const ADAPTERS: u16 = 500;
-    pub const SCAN_ADAPTER: u16 = 501;
     pub const REFRESH_ADAPTERS: u16 = 502;
     pub const TOPICS: u16 = 503;
-    pub const SHOW_COMMAND: u16 = 505;
     pub const COPY_COMMAND: u16 = 506;
     pub const COPY_TASK: u16 = 507;
     pub const COPY_LINUX: u16 = 508;
     pub const COPY_CRON: u16 = 509;
     pub const PAGE_HELP: u16 = 504;
+    pub const HOURS: u16 = 510;
+    pub const REPEAT_PROFILE: u16 = 512;
+    pub const CLOSE_COMMANDS: u16 = 513;
+    pub const COMPARE_TWO: u16 = 305;
+    pub const BACK: u16 = 308;
+    pub const MY_LISTS: u16 = 620;
+    pub const LIST_PORTS: u16 = 621;
+    pub const EMPTY_LIST: u16 = 622;
+    pub const RESPONSIBLE: u16 = 700;
+    pub const ABOUT: u16 = 701;
+    /// The box that asks what to do with an address.
+    pub const BOX_OPEN: u16 = 800;
+    pub const BOX_TRY: u16 = 801;
+    pub const BOX_COPY: u16 = 802;
+    pub const BOX_COPY_PORT: u16 = 803;
+    pub const BOX_CLOSE: u16 = 804;
+    pub const SEE_COMMAND: u16 = 511;
     pub const LISTS: u16 = 600;
     pub const SAVE_LIST: u16 = 601;
-    pub const REMOVE_LIST: u16 = 602;
     pub const MENU_PLACE: u16 = 603;
     pub const OPEN_FOLDER: u16 = 604;
     pub const UPDATE_MAKERS: u16 = 605;
     pub const IMPORT_MAKERS: u16 = 606;
-    pub const TICK_PORTS: u16 = 607;
     pub const EXPORT_LISTS: u16 = 608;
     pub const IMPORT_LISTS: u16 = 609;
     pub const START_FRESH: u16 = 610;
@@ -118,8 +130,6 @@ mod id {
     pub const CLEAR_SETTINGS: u16 = 614;
     pub const ERASE_SCANS: u16 = 615;
     pub const BACKUPS: u16 = 616;
-    pub const RESTORE: u16 = 617;
-    pub const DELETE_BACKUP: u16 = 618;
     pub const PORT_REGISTRY: u16 = 619;
     pub const USE_GATEWAY: u16 = 612;
     pub const LEAVE_OUT_GATEWAY: u16 = 613;
@@ -143,7 +153,7 @@ enum Page {
 const PAGES: [(Page, &str, &str); 6] = [
     (Page::Scan, "&Scan", "\u{E721}"),
     (Page::History, "&History", "\u{E81C}"),
-    (Page::Profiles, "&Profiles", "\u{E787}"),
+    (Page::Profiles, "&Profiles and schedules", "\u{E787}"),
     (Page::Adapters, "&Adapters", "\u{E839}"),
     (Page::Settings, "S&ettings", "\u{E713}"),
     (Page::Guide, "&Guide", "\u{E897}"),
@@ -166,6 +176,12 @@ struct App {
     page_help: [Control; PAGES.len() - 1],
     search: [Control; PAGES.len() - 1],
     page: Cell<Page>,
+    /// Below every page.
+    responsible: Control,
+    /// The button that was pressed in the box over the window, or 0. `None` without a box.
+    boxed: Cell<Option<u16>>,
+    /// Size, dots per inch and place of the menu when the window was last drawn whole.
+    drawn: Cell<(i32, i32, i32, bool)>,
     /// The button under the mouse.
     hot: Cell<HWND>,
     scan: scan::ScanPage,
@@ -231,7 +247,6 @@ fn open(paths: Paths, store: Store, settings: Settings, report: &Report) -> Resu
         RegisterClassExW(&class);
         class.lpfnWndProc = Some(page_window);
         class.lpszClassName = names[1].as_ptr();
-        class.hbrBackground = GetStockObject(WHITE_BRUSH);
         RegisterClassExW(&class);
 
         let main = CreateWindowExW(
@@ -258,8 +273,11 @@ fn open(paths: Paths, store: Store, settings: Settings, report: &Report) -> Resu
 
         let mut message: MSG = std::mem::zeroed();
         while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
+            let typed = (WM_KEYFIRST..=WM_KEYLAST).contains(&message.message);
             // Moves between the fields with Tab and presses buttons with Alt and Enter.
-            if message.message == WM_KEYDOWN && message.wParam == VK_F1 as usize {
+            if message.message == WM_MOUSEWHEEL && app.wheel(&message) {
+                // Done.
+            } else if message.message == WM_KEYDOWN && message.wParam == VK_F1 as usize {
                 app.page_guide();
             } else if message.message == WM_KEYDOWN
                 && message.wParam == VK_F as usize
@@ -277,6 +295,12 @@ fn open(paths: Paths, store: Store, settings: Settings, report: &Report) -> Resu
                 TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
+            // Only for the keyboard: a click must not move the control from under the mouse.
+            if let Some(control) = look::follow_focus()
+                && typed
+            {
+                app.scrolls().iter().for_each(|scroll| scroll.reveal(control));
+            }
         }
     }
     Ok(())
@@ -292,9 +316,41 @@ unsafe extern "system" fn main_window(window: HWND, what: u32, w: WPARAM, l: LPA
     unsafe { DefWindowProcW(window, what, w, l) }
 }
 
-/// Pages only hold controls and pass their messages to the main window.
+/// Pages hold controls, draw the cards behind them and pass their messages to the main window. The form on the
+/// Scan page is such a page too, inside the other.
 unsafe extern "system" fn page_window(window: HWND, what: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    if matches!(what, WM_COMMAND | WM_NOTIFY | WM_DRAWITEM | WM_CTLCOLORSTATIC)
+    let page = Control(window);
+    match what {
+        WM_PAINT => {
+            look::paint_page(page);
+            return 0;
+        }
+        WM_ERASEBKGND => return 1,
+        WM_LBUTTONDOWN => {
+            // The box around a field is a little larger than the field.
+            if let Some(field) = look::field_at(page, i32::from(l as i16), i32::from((l >> 16) as i16)) {
+                field.focus();
+            }
+            return 0;
+        }
+        // Only the box over the window can be closed this way.
+        WM_CLOSE => {
+            if let Some(app) = APP.get() {
+                app.boxed.set(Some(id::BOX_CLOSE));
+            }
+            return 0;
+        }
+        WM_VSCROLL => {
+            if let Some(app) = APP.get() {
+                for scroll in app.scrolls().iter().filter(|scroll| scroll.panel == page) {
+                    scroll.moved(i32::from(w as u16));
+                }
+            }
+            return 0;
+        }
+        _ => {}
+    }
+    if matches!(what, WM_COMMAND | WM_NOTIFY | WM_DRAWITEM | WM_CTLCOLORSTATIC | WM_CTLCOLOREDIT | WM_SETCURSOR)
         && let Some(app) = APP.get()
         && let Some(answer) = app.handle(what, w, l)
     {
@@ -307,6 +363,8 @@ unsafe extern "system" fn page_window(window: HWND, what: u32, w: WPARAM, l: LPA
 /// Places controls in units that are the same size on every screen.
 struct Layout {
     dpi: i32,
+    /// How far everything is moved up, in pixels, because a panel is scrolled down.
+    up: i32,
 }
 
 impl Layout {
@@ -319,17 +377,64 @@ impl Layout {
     }
 
     fn put(&self, control: Control, x: i32, y: i32, width: i32, height: i32) {
-        control.place(self.px(x), self.px(y), self.px(width), self.px(height));
+        let area = self.area(x, y, width, height);
+        if look::is_field(control) {
+            return look::place_in_frame(control, area);
+        }
+        control.place(area.left, area.top, area.right - area.left, area.bottom - area.top);
+        look::fit_combo(control, self.px(FIELD_HEIGHT));
+    }
+
+    fn area(&self, x: i32, y: i32, width: i32, height: i32) -> RECT {
+        let (left, top) = (self.px(x), self.px(y) - self.up);
+        RECT { left, top, right: left + self.px(width.max(0)), bottom: top + self.px(height.max(0)) }
+    }
+
+    /// The width of the text of a label.
+    fn text(&self, control: Control) -> i32 {
+        self.units(control.text_width()) + 2
+    }
+
+    /// The width that a button or check box needs for its text.
+    fn wide(&self, control: Control) -> i32 {
+        self.text(control) + 28
+    }
+
+    /// Places buttons beside each other and says where the next one would go.
+    fn row(&self, x: i32, y: i32, height: i32, controls: &[Control]) -> i32 {
+        controls.iter().fold(x, |x, control| {
+            let wide = self.wide(*control);
+            self.put(*control, x, y, wide, height);
+            x + wide + 8
+        })
+    }
+
+    /// The same, but ending at the right, and says where the first one starts.
+    fn row_right(&self, right: i32, y: i32, height: i32, controls: &[Control]) -> i32 {
+        // Small buttons have less space around their text.
+        let wide = |control: &Control| self.wide(*control) - if height < 28 { 12 } else { 0 };
+        let all: i32 = controls.iter().map(|control| wide(control) + 8).sum::<i32>() - 8;
+        let mut x = right - all;
+        for control in controls {
+            self.put(*control, x, y, wide(control), height);
+            x += wide(control) + 8;
+        }
+        right - all
     }
 }
 
 fn label(page: HWND, text: &str, id: u16) -> Control {
-    let style = if id == id::NOTICE { SS_CENTERIMAGE } else { 0 };
-    Control::new(page, "STATIC", text, WS_VISIBLE | SS_NOPREFIX | style, 0, id)
+    Control::new(page, "STATIC", text, WS_VISIBLE | SS_NOPREFIX, 0, id)
 }
 
 fn button(page: HWND, text: &str, id: u16) -> Control {
     Control::new(page, "BUTTON", text, WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW as u32, 0, id)
+}
+
+fn search(page: HWND, hint: &str) -> Control {
+    let field = Control::new(page, "EDIT", "", WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32, 0, id::SEARCH);
+    field.hint(hint);
+    field
 }
 
 /// The same choice stands on two pages.
@@ -348,8 +453,10 @@ fn only_open(page: HWND) -> Control {
 impl App {
     fn new(main: Control, paths: Paths, store: Store, settings: Settings) -> Self {
         let menu = std::array::from_fn(|i| button(main.0, PAGES[i].1, id::MENU + i as u16));
-        let pages = std::array::from_fn(|_: usize| {
-            Control::new(main.0, PAGE_CLASS, "", WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, 0)
+        let pages: [Control; PAGES.len()] = std::array::from_fn(|i| {
+            // Its bar only shows on the page that is taller than the window.
+            let bar = if PAGES[i].0 == Page::Settings { WS_VSCROLL } else { 0 };
+            Control::new(main.0, PAGE_CLASS, "", WS_CLIPCHILDREN | bar, WS_EX_CONTROLPARENT, 0)
         });
         let page_help = std::array::from_fn(|i| {
             let mark = button(pages[i].0, "Help", id::PAGE_HELP);
@@ -357,20 +464,22 @@ impl App {
             mark
         });
         let search = std::array::from_fn(|i| {
-            let style = WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32;
-            let field = Control::new(pages[i].0, "EDIT", "", style, WS_EX_CLIENTEDGE, id::SEARCH);
-            field.hint(["Search the results", "Search saved scans", "Search", "Search", "Search my port lists"][i]);
-            field
+            let hints =
+                ["Search these devices", "Search the scans", "Search", "Search the adapters", "Search my lists"];
+            search(pages[i].0, hints[i])
         });
         Self {
             menu,
             pages,
             page_help,
             search,
+            responsible: button(main.0, "Responsible use", id::RESPONSIBLE),
+            boxed: Cell::new(None),
+            drawn: Cell::default(),
             page: Cell::new(Page::Scan),
             hot: Cell::new(null_mut()),
             fonts: RefCell::new(Fonts::new(main.dpi())),
-            scan: scan::ScanPage::new(pages[0].0, !settings.notice_dismissed),
+            scan: scan::ScanPage::new(pages[0].0),
             history: history::HistoryPage::new(pages[1].0),
             other: other::OtherPages::new(pages[2].0, pages[3].0, pages[5].0),
             options: settings::SettingsPage::new(pages[4].0, &settings, &paths.database),
@@ -384,19 +493,20 @@ impl App {
     }
 
     fn start(&self) {
+        look::read_theme();
         self.use_fonts();
         self.start_scan_page();
         self.show_profiles();
         self.show_only_open();
         self.show_port_lists();
         self.show_list_age();
-        let layout = Layout { dpi: self.main.dpi() };
+        let layout = Layout { dpi: self.main.dpi(), up: 0 };
         let mut desktop = RECT::default();
         // SAFETY: the pointers are to live values; timers without a function send WM_TIMER.
         unsafe {
             SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut desktop).cast(), 0);
             let width = layout.px(1180).min(desktop.right - desktop.left);
-            let height = layout.px(780).min(desktop.bottom - desktop.top);
+            let height = layout.px(830).min(desktop.bottom - desktop.top);
             let left = desktop.left + (desktop.right - desktop.left - width) / 2;
             let top = desktop.top + (desktop.bottom - desktop.top - height) / 2;
             self.main.place(left, top, width, height);
@@ -426,6 +536,9 @@ impl App {
     }
 
     fn search_field(&self) -> Option<Control> {
+        if self.page.get() == Page::History && self.history.view.get().is_some() {
+            return Some(self.history.search);
+        }
         self.search.get(PAGES.iter().position(|(page, ..)| *page == self.page.get())?).copied()
     }
 
@@ -433,13 +546,15 @@ impl App {
         let Some(text) = self.search_field().map(Control::text) else { return };
         let tables: &[&win::Table] = match self.page.get() {
             Page::Scan => &[&self.scan.results],
+            Page::History if self.history.view.get().is_some() => &[&self.history.details],
             Page::History => &[&self.history.scans],
             Page::Profiles => &[&self.other.profiles, &self.other.schedules],
             Page::Adapters => &[&self.other.adapters],
-            Page::Settings => &[&self.options.lists, &self.options.ticks, &self.options.backups],
+            Page::Settings => &[&self.options.lists],
             Page::Guide => &[],
         };
         tables.iter().for_each(|table| table.search(&text));
+        self.arrange();
     }
 
     /// Opens the guide at the topic about the page that is shown.
@@ -504,8 +619,8 @@ impl App {
         self.scan.adapters.set_checked(chosen);
         self.history.adapters.set_checked(chosen);
         // Lists that have rows get them again with these columns.
-        self.scan.results.set_columns(device::columns(chosen));
-        self.history.details.set_columns(device::columns(chosen));
+        self.scan.results.set_columns(&device::columns(chosen, false, false));
+        self.history.details.set_columns(&device::columns(chosen, false, false));
     }
 
     /// After a change of what should be listed.
@@ -560,43 +675,84 @@ impl App {
         for window in fields {
             // SAFETY: takes any handle.
             let font = match unsafe { GetDlgCtrlID(window) } as u16 {
+                _ if look::class_of(Control(window)) == "SysHeader32" => fonts.small_bold,
                 id::HEADING => fonts.heading,
-                id::STRONG => fonts.bold,
+                id::LABEL => fonts.small,
                 _ => fonts.normal,
             };
             Control(window).set_font(font);
         }
         self.other.topic.set_font(fonts.fixed);
+        [&self.scan.results, &self.history.details].iter().for_each(|table| table.set_fixed_font(fonts.fixed));
         drop(old);
     }
 
     fn arrange(&self) {
-        let layout = Layout { dpi: self.main.dpi() };
+        let layout = Layout { dpi: self.main.dpi(), up: 0 };
         let (width, height) = self.main.size();
         let (width, height) = (layout.units(width), layout.units(height));
         let at_side = self.settings.borrow().menu_at_side;
         let (left, top) = if at_side { (SIDE_WIDTH, 0) } else { (0, TOP_HEIGHT) };
+        let mut x = EDGE + self.title_width(&layout) + 22;
         for (index, button) in (0..).zip(&self.menu) {
             if at_side {
-                layout.put(*button, 0, 84 + 44 * index, SIDE_WIDTH, 44);
+                layout.put(*button, 0, 76 + 40 * index, SIDE_WIDTH - 1, 40);
             } else {
-                layout.put(*button, 250 + 114 * index, 0, 114, TOP_HEIGHT);
+                // One pixel for the line under the menu. The chosen one is in bold, which is wider.
+                let wide = layout.text(*button) + 30;
+                layout.put(*button, x, 0, wide, TOP_HEIGHT - 1);
+                x += wide;
             }
-            button.redraw();
         }
         for page in self.pages {
-            layout.put(page, left, top, width - left + 1, height - top + 1);
+            layout.put(page, left, top, width - left + 1, height - top - FOOTER);
         }
-        let inside = (width - left - 2 * EDGE, height - top - EDGE);
-        for (mark, search) in self.page_help.iter().zip(&self.search).skip(1) {
-            layout.put(*mark, EDGE + inside.0 - 26, 18, 26, 26);
-            layout.put(*search, EDGE + inside.0 - 26 - 252, 19, 240, 25);
-        }
+        let inside = (width - left - 2 * EDGE, height - top - FOOTER - CARD);
+        layout.put(self.responsible, left + EDGE + self.notice_width(&layout) + 9, height - FOOTER + 4, 110, 19);
         self.arrange_scan(&layout, inside);
         self.arrange_history(&layout, inside);
         self.arrange_other(&layout, inside);
         self.arrange_settings(&layout, inside);
-        self.main.redraw();
+        // The parts that this window draws itself only move with its size and the place of the menu.
+        let now = (width, height, layout.dpi, at_side);
+        if self.drawn.replace(now) != now {
+            self.main.redraw();
+        }
+    }
+
+    /// The heading of a card with a table, the field to search it, and buttons at the right.
+    fn put_heading(&self, to: &Layout, page: usize, heading: Control, buttons: &[Control], width: i32) {
+        let (x, right) = (EDGE + PAD, EDGE + width - PAD);
+        let wide = to.text(heading) + 4;
+        to.put(heading, x, CARD + 15, wide, 22);
+        to.put(self.search[page], x + wide + 10, CARD + 10, 280, 30);
+        to.put(self.page_help[page], right - 24, CARD + 13, 24, 24);
+        to.row_right(right - 34, CARD + 10, 30, buttons);
+    }
+
+    fn notice_width(&self, to: &Layout) -> i32 {
+        to.units(self.menu[0].width_of(NOTICE, self.fonts.borrow().small))
+    }
+
+    fn title_width(&self, to: &Layout) -> i32 {
+        to.units(self.menu[0].width_of(DISPLAY_NAME, self.fonts.borrow().heading))
+    }
+
+    fn scrolls(&self) -> [&Scroll; 2] {
+        [&self.scan.form, &self.options.scroll]
+    }
+
+    /// Whether the mouse wheel has done its work.
+    fn wheel(&self, message: &MSG) -> bool {
+        match look::wheel(message, &self.scrolls()) {
+            Wheel::Usual => return false,
+            Wheel::Nothing => {}
+            Wheel::Panel(scroll) => {
+                let turned = i32::from((message.wParam >> 16) as i16);
+                scroll.by(-turned * self.main.dpi() / 96 * 3 / 4);
+            }
+        }
+        true
     }
 
     /// `None` leaves the message to Windows.
@@ -611,13 +767,28 @@ impl App {
                 self.arrange();
             }
             WM_GETMINMAXINFO => {
-                let layout = Layout { dpi: self.main.dpi() };
+                let layout = Layout { dpi: self.main.dpi(), up: 0 };
                 // SAFETY: Windows passes a live struct to fill in.
                 unsafe { (*(l as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: layout.px(1060), y: layout.px(700) } };
             }
             WM_ERASEBKGND => return Some(1),
+            WM_SETCURSOR => {
+                let over = |table: &&win::Table| table.control.0 == w as HWND && table.mouse_on_link();
+                if !self.tables().iter().any(over) {
+                    return None;
+                }
+                win::show_hand();
+                return Some(1);
+            }
             WM_PAINT => self.paint(),
             WM_CTLCOLORSTATIC => return Some(self.color_label(w as HDC, Control(l as HWND))),
+            WM_CTLCOLOREDIT => return Some(look::field_brush(w as HDC, TEXT, PAGE)),
+            // Another theme, such as one with high contrast.
+            WM_SETTINGCHANGE | WM_SYSCOLORCHANGE | WM_THEMECHANGED => {
+                look::read_theme();
+                self.arrange();
+                return None;
+            }
             // SAFETY: Windows passes a live struct with this message.
             WM_DRAWITEM => self.draw(unsafe { &*(l as *const DRAWITEMSTRUCT) }),
             // SAFETY: Windows passes a live struct with this message.
@@ -634,13 +805,9 @@ impl App {
                     // SAFETY: stops the timer that `soon` set.
                     unsafe { KillTimer(self.main.0, SOON) };
                     match self.page.get() {
-                        Page::Scan => {
-                            self.describe();
-                            self.enable_scan_buttons();
-                        }
-                        Page::History => self.show_chosen_scans(),
-                        Page::Settings => self.pick_own_list(),
-                        _ => self.enable_other_buttons(),
+                        Page::Scan => self.describe(),
+                        Page::Settings => self.show_ticks(),
+                        _ => {}
                     }
                 }
                 _ => return None,
@@ -671,7 +838,43 @@ impl App {
             Control(hwndFrom).redraw();
             return Some(0);
         }
-        let tables = [
+        if code == NM_CUSTOMDRAW && look::is_check(Control(hwndFrom)) {
+            // SAFETY: this code comes with the struct that is wanted.
+            return Some(unsafe { look::draw_check(header) });
+        }
+        let table = self.tables().into_iter().find(|t| t.control.0 == hwndFrom)?;
+        let is_devices = [self.scan.results.control, self.history.details.control].contains(&table.control);
+        // SAFETY: the header is live and came from this table.
+        match unsafe { table.notified(header) } {
+            Said::Nothing => {}
+            Said::Answer(answer) => return Some(answer),
+            Said::RightClick if is_devices => self.device_menu(table),
+            Said::RightClick => {
+                let buttons = table.selected_buttons();
+                let lines: Vec<(&str, bool)> = buttons.iter().map(|text| (*text, true)).collect();
+                let chosen = if lines.is_empty() { 0 } else { win::popup(self.main.0, &lines) };
+                if let (Some(text), Some(id)) = (buttons.get(chosen.wrapping_sub(1)), table.selected().first()) {
+                    self.press_in_row(table, text, *id);
+                }
+            }
+            Said::Ticked => self.enable_compare(),
+            Said::Button(text, id) => self.press_in_row(table, text, id),
+            Said::Place(ip, port) => self.go_to(table, ip, port),
+            // The second click of a quick pair counts as well.
+            Said::Press | Said::DoubleClick if table.control == self.options.ticks.control => self.flip_port(),
+            Said::Selection | Said::Press => {}
+            // Opening a row does what its first button does.
+            Said::DoubleClick => {
+                if let (Some(text), Some(id)) = (table.selected_buttons().first(), table.selected().first()) {
+                    self.press_in_row(table, text, *id);
+                }
+            }
+        }
+        Some(0)
+    }
+
+    fn tables(&self) -> [&win::Table; 9] {
+        [
             &self.scan.results,
             &self.history.scans,
             &self.history.details,
@@ -681,36 +884,66 @@ impl App {
             &self.options.lists,
             &self.options.ticks,
             &self.options.backups,
-        ];
-        let table = tables.into_iter().find(|t| t.control.0 == hwndFrom)?;
-        let is_devices = [self.scan.results.control, self.history.details.control].contains(&table.control);
-        // SAFETY: the header is live and came from this table.
-        match unsafe { table.notified(header) } {
-            Said::Nothing => {}
-            Said::Answer(answer) => return Some(answer),
-            Said::Selection => self.soon(),
-            Said::RightClick if is_devices => self.device_menu(table),
-            Said::RightClick => {}
-            Said::Press if table.control == self.options.ticks.control => self.flip_port(),
-            Said::Press => {}
-            // The second click of a quick pair counts as well.
-            Said::DoubleClick if table.control == self.options.ticks.control => self.flip_port(),
-            Said::DoubleClick => {
-                if is_devices {
-                    self.go_to(table);
-                } else if table.control == self.other.profiles.control {
-                    self.load_profile();
-                } else if table.control == self.other.adapters.control {
-                    self.scan_adapter();
-                }
-            }
+        ]
+    }
+
+    /// A button at the end of a row, which is selected by then.
+    fn press_in_row(&self, table: &win::Table, text: &str, id: i64) {
+        let is = |other: &win::Table| table.control == other.control;
+        match text {
+            "Open" => self.view(Some(history::View::Scan(id))),
+            "Delete" if is(&self.history.scans) => self.delete_scan(id),
+            "Load" => self.load_profile(),
+            "Remove" if is(&self.other.profiles) => self.remove_profile(),
+            "Pause" | "Resume" => self.pause_schedule(id),
+            "See command line" => self.see_commands(Some(other::Source::Schedule(id))),
+            "Remove" if is(&self.other.schedules) => self.remove_schedule(id),
+            "Scan this network" => self.scan_adapter(),
+            "Change" => self.change_own_list(),
+            "Remove" if is(&self.options.lists) => self.remove_own_list(),
+            "Restore" => self.restore_backup(),
+            "Delete" if is(&self.options.backups) => self.delete_backup(),
+            _ => {}
         }
-        Some(0)
     }
 
     fn command(&self, from: u16, code: u32) {
+        // Enter presses the button that has the keyboard, because Windows does not do that for drawn ones.
+        if from == id::ENTER
+            && let Some(button) = look::focused_button()
+        {
+            button.send(BM_CLICK, 0, 0);
+            return;
+        }
+        if self.boxed.get().is_some() {
+            // Everything else waits until the box is closed.
+            match from {
+                id::ESCAPE => self.boxed.set(Some(id::BOX_CLOSE)),
+                id::BOX_OPEN..=id::BOX_CLOSE if code == BN_CLICKED => self.boxed.set(Some(from)),
+                _ => {}
+            }
+            return;
+        }
         if from == id::FIELD && matches!(code, EN_CHANGE | CBN_EDITCHANGE | CBN_SELCHANGE | BN_CLICKED) {
             self.soon();
+            return;
+        }
+        if from == id::HOURS {
+            if code == EN_CHANGE {
+                self.fill_commands();
+            }
+            return;
+        }
+        if from == id::LIST_PORTS {
+            if code == EN_CHANGE {
+                self.soon();
+            }
+            return;
+        }
+        if from == id::REPEAT_PROFILE {
+            if code == CBN_SELCHANGE {
+                self.enable_other_buttons();
+            }
             return;
         }
         if from == id::TECHNIQUE {
@@ -778,29 +1011,26 @@ impl App {
             id::SHOW_MAKERS => self.change_show_makers(),
             id::UPDATE_MAKERS => self.update_makers(),
             id::IMPORT_MAKERS => self.import_makers(),
-            id::NOTICE_SEEN => self.hide_notice(),
-            id::COPY_ADDRESS => self.copy_devices(&self.scan.results, false),
-            id::COPY_WITH_PORT => self.copy_devices(&self.scan.results, true),
-            id::GO_TO => self.go_to(&self.scan.results),
-            id::COMPARE_LAST => self.compare_chosen(false),
-            id::COMPARE_ORIGINAL => self.compare_chosen(true),
+            id::COMPARE_LAST => self.compare_viewed(false),
+            id::COMPARE_ORIGINAL => self.compare_viewed(true),
             id::MARK_ORIGINAL => self.mark_original(),
             id::EXPORT_CSV => self.export("csv"),
             id::EXPORT_JSON => self.export("json"),
-            id::DELETE_SCAN => self.delete_scans(),
-            id::LOAD_PROFILE => self.load_profile(),
-            id::REMOVE_PROFILE => self.remove_profile(),
             id::ADD_SCHEDULE => self.add_schedule(),
-            id::PAUSE_SCHEDULE => self.pause_schedule(),
-            id::REMOVE_SCHEDULE => self.remove_schedule(),
-            id::SHOW_COMMAND => self.flip_commands(),
+            id::SEE_COMMAND => self.see_commands(Some(other::Source::Profile)),
+            id::CLOSE_COMMANDS => self.see_commands(None),
+            id::COMPARE_TWO => self.compare_two(),
+            id::BACK => self.view(None),
+            id::ESCAPE if self.page.get() == Page::History && self.history.view.get().is_some() => self.view(None),
+            id::MY_LISTS => self.open_lists(),
+            id::EMPTY_LIST => self.empty_list_fields(),
+            id::RESPONSIBLE => self.open_guide("Responsible use"),
+            id::ABOUT => self.open_guide(ABOUT_PAGE),
             id::COPY_COMMAND => self.copy_command(0),
             id::COPY_TASK => self.copy_command(1),
             id::COPY_LINUX => self.copy_command(2),
             id::COPY_CRON => self.copy_command(3),
-            id::SCAN_ADAPTER => self.scan_adapter(),
             id::OPEN_FOLDER => self.open_folder(),
-            id::TICK_PORTS => self.flip_ticks(),
             id::EXPORT_LISTS => self.export_lists(),
             id::IMPORT_LISTS => self.import_lists(),
             id::START_FRESH => self.change_start(),
@@ -809,12 +1039,9 @@ impl App {
             id::CLEAR_SETTINGS => self.clear_settings(),
             id::ERASE_SCANS => self.erase_scans(),
             id::BACKUPS => self.flip_backups(),
-            id::RESTORE => self.restore_backup(),
-            id::DELETE_BACKUP => self.delete_backup(),
             id::PORT_REGISTRY => self.open_topic_link(),
             id::RESET => self.reset_form(),
             id::SAVE_LIST => self.save_own_list(),
-            id::REMOVE_LIST => self.remove_own_list(),
             id::REFRESH_ADAPTERS => self.show_adapters(),
             _ => {}
         }
@@ -822,45 +1049,51 @@ impl App {
 
     /// The menu's background and the name above it.
     fn paint(&self) {
-        let layout = Layout { dpi: self.main.dpi() };
+        let layout = Layout { dpi: self.main.dpi(), up: 0 };
         // SAFETY: begin and end belong together, and the struct lives between them.
         unsafe {
             let mut paint: PAINTSTRUCT = std::mem::zeroed();
             let paper = Paper { hdc: BeginPaint(self.main.0, &mut paint) };
             let (width, height) = self.main.size();
-            let font = self.fonts.borrow().bold;
+            let font = self.fonts.borrow().heading;
             let whole = RECT { left: 0, top: 0, right: width, bottom: height };
             if self.settings.borrow().menu_at_side {
-                paper.fill(&RECT { right: layout.px(SIDE_WIDTH), ..whole }, rgb(SIDE));
-                let area =
-                    RECT { left: layout.px(20), top: layout.px(22), right: layout.px(190), bottom: layout.px(80) };
+                let side = layout.px(SIDE_WIDTH);
+                paper.fill(&RECT { right: side, ..whole }, WHITE);
+                paper.fill(&RECT { left: side - 1, right: side, ..whole }, LINE);
+                let area = layout.area(EDGE, 18, SIDE_WIDTH - EDGE - 6, 46);
                 paper.text("Harms Network Scanner\nWindows GUI Only", &area, font, TEXT, DT_LEFT | DT_NOPREFIX);
             } else {
-                let bar = RECT { bottom: layout.px(TOP_HEIGHT), ..whole };
-                paper.fill(&bar, rgb(SIDE));
-                let area = RECT { left: layout.px(EDGE), right: layout.px(250), ..bar };
-                let how = DT_LEFT | DT_NOPREFIX | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
+                let under = layout.px(TOP_HEIGHT);
+                paper.fill(&RECT { bottom: under, ..whole }, WHITE);
+                paper.fill(&RECT { top: under - 1, bottom: under, ..whole }, LINE);
+                let area = RECT { left: layout.px(EDGE), bottom: under - 1, ..whole };
+                let how = DT_LEFT | DT_NOPREFIX | DT_SINGLELINE | DT_VCENTER;
                 paper.text(DISPLAY_NAME, &area, font, TEXT, how);
             }
+            let side = if self.settings.borrow().menu_at_side { layout.px(SIDE_WIDTH) } else { 0 };
+            let footer = RECT { left: side, top: height - layout.px(FOOTER), ..whole };
+            // Begins a little higher, because the page above it can end a pixel or two early on a sharp screen.
+            paper.fill(&RECT { top: footer.top - layout.px(3), ..footer }, PAGE);
+            paper.fill(&RECT { bottom: footer.top + 1, ..footer }, LINE);
+            let words = RECT { left: side + layout.px(EDGE), ..footer };
+            let how = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX;
+            paper.text(NOTICE, &words, self.fonts.borrow().small, MUTED, how);
             EndPaint(self.main.0, &paint);
         }
     }
 
     /// Text colour and background of labels and check boxes.
     fn color_label(&self, hdc: HDC, control: Control) -> LRESULT {
-        // SAFETY: the device context is live during this message; stock brushes are never freed.
-        unsafe {
-            let (text, back) = match GetDlgCtrlID(control.0) as u16 {
-                id::MUTED | id::LABEL => (MUTED, WHITE),
-                id::WARNING => (BAD, WHITE),
-                id::NOTICE => (rgb(0x8A5300), rgb(0xFDF3E0)),
-                _ => (TEXT, WHITE),
-            };
-            SetTextColor(hdc, text);
-            SetBkColor(hdc, back);
-            SetDCBrushColor(hdc, back);
-            GetStockObject(DC_BRUSH) as LRESULT
-        }
+        // SAFETY: takes any handle.
+        let (text, back) = match unsafe { GetDlgCtrlID(control.0) } as u16 {
+            _ if control == self.other.topic => (TEXT, WHITE),
+            _ if look::is_field(control) => (TEXT, PAGE),
+            id::MUTED | id::LABEL => (MUTED, WHITE),
+            id::WARNING => (BAD, WHITE),
+            _ => (TEXT, WHITE),
+        };
+        look::field_brush(hdc, text, back)
     }
 
     fn draw(&self, item: &DRAWITEMSTRUCT) {
@@ -874,73 +1107,93 @@ impl App {
 
         if id == id::TILE {
             paper.fill(&area, WHITE);
-            paper.round(&area, px(10), rgb(0xF4F6F5), rgb(0xD5DCDA));
             let text = control.text();
             let (number, caption) = text.split_once(' ').unwrap_or((&text, ""));
-            let split = area.top + (area.bottom - area.top) * 3 / 5;
-            let color = if matches!(caption, "open ports" | "alive") && number != "0" { win::GOOD } else { TEXT };
-            let above = RECT { left: area.left + px(14), bottom: split, ..area };
-            paper.text(number, &above, fonts.number, color, DT_SINGLELINE | DT_BOTTOM);
-            let below = RECT { left: area.left + px(14), top: split, ..area };
-            paper.text(caption, &below, fonts.normal, MUTED, DT_SINGLELINE);
+            let color = if matches!(caption, "open ports" | "alive") && number != "0" { GOOD } else { TEXT };
+            paper.text(number, &area, fonts.bold, color, middle);
+            let after = area.left + control.width_of(number, fonts.bold) + px(5);
+            paper.text(caption, &RECT { left: after, ..area }, fonts.normal, MUTED, middle);
+            return;
+        }
+
+        if id == id::TOPICS {
+            let Some((title, _)) = topics().nth(item.itemID as usize) else { return };
+            let chosen = is(ODS_SELECTED);
+            paper.fill(&area, if chosen { HOVER } else { WHITE });
+            if chosen {
+                paper.fill(&RECT { right: area.left + px(3), ..area }, ACCENT);
+            }
+            let words = RECT { left: area.left + px(12), ..area };
+            let (font, color) = if chosen { (fonts.bold, TEXT) } else { (fonts.normal, MUTED) };
+            paper.text(title, &words, font, color, middle | DT_NOPREFIX | DT_END_ELLIPSIS);
+            if is(ODS_FOCUS) && !is(ODS_NOFOCUSRECT) {
+                paper.focus(&area);
+            }
             return;
         }
 
         if matches!(id, id::TARGET_HELP | id::PORT_HELP | id::FIND_HELP | id::PAGE_HELP) {
-            let (inside, color) = if hot || is(ODS_FOCUS) { (ACCENT, WHITE) } else { (WHITE, ACCENT) };
+            let (inside, color) = if hot || is(ODS_FOCUS) { (ACCENT, ON_ACCENT) } else { (WHITE, GOOD) };
             paper.fill(&area, WHITE);
             paper.round(&area, area.bottom - area.top, inside, ACCENT);
-            paper.text("?", &area, fonts.bold, color, middle | DT_CENTER);
+            paper.text("?", &area, fonts.small_bold, color, middle | DT_CENTER);
             return;
         }
 
+        // The underlined letters only show once the person uses the keyboard.
+        let hide = if is(ODS_NOACCEL) { DT_HIDEPREFIX } else { 0 };
         if let Some(index) = id.checked_sub(id::MENU).map(usize::from).filter(|i| *i < PAGES.len()) {
             let chosen = PAGES[index].0 == self.page.get();
-            let back = if chosen {
-                SIDE_CHOSEN
-            } else if hot {
-                SIDE_HOT
-            } else {
-                SIDE
-            };
-            paper.fill(&area, rgb(back));
             let at_side = self.settings.borrow().menu_at_side;
-            let (picture, word) = if at_side { (px(20), px(52)) } else { (px(14), px(42)) };
-            if chosen && at_side {
-                paper.fill(&RECT { right: area.left + px(4), ..area }, ACCENT);
-            } else if chosen {
-                paper.fill(&RECT { top: area.bottom - px(4), ..area }, ACCENT);
-            }
+            paper.fill(&area, if hot || (chosen && at_side) { HOVER } else { WHITE });
             let color = if chosen { TEXT } else { MUTED };
-            paper.text(PAGES[index].2, &RECT { left: area.left + picture, ..area }, fonts.icons, color, middle);
-            // The underlined letters only show once the person uses the keyboard.
-            let hide = if is(ODS_NOACCEL) { DT_HIDEPREFIX } else { 0 };
-            paper.text(
-                &control.text(),
-                &RECT { left: area.left + word, ..area },
-                if chosen { fonts.bold } else { fonts.normal },
-                color,
-                middle | hide,
-            );
-        } else {
-            let (mut inside, mut edge, mut color) = match id {
-                id::START if control.text() == scan::STOP => (BAD, BAD, WHITE),
-                id::START => (ACCENT, ACCENT, WHITE),
-                id::DELETE_SCAN | id::REMOVE_PROFILE | id::REMOVE_SCHEDULE | id::REMOVE_LIST => {
-                    (WHITE, rgb(0xE3B5B0), BAD)
+            let font = if chosen { fonts.bold } else { fonts.normal };
+            if at_side {
+                if chosen {
+                    paper.fill(&RECT { right: area.left + px(3), ..area }, ACCENT);
                 }
-                _ => (WHITE, rgb(0xD5DCDA), TEXT),
-            };
-            let filled = inside != WHITE;
-            if is(ODS_DISABLED) {
-                (inside, edge, color) = (rgb(0xF3F4F6), rgb(0xE5E7EB), rgb(0x9CA3AF));
-            } else if hot || is(ODS_SELECTED) {
-                inside = if filled { darker(inside) } else { rgb(0xE8EFED) };
+                let picture = RECT { left: area.left + px(EDGE), ..area };
+                paper.text(PAGES[index].2, &picture, fonts.icons, color, middle);
+                paper.text(&control.text(), &RECT { left: area.left + px(48), ..area }, font, color, middle | hide);
+            } else {
+                if chosen {
+                    paper.fill(&RECT { top: area.bottom - px(2), ..area }, ACCENT);
+                }
+                paper.text(&control.text(), &area, font, color, middle | DT_CENTER | hide);
             }
+        } else if control == self.responsible {
+            paper.fill(&area, PAGE);
+            paper.text(&control.text(), &area, fonts.small, GOOD, middle | hide);
+            let under = area.left + control.width_of(&control.text(), fonts.small);
+            let line = (area.top + area.bottom) / 2 + px(7);
+            paper.fill(&RECT { right: under, top: line, bottom: line + 1, ..area }, GOOD);
+        } else if id == id::MORE {
             paper.fill(&area, WHITE);
-            paper.round(&area, px(8), inside, edge);
-            let font = if filled { fonts.bold } else { fonts.normal };
-            let hide = if is(ODS_NOACCEL) { DT_HIDEPREFIX } else { 0 };
+            let color = if hot { TEXT } else { MUTED };
+            paper.pointer(area.left + px(10), (area.top + area.bottom) / 2, px(4), self.is_open(), color);
+            paper.text(&control.text(), &RECT { left: area.left + px(22), ..area }, fonts.normal, color, middle | hide);
+        } else {
+            let pressed = hot || is(ODS_SELECTED);
+            let (inside, edge, color) = match id {
+                id::START if control.text() == scan::STOP => {
+                    let color = if pressed { STOP_HOT } else { STOP };
+                    (color, color, ON_ACCENT)
+                }
+                id::START | id::SAVE_LIST | id::BOX_OPEN => {
+                    let color = if pressed { ACCENT_HOT } else { ACCENT };
+                    (color, color, ON_ACCENT)
+                }
+                _ if is(ODS_DISABLED) => (WHITE, FAINT_LINE, FAINT),
+                _ => (if pressed { HOVER } else { WHITE }, LINE, TEXT),
+            };
+            paper.fill(&area, if id == id::BACK { PAGE } else { WHITE });
+            paper.round(&area, px(5), inside, edge);
+            let small = area.bottom - area.top < px(28);
+            let font = match id {
+                id::START => fonts.bold,
+                _ if small => fonts.small,
+                _ => fonts.normal,
+            };
             paper.text(&control.text(), &area, font, color, middle | DT_CENTER | hide);
         }
         if is(ODS_FOCUS) && !is(ODS_NOFOCUSRECT) {
@@ -953,9 +1206,4 @@ impl App {
             });
         }
     }
-}
-
-fn darker(color: u32) -> u32 {
-    let part = |shift: u32| ((color >> shift & 0xFF) * 82 / 100) << shift;
-    part(0) | part(8) | part(16)
 }

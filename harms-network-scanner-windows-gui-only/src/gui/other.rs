@@ -1,16 +1,27 @@
 use std::cell::Cell;
 
 use harms_network_scanner_windows_gui_only::store::Schedule;
-use harms_network_scanner_windows_gui_only::{DONATE, Error, net, report};
+use harms_network_scanner_windows_gui_only::{DONATE, Error, Result, net, report};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use super::win::{BAD, Control, GOOD, MUTED, Table, TableRow, ask, copy_text, message, open_outside};
-use super::{App, EDGE, Layout, Page, button, id, label};
+use super::look::{self, BAD, GOOD, MUTED, PAGE, Surface};
+use super::scan::combo;
+use super::win::{Control, Table, TableRow, ask, copy_text, message, open_outside};
+use super::{App, CARD, EDGE, GAP, Layout, PAD, Page, button, id, label};
 use crate::guide::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE, topics};
 use crate::outside;
 
-const SHOW_COMMAND: &str = "Show &command line";
+const PROFILE_FIRST: &str = "Choose a profile…";
+const HOURS_WRONG: &str = "Enter the hours between scans as a number, such as 24 or 0.5.";
+
+/// What the commands on the Profiles page are for.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Source {
+    /// The chosen profile and the hours beside it, before anything is saved.
+    Profile,
+    Schedule(i64),
+}
 
 pub struct OtherPages {
     pub profiles: Table,
@@ -20,16 +31,18 @@ pub struct OtherPages {
     pub topic: Control,
     /// Opens a website; only there on topics that have a website.
     registry: Control,
-    headings: [Control; 5],
-    profile_actions: [Control; 2],
-    repeat: [Control; 4],
+    /// Profiles, schedules, adapters, guide.
+    headings: [Control; 4],
+    /// The profile, words, the hours, words, then the buttons to add a schedule and to see its commands.
+    repeat: [Control; 6],
     schedule_hint: Control,
-    schedule_actions: [Control; 3],
     /// For the commands of another scheduler: a label, the text and a copy button, four times.
     commands: [Control; 12],
     commands_hint: Control,
-    commands_shown: Cell<bool>,
-    adapter_actions: [Control; 2],
+    commands_title: Control,
+    commands_close: Control,
+    source: Cell<Option<Source>>,
+    refresh: Control,
     adapter_notes: Control,
 }
 
@@ -37,32 +50,32 @@ impl OtherPages {
     pub fn new(profiles: HWND, adapters: HWND, guide: HWND) -> Self {
         let field = |text| {
             let style = WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32;
-            Control::new(profiles, "EDIT", text, style, WS_EX_CLIENTEDGE, 0)
+            Control::new(profiles, "EDIT", text, style, 0, id::HOURS)
         };
         let line = || {
             let style = WS_VISIBLE | WS_TABSTOP | (ES_AUTOHSCROLL | ES_READONLY) as u32;
-            Control::new(profiles, "EDIT", "", style, WS_EX_CLIENTEDGE, 0)
+            Control::new(profiles, "EDIT", "", style, 0, 0)
         };
         let guide_style = WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | (ES_MULTILINE | ES_READONLY) as u32;
-        let topics_style = WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | (LBS_NOTIFY | LBS_NOINTEGRALHEIGHT) as u32;
+        let topics_style = WS_VISIBLE
+            | WS_TABSTOP
+            | WS_VSCROLL
+            | (LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS) as u32;
         let new = Self {
             headings: [
                 label(profiles, "Profiles", id::HEADING),
                 label(profiles, "Schedules", id::HEADING),
                 label(adapters, "Network adapters", id::HEADING),
                 label(guide, "Guide", id::HEADING),
-                label(adapters, "Choose a network this computer is connected to and scan it.", id::MUTED),
             ],
             profiles: Table::new(profiles, id::PROFILES, "Profiles", false),
-            profile_actions: [
-                button(profiles, "&Use on the Scan page", id::LOAD_PROFILE),
-                button(profiles, "&Remove", id::REMOVE_PROFILE),
-            ],
             repeat: [
-                label(profiles, "Repeat it every", 0),
+                combo(profiles, id::REPEAT_PROFILE, false),
+                label(profiles, "every", 0),
                 field("24"),
                 label(profiles, "hours", 0),
                 button(profiles, "&Add schedule", id::ADD_SCHEDULE),
+                button(profiles, "See command &line", id::SEE_COMMAND),
             ],
             schedule_hint: label(
                 profiles,
@@ -70,11 +83,6 @@ impl OtherPages {
                 id::MUTED,
             ),
             schedules: Table::new(profiles, id::SCHEDULES, "Schedules", false),
-            schedule_actions: [
-                button(profiles, "&Pause", id::PAUSE_SCHEDULE),
-                button(profiles, "Remove", id::REMOVE_SCHEDULE),
-                button(profiles, SHOW_COMMAND, id::SHOW_COMMAND),
-            ],
             commands: [
                 label(profiles, "Command line", id::LABEL),
                 line(),
@@ -96,23 +104,31 @@ impl OtherPages {
                  schedule here if another one takes over.",
                 id::MUTED,
             ),
-            commands_shown: Cell::new(false),
+            commands_title: label(profiles, "", id::HEADING),
+            commands_close: button(profiles, "Close", id::CLOSE_COMMANDS),
+            source: Cell::new(None),
             adapters: Table::new(adapters, id::ADAPTERS, "Network adapters", false),
-            adapter_actions: [
-                button(adapters, "&Scan this network", id::SCAN_ADAPTER),
-                button(adapters, "&Refresh", id::REFRESH_ADAPTERS),
-            ],
+            refresh: button(adapters, "&Refresh", id::REFRESH_ADAPTERS),
             adapter_notes: label(adapters, "", id::MUTED),
             topics: Control::new(guide, "LISTBOX", "Topics", topics_style, 0, id::TOPICS),
             registry: button(guide, "Open the official list", id::PORT_REGISTRY),
             topic: Control::new(guide, "EDIT", "", guide_style, 0, 0),
         };
-        new.show_commands(false);
+        new.show_commands(None);
         new.topics.fill_list(&topics().map(|(title, _)| title).collect::<Vec<_>>());
-        new.profiles.set_columns(&[("Name", 20), ("Site", 14), ("Targets", 36), ("TCP ports", 18), ("UDP ports", 12)]);
-        new.profiles.set_empty_text("Set up a scan on the Scan page, type a name under Profile and press Save.");
-        new.schedules.set_columns(&[("Profile", 22), ("Every", 16), ("Next", 20), ("Last result", 42)]);
-        new.schedules.set_empty_text("Choose a profile above and add a schedule to repeat it.");
+        new.profiles.set_columns(&[
+            ("Name", 20),
+            ("Site", 14),
+            ("Targets", 36),
+            ("TCP ports", 18),
+            ("UDP ports", 12),
+            ("", 0),
+        ]);
+        new.profiles.set_empty_text(
+            "Set up a scan on the Scan page and save it as a profile. You can then load it or repeat it on a schedule.",
+        );
+        new.schedules.set_columns(&[("Profile", 22), ("Every", 16), ("Next", 20), ("Last result", 42), ("", 0)]);
+        new.schedules.set_empty_text("Choose a profile below and add a schedule to repeat it.");
         new.adapters.set_columns(&[
             ("Adapter", 18),
             ("State", 9),
@@ -120,14 +136,15 @@ impl OtherPages {
             ("Gateway", 14),
             ("Notes", 14),
             ("Device", 18),
+            ("", 0),
         ]);
         new
     }
 
-    fn show_commands(&self, show: bool) {
-        self.commands_shown.set(show);
-        self.commands.iter().chain([&self.commands_hint]).for_each(|c| c.show(show));
-        self.schedule_actions[2].set_text(if show { "Hide command line" } else { SHOW_COMMAND });
+    fn show_commands(&self, source: Option<Source>) {
+        self.source.set(source);
+        let all = self.commands.iter().chain([&self.commands_title, &self.commands_hint, &self.commands_close]);
+        all.for_each(|c| c.show(source.is_some()));
     }
 }
 
@@ -174,63 +191,95 @@ impl App {
 
     pub fn arrange_other(&self, to: &Layout, (width, height): (i32, i32)) {
         let p = &self.other;
-        to.put(p.headings[0], EDGE, 18, width - 290, 36);
-        let list = (height - 260) / 2;
-        to.put(p.profiles.control, EDGE, 64, width, list);
-        let y = 64 + list + 10;
-        to.put(p.profile_actions[0], EDGE, y, 170, 32);
-        to.put(p.profile_actions[1], EDGE + 178, y, 90, 32);
-        let right = EDGE + width;
-        to.put(p.repeat[0], right - 330, y + 7, 105, 20);
-        to.put(p.repeat[1], right - 222, y + 4, 50, 25);
-        to.put(p.repeat[2], right - 164, y + 7, 45, 20);
-        to.put(p.repeat[3], right - 120, y, 120, 32);
-        to.put(p.headings[1], EDGE, y + 50, width, 36);
-        to.put(p.schedule_hint, EDGE, y + 88, width, 20);
-        let commands = if p.commands_shown.get() { 192 } else { 0 };
-        to.put(p.schedules.control, EDGE, y + 114, width, height - 42 - commands - (y + 114));
-        for (row, line) in (0..).zip(p.commands.chunks(3)) {
-            let y = height - 34 - commands + 34 * row;
-            to.put(line[0], EDGE, y + 5, 100, 20);
-            to.put(line[1], EDGE + 104, y, width - 104 - 78, 27);
-            to.put(line[2], right - 70, y - 1, 70, 29);
+        let (x, inner) = (EDGE + PAD, width - 2 * PAD);
+        let right = x + inner;
+        let one =
+            |page: usize, cards| look::set_surface(self.pages[page], Surface { back: PAGE, cards, lines: Vec::new() });
+
+        // The commands take a card of their own, and the two lists get lower.
+        let commands = if p.source.get().is_some() { 236 } else { 0 };
+        let room = height - CARD - GAP - if commands > 0 { commands + GAP } else { 0 };
+        // What the two cards need besides the rows of their lists.
+        let (above, below) = (52 + PAD, 74 + 30 + 12 + PAD);
+        let rows = room - above - below;
+        let lower = p.schedules.height((rows / 2).max(rows - p.profiles.height(rows)));
+        let upper = p.profiles.height(rows - lower);
+        self.put_heading(to, 2, p.headings[0], &[], width);
+        to.put(p.profiles.control, x, CARD + 52, inner, upper);
+        let mut cards = vec![to.area(EDGE, CARD, width, above + upper)];
+
+        let top = CARD + above + upper + GAP;
+        to.put(p.headings[1], x, top + 14, 200, 22);
+        to.put(p.schedule_hint, x, top + 42, inner, 20);
+        to.put(p.schedules.control, x, top + 70, inner, lower);
+        let y = top + 70 + lower + 14;
+        to.put(p.repeat[0], x, y, 240, 240);
+        let mut at = x + 250;
+        for (control, down, wide) in
+            [(p.repeat[1], 7, to.text(p.repeat[1])), (p.repeat[2], 0, 60), (p.repeat[3], 7, to.text(p.repeat[3]))]
+        {
+            to.put(control, at, y + down, wide, if down > 0 { 20 } else { 30 });
+            at += wide + 8;
         }
-        to.put(p.commands_hint, EDGE, height - 34 - commands + 138, width, 40);
-        to.put(p.schedule_actions[0], EDGE, height - 32, 100, 32);
-        to.put(p.schedule_actions[1], EDGE + 108, height - 32, 90, 32);
-        to.put(p.schedule_actions[2], EDGE + 206, height - 32, 160, 32);
+        to.row(at + 4, y - 1, 32, &p.repeat[4..]);
         p.profiles.fit();
         p.schedules.fit();
+        cards.push(to.area(EDGE, top, width, below + lower));
+        if commands > 0 {
+            let top = top + below + lower + GAP;
+            cards.push(to.area(EDGE, top, width, commands));
+            let start = to.row_right(right, top + 8, 30, &[p.commands_close]);
+            to.put(p.commands_title, x, top + 14, start - x - 12, 22);
+            for (row, line) in (0..).zip(p.commands.chunks(3)) {
+                let y = top + 46 + 35 * row;
+                let start = to.row_right(right, y, 30, &line[2..]);
+                to.put(line[0], x, y + 7, 100, 18);
+                to.put(line[1], x + 100, y, start - x - 108, 30);
+            }
+            to.put(p.commands_hint, x, top + 190, inner, 38);
+        }
+        one(2, cards);
 
-        to.put(p.headings[2], EDGE, 18, width - 290, 36);
-        to.put(p.headings[4], EDGE, 58, width, 20);
-        to.put(p.adapters.control, EDGE, 84, width, height - 84 - 92);
+        self.put_heading(to, 3, p.headings[2], &[p.refresh], width);
+        let notes =
+            if p.adapter_notes.text().is_empty() { 0 } else { to.units(p.adapter_notes.text_height(to.px(inner))) + 8 };
+        let table = p.adapters.height(height - CARD - 52 - notes - PAD);
+        to.put(p.adapters.control, x, CARD + 52, inner, table);
         p.adapters.fit();
-        to.put(p.adapter_actions[0], EDGE, height - 82, 160, 32);
-        to.put(p.adapter_actions[1], EDGE + 168, height - 82, 90, 32);
-        to.put(p.adapter_notes, EDGE, height - 40, width, 40);
+        to.put(p.adapter_notes, x, CARD + 52 + table + 8, inner, (notes - 8).max(0));
+        one(3, vec![to.area(EDGE, CARD, width, 52 + table + notes + PAD)]);
 
-        to.put(p.headings[3], EDGE + 214, 18, width - 214 - 190, 36);
-        to.put(p.registry, EDGE + width - 180, 18, 180, 32);
-        to.put(p.topics, EDGE, 24, 190, height - 24);
-        p.topics.set_line_height(to.px(30));
-        to.put(p.topic, EDGE + 214, 64, width - 214, height - 64);
+        let list = 232;
+        to.put(p.topics, EDGE + 1, CARD + 8, list - 2, height - CARD - 16);
+        p.topics.set_line_height(to.px(32));
+        let left = EDGE + list + GAP;
+        let wide = width - list - GAP;
+        to.put(p.headings[3], left + PAD, CARD + 16, wide - 2 * PAD - 200, 22);
+        to.row_right(left + wide - PAD, CARD + 10, 30, &[p.registry]);
+        // No box around this field, because nobody types in it.
+        let text = to.area(left + PAD, CARD + 48, wide - PAD - 4, height - CARD - 48 - 8);
+        p.topic.place(text.left, text.top, text.right - text.left, text.bottom - text.top);
+        one(5, vec![to.area(EDGE, CARD, list, height - CARD), to.area(left, CARD, wide, height - CARD)]);
     }
 
     pub fn enable_other_buttons(&self) {
         let p = &self.other;
-        let profile = !p.profiles.selected().is_empty();
-        for control in p.profile_actions.iter().chain([&p.repeat[3]]) {
-            control.enable(profile);
-        }
-        let schedule = self.chosen_schedule();
-        p.schedule_actions.iter().for_each(|c| c.enable(schedule.is_some()));
-        if let Some(schedule) = &schedule {
-            self.fill_commands(schedule);
-        }
-        let paused = schedule.is_some_and(|s| !s.enabled);
-        p.schedule_actions[0].set_text(if paused { "Res&ume" } else { "&Pause" });
-        p.adapter_actions[0].enable(self.chosen_network().is_some());
+        let chosen = self.profile_to_repeat().is_some();
+        p.repeat[4..].iter().for_each(|control| control.enable(chosen));
+        self.fill_commands();
+    }
+
+    /// The profile that is picked below the schedules.
+    fn profile_to_repeat(&self) -> Option<String> {
+        let list = self.other.repeat[0];
+        (list.chosen()? > 0).then(|| list.text())
+    }
+
+    fn fill_repeat(&self, names: &[&str]) {
+        let list = self.other.repeat[0];
+        let chosen = self.profile_to_repeat();
+        list.set_items(&[&[PROFILE_FIRST], names].concat());
+        list.choose(names.iter().position(|name| chosen.as_deref() == Some(*name)).map_or(0, |i| i + 1));
     }
 
     /// Shows profiles here and on the Scan page, and the schedules.
@@ -241,12 +290,14 @@ impl App {
             .enumerate()
             .map(|(index, (name, s))| {
                 let targets = s.targets.replace('\n', ", ");
-                let cells = vec![name.clone(), s.site.clone(), targets, s.tcp.clone(), s.udp.clone()];
-                TableRow { id: index as i64, cells, ..Default::default() }
+                let cells = vec![name.clone(), s.site.clone(), targets, s.tcp.clone(), s.udp.clone(), String::new()];
+                TableRow { id: index as i64, cells, buttons: vec!["Load", "Remove"], ..Default::default() }
             })
             .collect();
         self.other.profiles.set_rows(rows, true);
-        self.scan.set_profiles(&profiles.keys().map(String::as_str).collect::<Vec<_>>());
+        let names: Vec<&str> = profiles.keys().map(String::as_str).collect();
+        self.fill_repeat(&names);
+        self.scan.set_profiles(&names);
         let Some(schedules) = self.told(self.store.schedules()) else { return };
         let rows = schedules
             .into_iter()
@@ -259,14 +310,16 @@ impl App {
                 let next = if s.enabled { s.next_due_at.local() } else { "paused".into() };
                 TableRow {
                     id: s.id,
-                    cells: vec![s.profile, report::duration(s.every_minutes as f64 * 60.0), next, last],
+                    cells: vec![s.profile, report::duration(s.every_minutes as f64 * 60.0), next, last, String::new()],
+                    buttons: vec![if s.enabled { "Pause" } else { "Resume" }, "See command line", "Remove"],
                     color: Some((3, color)),
-                    place: None,
+                    ..Default::default()
                 }
             })
             .collect();
         self.other.schedules.set_rows(rows, true);
         self.enable_other_buttons();
+        self.arrange();
     }
 
     pub fn load_profile(&self) {
@@ -286,45 +339,67 @@ impl App {
         }
     }
 
-    fn chosen_schedule(&self) -> Option<Schedule> {
-        let id = *self.other.schedules.selected().first()?;
+    fn schedule(&self, id: i64) -> Option<Schedule> {
         self.store.schedules().ok()?.into_iter().find(|s| s.id == id)
     }
 
-    pub fn add_schedule(&self) {
-        let Some(name) = self.other.profiles.selected_name() else { return };
-        let hours = self.other.repeat[1].text().trim().replace(',', ".").parse::<f64>().ok();
+    /// The pace that is filled in.
+    fn minutes(&self) -> Result<u32> {
+        let hours = self.other.repeat[2].text().trim().replace(',', ".").parse::<f64>().ok();
         let minutes = hours.map(|h| (h * 60.0).round()).filter(|m| (1.0..=525_600.0).contains(m));
-        let added = minutes
-            .ok_or_else(|| Error::Invalid("Enter the hours between scans as a number, such as 24 or 0.5.".into()))
-            .and_then(|minutes| self.store.add_schedule(&name, minutes as u32));
+        minutes.map(|m| m as u32).ok_or_else(|| Error::Invalid(HOURS_WRONG.into()))
+    }
+
+    pub fn add_schedule(&self) {
+        let Some(name) = self.profile_to_repeat() else { return };
+        let added = self.minutes().and_then(|minutes| self.store.add_schedule(&name, minutes));
         if self.told(added).is_some() {
             self.show_profiles();
             self.start_due_schedule();
         }
     }
 
-    pub fn pause_schedule(&self) {
-        if let Some(schedule) = self.chosen_schedule() {
+    pub fn pause_schedule(&self, id: i64) {
+        if let Some(schedule) = self.schedule(id) {
             let _ = self.told(self.store.enable_schedule(schedule.id, !schedule.enabled));
             self.show_profiles();
         }
     }
 
-    fn fill_commands(&self, schedule: &Schedule) {
+    /// The profile and pace that the commands are for: a saved schedule, or what is filled in now. The pace is
+    /// missing while the hours hold no number.
+    fn wanted_commands(&self) -> Option<(String, Option<u32>)> {
+        match self.other.source.get()? {
+            Source::Profile => Some((self.profile_to_repeat()?, self.minutes().ok())),
+            Source::Schedule(id) => self.schedule(id).map(|s| (s.profile, Some(s.every_minutes))),
+        }
+    }
+
+    pub fn fill_commands(&self) {
+        let p = &self.other;
+        let Some((profile, minutes)) = self.wanted_commands() else {
+            return self.see_commands(None);
+        };
         let Ok(program) = std::env::current_exe() else { return };
-        let command = outside::scan_command(&program, self.paths.chosen_folder(), &schedule.profile);
-        let task = outside::task_command(&command, &schedule.profile, schedule.every_minutes);
-        let lines = &self.other.commands;
-        lines[1].set_text(&command);
-        lines[4].set_text(task.as_deref().unwrap_or("Not possible for this one; make the task by hand."));
-        lines[5].enable(task.is_some());
+        let every = minutes.map(|m| format!(", every {}", report::duration(f64::from(m) * 60.0)));
+        let saved = if p.source.get() == Some(Source::Profile) { " (no schedule is added)" } else { "" };
+        p.commands_title.set_text(&format!("Commands for \"{profile}\"{}{saved}", every.unwrap_or_default()));
+        let command = outside::scan_command(&program, self.paths.chosen_folder(), &profile);
         let settings = self.settings.borrow();
-        let linux = settings.profile(&schedule.profile).map(|s| outside::linux_command(s, &schedule.profile));
-        let linux = linux.unwrap_or_default();
-        let cron = outside::cron_line(&linux, schedule.every_minutes);
+        let linux = settings.profile(&profile).map(|s| outside::linux_command(s, &profile)).unwrap_or_default();
+        let task = minutes.and_then(|m| outside::task_command(&command, &profile, m));
+        let cron = minutes.and_then(|m| outside::cron_line(&linux, m));
+        let or = |line: &Option<String>, why| match line {
+            Some(line) => line.clone(),
+            None if minutes.is_none() => HOURS_WRONG.to_string(),
+            None => String::from(why),
+        };
+        let lines = &p.commands;
+        lines[1].set_text(&command);
+        lines[4].set_text(&or(&task, "Not possible for this one; make the task by hand."));
+        lines[5].enable(task.is_some());
         lines[7].set_text(&linux);
-        lines[10].set_text(cron.as_deref().unwrap_or("cron cannot keep this pace. Use one such as 6, 12 or 24 hours."));
+        lines[10].set_text(&or(&cron, "cron cannot keep this pace. Use one such as 6, 12 or 24 hours."));
         lines[11].enable(cron.is_some());
     }
 
@@ -333,13 +408,20 @@ impl App {
         copy_text(&self.other.commands[row * 3 + 1].text());
     }
 
-    pub fn flip_commands(&self) {
-        self.other.show_commands(!self.other.commands_shown.get());
+    /// Shows the commands for what is filled in or for a schedule, or hides them.
+    pub fn see_commands(&self, source: Option<Source>) {
+        if self.other.source.get() == source {
+            return;
+        }
+        self.other.show_commands(source);
+        if source.is_some() {
+            self.fill_commands();
+        }
         self.arrange();
     }
 
-    pub fn remove_schedule(&self) {
-        let Some(schedule) = self.chosen_schedule() else { return };
+    pub fn remove_schedule(&self, id: i64) {
+        let Some(schedule) = self.schedule(id) else { return };
         if ask(self.main.0, &format!("Stop repeating \"{}\"? Saved scans stay.", schedule.profile)) {
             let _ = self.told(self.store.remove_schedule(schedule.id));
             self.show_profiles();
@@ -359,8 +441,10 @@ impl App {
                 if i.default {
                     notes.insert(0, "main connection".into());
                 }
+                let can_scan = i.suggested_target().is_some();
                 TableRow {
                     id: i.index.into(),
+                    buttons: if can_scan { vec!["Scan this network"] } else { Vec::new() },
                     color: Some((1, if i.up { GOOD } else { MUTED })),
                     cells: vec![
                         i.name,
@@ -369,15 +453,16 @@ impl App {
                         join(i.gateways.iter().map(ToString::to_string).collect()),
                         join(notes),
                         i.label,
+                        String::new(),
                     ],
-                    place: None,
+                    ..Default::default()
                 }
             })
             .collect();
         self.other.adapters.set_rows(rows, true);
         let notes: String = net::capabilities().notes.iter().map(|note| format!("Note: {note}.\n")).collect();
         self.other.adapter_notes.set_text(notes.trim_end());
-        self.enable_other_buttons();
+        self.arrange();
     }
 
     /// Name and network of the chosen adapter.

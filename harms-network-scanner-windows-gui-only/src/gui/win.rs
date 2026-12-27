@@ -14,7 +14,6 @@ use windows_sys::Win32::Foundation::{COLORREF, GlobalFree, HWND, LPARAM, LRESULT
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows_sys::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
 use windows_sys::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, GetSaveFileNameW, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT,
@@ -22,28 +21,18 @@ use windows_sys::Win32::UI::Controls::Dialogs::{
 };
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, SystemParametersInfoForDpi};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{EnableWindow, GetKeyState, SetFocus, VK_CONTROL, VK_SPACE};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    EnableWindow, GetKeyState, SetFocus, VK_APPS, VK_CONTROL, VK_DELETE, VK_F10, VK_SHIFT, VK_SPACE,
+};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+use super::look::{self, MUTED, TEXT, shade};
 
 /// These are missing from windows-sys, or sit in a part of it that is otherwise not needed.
 pub const SS_OWNERDRAW: u32 = 0x0D;
 pub const SS_NOPREFIX: u32 = 0x80;
-pub const SS_CENTERIMAGE: u32 = 0x200;
 const LVM_RESETEMPTYTEXT: u32 = LVM_FIRST + 84;
-
-pub const WHITE: COLORREF = 0xFF_FFFF;
-
-/// Colours are written as people know them from the web. Windows wants them backwards.
-pub const fn rgb(web: u32) -> COLORREF {
-    (web >> 16) | (web & 0xFF00) | (web & 0xFF) << 16
-}
-
-pub const TEXT: COLORREF = rgb(0x17211F);
-pub const MUTED: COLORREF = rgb(0x5B6966);
-pub const GOOD: COLORREF = rgb(0x0B6B5D);
-pub const BAD: COLORREF = rgb(0xA92D22);
-pub const ACCENT: COLORREF = rgb(0x0B6B5D);
 
 pub fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().filter(|unit| *unit != 0).chain([0]).collect()
@@ -134,11 +123,70 @@ impl Control {
 
     pub fn set_line_height(self, pixels: i32) {
         self.send(LB_SETITEMHEIGHT, 0, pixels as LPARAM);
+        self.redraw();
     }
 
     pub fn show(self, visible: bool) {
+        if self.shown() == visible {
+            return;
+        }
         // SAFETY: takes any handle.
         unsafe { ShowWindow(self.0, if visible { SW_SHOW } else { SW_HIDE }) };
+        look::redraw_frame(self);
+    }
+
+    /// Whether it shows when its page does.
+    pub fn shown(self) -> bool {
+        // SAFETY: takes any handle.
+        unsafe { GetWindowLongW(self.0, GWL_STYLE) as u32 & WS_VISIBLE != 0 }
+    }
+
+    /// The width of its text in pixels, in the font it has.
+    pub fn text_width(self) -> i32 {
+        self.width_of(&self.text().replace('&', ""), self.send(WM_GETFONT, 0, 0) as HFONT)
+    }
+
+    /// The height of its text in pixels when it is as wide as this.
+    pub fn text_height(self, width: i32) -> i32 {
+        let text = wide(&self.text());
+        let mut area = RECT { right: width, ..Default::default() };
+        // SAFETY: as in `measure`.
+        unsafe {
+            let hdc = GetDC(self.0);
+            let old = SelectObject(hdc, self.send(WM_GETFONT, 0, 0) as HFONT);
+            DrawTextW(hdc, text.as_ptr(), -1, &mut area, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+            SelectObject(hdc, old);
+            ReleaseDC(self.0, hdc);
+        }
+        area.bottom
+    }
+
+    pub fn destroy(self) {
+        // SAFETY: only for windows of this thread.
+        unsafe { DestroyWindow(self.0) };
+    }
+
+    pub fn width_of(self, text: &str, font: HFONT) -> i32 {
+        self.measure(text, font).0
+    }
+
+    /// The height of one line of its text in pixels.
+    pub fn line_height(self) -> i32 {
+        self.measure("X", self.send(WM_GETFONT, 0, 0) as HFONT).1
+    }
+
+    fn measure(self, text: &str, font: HFONT) -> (i32, i32) {
+        let text = wide(text);
+        let mut area = RECT::default();
+        // SAFETY: the text ends with a zero, which -1 relies on. The device context is given back with its old font.
+        unsafe {
+            let hdc = GetDC(self.0);
+            let old = SelectObject(hdc, font);
+            DrawTextW(hdc, text.as_ptr(), -1, &mut area, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+            SelectObject(hdc, old);
+            ReleaseDC(self.0, hdc);
+        }
+        (area.right, area.bottom)
     }
 
     pub fn enable(self, enabled: bool) {
@@ -158,8 +206,16 @@ impl Control {
 
     pub fn place(self, x: i32, y: i32, width: i32, height: i32) {
         const HOW: u32 = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS;
+        let (width, height) = (width.max(0), height.max(0));
+        let now = self.area();
+        // A pull-down list is told the height of its open list, and keeps its own.
+        let is_list = look::class_of(self).eq_ignore_ascii_case("combobox");
+        if (now.left, now.top, now.right - now.left) == (x, y, width) && (is_list || now.bottom - now.top == height) {
+            return;
+        }
         // SAFETY: takes any handle and plain numbers.
-        unsafe { SetWindowPos(self.0, null_mut(), x, y, width.max(0), height.max(0), HOW) };
+        unsafe { SetWindowPos(self.0, null_mut(), x, y, width, height, HOW) };
+        self.redraw();
     }
 
     /// Makes Tab visit this control right after the other one.
@@ -167,6 +223,19 @@ impl Control {
         const HOW: SET_WINDOW_POS_FLAGS = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
         // SAFETY: takes any handles.
         unsafe { SetWindowPos(self.0, other.0, 0, 0, 0, 0, HOW) };
+    }
+
+    /// Where it is on its page.
+    pub fn area(self) -> RECT {
+        let mut area = RECT::default();
+        // SAFETY: a rectangle is two points, and the value is live.
+        unsafe {
+            GetWindowRect(self.0, &mut area);
+            if GetWindowLongW(self.0, GWL_STYLE) as u32 & WS_CHILD != 0 {
+                MapWindowPoints(null_mut(), GetParent(self.0), (&raw mut area).cast(), 2);
+            }
+        }
+        area
     }
 
     pub fn size(self) -> (i32, i32) {
@@ -226,7 +295,9 @@ pub struct Fonts {
     pub normal: HFONT,
     pub bold: HFONT,
     pub heading: HFONT,
-    pub number: HFONT,
+    /// For the names of fields and the headings of tables.
+    pub small: HFONT,
+    pub small_bold: HFONT,
     pub fixed: HFONT,
     pub icons: HFONT,
 }
@@ -256,11 +327,12 @@ impl Fonts {
                 CreateFontIndirectW(&font)
             };
             Self {
-                normal: make(105, 0, None),
-                bold: make(105, 600, None),
-                heading: make(175, 600, None),
-                number: make(190, 600, None),
-                fixed: make(105, 400, Some("Consolas")),
+                normal: make(117, 0, None),
+                bold: make(117, 600, None),
+                heading: make(125, 600, None),
+                small: make(100, 0, None),
+                small_bold: make(100, 600, None),
+                fixed: make(112, 400, Some("Consolas")),
                 icons: make(130, 400, Some("Segoe MDL2 Assets")),
             }
         }
@@ -269,7 +341,7 @@ impl Fonts {
 
 impl Drop for Fonts {
     fn drop(&mut self) {
-        for font in [self.normal, self.bold, self.heading, self.number, self.fixed, self.icons] {
+        for font in [self.normal, self.bold, self.heading, self.small, self.small_bold, self.fixed, self.icons] {
             // SAFETY: made by `new` and deleted once, after every control has got its new font.
             unsafe { DeleteObject(font) };
         }
@@ -285,22 +357,9 @@ impl Paper {
     pub fn fill(&self, area: &RECT, color: COLORREF) {
         // SAFETY: the device context is live while Windows waits for the drawing; the brush is freed.
         unsafe {
-            let brush = CreateSolidBrush(color);
+            let brush = CreateSolidBrush(shade(color));
             FillRect(self.hdc, area, brush);
             DeleteObject(brush);
-        }
-    }
-
-    pub fn round(&self, area: &RECT, radius: i32, inside: COLORREF, edge: COLORREF) {
-        // SAFETY: as above; the old pen and brush are put back before the new ones are freed.
-        unsafe {
-            let (brush, pen) = (CreateSolidBrush(inside), CreatePen(PS_SOLID, 1, edge));
-            let old = (SelectObject(self.hdc, brush), SelectObject(self.hdc, pen));
-            RoundRect(self.hdc, area.left, area.top, area.right, area.bottom, radius, radius);
-            SelectObject(self.hdc, old.0);
-            SelectObject(self.hdc, old.1);
-            DeleteObject(brush);
-            DeleteObject(pen);
         }
     }
 
@@ -311,7 +370,7 @@ impl Paper {
         unsafe {
             let old = SelectObject(self.hdc, font);
             SetBkMode(self.hdc, TRANSPARENT as i32);
-            SetTextColor(self.hdc, color);
+            SetTextColor(self.hdc, shade(color));
             DrawTextW(self.hdc, text.as_ptr(), -1, &mut area, how);
             SelectObject(self.hdc, old);
         }
@@ -332,7 +391,27 @@ pub struct TableRow {
     pub color: Option<(usize, COLORREF)>,
     /// The device, and the TCP port on it, that the row is about.
     pub place: Option<(IpAddr, Option<u16>)>,
+    /// In a list of devices, the heading that it belongs under.
+    pub network: String,
+    /// Buttons at the end of the row, for what can be done with it.
+    pub buttons: Vec<&'static str>,
 }
+
+impl TableRow {
+    fn ip(&self) -> Option<IpAddr> {
+        self.place.map(|(ip, _)| ip)
+    }
+
+    /// Headings stand between the rows of a list with more than one network.
+    fn is_heading(&self) -> bool {
+        self.id == HEADING
+    }
+}
+
+const HEADING: i64 = -1;
+/// The columns that say the same in every row of a device.
+const ABOUT_DEVICE: [&str; 5] = ["Address", "Name", "Kind of device", "MAC address and maker", "Other ports"];
+const PORTS: &str = "Open ports";
 
 /// A list with columns. It keeps the rows itself and Windows asks for the few it shows, so a hundred
 /// thousand rows are as quick as ten.
@@ -347,7 +426,19 @@ pub struct Table {
     columns: RefCell<Vec<(&'static str, i32)>>,
     empty: RefCell<String>,
     sort: Cell<Option<(usize, bool)>>,
+    /// A device has one row for each open port, and looks like one tall row.
+    by_device: bool,
+    /// The rows with a check mark in front, if this table has those. No more than two; a third replaces the first.
+    ticked: Option<RefCell<Vec<i64>>>,
+    /// The size and the width of the buttons that `fit` was last asked for.
+    fitted: Cell<(i32, i32, i32)>,
+    /// For addresses and ports, so that their digits line up.
+    fixed: Cell<HFONT>,
 }
+
+/// Units around the text of a button in a row, and between two buttons.
+const BUTTON_PAD: i32 = 20;
+const BUTTON_GAP: i32 = 8;
 
 /// What a message from a table means for the program.
 pub enum Said {
@@ -357,15 +448,22 @@ pub enum Said {
     DoubleClick,
     /// A click on a row, or the space bar.
     Press,
+    /// A check mark was set or taken away.
+    Ticked,
+    /// A button in a row, with the id of the row.
+    Button(&'static str, i64),
+    /// The address of a device, or a port on it.
+    Place(IpAddr, Option<u16>),
     Answer(LRESULT),
 }
 
 impl Table {
     pub fn new(parent: HWND, id: u16, name: &str, many: bool) -> Self {
         let style = LVS_REPORT | LVS_OWNERDATA | LVS_SHOWSELALWAYS | if many { 0 } else { LVS_SINGLESEL };
-        let control = Control::new(parent, "SysListView32", name, WS_VISIBLE | WS_TABSTOP | WS_BORDER | style, 0, id);
+        let control = Control::new(parent, "SysListView32", name, WS_VISIBLE | WS_TABSTOP | style, 0, id);
         let looks = LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | LVS_EX_LABELTIP;
         control.send(LVM_SETEXTENDEDLISTVIEWSTYLE, 0, looks as LPARAM);
+        look::dress_table(control);
         // SAFETY: the texts end with a zero and outlive the call.
         unsafe { SetWindowTheme(control.0, wide("Explorer").as_ptr(), null()) };
         Self {
@@ -376,6 +474,170 @@ impl Table {
             columns: RefCell::default(),
             empty: RefCell::default(),
             sort: Cell::new(None),
+            by_device: false,
+            ticked: None,
+            fitted: Cell::default(),
+            fixed: Cell::new(null_mut()),
+        }
+    }
+
+    pub fn by_device(self) -> Self {
+        Self { by_device: true, ..self }
+    }
+
+    /// Its first column must have an empty title.
+    pub fn with_ticks(self) -> Self {
+        Self { ticked: Some(RefCell::default()), ..self }
+    }
+
+    pub fn ticked(&self) -> Vec<i64> {
+        self.ticked.as_ref().map(|list| list.borrow().clone()).unwrap_or_default()
+    }
+
+    fn flip_tick(&self, id: i64) {
+        let Some(list) = &self.ticked else { return };
+        {
+            let mut list = list.borrow_mut();
+            if list.contains(&id) {
+                list.retain(|other| *other != id);
+            } else {
+                if list.len() == 2 {
+                    list.remove(0);
+                }
+                list.push(id);
+            }
+        }
+        self.control.redraw();
+    }
+
+    /// For a row that is gone.
+    pub fn untick(&self, id: i64) {
+        if self.ticked().contains(&id) {
+            self.flip_tick(id);
+        }
+    }
+
+    pub fn set_fixed_font(&self, font: HFONT) {
+        self.fixed.set(font);
+    }
+
+    fn row_height(&self) -> i32 {
+        if self.by_device { 22 } else { 36 }
+    }
+
+    /// The height in units that shows all rows, if that is not more than there is.
+    pub fn height(&self, most: i32) -> i32 {
+        let rows = self.rows.borrow().len() as i32;
+        if rows == 0 {
+            return 74.min(most);
+        }
+        // Windows makes rows a little taller than it is asked to.
+        let mut row = RECT { left: LVIR_BOUNDS as i32, ..Default::default() };
+        self.control.send(LVM_GETITEMRECT, 0, (&raw mut row) as LPARAM);
+        let dpi = self.control.dpi();
+        let tall = (row.bottom - row.top).max(self.row_height() * dpi / 96);
+        ((i64::from(rows) * i64::from(tall) * 96 / i64::from(dpi)).min(100_000) as i32).saturating_add(30 + 3).min(most)
+    }
+
+    fn button_width(&self, text: &str) -> i32 {
+        let font = self.control.send(WM_GETFONT, 0, 0) as HFONT;
+        self.control.width_of(text, font) + BUTTON_PAD * self.control.dpi() / 96
+    }
+
+    /// Where the buttons of a row are.
+    fn buttons(&self, place: usize) -> Vec<(RECT, &'static str)> {
+        let Some(buttons) = self.rows.borrow().get(place).map(|row| row.buttons.clone()) else { return Vec::new() };
+        let px = |units: i32| units * self.control.dpi() / 96;
+        let last = self.columns.borrow().len() as i32 - 1;
+        let mut area = RECT { left: LVIR_BOUNDS as i32, top: last, ..Default::default() };
+        self.control.send(LVM_GETSUBITEMRECT, place, (&raw mut area) as LPARAM);
+        let mut left = area.left;
+        let mut all = Vec::new();
+        for text in buttons {
+            let right = left + self.button_width(text);
+            all.push((RECT { left, right, top: area.top + px(4), bottom: area.bottom - px(5) }, text));
+            left = right + px(BUTTON_GAP);
+        }
+        all
+    }
+
+    /// The buttons of the selected row.
+    pub fn selected_buttons(&self) -> Vec<&'static str> {
+        let place = self.selected_places().first().copied();
+        place.and_then(|i| self.rows.borrow().get(i).map(|row| row.buttons.clone())).unwrap_or_default()
+    }
+
+    /// What a click at this place means.
+    fn click(&self, place: i32, column: i32, at: POINT) -> Said {
+        let (Ok(place), Ok(column)) = (usize::try_from(place), usize::try_from(column)) else { return Said::Nothing };
+        let row = self.rows.borrow().get(place).cloned();
+        let Some(row) = row.filter(|row| !row.is_heading()) else { return Said::Nothing };
+        if self.ticked.is_some() && column == 0 {
+            self.flip_tick(row.id);
+            return Said::Ticked;
+        }
+        let inside = |area: &RECT| (area.left..area.right).contains(&at.x) && (area.top..area.bottom).contains(&at.y);
+        if let Some((_, text)) = self.buttons(place).into_iter().find(|(area, _)| inside(area)) {
+            return Said::Button(text, row.id);
+        }
+        let many = [VK_CONTROL, VK_SHIFT].iter().any(|key| {
+            // SAFETY: a plain question.
+            unsafe { GetKeyState(i32::from(*key)) < 0 }
+        });
+        match (self.title(column), row.place) {
+            _ if !self.by_device || many => Said::Press,
+            ("Address", Some((ip, _))) => Said::Place(ip, None),
+            (PORTS, Some((ip, Some(port)))) => Said::Place(ip, Some(port)),
+            _ => Said::Press,
+        }
+    }
+
+    /// Whether the mouse is on something that a click opens.
+    pub fn mouse_on_link(&self) -> bool {
+        let mut hit = LVHITTESTINFO::default();
+        // SAFETY: the pointers are to live values.
+        unsafe {
+            GetCursorPos(&mut hit.pt);
+            ScreenToClient(self.control.0, &mut hit.pt);
+        }
+        self.control.send(LVM_SUBITEMHITTEST, 0, (&raw mut hit) as LPARAM);
+        let (Ok(place), Ok(column)) = (usize::try_from(hit.iItem), usize::try_from(hit.iSubItem)) else { return false };
+        let on =
+            |area: &RECT| (area.left..area.right).contains(&hit.pt.x) && (area.top..area.bottom).contains(&hit.pt.y);
+        if self.buttons(place).iter().any(|(area, _)| on(area)) {
+            return true;
+        }
+        let port = self.rows.borrow().get(place).and_then(|row| row.place).map(|(_, port)| port);
+        match (self.title(column), port) {
+            _ if !self.by_device => false,
+            ("Address", Some(_)) => !self.shown(place, column).0.is_empty(),
+            (PORTS, Some(port)) => port.is_some(),
+            _ => false,
+        }
+    }
+
+    /// What stands in front of a row and at its end.
+    fn draw_extras(&self, hdc: HDC, place: usize) {
+        let paper = Paper { hdc };
+        let px = |units: i32| units * self.control.dpi() / 96;
+        let font = self.control.send(WM_GETFONT, 0, 0) as HFONT;
+        for (area, text) in self.buttons(place) {
+            let (line, color) = match text {
+                "Remove" | "Delete" => (look::BAD_LINE, look::BAD),
+                _ => (look::LINE, TEXT),
+            };
+            paper.round(&area, px(5), look::WHITE, line);
+            paper.text(text, &area, font, color, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_NOPREFIX);
+        }
+        let id = self.rows.borrow().get(place).map(|row| row.id);
+        if self.ticked.is_some()
+            && let Some(id) = id
+        {
+            let mut area = RECT { left: LVIR_LABEL as i32, ..Default::default() };
+            self.control.send(LVM_GETITEMRECT, place, (&raw mut area) as LPARAM);
+            let top = (area.top + area.bottom - px(15)) / 2;
+            let mark = RECT { left: px(6), top, right: px(21), bottom: top + px(15) };
+            paper.tick(&mark, self.ticked().contains(&id), look::MUTED);
         }
     }
 
@@ -398,28 +660,45 @@ impl Table {
             self.control.send(LVM_INSERTCOLUMNW, index, (&raw const column) as LPARAM);
         }
         *self.columns.borrow_mut() = columns.to_vec();
+        self.fitted.set(Default::default());
         self.fit();
     }
 
     /// Spreads the columns over the width and makes rows tall enough to read comfortably.
     pub fn fit(&self) {
         let dpi = self.control.dpi();
-        let mut area = RECT::default();
+        let widths = |row: &TableRow| {
+            let all: i32 = row.buttons.iter().map(|text| self.button_width(text) + BUTTON_GAP * dpi / 96).sum();
+            all
+        };
+        let buttons = self.rows.borrow().iter().map(widths).max().unwrap_or(0);
         // SAFETY: the pointer is to a live value. The image list only sets the height of a row; the
         // list view frees the last one, the others are freed here.
         unsafe {
-            GetWindowRect(self.control.0, &mut area);
-            let spacer = ImageList_Create(1, 26 * dpi / 96, ILC_COLOR32, 1, 1);
+            // Without the bar at the right, which only shows when the rows do not fit.
+            let now = (self.control.size().0, dpi, buttons);
+            if self.fitted.replace(now) == now {
+                return;
+            }
+            let spacer = ImageList_Create(1, self.row_height() * dpi / 96, ILC_COLOR32, 1, 1);
             let old = self.control.send(LVM_SETIMAGELIST, LVSIL_SMALL as usize, spacer);
             if old != 0 {
                 ImageList_Destroy(old);
             }
         }
-        let width = area.right - area.left - 22 * dpi / 96;
         let columns = self.columns.borrow().clone();
+        // Those without a title hold check marks or buttons, and are as wide as these.
+        let special = |index: usize| match columns[index].0 {
+            "" if index == 0 => Some(30 * dpi / 96),
+            "" => Some(buttons),
+            _ => None,
+        };
+        let taken: i32 = (0..columns.len()).filter_map(special).sum();
+        let width = self.control.size().0 - 1 - taken;
         let total: i32 = columns.iter().map(|(_, part)| part).sum();
         for (index, (_, part)) in columns.iter().enumerate() {
-            self.control.send(LVM_SETCOLUMNWIDTH, index, (width * part / total.max(1)) as LPARAM);
+            let wide = special(index).unwrap_or(width * part / total.max(1));
+            self.control.send(LVM_SETCOLUMNWIDTH, index, wide as LPARAM);
         }
     }
 
@@ -438,7 +717,21 @@ impl Table {
         let mut rows: Vec<_> = all.iter().filter(|row| matches(row, &self.search.borrow())).cloned().collect();
         *self.all.borrow_mut() = all;
         if let Some((column, descending)) = self.sort.get() {
-            sort_rows(&mut rows, column, descending);
+            if self.by_device {
+                rows = sort_devices(
+                    rows,
+                    column,
+                    descending,
+                    self.is_about_device(column),
+                    self.title(column) == "Address",
+                );
+            } else {
+                sort_rows(&mut rows, column, descending);
+            }
+        }
+        // Another order than by address mixes the networks.
+        if self.by_device && self.sort.get().is_none_or(|(column, _)| self.title(column) == "Address") {
+            rows = with_headings(rows);
         }
         let places: Vec<usize> = (0..rows.len()).filter(|i| selected.contains(&rows[*i].id)).collect();
         let count = rows.len();
@@ -450,6 +743,7 @@ impl Table {
         for place in places {
             self.select(place);
         }
+        self.fit();
         // SAFETY: a null rectangle means the whole window. Nothing is erased, which avoids flicker.
         unsafe { InvalidateRect(self.control.0, null(), 0) };
     }
@@ -458,6 +752,38 @@ impl Table {
     pub fn search(&self, text: &str) {
         *self.search.borrow_mut() = text.to_lowercase().split_whitespace().map(String::from).collect();
         self.set_rows(self.all.take(), true);
+    }
+
+    fn title(&self, column: usize) -> &'static str {
+        self.columns.borrow().get(column).map_or("", |c| c.0)
+    }
+
+    fn is_about_device(&self, column: usize) -> bool {
+        self.by_device && ABOUT_DEVICE.contains(&self.title(column))
+    }
+
+    /// What a cell shows, and whether that is a smaller matter. What is the same for all ports of a device shows
+    /// once, and its further lines go beside the next ports.
+    fn shown(&self, place: usize, column: usize) -> (String, bool) {
+        let rows = self.rows.borrow();
+        let Some(row) = rows.get(place) else { return Default::default() };
+        let Some(cell) = row.cells.get(column) else { return Default::default() };
+        if !self.is_about_device(column) || row.is_heading() {
+            return (cell.clone(), false);
+        }
+        let same = |other: &&TableRow| other.ip() == row.ip() && other.cells.get(column) == Some(cell);
+        let line = rows[..place].iter().rev().take_while(same).count();
+        let last = !rows.get(place + 1).as_ref().is_some_and(same);
+        let mut lines = cell.split('\n').skip(line);
+        let text = if last { lines.collect::<Vec<_>>().join(", ") } else { lines.next().unwrap_or_default().into() };
+        (text, line > 0)
+    }
+
+    /// Whether the next row is about another device.
+    fn ends_device(&self, place: usize) -> bool {
+        let rows = self.rows.borrow();
+        let ip = |place: usize| rows.get(place).and_then(TableRow::ip);
+        !self.by_device || ip(place).is_none() || ip(place) != ip(place + 1)
     }
 
     fn state(&self, place: WPARAM, state: u32) {
@@ -474,14 +800,6 @@ impl Table {
         self.control.send(LVM_ENSUREVISIBLE, place, 0);
     }
 
-    pub fn select_id(&self, id: i64) {
-        let place = self.rows.borrow().iter().position(|row| row.id == id);
-        if let Some(place) = place {
-            self.select_none();
-            self.select(place);
-        }
-    }
-
     fn selected_places(&self) -> Vec<usize> {
         let mut places = Vec::new();
         let mut from = WPARAM::MAX;
@@ -496,7 +814,7 @@ impl Table {
     pub fn selected(&self) -> Vec<i64> {
         let places = self.selected_places();
         let rows = self.rows.borrow();
-        places.iter().filter_map(|i| rows.get(*i)).map(|row| row.id).collect()
+        places.iter().filter_map(|i| rows.get(*i)).filter(|row| !row.is_heading()).map(|row| row.id).collect()
     }
 
     /// The first cell of the first selected row.
@@ -507,6 +825,15 @@ impl Table {
     pub fn selected_cell(&self, column: usize) -> Option<String> {
         let place = *self.selected_places().first()?;
         self.rows.borrow().get(place)?.cells.get(column).cloned()
+    }
+
+    /// What this port said in the scan.
+    pub fn says(&self, ip: IpAddr, port: Option<u16>) -> String {
+        let columns = self.columns.borrow();
+        let column = columns.iter().position(|c| c.0 == "What it says");
+        let rows = self.rows.borrow();
+        let row = rows.iter().find(|row| port.is_some() && row.place == Some((ip, port)));
+        row.zip(column).and_then(|(row, column)| row.cells.get(column).cloned()).unwrap_or_default()
     }
 
     /// The devices of the selected rows.
@@ -520,7 +847,8 @@ impl Table {
         let places = self.selected_places();
         let lines: Vec<String> = {
             let rows = self.rows.borrow();
-            places.iter().filter_map(|i| rows.get(*i)).map(|row| row.cells.join("\t")).collect()
+            let rows = places.iter().filter_map(|i| rows.get(*i)).filter(|row| !row.is_heading());
+            rows.map(|row| row.cells.join("\t").replace('\n', ", ")).collect()
         };
         if !lines.is_empty() {
             copy_text(&lines.join("\r\n"));
@@ -538,11 +866,10 @@ impl Table {
                 LVN_GETDISPINFOW => {
                     let item = &mut (*header.cast_mut().cast::<NMLVDISPINFOW>()).item;
                     if item.mask & LVIF_TEXT != 0 && !item.pszText.is_null() && item.cchTextMax > 0 {
-                        let rows = self.rows.borrow();
-                        let cell = rows.get(item.iItem as usize).and_then(|row| row.cells.get(item.iSubItem as usize));
+                        let (text, _) = self.shown(item.iItem as usize, item.iSubItem as usize);
                         let room = item.cchTextMax as usize - 1;
                         let mut length = 0;
-                        for unit in cell.map_or("", String::as_str).encode_utf16().filter(|u| *u != 0).take(room) {
+                        for unit in text.encode_utf16().filter(|u| *u != 0).take(room) {
                             *item.pszText.add(length) = unit;
                             length += 1;
                         }
@@ -564,12 +891,41 @@ impl Table {
                     let draw = &mut *header.cast_mut().cast::<NMLVCUSTOMDRAW>();
                     let answer = match draw.nmcd.dwDrawStage {
                         CDDS_PREPAINT => CDRF_NOTIFYITEMDRAW,
-                        CDDS_ITEMPREPAINT => CDRF_NOTIFYSUBITEMDRAW,
+                        CDDS_ITEMPREPAINT => {
+                            let rows = self.rows.borrow();
+                            match rows.get(draw.nmcd.dwItemSpec).filter(|row| row.is_heading()) {
+                                Some(row) => {
+                                    look::draw_group(self.control, &draw.nmcd, &row.cells[0]);
+                                    CDRF_SKIPDEFAULT
+                                }
+                                None => {
+                                    look::clear_row(self.control, &draw.nmcd);
+                                    CDRF_NOTIFYSUBITEMDRAW | CDRF_NOTIFYPOSTPAINT
+                                }
+                            }
+                        }
+                        CDDS_ITEMPOSTPAINT => {
+                            self.draw_extras(draw.nmcd.hdc, draw.nmcd.dwItemSpec);
+                            if self.ends_device(draw.nmcd.dwItemSpec) {
+                                let color = if self.by_device { look::DIVIDER } else { look::LINE };
+                                look::line_under_row(self.control, &draw.nmcd, color);
+                            }
+                            CDRF_DODEFAULT
+                        }
                         stage if stage == CDDS_ITEMPREPAINT | CDDS_SUBITEM => {
+                            let fixed = matches!(self.title(draw.iSubItem as usize), "Address" | PORTS | "Service");
+                            let normal = self.control.send(WM_GETFONT, 0, 0) as HFONT;
+                            let fixed = fixed && self.by_device && !self.fixed.get().is_null();
+                            SelectObject(draw.nmcd.hdc, if fixed { self.fixed.get() } else { normal });
                             let rows = self.rows.borrow();
                             let special = rows.get(draw.nmcd.dwItemSpec).and_then(|row| row.color);
-                            draw.clrText =
-                                special.filter(|(at, _)| *at == draw.iSubItem as usize).map_or(TEXT, |c| c.1);
+                            // A high-contrast theme has its own colour for a chosen row.
+                            if !look::high_contrast() {
+                                let column = draw.iSubItem as usize;
+                                let small = self.is_about_device(column) && self.shown(draw.nmcd.dwItemSpec, column).1;
+                                let usual = if small { MUTED } else { TEXT };
+                                draw.clrText = special.filter(|(at, _)| *at == column).map_or(usual, |c| c.1);
+                            }
                             CDRF_NEWFONT
                         }
                         _ => CDRF_DODEFAULT,
@@ -588,8 +944,23 @@ impl Table {
                 }
                 LVN_KEYDOWN => {
                     let key = (*header.cast::<NMLVKEYDOWN>()).wVKey;
-                    if key == VK_SPACE {
-                        return Said::Press;
+                    let selected = self.selected();
+                    let place = self.selected_devices().first().copied();
+                    let shift = GetKeyState(VK_SHIFT as i32) < 0;
+                    match (key, selected.first()) {
+                        (VK_SPACE, Some(id)) if self.ticked.is_some() => {
+                            self.flip_tick(*id);
+                            return Said::Ticked;
+                        }
+                        (VK_SPACE, _) => return place.map_or(Said::Press, |(ip, port)| Said::Place(ip, port)),
+                        (VK_DELETE, Some(id)) => {
+                            let gone = ["Remove", "Delete"];
+                            let button = self.selected_buttons().into_iter().find(|text| gone.contains(text));
+                            return button.map_or(Said::Nothing, |text| Said::Button(text, *id));
+                        }
+                        (VK_APPS, Some(_)) => return Said::RightClick,
+                        (VK_F10, Some(_)) if shift => return Said::RightClick,
+                        _ => {}
                     }
                     if GetKeyState(VK_CONTROL as i32) < 0 {
                         match key {
@@ -600,9 +971,23 @@ impl Table {
                     }
                     Said::Nothing
                 }
-                NM_DBLCLK if (*header.cast::<NMITEMACTIVATE>()).iItem >= 0 => Said::DoubleClick,
-                NM_CLICK if (*header.cast::<NMITEMACTIVATE>()).iItem >= 0 => Said::Press,
-                NM_RETURN => Said::DoubleClick,
+                NM_CLICK => {
+                    let click = &*header.cast::<NMITEMACTIVATE>();
+                    self.click(click.iItem, click.iSubItem, click.ptAction)
+                }
+                // The second click of a quick pair opens the row, unless it is on a check mark or button.
+                NM_DBLCLK => {
+                    let click = &*header.cast::<NMITEMACTIVATE>();
+                    match self.click(click.iItem, click.iSubItem, click.ptAction) {
+                        Said::Press if !self.by_device => Said::DoubleClick,
+                        Said::Ticked => Said::Ticked,
+                        _ => Said::Nothing,
+                    }
+                }
+                NM_RETURN => match self.selected_devices().first() {
+                    Some((ip, port)) => Said::Place(*ip, *port),
+                    None => Said::DoubleClick,
+                },
                 NM_RCLICK => Said::RightClick,
                 _ => Said::Nothing,
             }
@@ -610,6 +995,9 @@ impl Table {
     }
 
     fn sort_by(&self, column: usize) {
+        if self.title(column).is_empty() {
+            return;
+        }
         let descending = matches!(self.sort.get(), Some((old, false)) if old == column);
         self.sort.set(Some((column, descending)));
         self.set_rows(self.all.take(), true);
@@ -628,6 +1016,47 @@ impl Table {
 
 fn matches(row: &TableRow, words: &[String]) -> bool {
     words.iter().all(|word| row.cells.iter().any(|cell| cell.to_lowercase().contains(word)))
+}
+
+/// Sorts the devices, and the ports inside each device, so that the rows of a device stay together.
+fn sort_devices(
+    rows: Vec<TableRow>,
+    column: usize,
+    descending: bool,
+    about_device: bool,
+    by_address: bool,
+) -> Vec<TableRow> {
+    let mut devices: Vec<Vec<TableRow>> = rows.chunk_by(|a, b| a.ip() == b.ip()).map(<[TableRow]>::to_vec).collect();
+    if !about_device {
+        devices.iter_mut().for_each(|rows| sort_rows(rows, column, descending));
+    }
+    let cell = |rows: &Vec<TableRow>| rows[0].cells.get(column).cloned().unwrap_or_default();
+    devices.sort_by(|a, b| {
+        let same_network = a[0].network == b[0].network;
+        let by_cell = same_network || !by_address;
+        let order = if by_cell { natural(&cell(a), &cell(b)) } else { natural(&a[0].network, &b[0].network) };
+        if descending { order.reverse() } else { order }
+    });
+    devices.concat()
+}
+
+/// Puts a heading above the devices of each network when there is more than one.
+fn with_headings(rows: Vec<TableRow>) -> Vec<TableRow> {
+    let networks: Vec<&[TableRow]> = rows.chunk_by(|a, b| a.network == b.network).collect();
+    if networks.len() < 2 {
+        return rows;
+    }
+    let mut all = Vec::with_capacity(rows.len() + networks.len());
+    for network in networks {
+        let devices = match network.chunk_by(|a, b| a.ip() == b.ip()).count() {
+            1 => "1 address".to_string(),
+            many => format!("{many} addresses"),
+        };
+        let text = format!("{}   {devices}", network[0].network);
+        all.push(TableRow { id: HEADING, cells: vec![text], ..Default::default() });
+        all.extend_from_slice(network);
+    }
+    all
 }
 
 fn sort_rows(rows: &mut [TableRow], column: usize, descending: bool) {
@@ -708,42 +1137,6 @@ pub fn ask_careful(owner: HWND, question: &str) -> bool {
     unsafe { MessageBoxW(owner, wide(question).as_ptr(), title.as_ptr(), style) == IDYES }
 }
 
-/// A box with its own words on the buttons, next to "Close". Returns which of them was pressed.
-pub fn choose(owner: HWND, heading: &str, text: &str, buttons: &[&str]) -> Option<usize> {
-    const FIRST: i32 = 100;
-    type Show = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut i32) -> i32;
-    let title = wide(harms_network_scanner_windows_gui_only::DISPLAY_NAME);
-    let (heading, content) = (wide(heading), wide(text));
-    let texts: Vec<_> = buttons.iter().map(|text| wide(text)).collect();
-    let list =
-        (FIRST..).zip(&texts).map(|(id, text)| TASKDIALOG_BUTTON { nButtonID: id, pszButtonText: text.as_ptr() });
-    let list: Vec<_> = list.collect();
-    let mut chosen = 0;
-    // SAFETY: the function has this type since Windows Vista, and every pointer is to a live value. It is
-    // looked up here because the old version of the library, which programs without a manifest get, lacks it.
-    let shown = unsafe {
-        let library = LoadLibraryW(wide("comctl32.dll").as_ptr());
-        GetProcAddress(library, c"TaskDialogIndirect".as_ptr().cast()).is_some_and(|show| {
-            let show: Show = std::mem::transmute(show);
-            let mut config: TASKDIALOGCONFIG = std::mem::zeroed();
-            config.cbSize = size_of::<TASKDIALOGCONFIG>() as u32;
-            config.hwndParent = owner;
-            config.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
-            config.dwCommonButtons = TDCBF_CLOSE_BUTTON;
-            config.pszWindowTitle = title.as_ptr();
-            config.pszMainInstruction = heading.as_ptr();
-            config.pszContent = content.as_ptr();
-            config.cButtons = list.len() as u32;
-            config.pButtons = list.as_ptr();
-            show(&config, &mut chosen, null_mut(), null_mut()) == 0
-        })
-    };
-    if !shown {
-        return ask(owner, &format!("{text}\n\n{}?", buttons.first()?)).then_some(0);
-    }
-    usize::try_from(chosen - FIRST).ok().filter(|chosen| *chosen < buttons.len())
-}
-
 /// Yes, no, or `None` to do nothing at all.
 pub fn ask_or_cancel(owner: HWND, question: &str) -> Option<bool> {
     let title = wide(harms_network_scanner_windows_gui_only::DISPLAY_NAME);
@@ -754,6 +1147,28 @@ pub fn ask_or_cancel(owner: HWND, question: &str) -> Option<bool> {
         IDNO => Some(false),
         _ => None,
     }
+}
+
+/// Handles the next message while a box over the window is open.
+pub fn wait_for_message(window: Control) {
+    // SAFETY: the message is live, and the window belongs to this thread.
+    unsafe {
+        let mut message: MSG = std::mem::zeroed();
+        if GetMessageW(&mut message, null_mut(), 0, 0) <= 0 {
+            // The program ends, so the loop outside has to see this too.
+            PostQuitMessage(message.wParam as i32);
+            window.send(WM_CLOSE, 0, 0);
+        } else if IsDialogMessageW(window.0, &message) == 0 {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+    }
+}
+
+/// The hand that shows that a click opens something.
+pub fn show_hand() {
+    // SAFETY: a cursor of Windows itself, never freed.
+    unsafe { SetCursor(LoadCursorW(null_mut(), IDC_HAND)) };
 }
 
 /// Shows a menu at the mouse and returns the number of the chosen line, counted from 1.

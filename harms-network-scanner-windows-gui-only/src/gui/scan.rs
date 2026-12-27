@@ -13,7 +13,7 @@ use harms_network_scanner_windows_gui_only::settings::Settings;
 use harms_network_scanner_windows_gui_only::target::TargetSpec;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
-    Cancel, Discovery, Error, HostReport, Liveness, NOTICE, PortRun, Progress, Proto, Result, ScanEvent, ScanSettings,
+    Cancel, Discovery, Error, HostReport, Liveness, PortRun, Progress, Proto, Result, ScanEvent, ScanSettings,
     ScanStatus, Technique, compare, net, report,
 };
 use windows_sys::Win32::Foundation::HWND;
@@ -21,11 +21,15 @@ use windows_sys::Win32::UI::Controls::{PBM_SETPOS, PBM_SETRANGE32};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::device::{SHOW, Show};
+use super::history::View;
+use super::look::{self, PAGE, Scroll, Surface, WHITE};
 use super::win::{Control, SS_OWNERDRAW, Table, TableRow, ask, ask_or_cancel, message, open_outside};
-use super::{App, EDGE, Layout, Page, button, device, id, label};
+use super::{App, CARD, EDGE, GAP, Layout, PAD, PAGE_CLASS, Page, button, device, id, label};
 
 pub const START: &str = "Start scan";
 pub const STOP: &str = "Stop";
+const MORE: &str = "&More options";
+const FEWER: &str = "&Fewer options";
 const TARGET_HELP: &str = "\
 Type what to scan, one per line or with commas between:
 
@@ -66,7 +70,6 @@ Click for more in the guide.";
 const OWN_PORTS: &str = "Typed by hand below";
 const FIND_IPV6: &str = "Find IPv6 devices";
 const AUTOMATIC: &str = "Automatic";
-const LEFT_WIDTH: i32 = 330;
 /// Choices for what a finished scan is compared with.
 const COMPARE: [&str; 3] = ["the scan before it", "the original", "nothing"];
 
@@ -96,10 +99,16 @@ struct Live {
     warnings: Vec<String>,
 }
 
+/// Width of the cards at the left.
+const LEFT: i32 = 350;
+/// Where the options that open below the form begin.
+const OPTIONS_AT: i32 = 432;
+const CHOOSE: &str = "Choose what to scan, then press Start scan. Every scan is saved in History.";
+
 pub struct ScanPage {
-    notice: [Control; 2],
-    heading: Control,
-    /// The first half of the form, and the second, which takes its place.
+    /// Holds the form, and scrolls when that is too tall.
+    pub form: Scroll,
+    /// What every scan needs. The last four, for the profile, are in a card of their own.
     basics: [Control; 13],
     /// The question marks beside the targets and the port list.
     /// For the targets, the ports and finding hosts.
@@ -111,7 +120,7 @@ pub struct ScanPage {
     /// Puts the gateway under "Leave out".
     use_gateway: Control,
     reset: Control,
-    /// The first four, for the site and what to leave out, stand among the basics.
+    /// The first four, for the site and what to leave out, stand among the basics. "More options" shows the others.
     options: [Control; 23],
     refresh: Control,
     /// The names behind the lines of "Send from", after the automatic choice.
@@ -127,8 +136,13 @@ pub struct ScanPage {
     pub adapters: Control,
     show: [Control; 2],
     compare: [Control; 2],
-    /// Under the results: copy, copy with port, go to, open in History.
-    actions: [Control; 4],
+    pub open: Control,
+    /// Opens the page with the person's own lists.
+    my_lists: Control,
+    /// Under the title: what the result means, or what to do first.
+    note: Control,
+    /// Whether there is a scan to show.
+    begun: Cell<bool>,
     pub results: Table,
     options_shown: Cell<bool>,
     job: RefCell<Option<Job>>,
@@ -147,12 +161,14 @@ pub struct ScanPage {
 }
 
 fn field(page: HWND) -> Control {
-    Control::new(page, "EDIT", "", WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, id::FIELD)
+    Control::new(page, "EDIT", "", WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32, 0, id::FIELD)
 }
 
 pub fn combo(page: HWND, id: u16, editable: bool) -> Control {
     let kind = if editable { CBS_DROPDOWN | CBS_AUTOHSCROLL } else { CBS_DROPDOWNLIST } as u32;
-    Control::new(page, "COMBOBOX", "", WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | kind, 0, id)
+    let list = Control::new(page, "COMBOBOX", "", WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | kind, 0, id);
+    look::dress_combo(list);
+    list
 }
 
 fn check(page: HWND, text: &str) -> Control {
@@ -160,95 +176,95 @@ fn check(page: HWND, text: &str) -> Control {
 }
 
 impl ScanPage {
-    pub fn new(page: HWND, notice: bool) -> Self {
+    pub fn new(page: HWND) -> Self {
+        let profile = [
+            label(page, "Profile", id::HEADING),
+            combo(page, id::PROFILE, true),
+            button(page, "Sa&ve", id::SAVE_PROFILE),
+            label(page, "", id::LABEL),
+        ];
+        let panel =
+            Control::new(page, PAGE_CLASS, "", WS_VISIBLE | WS_CLIPCHILDREN | WS_VSCROLL, WS_EX_CONTROLPARENT, 0);
+        let form = panel.0;
         // The order in which controls are made is the order in which Tab visits them, and a label
         // names the field made after it for screen readers.
-        let name = |text| label(page, text, id::LABEL);
-        let shown = |control: Control| {
-            control.show(notice);
-            control
-        };
+        let name = |text| label(form, text, id::LABEL);
+        let beside = |text| label(page, text, id::LABEL);
         let targets_style =
             WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | (ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL) as u32;
         let results_page = Self {
-            notice: [
-                shown(label(page, &format!("   {NOTICE}"), id::NOTICE)),
-                shown(button(page, "Do not show this again", id::NOTICE_SEEN)),
-            ],
-            heading: label(page, "Scan a network", id::HEADING),
+            form: Scroll::new(panel),
             basics: [
                 name("What to scan"),
-                Control::new(page, "EDIT", "", targets_style, WS_EX_CLIENTEDGE, id::FIELD),
-                name("A network, a range, an address or a name, one per line"),
-                name("TCP port list"),
-                combo(page, id::PORT_LIST, false),
+                Control::new(form, "EDIT", "", targets_style, 0, id::FIELD),
+                name("Ports to look for"),
+                name("TCP list"),
+                combo(form, id::PORT_LIST, false),
                 name("TCP ports"),
-                field(page),
+                field(form),
                 name("UDP ports"),
-                field(page),
-                name("Profile"),
-                combo(page, id::PROFILE, true),
-                button(page, "Sa&ve", id::SAVE_PROFILE),
-                name("Pick one to use it again, or type a name and save"),
+                field(form),
+                profile[0],
+                profile[1],
+                profile[2],
+                profile[3],
             ],
             help: [(id::TARGET_HELP, TARGET_HELP), (id::PORT_HELP, PORT_HELP), (id::FIND_HELP, FIND_HELP)].map(
                 |(id, text)| {
-                    let mark = button(page, "Help", id);
-                    mark.tip(page, text);
+                    let mark = button(form, "Help", id);
+                    mark.tip(form, text);
                     mark
                 },
             ),
-            udp_list: [name("UDP port list"), combo(page, id::UDP_LIST, false)],
-            find_ipv6: button(page, FIND_IPV6, id::FIND_IPV6),
-            clear: button(page, "Clear", id::CLEAR),
-            use_gateway: button(page, "Gateway", id::USE_GATEWAY),
+            udp_list: [name("UDP list"), combo(form, id::UDP_LIST, false)],
+            find_ipv6: button(form, FIND_IPV6, id::FIND_IPV6),
+            clear: button(form, "Clear", id::CLEAR),
+            use_gateway: button(form, "Gateway", id::USE_GATEWAY),
             reset: button(page, "Rese&t", id::RESET),
             options: [
-                name("Site"),
-                field(page),
+                name("Site (optional)"),
+                field(form),
                 name("Leave out"),
-                field(page),
+                field(form),
                 name("Send from"),
-                combo(page, id::FIELD, false),
+                combo(form, id::FIELD, false),
                 name("Find hosts"),
-                combo(page, id::FIELD, false),
+                combo(form, id::FIELD, false),
                 name("TCP method"),
-                combo(page, id::TECHNIQUE, false),
+                combo(form, id::TECHNIQUE, false),
                 name("Timeout (ms)"),
-                field(page),
+                field(form),
                 name("Extra tries"),
-                field(page),
+                field(form),
                 name("Probes at once"),
-                field(page),
+                field(form),
                 name("Per second (0: any)"),
-                field(page),
+                field(form),
                 name("Site notes: address, contact…"),
-                Control::new(page, "EDIT", "", targets_style, WS_EX_CLIENTEDGE, id::FIELD),
-                check(page, "Read greetings from open ports"),
-                check(page, "Look up device names"),
-                check(page, "Check ports of silent addresses too"),
+                Control::new(form, "EDIT", "", targets_style, 0, id::FIELD),
+                check(form, "Read greetings from open ports"),
+                check(form, "Look up device names"),
+                check(form, "Check ports of silent addresses too"),
             ],
-            refresh: button(page, "Refresh", id::REFRESH_SEND),
+            refresh: button(form, "Refresh", id::REFRESH_SEND),
             adapter_names: RefCell::default(),
-            more: button(page, "&More options", id::MORE),
-            plan: label(page, "", id::MUTED),
+            more: button(form, MORE, id::MORE),
+            plan: label(page, "", id::LABEL),
             start: button(page, START, id::START),
-            status: label(page, "Ready", id::STRONG),
+            status: label(page, "Results", id::HEADING),
             tiles: ["0 checked", "0 alive", "0 open ports", "0 silent"]
                 .map(|text| Control::new(page, "STATIC", text, WS_VISIBLE | SS_OWNERDRAW, 0, id::TILE)),
             bar: Control::new(page, "msctls_progress32", "Progress", WS_VISIBLE, 0, 0),
             warnings: label(page, "", id::WARNING),
-            show: [name("Show"), combo(page, id::COMPARE_CHOICE, false)],
+            show: [beside("Show"), combo(page, id::COMPARE_CHOICE, false)],
             only_open: super::only_open(page),
             adapters: super::show_adapters(page),
-            compare: [name("Compare with"), combo(page, id::COMPARE_CHOICE, false)],
-            results: Table::new(page, id::RESULTS, "Results", true),
-            actions: [
-                button(page, "&Copy address", id::COPY_ADDRESS),
-                button(page, "Copy address and p&ort", id::COPY_WITH_PORT),
-                button(page, "Go &to…", id::GO_TO),
-                button(page, "Open in History", id::OPEN_IN_HISTORY),
-            ],
+            compare: [beside("Compare with"), combo(page, id::COMPARE_CHOICE, false)],
+            results: Table::new(page, id::RESULTS, "Results", true).by_device(),
+            open: button(page, "&Open in History", id::OPEN_IN_HISTORY),
+            my_lists: button(form, "My lists…", id::MY_LISTS),
+            note: label(page, CHOOSE, id::MUTED),
+            begun: Cell::new(false),
             options_shown: Cell::new(false),
             job: RefCell::default(),
             ipv6_search: RefCell::default(),
@@ -260,16 +276,49 @@ impl ScanPage {
             left_out: RefCell::default(),
             emptied: Cell::new(false),
         };
-        results_page.udp_list[0].follow(results_page.basics[4]);
-        results_page.udp_list[1].follow(results_page.udp_list[0]);
+        // In the order in which they stand on the page.
+        let p = &results_page;
+        let (b, o) = (&p.basics, &p.options);
+        let order = [
+            b[1],
+            p.help[0],
+            p.clear,
+            p.find_ipv6,
+            o[2],
+            o[3],
+            p.use_gateway,
+            b[2],
+            p.help[1],
+            p.my_lists,
+            b[3],
+            b[4],
+            p.udp_list[0],
+            p.udp_list[1],
+            b[5],
+            b[6],
+            b[7],
+            b[8],
+            o[0],
+            o[1],
+            p.more,
+            o[4],
+            o[5],
+            p.refresh,
+            o[6],
+            o[7],
+            p.help[2],
+        ];
+        order.windows(2).for_each(|pair| pair[1].follow(pair[0]));
+        p.reset.follow(p.start);
         results_page.fill_choices();
         results_page
     }
 
     fn fill_choices(&self) {
         self.basics[8].hint("none");
-        self.basics[10].combo_hint("Name");
-        self.options[1].hint("Office, home…");
+        look::dress_bar(self.bar);
+        self.basics[10].combo_hint("Pick one, or name a new one");
+        self.options[1].hint("Where this network is");
         self.options[7].set_items(&DISCOVERY.map(|d| d.1));
         self.options[9].set_items(&TECHNIQUE.map(|t| t.1));
         self.options[4..].iter().chain([&self.refresh, &self.help[2]]).for_each(|c| c.show(false));
@@ -286,10 +335,6 @@ impl ScanPage {
         let typed = self.basics[10].text();
         self.basics[10].set_items(names);
         self.basics[10].set_text(&typed);
-    }
-
-    pub fn show_notice(&self, show: bool) {
-        self.notice.iter().for_each(|c| c.show(show));
     }
 
     pub fn show_profile_name(&self, name: &str) {
@@ -343,125 +388,170 @@ impl App {
 
     pub fn arrange_scan(&self, to: &Layout, (width, height): (i32, i32)) {
         let p = &self.scan;
-        let mut top = 18;
-        if !self.settings.borrow().notice_dismissed {
-            to.put(p.notice[0], EDGE, top, width - 190, 30);
-            to.put(p.notice[1], EDGE + width - 180, top, 180, 30);
-            top += 42;
-        }
-        to.put(p.heading, EDGE, top, width - 290, 36);
-        to.put(self.search[0], EDGE + width - 26 - 252, top + 1, 240, 25);
-        to.put(self.page_help[0], EDGE + width - 26, top, 26, 26);
-        top += 50;
-        let half = (LEFT_WIDTH - 12) / 2;
-        let right_half = EDGE + half + 12;
-
         let b = &p.basics;
-        to.put(b[0], EDGE, top, 80, 20);
-        to.put(p.find_ipv6, EDGE + LEFT_WIDTH - 60 - 8 - 130, top - 5, 130, 23);
-        to.put(p.clear, EDGE + LEFT_WIDTH - 60, top - 5, 60, 23);
-        to.put(p.help[0], EDGE + 82, top - 3, 20, 20);
-        to.put(b[1], EDGE, top + 21, LEFT_WIDTH, 64);
-        to.put(b[2], EDGE, top + 88, LEFT_WIDTH, 20);
-        to.put(b[3], EDGE, top + 114, 80, 20);
-        to.put(p.help[1], EDGE + 84, top + 111, 20, 20);
-        to.put(b[4], EDGE, top + 135, half, 400);
-        to.put(p.udp_list[0], right_half, top + 114, half, 20);
-        to.put(p.udp_list[1], right_half, top + 135, half, 400);
+        let inner = LEFT - 2 * PAD;
+        // The line about the profile only takes room when it has something to say.
+        let first = 84 + if b[12].text().is_empty() { 0 } else { 20 };
+        let mut cards = vec![to.area(EDGE, CARD, LEFT, first)];
+        to.put(b[9], EDGE + PAD, CARD + 12, inner, 20);
+        let save = to.wide(b[11]);
+        to.put(b[10], EDGE + PAD, CARD + 40, inner - save - 8, 300);
+        to.put(b[11], EDGE + PAD + inner - save, CARD + 40, save, 30);
+        to.put(b[12], EDGE + PAD, CARD + 76, inner, first - 84);
+
+        // The form scrolls. What the scan would do and the button to start it stay in view below it.
+        let open = p.options_shown.get();
+        let top = CARD + first + GAP;
+        cards.push(to.area(EDGE, top, LEFT, height - top));
+        let content = if open { OPTIONS_AT + 404 } else { OPTIONS_AT };
+        let room = height - top - 4 - 34 - PAD;
+        let plan = 70;
+        let view = (room - plan - 8).min(content);
+        to.put(p.form.panel, EDGE + 1, top + 4, LEFT - 2, view);
+        self.arrange_form(to, content, view < content);
+        let line = to.area(EDGE + 1, top + 4 + view, LEFT - 2, if view < content { 1 } else { 0 });
+        to.put(p.plan, EDGE + PAD, top + 4 + view + 6, inner, room - view - 12);
+        to.put(p.start, EDGE + PAD, height - PAD - 34, 120, 34);
+        to.row_right(EDGE + PAD + inner, height - PAD - 34, 34, &[p.reset]);
+
+        let left = EDGE + LEFT + GAP;
+        let width = EDGE + width - left;
+        let (x, inner) = (left + PAD, width - 2 * PAD);
+        let (begun, finished) = (p.begun.get(), p.finished.get().is_some());
+        let live = [p.bar, p.only_open, p.adapters, self.search[0], p.results.control];
+        live.iter().chain(&p.tiles).for_each(|control| control.show(begun));
+        p.compare.iter().chain(&p.show).chain([&p.open]).for_each(|control| control.show(finished));
+        let mut right = x + inner - 24;
+        to.put(self.page_help[0], right, CARD + 13, 24, 24);
+        if finished {
+            right = to.row_right(right - 10, CARD + 10, 30, &[p.open]);
+        }
+        to.put(p.status, x, CARD + 15, right - x - 12, 22);
+        let said = if p.note.text().is_empty() { 0 } else { to.units(p.note.text_height(to.px(inner))).min(64) + 2 };
+        to.put(p.note, x, CARD + 44, inner, said);
+        let warned = if p.warnings.text().is_empty() { 0 } else { 44 };
+        let mut upper = 44 + said + if said > 0 { 8 } else { 0 };
+        if begun {
+            to.put(p.warnings, x, CARD + upper, inner, warned);
+            to.put(p.bar, x, CARD + upper + warned + 2, inner, 7);
+            let mut at = x;
+            for tile in p.tiles {
+                // Room for a few more digits than there are now.
+                let wide = to.units(tile.text_width()) + 36;
+                to.put(tile, at, CARD + upper + warned + 19, wide, 22);
+                at += wide;
+            }
+            upper += warned + 41 + 6;
+        }
+        cards.push(to.area(left, CARD, width, upper + 6));
+
+        if begun {
+            let top = CARD + upper + 6 + GAP;
+            let at = to.row(x, top + 15, 24, &[p.only_open, p.adapters]) + 4;
+            to.put(self.search[0], at, top + 12, 280.min(x + inner - at), 30);
+            let mut table = top + 54;
+            if finished {
+                let compare = to.text(p.compare[0]) + 6;
+                to.put(p.compare[0], x, top + 57, compare, 18);
+                to.put(p.compare[1], x + compare, top + 50, 180, 200);
+                let next = x + compare + 180 + 16;
+                to.put(p.show[0], next, top + 57, 36, 18);
+                to.put(p.show[1], next + 38, top + 50, 190, 240);
+                table += 38;
+            }
+            let tall = p.results.height(height - table - PAD);
+            to.put(p.results.control, x, table, inner, tall);
+            p.results.fit();
+            cards.push(to.area(left, top, width, table + tall + PAD - top));
+        }
+        look::set_surface(self.pages[0], Surface { back: PAGE, cards, lines: vec![line] });
+    }
+
+    /// The part that scrolls: `height` is how tall it is inside.
+    fn arrange_form(&self, page: &Layout, height: i32, scrolls: bool) {
+        let p = &self.scan;
+        p.form.set_content(page.px(height));
+        let to = &Layout { dpi: page.dpi, up: p.form.at() };
+        let (b, o) = (&p.basics, &p.options);
+        // As in the cards, but from the edge of the panel.
+        let x = PAD - 1;
+        let width = LEFT - 2 * PAD - if scrolls { 12 } else { 0 };
+        let half = (width - 12) / 2;
+        let (right, end) = (x + half + 12, x + width);
+
+        let named = |label: Control, help: Option<Control>, y: i32| {
+            to.put(label, x, y, to.text(label), 18);
+            if let Some(help) = help {
+                to.put(help, x + to.text(label) + 6, y - 2, 20, 20);
+            }
+        };
+        named(b[0], Some(p.help[0]), 12);
+        to.row_right(end, 7, 24, &[p.clear]);
+        to.put(b[1], x, 36, width, 68);
+        to.put(p.find_ipv6, x, 111, to.wide(p.find_ipv6) - 8, 24);
+        named(o[2], None, 148);
+        to.row_right(end, 142, 24, &[p.use_gateway]);
+        to.put(o[3], x, 169, width, 30);
+        named(b[2], Some(p.help[1]), 210);
+        to.row_right(end, 205, 24, &[p.my_lists]);
+        to.put(b[3], x, 234, half, 18);
+        to.put(b[4], x, 253, half, 400);
+        to.put(p.udp_list[0], right, 234, half, 18);
+        to.put(p.udp_list[1], right, 253, half, 400);
         // The names are longer than the boxes, so the open lists are wider.
         for list in [b[4], p.udp_list[1]] {
-            list.send(CB_SETDROPPEDWIDTH, to.px(LEFT_WIDTH) as usize, 0);
+            list.send(CB_SETDROPPEDWIDTH, to.px(LEFT) as usize, 0);
         }
-        to.put(b[5], EDGE, top + 166, half, 20);
-        to.put(b[6], EDGE, top + 186, half, 25);
-        to.put(b[7], right_half, top + 166, half, 20);
-        to.put(b[8], right_half, top + 186, half, 25);
-        to.put(b[9], EDGE, top + 218, LEFT_WIDTH, 20);
-        to.put(b[10], EDGE, top + 239, LEFT_WIDTH - 82, 300);
-        to.put(b[11], EDGE + LEFT_WIDTH - 74, top + 238, 74, 28);
-        to.put(b[12], EDGE, top + 268, LEFT_WIDTH, 20);
+        for (x, label, field) in [(x, b[5], b[6]), (right, b[7], b[8])] {
+            to.put(label, x, 290, half, 18);
+            to.put(field, x, 309, half, 30);
+        }
+        to.put(o[0], x, 346, width, 18);
+        to.put(o[1], x, 365, width, 30);
+        to.put(p.more, x - 4, 402, to.text(p.more) + 34, 24);
 
-        let o = &p.options;
-        to.put(o[0], EDGE, top + 296, half, 20);
-        to.put(o[1], EDGE, top + 317, half, 25);
-        to.put(o[2], right_half, top + 296, half - 68, 20);
-        to.put(p.use_gateway, right_half + half - 64, top + 291, 64, 23);
-        to.put(o[3], right_half, top + 317, half, 25);
-        // Labels with their fields. A combo box takes the height of its open list.
-        to.put(o[4], EDGE, top, LEFT_WIDTH, 20);
-        to.put(o[5], EDGE, top + 21, LEFT_WIDTH - 82, 240);
-        to.put(p.refresh, EDGE + LEFT_WIDTH - 74, top + 20, 74, 28);
+        let top = OPTIONS_AT;
+        named(o[4], None, top + 6);
+        to.row_right(end, top, 24, &[p.refresh]);
+        // A pull-down list takes the height of its open list.
+        to.put(o[5], x, top + 27, width, 240);
         for (index, pair) in o[6..18].chunks(2).enumerate() {
-            let (x, y) = (if index % 2 == 0 { EDGE } else { right_half }, top + 51 + 51 * (index as i32 / 2));
-            // The first label leaves room for its help mark.
-            to.put(pair[0], x, y, if index == 0 { 72 } else { half }, 20);
-            to.put(pair[1], x, y + 21, half, if index < 2 { 240 } else { 25 });
+            let (x, y) = (if index % 2 == 0 { x } else { right }, top + 64 + 58 * (index as i32 / 2));
+            to.put(pair[0], x, y, if index == 0 { to.text(pair[0]) } else { half }, 18);
+            to.put(pair[1], x, y + 19, half, if index < 2 { 240 } else { 30 });
         }
-        to.put(o[18], EDGE, top + 204, LEFT_WIDTH, 20);
-        to.put(o[19], EDGE, top + 225, LEFT_WIDTH, 48);
-        to.put(p.help[2], EDGE + 74, top + 48, 20, 20);
-        for (index, check) in o[20..].iter().enumerate() {
-            to.put(*check, EDGE, top + 279 + 22 * index as i32, LEFT_WIDTH, 22);
+        to.put(p.help[2], x + to.text(o[6]) + 6, top + 61, 20, 20);
+        to.put(o[18], x, top + 238, width, 18);
+        to.put(o[19], x, top + 257, width, 58);
+        for (index, check) in (0..).zip(&o[20..]) {
+            to.put(*check, x, top + 323 + 25 * index, width, 24);
         }
-        let more = top + 354;
-        to.put(p.more, EDGE, more, LEFT_WIDTH - 98, 30);
-        to.put(p.reset, EDGE + LEFT_WIDTH - 90, more, 90, 30);
-        to.put(p.start, EDGE, height - 42, LEFT_WIDTH, 42);
-        to.put(p.plan, EDGE, more + 40, LEFT_WIDTH, height - 50 - (more + 40));
-
-        let left = EDGE + LEFT_WIDTH + EDGE;
-        let width = EDGE + width - left;
-        to.put(p.status, left, top, width - 270, 44);
-        to.put(p.compare[0], left + width - 262, top + 4, 92, 20);
-        to.put(p.compare[1], left + width - 165, top, 165, 200);
-        let tile = (width - 3 * 10) / 4;
-        for (index, control) in p.tiles.into_iter().enumerate() {
-            to.put(control, left + (tile + 10) * index as i32, top + 48, tile, 74);
-        }
-        to.put(p.bar, left, top + 132, width, 8);
-        let warned = if p.warnings.text().is_empty() { 0 } else { 44 };
-        to.put(p.warnings, left, top + 148, width, warned);
-        to.put(p.show[0], left, top + 152 + warned, 42, 20);
-        to.put(p.show[1], left + 44, top + 148 + warned, 180, 240);
-        to.put(p.only_open, left + 240, top + 150 + warned, 220, 22);
-        to.put(p.adapters, left + 470, top + 150 + warned, width - 470, 22);
-        let table = top + 180 + warned;
-        to.put(p.results.control, left, table, width, height - 42 - table);
-        p.results.fit();
-        let mut x = left;
-        for (control, wide) in p.actions.into_iter().zip([120, 170, 90, 140]) {
-            to.put(control, x, height - 32, wide, 32);
-            x += wide + 8;
-        }
-        self.enable_scan_buttons();
+        look::set_surface(p.form.panel, Surface { back: WHITE, ..Default::default() });
     }
 
     pub fn flip_options(&self) {
         let p = &self.scan;
         let shown = !p.options_shown.get();
         p.options_shown.set(shown);
-        p.basics.iter().for_each(|c| c.show(!shown));
-        p.options[..4]
-            .iter()
-            .chain(&p.help[..2])
-            .chain(&p.udp_list)
-            .chain([&p.find_ipv6, &p.clear, &p.use_gateway])
-            .for_each(|c| c.show(!shown));
         p.options[4..].iter().chain([&p.refresh, &p.help[2]]).for_each(|c| c.show(shown));
-        p.more.set_text(if shown { "&Back" } else { "&More options" });
+        p.more.set_text(if shown { FEWER } else { MORE });
         self.arrange();
-        if shown { p.options[5].focus() } else { p.basics[1].focus() }
+        if shown {
+            // They open below; this brings as many of them into view as fit.
+            let layout = Layout { dpi: self.main.dpi(), up: 0 };
+            p.form.to(layout.px(OPTIONS_AT - 34));
+        }
     }
 
-    pub fn hide_notice(&self) {
-        let done = self.change_settings(|s| {
-            s.notice_dismissed = true;
-            Ok(())
-        });
-        if done {
-            self.scan.notice.iter().for_each(|c| c.show(false));
-            self.arrange();
-        }
+    pub fn is_open(&self) -> bool {
+        self.scan.options_shown.get()
+    }
+
+    /// Says how it stands, and what that means.
+    fn say(&self, title: &str, note: &str) {
+        self.scan.status.set_text(title);
+        self.scan.note.set_text(note);
+        self.arrange();
     }
 
     pub fn fill_form(&self, s: &ScanSettings) {
@@ -700,9 +790,13 @@ impl App {
         let text = match (saved, self.read_form()) {
             (Some(saved), Ok(now)) if saved == now => format!("\"{name}\" is up to date"),
             (Some(_), _) => format!("\"{name}\" has changes. Press Save to keep them"),
-            _ => "Pick one to use it again, or type a name and save".into(),
+            _ => String::new(),
         };
+        let resized = self.scan.basics[12].text().is_empty() != text.is_empty();
         self.scan.basics[12].set_text(&text);
+        if resized {
+            self.arrange();
+        }
     }
 
     /// Says what would be scanned, or what is wrong, without sending anything.
@@ -720,6 +814,8 @@ impl App {
             }
         };
         self.scan.plan.set_text(&text);
+        look::fit_bar(self.scan.basics[1], 3);
+        look::fit_bar(self.scan.options[19], 2);
     }
 
     /// Explains what a SYN scan needs when that is missing, and offers to open the website for it.
@@ -770,7 +866,8 @@ impl App {
         p.finished.set(None);
         p.warnings.set_text("");
         p.start.set_text(STOP);
-        p.status.set_text("Scanning…");
+        p.begun.set(true);
+        self.say("Scanning", "");
         p.results.set_empty_text("Looking for hosts…");
         self.show_live();
         self.arrange();
@@ -815,14 +912,14 @@ impl App {
             Ok(Some(finished)) => {
                 p.finished.set(Some(finished.id));
                 *p.outcome.borrow_mut() = match finished.status {
-                    ScanStatus::Complete => "Scan complete and saved.",
-                    _ => "Stopped early. What was found is saved, but some devices may not have been checked.",
+                    ScanStatus::Complete => "Scan complete",
+                    _ => "Scan stopped, results kept",
                 }
                 .into();
                 self.show_result();
             }
-            Ok(None) => p.status.set_text("Ready"),
-            Err(error) => p.status.set_text(&format!("The scan did not finish: {error}")),
+            Ok(None) => self.forget_result(),
+            Err(error) => self.say("The scan did not finish", &error.to_string()),
         }
         match self.page.get() {
             Page::History => self.show_scans(),
@@ -870,17 +967,7 @@ impl App {
             let rows = device::rows(&after, None, Show::Everything, only_open);
             self.show_devices(&p.results, rows, &device::adapters(&after, None, &self.makers.borrow()), false);
         }
-        p.status.set_text(format!("{outcome} {note}").trim());
-        self.enable_scan_buttons();
-    }
-
-    pub fn enable_scan_buttons(&self) {
-        let p = &self.scan;
-        let devices = p.results.selected_devices();
-        p.actions[0].enable(!devices.is_empty());
-        p.actions[1].enable(devices.iter().any(|(_, port)| port.is_some()));
-        p.actions[2].enable(devices.len() == 1);
-        p.actions[3].enable(p.finished.get().is_some());
+        self.say(&outcome, &note);
     }
 
     /// After the history is erased. A scan that is running cannot be there, because then it is not.
@@ -889,9 +976,9 @@ impl App {
         *p.live.borrow_mut() = Live::default();
         p.finished.set(None);
         p.warnings.set_text("");
-        p.status.set_text("Ready");
+        p.begun.set(false);
         self.show_live();
-        self.arrange();
+        self.say("Results", CHOOSE);
     }
 
     fn show_live(&self) {
@@ -901,7 +988,7 @@ impl App {
             (live.progress, live.rows(self.settings.borrow().only_open), live.adapters(&self.makers.borrow()))
         };
         let texts = [
-            format!("{} of {} checked", progress.hosts_done, progress.hosts_total),
+            format!("{} of {} addresses", progress.hosts_done, progress.hosts_total),
             format!("{} alive", progress.alive),
             format!("{} open ports", progress.open),
             format!("{} silent", progress.unknown),
@@ -912,6 +999,9 @@ impl App {
         let started = progress.hosts_total > 0;
         p.bar.send(PBM_SETPOS, if started { (progress.fraction() * 1000.0) as usize } else { 0 }, 0);
         self.show_devices(&p.results, rows, &adapters, true);
+        if p.begun.get() {
+            self.arrange();
+        }
     }
 
     pub fn start_due_schedule(&self) {
@@ -928,8 +1018,7 @@ impl App {
     pub fn open_in_history(&self) {
         if let Some(id) = self.scan.finished.get() {
             self.open_page(Page::History);
-            self.history.scans.select_id(id);
-            self.show_chosen_scans();
+            self.view(Some(View::Scan(id)));
         }
     }
 
