@@ -1,0 +1,77 @@
+name: Scanner, Windows GUI only
+
+# Only for the separate project in harms-network-scanner-windows-gui-only/.
+on:
+  pull_request:
+    paths: ["harms-network-scanner-windows-gui-only/**", ".github/workflows/windows-gui-only.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-gui-only-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: harms-network-scanner-windows-gui-only
+    shell: bash
+
+jobs:
+  crates:
+    name: At most ten crates, none with known problems
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Count the crates
+        run: |
+          for system in x86_64-pc-windows-msvc x86_64-unknown-linux-gnu; do
+            count=$(cargo tree --locked --target "$system" --edges normal,build,dev --prefix none --format '{p}' | grep -v harms- | sort -u | wc -l)
+            echo "$system: $count crates"
+            test "$count" -le 10
+          done
+      - name: Look for known problems
+        run: |
+          cargo install cargo-audit --locked --quiet
+          cargo audit --deny warnings
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable && rustup component add clippy
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Use the real program
+        run: |
+          app="target/release/harms-network-scanner-windows-gui-only.exe --data-dir $RUNNER_TEMP/scanner"
+          $app interfaces
+          $app describe 10.20.30/24
+          $app scan 127.0.0.1 -p 130-140,445,1 --name self
+          $app scan 127.0.0.1 -p 130-140,445,1 --diff -q --save-changes "$RUNNER_TEMP/changes.txt"
+          cat "$RUNNER_TEMP/changes.txt"
+          $app show -o csv
+          $app profile save self 127.0.0.1 -p 445
+          $app schedule add self --every 6h
+          $app schedule command 1
+          $app schedule run --once
+          $app makers show b8:27:eb:12:34:56
+      - name: Fetch the list of adapter makers
+        # IEEE's website is not part of this project, so its bad days do not fail the check.
+        continue-on-error: true
+        run: |
+          target/release/harms-network-scanner-windows-gui-only.exe --data-dir "$RUNNER_TEMP/scanner" makers update
+      - name: Take pictures of the window
+        shell: pwsh
+        run: ./tests/window.ps1 -Program target/release/harms-network-scanner-windows-gui-only.exe -Folder pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harms-network-scanner-windows-gui-only
+          path: |
+            harms-network-scanner-windows-gui-only/target/release/harms-network-scanner-windows-gui-only.exe
+            harms-network-scanner-windows-gui-only/pictures
+          retention-days: 30

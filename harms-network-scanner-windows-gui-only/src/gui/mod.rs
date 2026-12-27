@@ -1,0 +1,860 @@
+//! The window: a menu at the left, one page at the right. Plain Windows controls, no web page inside.
+//!
+//! Everything here runs on one thread. Scans run on their own thread and leave their news in `Job`,
+//! where a timer picks it up. Fields that change sit in cells, and no borrow is held across a call
+//! that sends a message, because Windows may call straight back into `handle`.
+
+mod device;
+mod history;
+mod other;
+mod scan;
+mod settings;
+mod win;
+
+use std::cell::{Cell, RefCell};
+use std::path::Path;
+use std::ptr::{null, null_mut};
+
+use harms_network_scanner_windows_gui_only::makers::Makers;
+use harms_network_scanner_windows_gui_only::net::Interface;
+use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
+use harms_network_scanner_windows_gui_only::store::Store;
+use harms_network_scanner_windows_gui_only::{DISPLAY_NAME, Error, Result};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::*;
+use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::Controls::*;
+use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F, VK_F1};
+use windows_sys::Win32::UI::Shell::{SHGSI_ICON, SHGetStockIconInfo, SHSTOCKICONINFO, SIID_MYNETWORK};
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+use win::{
+    ACCENT, BAD, Control, Fonts, MUTED, Paper, SS_CENTERIMAGE, SS_NOPREFIX, Said, TEXT, WHITE, message, rgb, wide,
+};
+
+const MAIN_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnly";
+const PAGE_CLASS: &str = "HarmsNetworkScannerWindowsGuiOnlyPage";
+
+const SIDE: u32 = 0x16233A;
+const SIDE_CHOSEN: u32 = 0x27406B;
+const SIDE_HOT: u32 = 0x1E3152;
+const SIDE_WIDTH: i32 = 200;
+const TOP_HEIGHT: i32 = 50;
+/// Empty space around the content of a page.
+const EDGE: i32 = 24;
+
+/// Numbers of the controls, by which their messages are told apart.
+#[rustfmt::skip]
+mod id {
+    pub const ENTER: u16 = 1;
+    pub const MENU: u16 = 100; // and the numbers after it, one for each page
+    pub const HEADING: u16 = 110;
+    pub const MUTED: u16 = 111;
+    pub const WARNING: u16 = 112;
+    pub const NOTICE: u16 = 113;
+    pub const NOTICE_SEEN: u16 = 114;
+    pub const LABEL: u16 = 115;
+    pub const STRONG: u16 = 116;
+    pub const START: u16 = 200;
+    pub const MORE: u16 = 201;
+    pub const SAVE_PROFILE: u16 = 202;
+    pub const PROFILE: u16 = 203;
+    pub const FIELD: u16 = 204; // any field that changes what would be scanned
+    pub const TILE: u16 = 205;
+    pub const OPEN_IN_HISTORY: u16 = 206;
+    pub const RESULTS: u16 = 207;
+    pub const COPY_ADDRESS: u16 = 208;
+    pub const COPY_WITH_PORT: u16 = 209;
+    pub const GO_TO: u16 = 210;
+    pub const COMPARE_CHOICE: u16 = 211;
+    pub const ONLY_OPEN: u16 = 212;
+    pub const PORT_LIST: u16 = 213;
+    pub const TARGET_HELP: u16 = 214;
+    pub const PORT_HELP: u16 = 215;
+    pub const CLEAR: u16 = 216;
+    pub const SCANS: u16 = 300;
+    pub const DETAILS: u16 = 301;
+    pub const COMPARE_LAST: u16 = 302;
+    pub const COMPARE_ORIGINAL: u16 = 306;
+    pub const MARK_ORIGINAL: u16 = 307;
+    pub const EXPORT_CSV: u16 = 303;
+    pub const EXPORT_JSON: u16 = 304;
+    pub const DELETE_SCAN: u16 = 305;
+    pub const PROFILES: u16 = 400;
+    pub const LOAD_PROFILE: u16 = 401;
+    pub const REMOVE_PROFILE: u16 = 402;
+    pub const SCHEDULES: u16 = 403;
+    pub const ADD_SCHEDULE: u16 = 404;
+    pub const PAUSE_SCHEDULE: u16 = 405;
+    pub const REMOVE_SCHEDULE: u16 = 406;
+    pub const ADAPTERS: u16 = 500;
+    pub const SCAN_ADAPTER: u16 = 501;
+    pub const REFRESH_ADAPTERS: u16 = 502;
+    pub const TOPICS: u16 = 503;
+    pub const SHOW_COMMAND: u16 = 505;
+    pub const COPY_COMMAND: u16 = 506;
+    pub const COPY_TASK: u16 = 507;
+    pub const PAGE_HELP: u16 = 504;
+    pub const LISTS: u16 = 600;
+    pub const SAVE_LIST: u16 = 601;
+    pub const REMOVE_LIST: u16 = 602;
+    pub const MENU_PLACE: u16 = 603;
+    pub const OPEN_FOLDER: u16 = 604;
+    pub const UPDATE_MAKERS: u16 = 605;
+    pub const IMPORT_MAKERS: u16 = 606;
+    pub const SHOW_MAKERS: u16 = 217;
+    pub const REFRESH_SEND: u16 = 218;
+    pub const SEARCH: u16 = 219;
+    pub const USE_AGAIN: u16 = 309;
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    Scan,
+    History,
+    Profiles,
+    Adapters,
+    Settings,
+    Guide,
+}
+
+/// The pages with their name in the menu and their picture in the Windows icon font.
+const PAGES: [(Page, &str, &str); 6] = [
+    (Page::Scan, "&Scan", "\u{E721}"),
+    (Page::History, "&History", "\u{E81C}"),
+    (Page::Profiles, "&Profiles", "\u{E787}"),
+    (Page::Adapters, "&Adapters", "\u{E839}"),
+    (Page::Settings, "S&ettings", "\u{E713}"),
+    (Page::Guide, "&Guide", "\u{E897}"),
+];
+
+/// Timers.
+const TICK: usize = 1; // news from a running scan
+const SOON: usize = 2; // after typing or selecting has paused
+const SCHEDULES: usize = 3;
+
+struct App {
+    main: Control,
+    paths: Paths,
+    store: Store,
+    settings: RefCell<Settings>,
+    fonts: RefCell<Fonts>,
+    menu: [Control; PAGES.len()],
+    pages: [Control; PAGES.len()],
+    /// A question mark on every page but the guide itself.
+    page_help: [Control; PAGES.len() - 1],
+    search: [Control; PAGES.len() - 1],
+    page: Cell<Page>,
+    /// The button under the mouse.
+    hot: Cell<HWND>,
+    scan: scan::ScanPage,
+    history: history::HistoryPage,
+    other: other::OtherPages,
+    options: settings::SettingsPage,
+    makers: RefCell<Makers>,
+    /// The network adapters as they were when last looked up.
+    adapters: RefCell<Vec<Interface>>,
+}
+
+thread_local! {
+    /// Set once, when every control exists. Lives as long as the program.
+    static APP: Cell<Option<&'static App>> = const { Cell::new(None) };
+}
+
+/// Opens the window and stays until it is closed.
+pub fn run(folder: Option<&str>) -> Result<()> {
+    let paths = Paths::find(folder.map(Path::new))?;
+    let result = Settings::load(&paths.settings).and_then(|settings| {
+        let store = Store::open(&paths.database)?;
+        open(paths, store, settings)
+    });
+    if let Err(error) = &result {
+        // There may be no console to print to.
+        message(null_mut(), &error.to_string(), MB_ICONERROR);
+    }
+    result
+}
+
+fn open(paths: Paths, store: Store, settings: Settings) -> Result<()> {
+    // SAFETY: plain start-up calls. Every pointer is to a live value, every text ends with a zero, and
+    // the window procedures have the right signature and stay for the life of the program.
+    unsafe {
+        let mut owners = [0u32; 2];
+        // Alone in the console means Windows made it for a double-click, so close that empty box.
+        if GetConsoleProcessList(owners.as_mut_ptr(), 2) == 1 {
+            FreeConsole();
+        }
+        // The manifest says so too; this is for builds without one.
+        SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let kinds = INITCOMMONCONTROLSEX {
+            dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
+            dwICC: ICC_STANDARD_CLASSES | ICC_WIN95_CLASSES,
+        };
+        InitCommonControlsEx(&kinds);
+
+        let instance = GetModuleHandleW(null());
+        let mut icon: SHSTOCKICONINFO = std::mem::zeroed();
+        icon.cbSize = size_of::<SHSTOCKICONINFO>() as u32;
+        SHGetStockIconInfo(SIID_MYNETWORK, SHGSI_ICON, &mut icon);
+        let names = [wide(MAIN_CLASS), wide(PAGE_CLASS)];
+        let mut class: WNDCLASSEXW = std::mem::zeroed();
+        class.cbSize = size_of::<WNDCLASSEXW>() as u32;
+        class.hInstance = instance;
+        class.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
+        class.hIcon = icon.hIcon;
+        class.lpfnWndProc = Some(main_window);
+        class.lpszClassName = names[0].as_ptr();
+        RegisterClassExW(&class);
+        class.lpfnWndProc = Some(page_window);
+        class.lpszClassName = names[1].as_ptr();
+        class.hbrBackground = GetStockObject(WHITE_BRUSH);
+        RegisterClassExW(&class);
+
+        let main = CreateWindowExW(
+            WS_EX_CONTROLPARENT,
+            names[0].as_ptr(),
+            wide(DISPLAY_NAME).as_ptr(),
+            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            null_mut(),
+            null_mut(),
+            instance,
+            null(),
+        );
+        if main.is_null() {
+            return Err(Error::Io(std::io::Error::last_os_error()));
+        }
+        let app: &'static App = Box::leak(Box::new(App::new(Control(main), paths, store, settings)));
+        APP.set(Some(app));
+        app.start();
+
+        let mut message: MSG = std::mem::zeroed();
+        while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
+            // Moves between the fields with Tab and presses buttons with Alt and Enter.
+            if message.message == WM_KEYDOWN && message.wParam == VK_F1 as usize {
+                app.page_guide();
+            } else if message.message == WM_KEYDOWN
+                && message.wParam == VK_F as usize
+                && GetKeyState(VK_CONTROL as i32) < 0
+                && let Some(field) = app.search_field()
+            {
+                field.focus();
+            } else if IsDialogMessageW(main, &message) == 0 {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+    }
+    Ok(())
+}
+
+unsafe extern "system" fn main_window(window: HWND, what: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if let Some(app) = APP.get()
+        && let Some(answer) = app.handle(what, w, l)
+    {
+        return answer;
+    }
+    // SAFETY: passes on exactly what Windows sent.
+    unsafe { DefWindowProcW(window, what, w, l) }
+}
+
+/// Pages only hold controls and pass their messages to the main window.
+unsafe extern "system" fn page_window(window: HWND, what: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if matches!(what, WM_COMMAND | WM_NOTIFY | WM_DRAWITEM | WM_CTLCOLORSTATIC)
+        && let Some(app) = APP.get()
+        && let Some(answer) = app.handle(what, w, l)
+    {
+        return answer;
+    }
+    // SAFETY: passes on exactly what Windows sent.
+    unsafe { DefWindowProcW(window, what, w, l) }
+}
+
+/// Places controls in units that are the same size on every screen.
+struct Layout {
+    dpi: i32,
+}
+
+impl Layout {
+    fn px(&self, units: i32) -> i32 {
+        units * self.dpi / 96
+    }
+
+    fn units(&self, px: i32) -> i32 {
+        px * 96 / self.dpi
+    }
+
+    fn put(&self, control: Control, x: i32, y: i32, width: i32, height: i32) {
+        control.place(self.px(x), self.px(y), self.px(width), self.px(height));
+    }
+}
+
+fn label(page: HWND, text: &str, id: u16) -> Control {
+    let style = if id == id::NOTICE { SS_CENTERIMAGE } else { 0 };
+    Control::new(page, "STATIC", text, WS_VISIBLE | SS_NOPREFIX | style, 0, id)
+}
+
+fn button(page: HWND, text: &str, id: u16) -> Control {
+    Control::new(page, "BUTTON", text, WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW as u32, 0, id)
+}
+
+/// The same choice stands on two pages.
+fn show_adapters(page: HWND) -> Control {
+    let style = WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32;
+    let check = Control::new(page, "BUTTON", "Show network a&dapters (MAC)", style, 0, id::SHOW_MAKERS);
+    check.tip(page, "Shows the MAC address of each device and who made its network adapter.");
+    check
+}
+
+fn only_open(page: HWND) -> Control {
+    let style = WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32;
+    Control::new(page, "BUTTON", "Only show devices with open &ports", style, 0, id::ONLY_OPEN)
+}
+
+impl App {
+    fn new(main: Control, paths: Paths, store: Store, settings: Settings) -> Self {
+        let menu = std::array::from_fn(|i| button(main.0, PAGES[i].1, id::MENU + i as u16));
+        let pages = std::array::from_fn(|_: usize| {
+            Control::new(main.0, PAGE_CLASS, "", WS_CLIPCHILDREN, WS_EX_CONTROLPARENT, 0)
+        });
+        let page_help = std::array::from_fn(|i| {
+            let mark = button(pages[i].0, "Help", id::PAGE_HELP);
+            mark.tip(pages[i].0, "About this page (F1)");
+            mark
+        });
+        let search = std::array::from_fn(|i| {
+            let style = WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32;
+            let field = Control::new(pages[i].0, "EDIT", "", style, WS_EX_CLIENTEDGE, id::SEARCH);
+            field.hint(["Search the results", "Search saved scans", "Search", "Search", "Search my port lists"][i]);
+            field
+        });
+        Self {
+            menu,
+            pages,
+            page_help,
+            search,
+            page: Cell::new(Page::Scan),
+            hot: Cell::new(null_mut()),
+            fonts: RefCell::new(Fonts::new(main.dpi())),
+            scan: scan::ScanPage::new(pages[0].0, !settings.notice_dismissed),
+            history: history::HistoryPage::new(pages[1].0),
+            other: other::OtherPages::new(pages[2].0, pages[3].0, pages[5].0),
+            options: settings::SettingsPage::new(pages[4].0, settings.menu_at_side, &paths.database),
+            adapters: RefCell::default(),
+            makers: RefCell::new(Makers::load(paths.data_folder())),
+            settings: RefCell::new(settings),
+            main,
+            paths,
+            store,
+        }
+    }
+
+    fn start(&self) {
+        self.use_fonts();
+        self.start_scan_page();
+        self.show_profiles();
+        self.show_only_open();
+        self.show_port_lists();
+        self.show_list_age();
+        let layout = Layout { dpi: self.main.dpi() };
+        let mut desktop = RECT::default();
+        // SAFETY: the pointers are to live values; timers without a function send WM_TIMER.
+        unsafe {
+            SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut desktop).cast(), 0);
+            let width = layout.px(1180).min(desktop.right - desktop.left);
+            let height = layout.px(780).min(desktop.bottom - desktop.top);
+            let left = desktop.left + (desktop.right - desktop.left - width) / 2;
+            let top = desktop.top + (desktop.bottom - desktop.top - height) / 2;
+            self.main.place(left, top, width, height);
+            SetTimer(self.main.0, TICK, 150, None);
+            SetTimer(self.main.0, SCHEDULES, 10_000, None);
+        }
+        self.open_page(Page::Scan);
+        self.main.show(true);
+        self.scan.focus();
+    }
+
+    fn open_page(&self, page: Page) {
+        self.page.set(page);
+        match page {
+            Page::Scan => {}
+            Page::History => self.show_scans(),
+            Page::Profiles => self.show_profiles(),
+            Page::Adapters => self.show_adapters(),
+            Page::Settings => self.show_own_lists(),
+            Page::Guide => self.show_topic(),
+        }
+        for (index, (other, ..)) in PAGES.iter().enumerate() {
+            self.pages[index].show(*other == page);
+            self.menu[index].redraw();
+        }
+    }
+
+    fn search_field(&self) -> Option<Control> {
+        self.search.get(PAGES.iter().position(|(page, ..)| *page == self.page.get())?).copied()
+    }
+
+    fn search_page(&self) {
+        let Some(text) = self.search_field().map(Control::text) else { return };
+        let tables: &[&win::Table] = match self.page.get() {
+            Page::Scan => &[&self.scan.results],
+            Page::History => &[&self.history.scans],
+            Page::Profiles => &[&self.other.profiles, &self.other.schedules],
+            Page::Adapters => &[&self.other.adapters],
+            Page::Settings => &[&self.options.lists],
+            Page::Guide => &[],
+        };
+        tables.iter().for_each(|table| table.search(&text));
+    }
+
+    /// Opens the guide at the topic about the page that is shown.
+    fn page_guide(&self) {
+        self.open_guide(match self.page.get() {
+            Page::Scan => "The Scan page",
+            Page::History => "History",
+            Page::Profiles => "Profiles and schedules",
+            Page::Adapters => "Adapters",
+            Page::Settings => "Settings",
+            Page::Guide => return,
+        });
+    }
+
+    /// Reports a failed action and says whether there was a result.
+    fn told<T>(&self, result: Result<T>) -> Option<T> {
+        result.map_err(|error| message(self.main.0, &error.to_string(), MB_ICONWARNING)).ok()
+    }
+
+    /// Changes the settings file and what depends on it.
+    fn change_settings(&self, change: impl FnOnce(&mut Settings) -> Result<()>) -> bool {
+        let Some(settings) = self.told(Settings::update(&self.paths.settings, change)) else { return false };
+        *self.settings.borrow_mut() = settings;
+        self.show_profiles();
+        true
+    }
+
+    fn show_only_open(&self) {
+        let chosen = self.settings.borrow().only_open;
+        self.scan.only_open.set_checked(chosen);
+        self.history.only_open.set_checked(chosen);
+        let chosen = self.settings.borrow().show_makers;
+        self.scan.adapters.set_checked(chosen);
+        self.history.adapters.set_checked(chosen);
+    }
+
+    /// After a change of what should be listed.
+    fn show_page_again(&self) {
+        self.show_result();
+        if self.page.get() == Page::History {
+            self.refresh_details();
+        }
+    }
+
+    fn change_show_makers(&self) {
+        let page = if self.page.get() == Page::History { &self.history.adapters } else { &self.scan.adapters };
+        let chosen = page.checked();
+        self.change_settings(|s| {
+            s.show_makers = chosen;
+            Ok(())
+        });
+        self.show_only_open();
+        self.show_page_again();
+    }
+
+    /// Remembered, because people who want it always want it.
+    fn change_only_open(&self) {
+        let page = if self.page.get() == Page::History { &self.history.only_open } else { &self.scan.only_open };
+        let chosen = page.checked();
+        self.change_settings(|s| {
+            s.only_open = chosen;
+            Ok(())
+        });
+        self.show_only_open();
+        self.show_page_again();
+    }
+
+    /// Does something a moment from now, and only once if asked again meanwhile.
+    fn soon(&self) {
+        // SAFETY: a timer without a function sends WM_TIMER. Setting it again starts it anew.
+        unsafe { SetTimer(self.main.0, SOON, 200, None) };
+    }
+
+    fn use_fonts(&self) {
+        // Kept until every control has its new font.
+        let old = self.fonts.replace(Fonts::new(self.main.dpi()));
+        let fonts = self.fonts.borrow();
+        let mut fields = Vec::new();
+        unsafe extern "system" fn collect(window: HWND, list: LPARAM) -> i32 {
+            // SAFETY: `list` is the vector passed below, which outlives the enumeration.
+            unsafe { (*(list as *mut Vec<HWND>)).push(window) };
+            1
+        }
+        // SAFETY: the function only runs during this call.
+        unsafe { EnumChildWindows(self.main.0, Some(collect), (&raw mut fields) as LPARAM) };
+        for window in fields {
+            // SAFETY: takes any handle.
+            let font = match unsafe { GetDlgCtrlID(window) } as u16 {
+                id::HEADING => fonts.heading,
+                id::STRONG => fonts.bold,
+                _ => fonts.normal,
+            };
+            Control(window).set_font(font);
+        }
+        self.other.topic.set_font(fonts.fixed);
+        drop(old);
+    }
+
+    fn arrange(&self) {
+        let layout = Layout { dpi: self.main.dpi() };
+        let (width, height) = self.main.size();
+        let (width, height) = (layout.units(width), layout.units(height));
+        let at_side = self.settings.borrow().menu_at_side;
+        let (left, top) = if at_side { (SIDE_WIDTH, 0) } else { (0, TOP_HEIGHT) };
+        for (index, button) in (0..).zip(&self.menu) {
+            if at_side {
+                layout.put(*button, 0, 84 + 44 * index, SIDE_WIDTH, 44);
+            } else {
+                layout.put(*button, 250 + 114 * index, 0, 114, TOP_HEIGHT);
+            }
+            button.redraw();
+        }
+        for page in self.pages {
+            layout.put(page, left, top, width - left + 1, height - top + 1);
+        }
+        let inside = (width - left - 2 * EDGE, height - top - EDGE);
+        for (mark, search) in self.page_help.iter().zip(&self.search).skip(1) {
+            layout.put(*mark, EDGE + inside.0 - 26, 18, 26, 26);
+            layout.put(*search, EDGE + inside.0 - 26 - 252, 19, 240, 25);
+        }
+        self.arrange_scan(&layout, inside);
+        self.arrange_history(&layout, inside);
+        self.arrange_other(&layout, inside);
+        self.arrange_settings(&layout, inside);
+        self.main.redraw();
+    }
+
+    /// `None` leaves the message to Windows.
+    fn handle(&self, what: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
+        match what {
+            WM_SIZE => self.arrange(),
+            WM_DPICHANGED => {
+                self.use_fonts();
+                // SAFETY: Windows passes the place it suggests, valid during this message.
+                let area = unsafe { *(l as *const RECT) };
+                self.main.place(area.left, area.top, area.right - area.left, area.bottom - area.top);
+                self.arrange();
+            }
+            WM_GETMINMAXINFO => {
+                let layout = Layout { dpi: self.main.dpi() };
+                // SAFETY: Windows passes a live struct to fill in.
+                unsafe { (*(l as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: layout.px(1060), y: layout.px(700) } };
+            }
+            WM_ERASEBKGND => return Some(1),
+            WM_PAINT => self.paint(),
+            WM_CTLCOLORSTATIC => return Some(self.color_label(w as HDC, Control(l as HWND))),
+            // SAFETY: Windows passes a live struct with this message.
+            WM_DRAWITEM => self.draw(unsafe { &*(l as *const DRAWITEMSTRUCT) }),
+            // SAFETY: Windows passes a live struct with this message.
+            WM_NOTIFY => return unsafe { self.notified(l as *const NMHDR) },
+            WM_COMMAND => self.command(w as u16, (w >> 16) as u32),
+            WM_TIMER => match w {
+                TICK => {
+                    self.follow_scan();
+                    self.follow_update();
+                }
+                SCHEDULES => self.start_due_schedule(),
+                SOON => {
+                    // SAFETY: stops the timer that `soon` set.
+                    unsafe { KillTimer(self.main.0, SOON) };
+                    match self.page.get() {
+                        Page::Scan => {
+                            self.describe();
+                            self.enable_scan_buttons();
+                        }
+                        Page::History => self.show_chosen_scans(),
+                        Page::Settings => self.pick_own_list(),
+                        _ => self.enable_other_buttons(),
+                    }
+                }
+                _ => return None,
+            },
+            WM_CLOSE => {
+                if self.may_close() {
+                    // SAFETY: the window belongs to this thread.
+                    unsafe { DestroyWindow(self.main.0) };
+                }
+            }
+            // SAFETY: ends the message loop.
+            WM_DESTROY => unsafe { PostQuitMessage(0) },
+            _ => return None,
+        }
+        Some(0)
+    }
+
+    /// # Safety
+    /// `header` must come from a live notification.
+    unsafe fn notified(&self, header: *const NMHDR) -> Option<LRESULT> {
+        // SAFETY: promised by the caller, also for the calls further down.
+        let NMHDR { hwndFrom, code, .. } = unsafe { *header };
+        if code == BCN_HOTITEMCHANGE {
+            // SAFETY: this code comes with this struct.
+            let entering = unsafe { (*header.cast::<NMBCHOTITEM>()).dwFlags } & HICF_ENTERING != 0;
+            self.hot.set(if entering { hwndFrom } else { null_mut() });
+            Control(hwndFrom).redraw();
+            return Some(0);
+        }
+        let tables = [
+            &self.scan.results,
+            &self.history.scans,
+            &self.history.details,
+            &self.other.profiles,
+            &self.other.schedules,
+            &self.other.adapters,
+            &self.options.lists,
+        ];
+        let table = tables.into_iter().find(|t| t.control.0 == hwndFrom)?;
+        let is_devices = [self.scan.results.control, self.history.details.control].contains(&table.control);
+        // SAFETY: the header is live and came from this table.
+        match unsafe { table.notified(header) } {
+            Said::Nothing => {}
+            Said::Answer(answer) => return Some(answer),
+            Said::Selection => self.soon(),
+            Said::RightClick if is_devices => self.device_menu(table),
+            Said::RightClick => {}
+            Said::DoubleClick => {
+                if is_devices {
+                    self.go_to(table);
+                } else if table.control == self.other.profiles.control {
+                    self.load_profile();
+                } else if table.control == self.other.adapters.control {
+                    self.scan_adapter();
+                }
+            }
+        }
+        Some(0)
+    }
+
+    fn command(&self, from: u16, code: u32) {
+        if from == id::FIELD && matches!(code, EN_CHANGE | CBN_EDITCHANGE | CBN_SELCHANGE | BN_CLICKED) {
+            self.soon();
+            return;
+        }
+        if from == id::COMPARE_CHOICE {
+            if code == CBN_SELCHANGE {
+                self.show_page_again();
+            }
+            return;
+        }
+        if from == id::PORT_LIST || from == id::MENU_PLACE {
+            match (code, from) {
+                (CBN_SELCHANGE, id::PORT_LIST) => self.pick_port_list(),
+                // Moving things while the list is open would make it forget the choice.
+                (CBN_SELCHANGE | CBN_CLOSEUP, id::MENU_PLACE) => self.move_menu(code == CBN_CLOSEUP),
+                _ => {}
+            }
+            return;
+        }
+        if from == id::SEARCH {
+            if code == EN_CHANGE {
+                self.search_page();
+            }
+            return;
+        }
+        if from == id::TOPICS {
+            if code == LBN_SELCHANGE {
+                self.show_topic();
+            }
+            return;
+        }
+        if from == id::PROFILE {
+            if code == CBN_SELCHANGE {
+                self.pick_profile();
+            }
+            return;
+        }
+        if code != BN_CLICKED {
+            return;
+        }
+        if let Some((page, ..)) = from.checked_sub(id::MENU).and_then(|i| PAGES.get(i as usize)) {
+            return self.open_page(*page);
+        }
+        match from {
+            id::ENTER if self.page.get() == Page::Scan => self.start_or_stop(),
+            id::START => self.start_or_stop(),
+            id::REFRESH_SEND => self.refresh_adapter_choices(),
+            id::USE_AGAIN => self.use_scan_again(),
+            id::CLEAR => self.clear_targets(),
+            id::MORE => self.flip_options(),
+            id::TARGET_HELP => self.open_guide("Targets"),
+            id::PORT_HELP => self.open_guide("Ports and port lists"),
+            id::PAGE_HELP => self.page_guide(),
+            id::SAVE_PROFILE => self.save_profile(),
+            id::OPEN_IN_HISTORY => self.open_in_history(),
+            id::ONLY_OPEN => self.change_only_open(),
+            id::SHOW_MAKERS => self.change_show_makers(),
+            id::UPDATE_MAKERS => self.update_makers(),
+            id::IMPORT_MAKERS => self.import_makers(),
+            id::NOTICE_SEEN => self.hide_notice(),
+            id::COPY_ADDRESS => self.copy_devices(&self.scan.results, false),
+            id::COPY_WITH_PORT => self.copy_devices(&self.scan.results, true),
+            id::GO_TO => self.go_to(&self.scan.results),
+            id::COMPARE_LAST => self.compare_chosen(false),
+            id::COMPARE_ORIGINAL => self.compare_chosen(true),
+            id::MARK_ORIGINAL => self.mark_original(),
+            id::EXPORT_CSV => self.export("csv"),
+            id::EXPORT_JSON => self.export("json"),
+            id::DELETE_SCAN => self.delete_scans(),
+            id::LOAD_PROFILE => self.load_profile(),
+            id::REMOVE_PROFILE => self.remove_profile(),
+            id::ADD_SCHEDULE => self.add_schedule(),
+            id::PAUSE_SCHEDULE => self.pause_schedule(),
+            id::REMOVE_SCHEDULE => self.remove_schedule(),
+            id::SHOW_COMMAND => self.flip_commands(),
+            id::COPY_COMMAND => self.copy_command(false),
+            id::COPY_TASK => self.copy_command(true),
+            id::SCAN_ADAPTER => self.scan_adapter(),
+            id::OPEN_FOLDER => self.open_folder(),
+            id::SAVE_LIST => self.save_own_list(),
+            id::REMOVE_LIST => self.remove_own_list(),
+            id::REFRESH_ADAPTERS => self.show_adapters(),
+            _ => {}
+        }
+    }
+
+    /// The menu's background and the name above it.
+    fn paint(&self) {
+        let layout = Layout { dpi: self.main.dpi() };
+        // SAFETY: begin and end belong together, and the struct lives between them.
+        unsafe {
+            let mut paint: PAINTSTRUCT = std::mem::zeroed();
+            let paper = Paper { hdc: BeginPaint(self.main.0, &mut paint) };
+            let (width, height) = self.main.size();
+            let font = self.fonts.borrow().bold;
+            let whole = RECT { left: 0, top: 0, right: width, bottom: height };
+            if self.settings.borrow().menu_at_side {
+                paper.fill(&RECT { right: layout.px(SIDE_WIDTH), ..whole }, rgb(SIDE));
+                let area =
+                    RECT { left: layout.px(20), top: layout.px(22), right: layout.px(190), bottom: layout.px(80) };
+                paper.text("Harms Network Scanner\nWindows GUI Only", &area, font, WHITE, DT_LEFT | DT_NOPREFIX);
+            } else {
+                let bar = RECT { bottom: layout.px(TOP_HEIGHT), ..whole };
+                paper.fill(&bar, rgb(SIDE));
+                let area = RECT { left: layout.px(EDGE), right: layout.px(250), ..bar };
+                let how = DT_LEFT | DT_NOPREFIX | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
+                paper.text(DISPLAY_NAME, &area, font, WHITE, how);
+            }
+            EndPaint(self.main.0, &paint);
+        }
+    }
+
+    /// Text colour and background of labels and check boxes.
+    fn color_label(&self, hdc: HDC, control: Control) -> LRESULT {
+        // SAFETY: the device context is live during this message; stock brushes are never freed.
+        unsafe {
+            let (text, back) = match GetDlgCtrlID(control.0) as u16 {
+                id::MUTED | id::LABEL => (MUTED, WHITE),
+                id::WARNING => (BAD, WHITE),
+                id::NOTICE => (rgb(0x7A4B00), rgb(0xFFF4D6)),
+                _ => (TEXT, WHITE),
+            };
+            SetTextColor(hdc, text);
+            SetBkColor(hdc, back);
+            SetDCBrushColor(hdc, back);
+            GetStockObject(DC_BRUSH) as LRESULT
+        }
+    }
+
+    fn draw(&self, item: &DRAWITEMSTRUCT) {
+        let (paper, control, area) = (Paper { hdc: item.hDC }, Control(item.hwndItem), item.rcItem);
+        let fonts = self.fonts.borrow();
+        let id = item.CtlID as u16;
+        let is = |state: u32| item.itemState & state != 0;
+        let hot = self.hot.get() == item.hwndItem;
+        let px = |units: i32| units * control.dpi() / 96;
+        let middle = DT_SINGLELINE | DT_VCENTER;
+
+        if id == id::TILE {
+            paper.fill(&area, WHITE);
+            paper.round(&area, px(10), rgb(0xF3F6FB), rgb(0xE1E7F0));
+            let text = control.text();
+            let (number, caption) = text.split_once(' ').unwrap_or((&text, ""));
+            let split = area.top + (area.bottom - area.top) * 3 / 5;
+            let color = if matches!(caption, "open ports" | "alive") && number != "0" { win::GOOD } else { TEXT };
+            let above = RECT { left: area.left + px(14), bottom: split, ..area };
+            paper.text(number, &above, fonts.number, color, DT_SINGLELINE | DT_BOTTOM);
+            let below = RECT { left: area.left + px(14), top: split, ..area };
+            paper.text(caption, &below, fonts.normal, MUTED, DT_SINGLELINE);
+            return;
+        }
+
+        if matches!(id, id::TARGET_HELP | id::PORT_HELP | id::PAGE_HELP) {
+            let (inside, color) = if hot || is(ODS_FOCUS) { (ACCENT, WHITE) } else { (WHITE, ACCENT) };
+            paper.fill(&area, WHITE);
+            paper.round(&area, area.bottom - area.top, inside, ACCENT);
+            paper.text("?", &area, fonts.bold, color, middle | DT_CENTER);
+            return;
+        }
+
+        if let Some(index) = id.checked_sub(id::MENU).map(usize::from).filter(|i| *i < PAGES.len()) {
+            let chosen = PAGES[index].0 == self.page.get();
+            let back = if chosen {
+                SIDE_CHOSEN
+            } else if hot {
+                SIDE_HOT
+            } else {
+                SIDE
+            };
+            paper.fill(&area, rgb(back));
+            let at_side = self.settings.borrow().menu_at_side;
+            let (picture, word) = if at_side { (px(20), px(52)) } else { (px(14), px(42)) };
+            if chosen && at_side {
+                paper.fill(&RECT { right: area.left + px(4), ..area }, rgb(0x5B9BFF));
+            } else if chosen {
+                paper.fill(&RECT { top: area.bottom - px(4), ..area }, rgb(0x5B9BFF));
+            }
+            let color = if chosen { WHITE } else { rgb(0xC9D4E6) };
+            paper.text(PAGES[index].2, &RECT { left: area.left + picture, ..area }, fonts.icons, color, middle);
+            // The underlined letters only show once the person uses the keyboard.
+            let hide = if is(ODS_NOACCEL) { DT_HIDEPREFIX } else { 0 };
+            paper.text(&control.text(), &RECT { left: area.left + word, ..area }, fonts.normal, color, middle | hide);
+        } else {
+            let (mut inside, mut edge, mut color) = match id {
+                id::START if control.text() == scan::STOP => (rgb(0xB42318), rgb(0xB42318), WHITE),
+                id::START => (ACCENT, ACCENT, WHITE),
+                id::DELETE_SCAN | id::REMOVE_PROFILE | id::REMOVE_SCHEDULE | id::REMOVE_LIST => {
+                    (WHITE, rgb(0xE3B5B0), BAD)
+                }
+                _ => (WHITE, rgb(0xC5CEDB), TEXT),
+            };
+            let filled = inside != WHITE;
+            if is(ODS_DISABLED) {
+                (inside, edge, color) = (rgb(0xF3F4F6), rgb(0xE5E7EB), rgb(0x9CA3AF));
+            } else if hot || is(ODS_SELECTED) {
+                inside = if filled { darker(inside) } else { rgb(0xEEF3FB) };
+            }
+            paper.fill(&area, WHITE);
+            paper.round(&area, px(8), inside, edge);
+            let font = if filled { fonts.bold } else { fonts.normal };
+            let hide = if is(ODS_NOACCEL) { DT_HIDEPREFIX } else { 0 };
+            paper.text(&control.text(), &area, font, color, middle | DT_CENTER | hide);
+        }
+        if is(ODS_FOCUS) && !is(ODS_NOFOCUSRECT) {
+            let gap = px(3);
+            paper.focus(&RECT {
+                left: area.left + gap,
+                top: area.top + gap,
+                right: area.right - gap,
+                bottom: area.bottom - gap,
+            });
+        }
+    }
+}
+
+fn darker(color: u32) -> u32 {
+    let part = |shift: u32| ((color >> shift & 0xFF) * 82 / 100) << shift;
+    part(0) | part(8) | part(16)
+}

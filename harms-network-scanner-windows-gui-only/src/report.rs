@@ -1,0 +1,291 @@
+//! Scans, comparisons and plans as text, JSON or CSV. Shared by the command line and the window.
+
+use std::fmt::Write;
+
+use crate::compare::{Comparison, PortChange};
+use crate::makers::Makers;
+use crate::plan::Plan;
+use crate::{Liveness, PortState, Proto, ScanRecord};
+
+/// Lines up columns; the last one is left ragged.
+pub fn table(header: &[&str], rows: &[Vec<String>]) -> String {
+    let mut widths: Vec<usize> = header.iter().map(|h| h.chars().count()).collect();
+    for row in rows {
+        for (width, cell) in widths.iter_mut().zip(row) {
+            *width = (*width).max(cell.chars().count());
+        }
+    }
+    let mut text = String::new();
+    let header: Vec<String> = header.iter().map(|h| h.to_string()).collect();
+    for row in std::iter::once(&header).chain(rows) {
+        let mut line = String::new();
+        for (cell, width) in row.iter().zip(&widths) {
+            let _ = write!(line, "{cell:<width$}  ");
+        }
+        text.push_str(line.trim_end());
+        text.push('\n');
+    }
+    text
+}
+
+pub fn count(number: usize, one: &str, many: &str) -> String {
+    format!("{number} {}", if number == 1 { one } else { many })
+}
+
+pub fn scan_text(scan: &ScanRecord, makers: &Makers) -> String {
+    let mut text = String::new();
+    let s = &scan.summary;
+    let _ = writeln!(text, "Scan {}  {}  {}", s.id, s.name, s.status);
+    if !s.site.is_empty() {
+        let _ = writeln!(text, "Site: {}", s.site);
+    }
+    let of = |wanted| scan.results.iter().filter(move |h| h.liveness == wanted);
+    let _ = writeln!(
+        text,
+        "{} alive, {} unknown, {} down\n",
+        of(Liveness::Alive).count(),
+        of(Liveness::Unknown).count(),
+        of(Liveness::Down).count()
+    );
+    for host in of(Liveness::Alive) {
+        let _ = write!(text, "{}", host.ip);
+        if let Some(name) = &host.hostname {
+            let _ = write!(text, "  {name}");
+        }
+        if let Some(mac) = &host.mac {
+            let _ = write!(text, "  {mac} [{}]", makers.of(mac));
+        }
+        if let Some(latency) = host.latency_ms {
+            let _ = write!(text, "  {latency} ms");
+        }
+        let _ = writeln!(text, "  ({})", host.reason);
+        let rows: Vec<Vec<String>> = host
+            .open()
+            .map(|p| {
+                vec![
+                    format!("  {}", p.label()),
+                    p.state.to_string(),
+                    p.service.clone().unwrap_or_default(),
+                    p.banner.clone().unwrap_or_default(),
+                ]
+            })
+            .collect();
+        if !rows.is_empty() {
+            text.push_str(&table(&["  PORT", "STATE", "SERVICE", "BANNER"], &rows));
+        }
+        if !host.ports.is_empty() {
+            let partial = if host.complete { "" } else { " (stopped early)" };
+            let _ = writeln!(
+                text,
+                "  {} closed, {} timeout{partial}",
+                host.count(PortState::Closed),
+                host.count(PortState::Timeout)
+            );
+        }
+        text.push('\n');
+    }
+    let unknown = of(Liveness::Unknown).count();
+    if unknown > 0 {
+        let _ =
+            writeln!(text, "{} gave no answer, which does not prove absence.", count(unknown, "address", "addresses"));
+    }
+    text
+}
+
+/// A spreadsheet runs cells that start like a formula, and banners come from strangers.
+fn safe(cell: &str) -> String {
+    if cell.starts_with(['=', '+', '-', '@']) { format!("'{cell}") } else { cell.to_string() }
+}
+
+/// One line of CSV. Cells are quoted only where they must be.
+fn csv_line<'a>(cells: impl IntoIterator<Item = &'a str>) -> String {
+    let quoted = |cell: &str| {
+        if cell.contains([',', '"', '\n', '\r']) {
+            format!("\"{}\"", cell.replace('"', "\"\""))
+        } else {
+            cell.to_string()
+        }
+    };
+    cells.into_iter().map(quoted).collect::<Vec<_>>().join(",") + "\n"
+}
+
+/// One row per open port or run of ports, and one row for each host without any.
+pub fn scan_csv(scan: &ScanRecord, makers: &Makers) -> String {
+    let mut text = csv_line([
+        "scan_id",
+        "ip",
+        "hostname",
+        "mac",
+        "adapter_maker",
+        "liveness",
+        "reason",
+        "latency_ms",
+        "proto",
+        "port_start",
+        "port_end",
+        "state",
+        "service",
+        "banner",
+    ]);
+    for host in &scan.results {
+        let start = [
+            scan.summary.id.to_string(),
+            host.ip.to_string(),
+            safe(host.hostname.as_deref().unwrap_or_default()),
+            host.mac.clone().unwrap_or_default(),
+            host.mac.as_deref().map(|mac| safe(makers.of(mac))).unwrap_or_default(),
+            host.liveness.to_string(),
+            host.reason.clone(),
+            host.latency_ms.map(|l| l.to_string()).unwrap_or_default(),
+        ];
+        if host.ports.is_empty() {
+            text.push_str(&csv_line(start.iter().map(String::as_str).chain([""; 6])));
+        }
+        for run in &host.ports {
+            let end = [
+                run.proto.to_string(),
+                run.start.to_string(),
+                run.end.to_string(),
+                run.state.to_string(),
+                run.service.clone().unwrap_or_default(),
+                safe(run.banner.as_deref().unwrap_or_default()),
+            ];
+            text.push_str(&csv_line(start.iter().chain(&end).map(String::as_str)));
+        }
+    }
+    text
+}
+
+pub fn ports_label(start: u16, end: u16, proto: Proto) -> String {
+    if start == end { format!("{start}/{proto}") } else { format!("{start}-{end}/{proto}") }
+}
+
+fn port_change(change: &PortChange) -> String {
+    let ports = ports_label(change.start, change.end, change.proto);
+    let mut line = format!("{}  {ports}  {} -> {}", change.ip, change.before, change.after);
+    for extra in [&change.service, &change.banner].into_iter().flatten() {
+        let _ = write!(line, "  {extra}");
+    }
+    line
+}
+
+pub fn comparison_text(diff: &Comparison) -> String {
+    let mut text = format!("Changes from scan {} to scan {}\n", diff.before, diff.after);
+    let mut section = |title: &str, lines: Vec<String>| {
+        if !lines.is_empty() {
+            let _ = writeln!(text, "\n{title}");
+            for line in lines {
+                let _ = writeln!(text, "  {line}");
+            }
+        }
+    };
+    section("Read with care", diff.cautions.clone());
+    section("Settings", diff.settings.iter().map(|c| format!("{}: {} -> {}", c.setting, c.before, c.after)).collect());
+    section(
+        "Hosts",
+        diff.hosts
+            .iter()
+            .map(|c| {
+                let mut line = format!("{}  {} -> {}", c.ip, c.before, c.after);
+                if let Some(name) = &c.hostname {
+                    let _ = write!(line, "  {name}");
+                }
+                if !c.open_ports.is_empty() {
+                    let _ = write!(line, "  open: {}", c.open_ports.join(", "));
+                }
+                line
+            })
+            .collect(),
+    );
+    section("Ports", diff.ports.iter().map(port_change).collect());
+    section("Filtering (closed to silent, or back)", diff.filtering.iter().map(port_change).collect());
+    section(
+        "Details",
+        diff.details.iter().map(|c| format!("{}  {}: {} -> {}", c.ip, c.what, c.before, c.after)).collect(),
+    );
+    if !diff.has_changes() {
+        text.push_str("\nNo differences in what both scans covered.\n");
+    }
+    if diff.ports_not_comparable > 0 {
+        let _ = writeln!(text, "\nNot compared: {} ports probed in only one scan.", diff.ports_not_comparable);
+    }
+    text
+}
+
+pub fn duration(seconds: f64) -> String {
+    match seconds {
+        s if s < 90.0 => format!("{} seconds", s.ceil()),
+        s if s < 5400.0 => format!("{} minutes", (s / 60.0).ceil()),
+        s if s < 172_800.0 => format!("{} hours", (s / 360.0).round() / 10.0),
+        s => format!("{:.0} days", s / 86_400.0),
+    }
+}
+
+pub fn plan_text(plan: &Plan) -> String {
+    let mut text = String::new();
+    for item in &plan.items {
+        let _ = write!(text, "{}", item.input);
+        match (item.first, item.last, item.addresses) {
+            (Some(first), Some(last), Some(addresses)) => {
+                let _ = write!(text, "  ->  {}", item.normalised);
+                if first != last {
+                    let _ = write!(text, ", {first} to {last}, {addresses} addresses");
+                }
+                match item.usable_hosts {
+                    Some(usable) if usable != addresses => {
+                        let _ = write!(text, " ({usable} without network and broadcast)");
+                    }
+                    _ if item.normalised.ends_with("/31") => {
+                        text.push_str(" (no network or broadcast address in this range)");
+                    }
+                    _ => {}
+                }
+            }
+            _ => text.push_str("  ->  a name, looked up when the scan starts"),
+        }
+        text.push('\n');
+    }
+    let mut row = |label: &str, value: String| {
+        let _ = writeln!(text, "{label:<11}{value}");
+    };
+    let mut targets = count(plan.targets as usize, "address", "addresses");
+    if !plan.hostnames.is_empty() {
+        let _ = write!(targets, " and {}", count(plan.hostnames.len(), "name", "names"));
+    }
+    if plan.duplicates > 0 {
+        let _ = write!(targets, ", {} listed more than once", plan.duplicates);
+    }
+    if plan.excluded > 0 {
+        let _ = write!(targets, ", {} excluded", plan.excluded);
+    }
+    row("targets", targets);
+    row("tcp ports", plan.tcp_ports.clone());
+    row("udp ports", plan.udp_ports.clone());
+    row("probes", format!("{} at most ({} per address)", plan.probes, plan.ports_per_host));
+    row("worst case", format!("about {}, if nothing ever answers", duration(plan.worst_case_seconds)));
+    if let Some(interface) = &plan.interface {
+        row("interface", interface.clone());
+    }
+    for warning in &plan.warnings {
+        row("note", warning.clone());
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formulas_are_defused() {
+        assert_eq!(safe("=HYPERLINK(\"x\")"), "'=HYPERLINK(\"x\")");
+        assert_eq!(safe("SSH-2.0"), "SSH-2.0");
+        assert_eq!(csv_line(["a", "", "say \"x\", y"]), "a,,\"say \"\"x\"\", y\"\n");
+    }
+
+    #[test]
+    fn tables_line_up() {
+        let text = table(&["A", "B"], &[vec!["long".into(), "x".into()], vec!["é".into(), "y".into()]]);
+        assert_eq!(text, "A     B\nlong  x\né     y\n");
+    }
+}
