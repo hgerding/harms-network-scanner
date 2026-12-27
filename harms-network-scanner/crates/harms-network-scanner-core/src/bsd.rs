@@ -23,7 +23,7 @@ const MACOS: Layout = Layout { header: Some(92), index: 4, addresses: 12, align:
 /// The longer messages of macOS, which `arp -x` shows as well. They also say how often a neighbour was
 /// asked since it last answered.
 #[cfg(any(target_os = "macos", test))]
-const MACOS_LONG: Layout = Layout { header: Some(136), index: 4, addresses: 20, align: 4, inet6: 30 };
+const MACOS_LONG: Layout = Layout { header: Some(136), index: 4, addresses: 16, align: 4, inet6: 30 };
 #[cfg(any(target_os = "openbsd", test))]
 const OPENBSD: Layout = Layout { header: None, index: 6, addresses: 12, align: 8, inet6: 24 };
 

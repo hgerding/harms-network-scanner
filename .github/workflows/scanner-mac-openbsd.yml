@@ -56,6 +56,7 @@ jobs:
           sudo pkill -f "fake-device.py feth1 arp 11"
           sleep 195
           $app scan 10.77.0.10-11 -p none -q -o csv | tee later.csv
+          arp -anlx
           grep "10.77.0.10,.*alive,answered ARP only" later.csv
           grep "10.77.0.11,.*down,no ARP reply" later.csv
           sudo pkill -f fake-device.py
