@@ -227,6 +227,16 @@ pub fn capabilities() -> Capabilities {
     Capabilities { elevated, ping, notes }
 }
 
+/// What to leave out so that a scan does not touch the router or firewall that connects the network.
+/// Some firewalls block a computer that scans them, and then it has no internet or network at all.
+/// Looks at the named adapter, or without a name at the one that is used by default.
+pub fn gateway_to_leave_out(list: &[Interface], adapter: &str) -> String {
+    let chosen = list.iter().find(|i| if adapter.is_empty() { i.default } else { i.name == adapter });
+    let own = |i: &Interface, ip: &IpAddr| ip.is_ipv4() && i.networks.iter().any(|n| n.contains(*ip));
+    let gateways = chosen.iter().flat_map(|i| i.gateways.iter().filter(|ip| own(i, ip)));
+    gateways.map(ToString::to_string).collect::<Vec<_>>().join(", ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,5 +257,18 @@ mod tests {
         let own = list.iter().find(|i| i.loopback).expect("no loopback");
         assert!(own.networks.contains(&Network { address: Ipv4Addr::LOCALHOST.into(), prefix: 8 }), "{own:?}");
         assert!(find_interface("no such adapter", &list).is_err());
+    }
+
+    #[test]
+    fn only_a_gateway_in_the_own_network_is_left_out() {
+        let mut list = interfaces().unwrap();
+        list.truncate(1);
+        list[0].name = "lan".into();
+        list[0].default = true;
+        list[0].networks = vec![Network { address: "10.0.0.5".parse().unwrap(), prefix: 24 }];
+        list[0].gateways = ["10.0.0.1", "10.9.9.9", "fe80::1"].map(|g| g.parse().unwrap()).to_vec();
+        assert_eq!(gateway_to_leave_out(&list, ""), "10.0.0.1");
+        assert_eq!(gateway_to_leave_out(&list, "lan"), "10.0.0.1");
+        assert_eq!(gateway_to_leave_out(&list, "vpn"), "");
     }
 }

@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::Controls::{PBM_SETPOS, PBM_SETRANGE32};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::device::{SHOW, Show};
-use super::win::{Control, SS_OWNERDRAW, Table, TableRow, ask, ask_or_cancel};
+use super::win::{Control, SS_OWNERDRAW, Table, TableRow, ask, ask_or_cancel, message};
 use super::{App, EDGE, Layout, Page, button, device, id, label};
 
 pub const START: &str = "Start scan";
@@ -93,8 +93,10 @@ pub struct ScanPage {
     /// For the targets, the ports and finding hosts.
     help: [Control; 3],
     clear: Control,
+    /// Puts the gateway under "Leave out".
+    use_gateway: Control,
     reset: Control,
-    /// The first two, for the site, stand among the basics.
+    /// The first four, for the site and what to leave out, stand among the basics.
     options: [Control; 23],
     refresh: Control,
     /// The names behind the lines of "Send from", after the automatic choice.
@@ -120,6 +122,11 @@ pub struct ScanPage {
     outcome: RefCell<String>,
     /// The profile that was picked or saved last, which Save updates without asking.
     profile: RefCell<String>,
+    /// The gateway of the adapter that is chosen, as last put under "Leave out".
+    gateway: RefCell<String>,
+    /// What "Leave out" held at the last look, to notice that the person emptied it.
+    left_out: RefCell<String>,
+    emptied: Cell<bool>,
 }
 
 fn field(page: HWND) -> Control {
@@ -175,9 +182,10 @@ impl ScanPage {
                 },
             ),
             clear: button(page, "Clear", id::CLEAR),
+            use_gateway: button(page, "Gateway", id::USE_GATEWAY),
             reset: button(page, "Rese&t", id::RESET),
             options: [
-                name("Site (more notes under More options)"),
+                name("Site"),
                 field(page),
                 name("Leave out"),
                 field(page),
@@ -228,6 +236,9 @@ impl ScanPage {
             finished: Cell::new(None),
             outcome: RefCell::default(),
             profile: RefCell::default(),
+            gateway: RefCell::default(),
+            left_out: RefCell::default(),
+            emptied: Cell::new(false),
         };
         results_page.fill_choices();
         results_page
@@ -238,10 +249,9 @@ impl ScanPage {
         self.basics[8].set_items(&["none", "common"]);
         self.basics[10].combo_hint("Name");
         self.options[1].hint("Office, home…");
-        self.options[3].hint("192.168.1.1");
         self.options[7].set_items(&DISCOVERY.map(|d| d.1));
         self.options[9].set_items(&TECHNIQUE.map(|t| t.1));
-        self.options[2..].iter().chain([&self.refresh, &self.help[2]]).for_each(|c| c.show(false));
+        self.options[4..].iter().chain([&self.refresh, &self.help[2]]).for_each(|c| c.show(false));
         self.bar.send(PBM_SETRANGE32, 0, 1000);
         self.compare[1].set_items(&COMPARE);
         self.compare[1].choose(0);
@@ -256,6 +266,10 @@ impl ScanPage {
         let typed = self.basics[10].text();
         self.basics[10].set_items(names);
         self.basics[10].set_text(&typed);
+    }
+
+    pub fn show_notice(&self) {
+        self.notice.iter().for_each(|c| c.show(true));
     }
 
     pub fn show_profile_name(&self, name: &str) {
@@ -284,7 +298,9 @@ impl App {
 
     fn usual_setup(&self) -> ScanSettings {
         let targets = self.adapters.borrow().iter().filter(|i| i.default).find_map(|i| i.suggested_target());
-        ScanSettings { targets: targets.unwrap_or_default(), ..Default::default() }
+        let include = self.settings.borrow().include_gateway;
+        let exclude = if include { String::new() } else { net::gateway_to_leave_out(&self.adapters.borrow(), "") };
+        ScanSettings { targets: targets.unwrap_or_default(), exclude, ..Default::default() }
     }
 
     /// Back to how the page looks the very first time. Everything saved stays.
@@ -342,27 +358,28 @@ impl App {
         to.put(b[12], EDGE, top + 268, LEFT_WIDTH, 20);
 
         let o = &p.options;
-        to.put(o[0], EDGE, top + 296, LEFT_WIDTH, 20);
-        to.put(o[1], EDGE, top + 317, LEFT_WIDTH, 25);
+        to.put(o[0], EDGE, top + 296, half, 20);
+        to.put(o[1], EDGE, top + 317, half, 25);
+        to.put(o[2], right_half, top + 296, half - 68, 20);
+        to.put(p.use_gateway, right_half + half - 64, top + 291, 64, 23);
+        to.put(o[3], right_half, top + 317, half, 25);
         // Labels with their fields. A combo box takes the height of its open list.
         to.put(o[4], EDGE, top, LEFT_WIDTH, 20);
         to.put(o[5], EDGE, top + 21, LEFT_WIDTH - 82, 240);
         to.put(p.refresh, EDGE + LEFT_WIDTH - 74, top + 20, 74, 28);
-        to.put(o[2], EDGE, top + 51, LEFT_WIDTH, 20);
-        to.put(o[3], EDGE, top + 72, LEFT_WIDTH, 25);
         for (index, pair) in o[6..18].chunks(2).enumerate() {
-            let (x, y) = (if index % 2 == 0 { EDGE } else { right_half }, top + 102 + 51 * (index as i32 / 2));
+            let (x, y) = (if index % 2 == 0 { EDGE } else { right_half }, top + 51 + 51 * (index as i32 / 2));
             // The first label leaves room for its help mark.
             to.put(pair[0], x, y, if index == 0 { 72 } else { half }, 20);
             to.put(pair[1], x, y + 21, half, if index < 2 { 240 } else { 25 });
         }
-        to.put(o[18], EDGE, top + 255, LEFT_WIDTH, 20);
-        to.put(o[19], EDGE, top + 276, LEFT_WIDTH, 48);
-        to.put(p.help[2], EDGE + 74, top + 99, 20, 20);
+        to.put(o[18], EDGE, top + 204, LEFT_WIDTH, 20);
+        to.put(o[19], EDGE, top + 225, LEFT_WIDTH, 48);
+        to.put(p.help[2], EDGE + 74, top + 48, 20, 20);
         for (index, check) in o[20..].iter().enumerate() {
-            to.put(*check, EDGE, top + 330 + 22 * index as i32, LEFT_WIDTH, 22);
+            to.put(*check, EDGE, top + 279 + 22 * index as i32, LEFT_WIDTH, 22);
         }
-        let more = top + if p.options_shown.get() { 404 } else { 354 };
+        let more = top + 354;
         to.put(p.more, EDGE, more, LEFT_WIDTH - 98, 30);
         to.put(p.reset, EDGE + LEFT_WIDTH - 90, more, 90, 30);
         to.put(p.start, EDGE, height - 42, LEFT_WIDTH, 42);
@@ -400,8 +417,8 @@ impl App {
         let shown = !p.options_shown.get();
         p.options_shown.set(shown);
         p.basics.iter().for_each(|c| c.show(!shown));
-        p.options[..2].iter().chain(&p.help[..2]).chain([&p.clear]).for_each(|c| c.show(!shown));
-        p.options[2..].iter().chain([&p.refresh, &p.help[2]]).for_each(|c| c.show(shown));
+        p.options[..4].iter().chain(&p.help[..2]).chain([&p.clear, &p.use_gateway]).for_each(|c| c.show(!shown));
+        p.options[4..].iter().chain([&p.refresh, &p.help[2]]).for_each(|c| c.show(shown));
         p.more.set_text(if shown { "&Back" } else { "&More options" });
         self.arrange();
         if shown { p.options[5].focus() } else { p.basics[1].focus() }
@@ -427,6 +444,11 @@ impl App {
         o[3].set_text(&s.exclude);
         o[19].set_text(&s.notes);
         self.show_adapter_choices(&s.interface);
+        // These belong to the setup that is filled in, so the check below must not replace them.
+        *self.scan.gateway.borrow_mut() = net::gateway_to_leave_out(&self.adapters.borrow(), &s.interface);
+        *self.scan.left_out.borrow_mut() = s.exclude.clone();
+        self.scan.emptied.set(false);
+        self.hint_gateway();
         o[7].choose(DISCOVERY.iter().position(|d| d.0 == s.discovery).unwrap_or(0));
         o[9].choose(TECHNIQUE.iter().position(|t| t.0 == s.technique).unwrap_or(0));
         o[11].set_text(&s.timeout_ms.to_string());
@@ -436,6 +458,88 @@ impl App {
         o[20].set_checked(s.banners);
         o[21].set_checked(s.resolve_names);
         o[22].set_checked(s.scan_unknown);
+        self.soon();
+    }
+
+    fn chosen_adapter(&self) -> String {
+        let chosen = self.scan.options[5].chosen().and_then(|i| i.checked_sub(1));
+        chosen.and_then(|i| self.scan.adapter_names.borrow().get(i).cloned()).unwrap_or_default()
+    }
+
+    /// Lets a gateway that was filled in follow the adapter, and never touches what the person typed.
+    fn follow_gateway(&self) {
+        let p = &self.scan;
+        let field = p.options[3];
+        let now = field.text().trim().to_string();
+        if now.is_empty() && !p.left_out.borrow().is_empty() {
+            p.emptied.set(true);
+            self.hint_gateway();
+        }
+        *p.left_out.borrow_mut() = now.clone();
+        let new = net::gateway_to_leave_out(&self.adapters.borrow(), &self.chosen_adapter());
+        let old = p.gateway.replace(new.clone());
+        if old == new {
+            return;
+        }
+        let filled_in = if old.is_empty() { !self.settings.borrow().include_gateway } else { true };
+        if now == old && filled_in && !p.emptied.get() {
+            *p.left_out.borrow_mut() = new.clone();
+            field.set_text(&new);
+        }
+        self.hint_gateway();
+    }
+
+    fn hint_gateway(&self) {
+        let gateway = self.scan.gateway.borrow();
+        let offers = self.settings.borrow().include_gateway && !gateway.is_empty() && !self.scan.emptied.get();
+        self.scan.options[3].hint(&if offers { format!("{gateway} (Tab)") } else { "nothing".to_string() });
+    }
+
+    /// Fills in the gateway when Tab is pressed in the empty field. An empty field stays empty when it
+    /// was the person who emptied it, or when the gateway would have been filled in by itself.
+    pub fn tab_fills_gateway(&self, window: HWND) -> bool {
+        let p = &self.scan;
+        let field = p.options[3];
+        let wanted = window == field.0
+            && field.text().trim().is_empty()
+            && !p.gateway.borrow().is_empty()
+            && !p.emptied.get()
+            && self.settings.borrow().include_gateway;
+        if wanted {
+            self.use_gateway();
+        }
+        wanted
+    }
+
+    pub fn use_gateway(&self) {
+        let p = &self.scan;
+        let gateway = p.gateway.borrow().clone();
+        if gateway.is_empty() {
+            return message(self.main.0, "The network adapter of this scan has no gateway.", MB_ICONINFORMATION);
+        }
+        let now = p.options[3].text().trim().to_string();
+        if !now.split([',', ' ']).any(|word| word == gateway) {
+            p.options[3].set_text(&if now.is_empty() { gateway } else { format!("{gateway}, {now}") });
+        }
+        p.emptied.set(false);
+        self.hint_gateway();
+        p.options[3].focus();
+        self.soon();
+    }
+
+    /// Fills or empties the field right away when the setting changes, unless it holds something else.
+    pub fn gateway_setting_changed(&self) {
+        let include = self.settings.borrow().include_gateway;
+        let field = self.scan.options[3];
+        let (now, gateway) = (field.text().trim().to_string(), self.scan.gateway.borrow().clone());
+        if include && now == gateway {
+            field.set_text("");
+        } else if !include && now.is_empty() {
+            field.set_text(&gateway);
+        }
+        *self.scan.left_out.borrow_mut() = field.text();
+        self.scan.emptied.set(false);
+        self.hint_gateway();
         self.soon();
     }
 
@@ -466,8 +570,7 @@ impl App {
     }
 
     pub fn refresh_adapter_choices(&self) {
-        let chosen = self.scan.options[5].chosen().and_then(|i| i.checked_sub(1));
-        let wanted = chosen.and_then(|i| self.scan.adapter_names.borrow().get(i).cloned()).unwrap_or_default();
+        let wanted = self.chosen_adapter();
         if self.find_adapters() {
             self.show_adapter_choices(&wanted);
             self.soon();
@@ -485,8 +588,6 @@ impl App {
             text.trim().parse().map_err(|_| Error::Invalid(format!("{name} needs a whole number, not \"{text}\"")))
         }
         let (b, o) = (&self.scan.basics, &self.scan.options);
-        let adapter = o[5].chosen().and_then(|i| i.checked_sub(1));
-        let interface = adapter.and_then(|i| self.scan.adapter_names.borrow().get(i).cloned()).unwrap_or_default();
         Ok(ScanSettings {
             targets: b[1].text().trim().to_string(),
             exclude: o[3].text().trim().to_string(),
@@ -501,7 +602,7 @@ impl App {
             rate: number(o[17], "Per second")?,
             banners: o[20].checked(),
             resolve_names: o[21].checked(),
-            interface,
+            interface: self.chosen_adapter(),
             site: o[1].text().trim().to_string(),
             notes: o[19].text().trim().to_string(),
         })
@@ -559,6 +660,7 @@ impl App {
 
     /// Says what would be scanned, or what is wrong, without sending anything.
     pub fn describe(&self) {
+        self.follow_gateway();
         self.match_port_list();
         self.describe_profile();
         let text = if self.scan.basics[1].text().trim().is_empty() {
@@ -711,6 +813,17 @@ impl App {
         p.actions[1].enable(devices.iter().any(|(_, port)| port.is_some()));
         p.actions[2].enable(devices.len() == 1);
         p.actions[3].enable(p.finished.get().is_some());
+    }
+
+    /// After the history is erased. A scan that is running cannot be there, because then it is not.
+    pub fn forget_result(&self) {
+        let p = &self.scan;
+        *p.live.borrow_mut() = Live::default();
+        p.finished.set(None);
+        p.warnings.set_text("");
+        p.status.set_text("Ready");
+        self.show_live();
+        self.arrange();
     }
 
     fn show_live(&self) {

@@ -26,7 +26,7 @@ use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F, VK_F1};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F, VK_F1, VK_SHIFT, VK_TAB};
 use windows_sys::Win32::UI::Shell::{SHGSI_ICON, SHGetStockIconInfo, SHSTOCKICONINFO, SIID_MYNETWORK};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -112,6 +112,10 @@ mod id {
     pub const IMPORT_LISTS: u16 = 609;
     pub const START_FRESH: u16 = 610;
     pub const RESET: u16 = 611;
+    pub const CLEAR_SETTINGS: u16 = 614;
+    pub const ERASE_SCANS: u16 = 615;
+    pub const USE_GATEWAY: u16 = 612;
+    pub const LEAVE_OUT_GATEWAY: u16 = 613;
     pub const SHOW_MAKERS: u16 = 217;
     pub const REFRESH_SEND: u16 = 218;
     pub const SEARCH: u16 = 219;
@@ -252,6 +256,12 @@ fn open(paths: Paths, store: Store, settings: Settings) -> Result<()> {
                 && let Some(field) = app.search_field()
             {
                 field.focus();
+            } else if message.message == WM_KEYDOWN
+                && message.wParam == VK_TAB as usize
+                && GetKeyState(VK_SHIFT as i32) >= 0
+                && app.tab_fills_gateway(message.hwnd)
+            {
+                // The field keeps the focus, so that the person sees what was filled in.
             } else if IsDialogMessageW(main, &message) == 0 {
                 TranslateMessage(&message);
                 DispatchMessageW(&message);
@@ -390,7 +400,8 @@ impl App {
     fn open_page(&self, page: Page) {
         self.page.set(page);
         match page {
-            Page::Scan => {}
+            // What another page changed may show here.
+            Page::Scan => self.soon(),
             Page::History => self.show_scans(),
             Page::Profiles => self.show_profiles(),
             Page::Adapters => self.show_adapters(),
@@ -739,6 +750,10 @@ impl App {
             id::EXPORT_LISTS => self.export_lists(),
             id::IMPORT_LISTS => self.import_lists(),
             id::START_FRESH => self.change_start(),
+            id::USE_GATEWAY => self.use_gateway(),
+            id::LEAVE_OUT_GATEWAY => self.change_gateway(),
+            id::CLEAR_SETTINGS => self.clear_settings(),
+            id::ERASE_SCANS => self.erase_scans(),
             id::RESET => self.reset_form(),
             id::SAVE_LIST => self.save_own_list(),
             id::REMOVE_LIST => self.remove_own_list(),

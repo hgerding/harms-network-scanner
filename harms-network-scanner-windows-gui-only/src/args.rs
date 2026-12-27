@@ -37,6 +37,7 @@ const SCAN: &[Opt] = &[
     long("profile", "NAME", "Start from a saved profile; options given here win"),
     long("targets-file", "FILE", "Read more targets from a file; # starts a comment"),
     opt('x', "exclude", "ADDRESSES", "Addresses to leave out"),
+    long("include-gateway", "", "Also scan the router or firewall of this network, which is left out otherwise"),
     long("port-list", "NAME", "A named list of ports, such as web, rdp or dns (see the ports list command)"),
     opt('p', "ports", "PORTS", "TCP ports: 22,80,8000-8100, or quick, common, well-known, web, all, none"),
     opt('u', "udp", "PORTS", "UDP ports: 53,161, or common, none"),
@@ -57,6 +58,8 @@ const SCAN: &[Opt] = &[
 
 const TEXT_OR_JSON: &[Opt] = &[opt('o', "output", "table|json", "Form of the result")];
 const ANY_OUTPUT: &[Opt] = &[opt('o', "output", "table|json|csv", "Form of the result")];
+
+const YES: &[Opt] = &[long("yes", "", "Really do it; without this, only says what would be lost")];
 
 const RUN: &[Opt] = &[
     long("name", "LABEL", "Label for this target in the history"),
@@ -158,6 +161,8 @@ const COMMANDS: &[Command] = &[
         &[&[long("once", "", "Run what is due now and exit; for cron or Windows Task Scheduler")]],
         "Run schedules as they come due, until stopped",
     ),
+    command("clear settings", "", (0, 0), &[YES], "Forget all profiles, port lists and preferences; keeps a backup"),
+    command("clear history", "", (0, 0), &[YES], "Erase all saved scans and schedules; keeps a backup"),
     command(
         "guide",
         "[TOPIC]",

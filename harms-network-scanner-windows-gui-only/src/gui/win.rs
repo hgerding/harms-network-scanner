@@ -689,6 +689,14 @@ pub fn ask(owner: HWND, question: &str) -> bool {
     unsafe { MessageBoxW(owner, wide(question).as_ptr(), title.as_ptr(), style) == IDYES }
 }
 
+/// For what cannot simply be undone. Enter and Escape both mean no.
+pub fn ask_careful(owner: HWND, question: &str) -> bool {
+    let title = wide(harms_network_scanner_windows_gui_only::DISPLAY_NAME);
+    let style = MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2;
+    // SAFETY: both texts end with a zero and outlive the call.
+    unsafe { MessageBoxW(owner, wide(question).as_ptr(), title.as_ptr(), style) == IDYES }
+}
+
 /// Yes, no, or `None` to do nothing at all.
 pub fn ask_or_cancel(owner: HWND, question: &str) -> Option<bool> {
     let title = wide(harms_network_scanner_windows_gui_only::DISPLAY_NAME);

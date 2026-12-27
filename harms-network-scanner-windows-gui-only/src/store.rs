@@ -381,6 +381,26 @@ impl Store {
         })
     }
 
+    /// How many scans and schedules there are.
+    pub fn counts(&self) -> Result<(usize, usize)> {
+        let both = "SELECT (SELECT COUNT(*) FROM scans), (SELECT COUNT(*) FROM schedules)";
+        Ok(self.lock().rows(both, &[], |r| Ok((r.small(0)?, r.small(1)?)))?[0])
+    }
+
+    /// Empties the history, schedules included, after writing all of it to a new file at `backup`.
+    pub fn erase_all(&self, backup: &Path) -> Result<()> {
+        if self.scans(usize::MAX >> 1)?.iter().any(|s| s.status == ScanStatus::Running) {
+            return Err(invalid("a scan is still running; stop it first"));
+        }
+        let place =
+            backup.to_str().ok_or_else(|| invalid("the folder of the backup has a name that cannot be used"))?;
+        let db = self.lock();
+        db.run("VACUUM INTO ?1", values![place])?;
+        db.transaction(|| db.batch("DELETE FROM schedules; DELETE FROM scans; DELETE FROM targets"))?;
+        // Until this the old text would still be in the file, ready to be overwritten.
+        db.batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
     pub fn add_schedule(&self, profile: &str, every_minutes: u32) -> Result<i64> {
         if every_minutes == 0 {
             return Err(invalid("a schedule must wait at least one minute between scans"));
@@ -555,6 +575,26 @@ mod tests {
         store.lock().run("UPDATE scans SET heartbeat_at = ?1", values![&long_ago]).unwrap();
         assert_eq!(store.scans(5).unwrap()[0].status, ScanStatus::Interrupted);
         store.delete_scan(id).unwrap();
+    }
+
+    #[test]
+    fn erasing_everything_leaves_a_backup() {
+        let folder = std::env::temp_dir().join(format!("{}-erase-{}", crate::APP_NAME, std::process::id()));
+        let path = folder.join("scans.db");
+        let store = Store::open(&path).unwrap();
+        let id = begin(&store, "10.0.0.1", "secret office");
+        store.add_schedule("home", 60).unwrap();
+        let backup = crate::settings::backup_name(&path);
+        assert!(store.erase_all(&backup).is_err() && !backup.exists(), "a scan is running");
+        store.finish_scan(id, ScanStatus::Complete).unwrap();
+        store.erase_all(&backup).unwrap();
+        assert_eq!(store.counts().unwrap(), (0, 0));
+        assert_eq!(Store::open(&backup).unwrap().counts().unwrap(), (1, 1));
+        let left = std::fs::read(&path).unwrap();
+        assert!(!left.windows(13).any(|part| part == b"secret office"));
+        assert!(store.erase_all(&backup).is_err(), "never over an older backup");
+        drop(store);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

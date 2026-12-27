@@ -14,6 +14,7 @@ use crate::{Cancel, Discovery, Error, Proto, Result, SLICE, ScanSettings, Snapsh
 /// Results are kept per host, so a scan has to stay within what memory and patience allow.
 pub const MAX_TARGETS: u128 = 1 << 20;
 const LARGE: u128 = 4096;
+const NOTHING_LEFT: &str = "nothing is left to scan, because every address is also in the ones to leave out";
 
 #[derive(Debug, Clone)]
 pub struct PlanItem {
@@ -82,9 +83,12 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     let set = allowed.without(&excluded);
     let hostnames: Vec<String> = spec.hostnames().map(str::to_string).collect();
     if set.count() == 0 && hostnames.is_empty() {
-        return Err(invalid("nothing is left to scan after leaving out the excluded addresses"));
+        return Err(invalid(NOTHING_LEFT));
     }
     check_size(&set)?;
+    if set.count() < allowed.count() {
+        warnings.push(format!("left out and not scanned: {}", shortened(&allowed.without(&set).describe_spans())));
+    }
 
     let link_local = |v6: bool| {
         let block = if v6 { "fe80::/10" } else { "169.254.0.0/16" };
@@ -172,6 +176,19 @@ pub fn describe(settings: &ScanSettings) -> Result<Plan> {
     })
 }
 
+/// The gateway to leave out of a scan of these targets. Nothing when it is not among them, and nothing
+/// when it is a target by itself, because then the person clearly means it.
+pub fn gateway_among(targets: &str, adapter: &str, interfaces: &[Interface]) -> String {
+    let gateway = net::gateway_to_leave_out(interfaces, adapter);
+    let (Ok(spec), Ok(out)) = (targets.parse::<TargetSpec>(), gateway.parse::<TargetSpec>()) else {
+        return String::new();
+    };
+    let out = out.addresses();
+    let inside = |set: &TargetSet| set.without(&out).count() < set.count();
+    let meant = spec.items.iter().filter_map(|i| i.span()).any(|s| s.count() == 1 && out.contains(s.first()));
+    if meant || !inside(&spec.addresses()) { String::new() } else { gateway }
+}
+
 /// The addresses that ARP cannot reach through the adapters this scan may use.
 fn beyond_arp(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> TargetSet {
     let usable = interfaces
@@ -254,7 +271,7 @@ pub fn prepare(settings: &ScanSettings, stop: &Cancel) -> Result<Prepared> {
     plan.set = plan.set.union(&looked_up);
     plan.targets = plan.set.count();
     if plan.targets == 0 {
-        return Err(invalid("nothing is left to scan after leaving out the excluded addresses"));
+        return Err(invalid(NOTHING_LEFT));
     }
     plan.probes = plan.targets * plan.ports_per_host as u128;
 
@@ -344,6 +361,20 @@ mod tests {
         wanted.exclude = "10.0.0.1".into();
         let plan = describe(&wanted).unwrap();
         assert_eq!((plan.targets, plan.duplicates, plan.excluded), (255, 128, 1));
+        assert_eq!(plan.warnings[0], "left out and not scanned: 10.0.0.1");
+    }
+
+    #[test]
+    fn a_gateway_is_left_out_unless_it_is_meant() {
+        let mut list = net::interfaces().unwrap();
+        list.truncate(1);
+        list[0].default = true;
+        list[0].networks = vec![net::Network { address: "10.0.0.5".parse().unwrap(), prefix: 24 }];
+        list[0].gateways = vec!["10.0.0.1".parse().unwrap()];
+        assert_eq!(gateway_among("10.0.0.0/24", "", &list), "10.0.0.1");
+        for targets in ["10.0.0.1", "10.0.0.0/24, 10.0.0.1", "10.0.0.2-9", "10.7.0.0/24", "printer"] {
+            assert_eq!(gateway_among(targets, "", &list), "", "{targets}");
+        }
     }
 
     #[test]

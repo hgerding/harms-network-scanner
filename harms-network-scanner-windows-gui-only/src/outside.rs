@@ -61,13 +61,15 @@ pub fn linux_command(settings: &ScanSettings, name: &str) -> String {
     option("site", one_line(&settings.site), usual.site);
     option("notes", one_line(&settings.notes), usual.notes);
     option("name", one_line(name), String::new());
-    for (left_out, switch) in [
+    for (wanted, switch) in [
+        // Without this the program would leave out the gateway by itself.
+        (settings.exclude.trim().is_empty(), "--include-gateway"),
         (!settings.scan_unknown, "--skip-unknown"),
         (!settings.banners, "--no-banners"),
         (!settings.resolve_names, "--no-names"),
         (true, "--quiet"),
     ] {
-        if left_out {
+        if wanted {
             words.push(switch.into());
         }
     }
@@ -159,7 +161,7 @@ mod tests {
         let rest = command.strip_prefix(LINUX_PROGRAM).unwrap();
         assert_eq!(
             rest,
-            " scan 192.168.1.0/24,192.168.2.7 '--ports=22, 80' '--site=Joe'\\''s 50% shop' --name=shop --no-banners --quiet"
+            " scan 192.168.1.0/24,192.168.2.7 '--ports=22, 80' '--site=Joe'\\''s 50% shop' --name=shop --include-gateway --no-banners --quiet"
         );
         let line = cron_line(&command, 360).unwrap();
         assert!(line.starts_with("0 */6 * * * /usr/") && line.contains("50\\% shop"), "{line}");

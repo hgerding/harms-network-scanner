@@ -5,14 +5,16 @@ use std::thread::JoinHandle;
 
 use harms_network_scanner_windows_gui_only::makers::{Makers, SOURCE_NAME};
 use harms_network_scanner_windows_gui_only::ports::PortSet;
-use harms_network_scanner_windows_gui_only::settings::Settings;
+use harms_network_scanner_windows_gui_only::settings::{Settings, backup_name};
 use harms_network_scanner_windows_gui_only::time::Time;
-use harms_network_scanner_windows_gui_only::{Error, Proto, Result, services};
+use harms_network_scanner_windows_gui_only::{Error, Proto, Result, report, services};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::scan::combo;
-use super::win::{Control, Table, TableRow, ask, ask_what_to_open, ask_where_to_save, message, open_outside};
+use super::win::{
+    Control, Table, TableRow, ask, ask_careful, ask_what_to_open, ask_where_to_save, message, open_outside,
+};
 use super::{App, EDGE, Layout, button, id, label, win};
 
 const HINT: &str = "Your own lists appear first under Port list on the Scan page. Click a list to change it.";
@@ -26,10 +28,13 @@ pub struct SettingsPage {
     headings: [Control; 2],
     menu: [Control; 2],
     start_fresh: Control,
+    leave_out_gateway: Control,
     hint: Control,
     place: Control,
     open_folder: Control,
     makers: [Control; 3],
+    /// An explanation, clear the settings, erase the scans.
+    start_over: [Control; 3],
     update: RefCell<Option<JoinHandle<Result<Makers>>>>,
     pub lists: Table,
     /// All ports with a name, to tick those that belong in the list below. Takes the place of `lists`.
@@ -60,6 +65,14 @@ impl SettingsPage {
                 0,
                 id::START_FRESH,
             ),
+            leave_out_gateway: Control::new(
+                page,
+                "BUTTON",
+                "Leave out the gateway (router or firewall) in new scans",
+                WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX as u32,
+                0,
+                id::LEAVE_OUT_GATEWAY,
+            ),
             hint: label(page, HINT, id::MUTED),
             place: label(page, &format!("Every scan is saved in {}", database.display()), id::MUTED),
             open_folder: button(page, "&Open folder", id::OPEN_FOLDER),
@@ -67,6 +80,11 @@ impl SettingsPage {
                 label(page, "", id::MUTED),
                 button(page, "&Update list", id::UPDATE_MAKERS),
                 button(page, "&Import file…", id::IMPORT_MAKERS),
+            ],
+            start_over: [
+                label(page, "Start over. Both ask first and keep a backup.", id::MUTED),
+                button(page, "Clear settings…", id::CLEAR_SETTINGS),
+                button(page, "Erase all scans…", id::ERASE_SCANS),
             ],
             update: RefCell::default(),
             lists: Table::new(page, id::LISTS, "My port lists", false),
@@ -83,6 +101,7 @@ impl SettingsPage {
         new.menu[1].set_items(&["along the top", "at the side"]);
         new.menu[1].choose(settings.menu_at_side.into());
         new.start_fresh.set_checked(settings.start_fresh);
+        new.leave_out_gateway.set_checked(!settings.include_gateway);
         new.ticks.set_columns(&[("Port", 14), ("Kind", 12), ("Usual service", 56), ("In the list", 18)]);
         new.ticks.control.show(false);
         new.lists.set_columns(&[("Name", 30), ("TCP ports", 45), ("UDP ports", 25)]);
@@ -109,19 +128,23 @@ impl App {
         to.put(p.headings[0], EDGE, 18, width - 290, 36);
         to.put(p.menu[0], EDGE, 70, 60, 20);
         to.put(p.menu[1], EDGE + 64, 66, 180, 120);
-        to.put(p.start_fresh, EDGE + 270, 69, 400, 22);
+        to.put(p.start_fresh, EDGE + 270, 56, 400, 22);
+        to.put(p.leave_out_gateway, EDGE + 270, 80, 400, 22);
         to.put(p.place, EDGE, 113, width - 120, 34);
         to.put(p.open_folder, EDGE + width - 110, 104, 110, 30);
         to.put(p.makers[0], EDGE, 151, width - 240, 34);
         to.put(p.makers[1], EDGE + width - 228, 142, 110, 30);
         to.put(p.makers[2], EDGE + width - 110, 142, 110, 30);
-        to.put(p.headings[1], EDGE, 192, width - 400, 36);
+        to.put(p.start_over[0], EDGE, 189, width - 270, 20);
+        to.put(p.start_over[1], EDGE + width - 258, 180, 125, 30);
+        to.put(p.start_over[2], EDGE + width - 125, 180, 125, 30);
+        to.put(p.headings[1], EDGE, 230, width - 400, 36);
         for (index, button) in (0..).zip(p.list_actions) {
-            to.put(button, EDGE + width - 386 + 132 * index, 192, 122, 30);
+            to.put(button, EDGE + width - 386 + 132 * index, 230, 122, 30);
         }
-        to.put(p.hint, EDGE, 230, width, 20);
+        to.put(p.hint, EDGE, 268, width, 20);
         for table in [&p.lists, &p.ticks] {
-            to.put(table.control, EDGE, 256, width, height - 256 - 68);
+            to.put(table.control, EDGE, 292, width, height - 292 - 68);
             table.fit();
         }
         let part = (width - 210 - 24) / 3;
@@ -277,6 +300,69 @@ impl App {
             s.start_fresh = fresh;
             Ok(())
         });
+    }
+
+    pub fn clear_settings(&self) {
+        let lost = self.settings.borrow().contents();
+        let question = format!(
+            "CLEAR ALL SETTINGS?\n\n\
+             This removes {lost}. The program will look the way it did the first time you opened it. \
+             Schedules stop working, because they need their profiles.\n\n\
+             Your saved scans stay.\n\n\
+             Yes: clear the settings.\nNo: change nothing. Choose this if you are not sure."
+        );
+        if !ask_careful(self.main.0, &question) {
+            return;
+        }
+        let Some(copy) = self.told(Settings::clear(&self.paths.settings)) else { return };
+        *self.settings.borrow_mut() = Settings::default();
+        self.options.menu[1].choose(0);
+        self.options.start_fresh.set_checked(false);
+        self.options.leave_out_gateway.set_checked(true);
+        self.scan.show_notice();
+        self.start_scan_page();
+        self.scan.show_profile_name("");
+        self.show_profiles();
+        self.show_only_open();
+        self.show_port_lists();
+        self.show_own_lists();
+        self.arrange();
+        let copy = copy.map_or(String::new(), |c| format!("\n\nThe old settings are kept in:\n{}", c.display()));
+        message(self.main.0, &format!("The settings are cleared.{copy}"), MB_ICONINFORMATION);
+    }
+
+    pub fn erase_scans(&self) {
+        let Some(counts) = self.told(self.store.counts()) else { return };
+        let backup = backup_name(&self.paths.database);
+        let question = format!(
+            "ERASE ALL SAVED SCANS?\n\n\
+             This erases {}, for every network and every client. You will not see them in this program \
+             any more, and there will be nothing to compare new scans with.\n\n\
+             Your profiles, port lists and settings stay. A backup is saved first.\n\n\
+             Yes: erase them all.\nNo: keep everything. Choose this if you are not sure.",
+            report::erased(counts)
+        );
+        if !ask_careful(self.main.0, &question) || self.told(self.store.erase_all(&backup)).is_none() {
+            return;
+        }
+        self.forget_result();
+        self.show_scans();
+        self.show_profiles();
+        let text = format!(
+            "All saved scans are erased.\n\nThe backup is:\n{}\n\n\
+             Delete that file too if nobody may see these scans again. The guide says how to get them back.",
+            backup.display()
+        );
+        message(self.main.0, &text, MB_ICONINFORMATION);
+    }
+
+    pub fn change_gateway(&self) {
+        let include = !self.options.leave_out_gateway.checked();
+        self.change_settings(|s| {
+            s.include_gateway = include;
+            Ok(())
+        });
+        self.gateway_setting_changed();
     }
 
     pub fn export_lists(&self) {

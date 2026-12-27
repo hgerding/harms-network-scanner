@@ -44,6 +44,19 @@ sites have separate histories. Under More options you can add notes, such as the
 address and a contact. They are kept in the profile, and History shows them with
 every scan of that profile.
 
+Leave out
+Addresses that must not be scanned. A new setup has your gateway here: the
+router or firewall that connects your network. Some firewalls block a computer
+that scans them, and then it loses the internet or the whole network. To scan
+the gateway too, empty the field. It stays empty in that setup, and the profile
+keeps it that way. "Gateway" puts it back. It is the gateway of the adapter
+under "Send from", and follows when you choose another one. The gateway of a
+network behind another router is not known; type it yourself.
+
+What was left out is named with the results. A comparison does not call it
+missing. Under Settings you can turn this off; the field then starts empty, and
+pressing Tab in it fills in the gateway.
+
 Results
 Each line is an open port, or a device without any.
 
@@ -58,7 +71,6 @@ your browser, and SSH, Remote Desktop and shared folders in the Windows program
 for them. The program always asks first.
 
 More options
-  Leave out          addresses that must not be scanned
   Send from          the network adapter to use, with its address range.
                      "Automatic" is the one Windows itself would use, normally
                      your internet connection. With two internet connections,
@@ -209,10 +221,20 @@ The program opens with the Scan page as you left it. Tick this to start with the
 defaults every time. "Reset" on the Scan page does that once. Neither touches
 your profiles, port lists and saved scans.
 
+Leave out the gateway
+Puts your router or firewall under "Leave out" in every new setup, on the Scan
+page and on the command line. It is on at first. Profiles keep what they were
+saved with.
+
+Clear settings, Erase all scans
+To start over; see "Where scans are kept". Clearing the settings keeps your
+scans, and erasing the scans keeps your settings.
+
 My port lists
 Name the ports you often look for. Press "Choose ports" to choose them, or type
-them, then give the list a name and press "Save list". Your lists come first under "Port list" on the Scan page. To change a
-list, click it, edit the ports and save it under the same name.
+them, then give the list a name and press "Save list". Your lists come first
+under "Port list" on the Scan page. To change a list, click it, edit the ports
+and save it under the same name.
 
 
 # Targets
@@ -363,6 +385,12 @@ A part of a network, and two networks at once:
 Everything except some addresses:
 
   harms-network-scanner-windows-gui-only scan 192.168.1.0/24 -x 192.168.1.1,192.168.1.50
+
+Your own router or firewall is left out by itself, and a note says so. With it,
+and it alone:
+
+  harms-network-scanner-windows-gui-only scan 192.168.1.0/24 --include-gateway
+  harms-network-scanner-windows-gui-only scan 192.168.1.1
 
 Only find the devices, without looking at ports:
 
@@ -542,6 +570,18 @@ The Settings page shows where that file is and can open the folder.
 Paste a Windows path in the address bar of File Explorer to go there. Settings
 hold your profiles and port lists. To make a backup, copy both files while the
 program is closed.
+
+To begin again, use "Clear settings" or "Erase all scans" on the Settings page.
+Each says what will be lost, asks first, and puts a backup beside the file, with
+the date in its name. On the command line, without --yes they only say what would
+be lost:
+
+  harms-network-scanner-windows-gui-only clear settings
+  harms-network-scanner-windows-gui-only clear history --yes
+
+To get a backup back, close the program, delete or rename scans.db or
+settings.json, and give the backup that name. To destroy the scans for good,
+delete the backup too.
 
 To keep both files in a folder of your choice, start the program with
 --data-dir, and use the same folder each time:

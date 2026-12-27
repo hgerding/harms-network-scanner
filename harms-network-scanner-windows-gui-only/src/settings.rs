@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use crate::json::Json;
 use crate::ports::{LISTS, PortSet};
+use crate::report::count;
+use crate::time::Time;
 use crate::{APP_NAME, Error, Proto, Result, ScanSettings, invalid, object};
 
 /// Overrides both folders below, for portable use and for tests.
@@ -77,6 +79,8 @@ pub struct Settings {
     pub menu_at_side: bool,
     /// Open the window with an empty setup instead of the last one.
     pub start_fresh: bool,
+    /// Leave the "Leave out" field empty in a new setup, instead of filling in the gateway.
+    pub include_gateway: bool,
     /// The setup and the chosen profile when the window was last used.
     pub last: Option<(String, ScanSettings)>,
     pub profiles: BTreeMap<String, ScanSettings>,
@@ -95,6 +99,7 @@ impl Settings {
             "show_makers" => self.show_makers,
             "menu_at_side" => self.menu_at_side,
             "start_fresh" => self.start_fresh,
+            "include_gateway" => self.include_gateway,
             "last" => last,
             "profiles" => Json::Object(profiles),
             "port_lists" => self.lists_to_json(),
@@ -111,6 +116,7 @@ impl Settings {
                 ("show_makers", Json::Bool(value)) => settings.show_makers = *value,
                 ("menu_at_side", Json::Bool(value)) => settings.menu_at_side = *value,
                 ("start_fresh", Json::Bool(value)) => settings.start_fresh = *value,
+                ("include_gateway", Json::Bool(value)) => settings.include_gateway = *value,
                 ("last", Json::Null) => {}
                 ("last", last @ Json::Object(_)) => {
                     let profile = last.get("profile").and_then(Json::as_str).unwrap_or_default().to_string();
@@ -129,8 +135,8 @@ impl Settings {
                     }
                 }
                 (
-                    "notice_dismissed" | "only_open" | "show_makers" | "menu_at_side" | "start_fresh" | "last"
-                    | "profiles" | "port_lists",
+                    "notice_dismissed" | "only_open" | "show_makers" | "menu_at_side" | "start_fresh"
+                    | "include_gateway" | "last" | "profiles" | "port_lists",
                     _,
                 ) => return Err(format!("\"{name}\" has the wrong kind of value")),
                 _ => return Err(format!("\"{name}\" is not a setting")),
@@ -168,6 +174,30 @@ impl Settings {
         change(&mut settings)?;
         settings.save(path)?;
         Ok(settings)
+    }
+
+    /// Back to an empty file, after putting a copy of the old one beside it. Also works when the file
+    /// cannot be read. Returns the copy, or nothing when there was no file.
+    pub fn clear(path: &Path) -> Result<Option<PathBuf>> {
+        let copy = match std::fs::exists(path)? {
+            true => {
+                let copy = backup_name(path);
+                std::fs::copy(path, &copy)?;
+                Some(copy)
+            }
+            false => None,
+        };
+        Self::default().save(path)?;
+        Ok(copy)
+    }
+
+    /// Names what clearing takes away.
+    pub fn contents(&self) -> String {
+        format!(
+            "{}, {} and your preferences",
+            count(self.profiles.len(), "profile", "profiles"),
+            count(self.port_lists.len(), "port list of your own", "port lists of your own")
+        )
     }
 
     pub fn profile(&self, name: &str) -> Result<&ScanSettings> {
@@ -236,6 +266,18 @@ impl Settings {
     }
 }
 
+/// A free name beside the file, such as `scans-backup-2026-12-27.db`.
+pub fn backup_name(path: &Path) -> PathBuf {
+    let part = |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
+    let (stem, extension) = (part(path.file_stem()), part(path.extension()));
+    let day: String = Time::now().local().chars().take(10).collect();
+    let name = |number: u32| {
+        let number = if number == 1 { String::new() } else { format!("-{number}") };
+        path.with_file_name(format!("{stem}-backup-{day}{number}.{extension}"))
+    };
+    (1..).map(name).find(|name| !name.exists()).expect("numbers do not run out")
+}
+
 fn checked_name(name: &str, what: &str) -> Result<String> {
     let name = name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
@@ -258,6 +300,7 @@ mod tests {
         let settings = Settings::update(&path, |s| {
             s.notice_dismissed = true;
             s.menu_at_side = true;
+            s.include_gateway = true;
             s.last = Some(("office lan".into(), lan.clone()));
             s.set_port_list("mine", "80,9000-9010", "")
         })
@@ -272,6 +315,14 @@ mod tests {
         assert_eq!(elsewhere.import_lists(&settings.exported_lists()).unwrap(), ["mine"]);
         assert_eq!(elsewhere.port_lists, settings.port_lists);
         assert!(elsewhere.import_lists("{}").is_err() && elsewhere.import_lists("no").is_err());
+        for (number, end) in [(1, ".json"), (2, "-2.json")] {
+            Settings::update(&path, |s| s.set_profile("lan", lan.clone())).unwrap();
+            let copy = Settings::clear(&path).unwrap().unwrap();
+            assert!(
+                copy.to_string_lossy().ends_with(end) && Settings::load(&copy).unwrap().profiles.contains_key("lan")
+            );
+            assert_eq!(Settings::load(&path).unwrap(), Settings::default(), "{number}");
+        }
         std::fs::remove_dir_all(folder).unwrap();
     }
 

@@ -9,7 +9,7 @@ use harms_network_scanner_windows_gui_only::json::Json;
 use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::ports::LISTS;
 use harms_network_scanner_windows_gui_only::runner::{self, Finished};
-use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
+use harms_network_scanner_windows_gui_only::settings::{Paths, Settings, backup_name};
 use harms_network_scanner_windows_gui_only::store::Store;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
@@ -107,6 +107,11 @@ fn scan_settings(args: &Args, targets: &[String], saved: &Settings) -> Result<Sc
         if let Some(value) = args.get(name) {
             *slot = value.to_string();
         }
+    }
+    // A profile and --exclude already say what to leave out.
+    let decided = ["profile", "exclude"].iter().any(|name| args.get(name).is_some());
+    if !decided && !args.has("include-gateway") && !saved.include_gateway {
+        s.exclude = plan::gateway_among(&s.targets, &s.interface, &net::interfaces()?);
     }
     fn put<T>(slot: &mut T, value: Option<T>) {
         if let Some(value) = value {
@@ -282,6 +287,25 @@ fn dispatch(args: &Args) -> Result<u8> {
         "makers import" => {
             let files: Vec<PathBuf> = args.words.iter().map(PathBuf::from).collect();
             new_makers(Makers::import(paths.data_folder(), &today(), &files))?;
+        }
+        "clear settings" => {
+            // A file that cannot be read is one reason to clear it.
+            let lost = saved().map_or_else(|_| "all settings".into(), |s| s.contents());
+            if !args.has("yes") {
+                return Err(format!("this would remove {lost}. To do it, add --yes").into());
+            }
+            let copy = Settings::clear(&paths.settings)?;
+            eprintln!("Removed {lost}.{}", copy.map_or(String::new(), |c| format!(" Backup: {}", c.display())));
+        }
+        "clear history" => {
+            let store = store()?;
+            let lost = report::erased(store.counts()?);
+            if !args.has("yes") {
+                return Err(format!("this would erase {lost}. To do it, add --yes").into());
+            }
+            let backup = backup_name(&paths.database);
+            store.erase_all(&backup)?;
+            eprintln!("Erased {lost}. Backup: {}", backup.display());
         }
         "ports list" => port_lists(&saved()?, output(args, false)?)?,
         "ports save" => {

@@ -212,6 +212,11 @@ pub fn comparison_text(diff: &Comparison) -> String {
     text
 }
 
+/// Names what erasing the history takes away.
+pub fn erased((scans, schedules): (usize, usize)) -> String {
+    format!("{} and {}", count(scans, "saved scan", "saved scans"), count(schedules, "schedule", "schedules"))
+}
+
 pub fn duration(seconds: f64) -> String {
     match seconds {
         s if s < 90.0 => format!("{} seconds", s.ceil()),
