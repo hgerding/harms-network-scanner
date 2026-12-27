@@ -25,8 +25,9 @@ use crate::{Discovery, Liveness, PortState};
 /// Between them these are answered, or refused, by most devices.
 const TCP_PING: [u16; 8] = [443, 80, 22, 445, 3389, 135, 53, 8080];
 
-/// Linux waits 5 seconds before it doubts a known neighbour, then asks three times.
-const ARP_RECHECK: Duration = Duration::from_secs(9);
+/// Linux waits 5 seconds before it doubts a known neighbour, then asks three times. macOS asks again when
+/// it has not heard from a neighbour for two minutes, and forgets it 7 to 14 seconds later.
+const ARP_RECHECK: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 15 } else { 9 });
 
 #[derive(Debug, Clone)]
 pub struct Found {
@@ -182,8 +183,8 @@ impl Discoverer {
             if matches!(entry, Some(Some(_))) && self.known_before.contains(&ip) {
                 // The entry may be left over from a host that has gone. The probes above make the
                 // system check it again, and by then it is either confirmed or marked as failed.
-                if cfg!(any(target_os = "macos", target_os = "openbsd")) {
-                    // These keep an entry for up to 20 minutes without checking it, so it proves nothing.
+                if cfg!(target_os = "openbsd") && ip.is_ipv4() {
+                    // It keeps an entry for up to 20 minutes without checking it, so it proves nothing.
                     let reason = format!("no reply; it answered {asking} earlier and may be gone now");
                     return Found { liveness: Liveness::Unknown, reason, latency: None, mac: entry.flatten() };
                 }

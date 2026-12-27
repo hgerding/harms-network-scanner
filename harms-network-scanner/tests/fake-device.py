@@ -3,9 +3,9 @@
 
     ifconfig feth0 create; ifconfig feth1 create; ifconfig feth0 peer feth1
     ifconfig feth0 inet 10.77.0.1/24 up; ifconfig feth1 up
-    python3 -I fake-device.py feth1 [arp]
+    python3 -I fake-device.py feth1 [arp] [10]
 
-10.77.0.9 answers ARP and ping, port 80 is open and the other TCP ports are closed. With "arp" it
+10.77.0.9, or the one with the given last number, answers ARP and ping, port 80 is open and the other TCP ports are closed. With "arp" it
 answers nothing but ARP, like a device behind a strict firewall."""
 
 import fcntl
@@ -15,8 +15,9 @@ import sys
 
 ADAPTER = sys.argv[1]
 ONLY_ARP = "arp" in sys.argv[2:]
-IP = bytes([10, 77, 0, 9])
-MAC = bytes.fromhex("b827eb000009")
+NUMBER = next((int(word) for word in sys.argv[2:] if word.isdigit()), 9)
+IP = bytes([10, 77, 0, NUMBER])
+MAC = bytes.fromhex("b827eb0000") + bytes([NUMBER])
 
 for number in range(256):
     try:

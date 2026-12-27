@@ -39,9 +39,15 @@ normal way to find hosts uses it already, together with ping and a few ports.
 Such a device shows as alive, with its MAC address. It is asked again in every
 scan, so a device that was just unplugged does not count as present.
 
-A Mac and OpenBSD remember an answer for up to 20 minutes and do not ask again
-in that time. A device that answered ARP before the scan and is silent now is
-therefore shown there as unknown, with its MAC address, and not as alive.
+A Mac believes an answer for two minutes before it asks again, so a device that
+was unplugged just before the scan can still show as alive there. OpenBSD does
+not ask again for 20 minutes. A device that answered ARP before the scan and is
+silent now is therefore shown as unknown there, with its MAC address.
+
+macOS asks you whether the program may find devices on your local network. If
+you do not allow it, every device there is unknown. You can change that in
+System Settings under Privacy & Security, Local Network. Started from Terminal,
+the program needs no permission.
 
   scan 192.168.1.0/24 -p none --discovery arp
 

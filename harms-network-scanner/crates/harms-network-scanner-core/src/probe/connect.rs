@@ -32,6 +32,8 @@ pub async fn connect(ip: IpAddr, port: u16, route: &Route, limit: Duration) -> i
     socket.set_nonblocking(true)?;
     #[cfg(windows)]
     fail_fast(&socket, limit);
+    #[cfg(target_os = "macos")]
+    refuse_at_once(&socket);
     route.apply(&socket, ip.is_ipv6())?;
     let socket = TcpSocket::from_std_stream(socket.into());
     match timeout(limit, socket.connect(address(ip, port, route))).await {
@@ -69,6 +71,27 @@ fn fail_fast(socket: &Socket, limit: Duration) {
         if result == 0 {
             return;
         }
+    }
+}
+
+/// macOS ignores the first refusal from the local network and tries again a second later without ECN, a way
+/// to report crowded networks. A closed port would then look filtered. Without ECN it believes the first.
+#[cfg(target_os = "macos")]
+fn refuse_at_once(socket: &Socket) {
+    use std::os::fd::AsRawFd;
+    /// From `netinet/tcp.h`.
+    const TCP_ENABLE_ECN: libc::c_int = 0x104;
+    let off: libc::c_int = 0;
+    // SAFETY: the value outlives the call and is passed with its real size. If macOS says no, scanning
+    // still works, only less exactly.
+    unsafe {
+        libc::setsockopt(
+            socket.as_raw_fd(),
+            libc::IPPROTO_TCP,
+            TCP_ENABLE_ECN,
+            (&raw const off).cast(),
+            size_of::<libc::c_int>() as libc::socklen_t,
+        );
     }
 }
 

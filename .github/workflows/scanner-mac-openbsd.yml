@@ -37,38 +37,28 @@ jobs:
           pgrep -l harms-network
           screencapture -x pictures/mac.png
           ditto -c -k --keepParent "target/Harms Network Scanner.app" harms-network-scanner-mac.zip
-      - name: Try it with a device
+      - name: Find devices that answer, that hide, and that have just gone
         run: |
-          set +e
-          bin=$PWD/target/release/harms-network-scanner
-          echo "== without permission"
-          $bin --data-dir /tmp/d1 scan 192.168.64.251 -p none -q
-          $bin --data-dir /tmp/d1 find-ipv6 -i en0
-          echo "== with permission"; sudo $bin --data-dir /tmp/d2 find-ipv6 -i en0
-          sysctl net.link.ether.inet
-          sudo ifconfig feth0 create; sudo ifconfig feth1 create; sudo ifconfig feth0 peer feth1
-          sudo ifconfig feth0 inet 10.77.0.1/24 up; sudo ifconfig feth1 up
-          sudo python3 -I tests/fake-device.py feth1 > /tmp/dev.log 2>&1 & sleep 2; cat /tmp/dev.log
-          app="sudo $bin --data-dir /tmp/d2"
-          $app scan 10.77.0.9 -p 80,81 -q -o csv
-          $app scan 10.77.0.9 -p 80,81 -q -o csv --discovery arp
-          $app scan 10.77.0.9 -p 80,81,82 --technique syn -q -o csv
-          $app scan 10.77.0.20 -p none -q -o csv
-          time $app scan 10.77.0.0/24 -p 80 -q | tail -12
-          sudo pkill -f fake-device; sleep 1
-          sudo python3 -I tests/fake-device.py feth1 arp > /tmp/dev.log 2>&1 & sleep 2; cat /tmp/dev.log
-          echo "== only ARP now, known before"; arp -anlx | grep 10.77
-          $app scan 10.77.0.9 -p none -q -o csv; arp -anlx | grep 10.77
-          sudo pkill -f fake-device; sleep 1
-          echo "== gone"
-          for n in 1 2 3 4 5 6 7 8; do
-            sudo python3 -c "import socket,time;t=time.time();s=socket.socket();s.settimeout(3);print(s.connect_ex(('10.77.0.9',80)), round(time.time()-t,2))"; arp -anlx | grep '10.77.0.9)\|10.77.0.9 '
+          app="sudo target/release/harms-network-scanner --data-dir /tmp/devices"
+          for n in 0 1; do sudo ifconfig feth$n create; done
+          sudo ifconfig feth0 peer feth1
+          sudo ifconfig feth0 inet 10.77.0.1/24 up && sudo ifconfig feth1 up
+          for device in 9 "arp 10" "arp 11"; do sudo python3 -I tests/fake-device.py feth1 $device & done
+          sleep 3
+          for technique in connect syn; do
+            $app scan 10.77.0.9 -p 80,81 --technique $technique -q -o csv | tee ports.csv
+            grep "b8:27:eb:00:00:09,.*,80,80,open" ports.csv
+            grep "b8:27:eb:00:00:09,.*,81,81,closed" ports.csv
           done
-          $app scan 10.77.0.9 -p none -q -o csv
-      - name: Picture for the log
-        run: |
-          sips -Z 1300 -s format jpeg -s formatOptions 45 pictures/mac.png --out /tmp/p.jpg > /dev/null
-          echo "PICTURE"; base64 -i /tmp/p.jpg | fold -w 1000; echo "PICTUREEND"
+          $app scan 10.77.0.10-12 -p none -q -o csv | tee hidden.csv
+          test "$(grep -c "alive,answered ARP only" hidden.csv)" = 2
+          grep "10.77.0.12,.*down,no ARP reply" hidden.csv
+          sudo pkill -f "fake-device.py feth1 arp 11"
+          sleep 135
+          $app scan 10.77.0.10-11 -p none -q -o csv | tee later.csv
+          grep "10.77.0.10,.*alive,answered ARP only" later.csv
+          grep "10.77.0.11,.*down,no ARP reply" later.csv
+          sudo pkill -f fake-device.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
