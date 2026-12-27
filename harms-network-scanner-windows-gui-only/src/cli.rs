@@ -5,15 +5,17 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
+use harms_network_scanner_windows_gui_only::backups::Kind;
 use harms_network_scanner_windows_gui_only::json::Json;
 use harms_network_scanner_windows_gui_only::makers::Makers;
 use harms_network_scanner_windows_gui_only::ports::LISTS;
 use harms_network_scanner_windows_gui_only::runner::{self, Finished};
-use harms_network_scanner_windows_gui_only::settings::{Paths, Settings, backup_name};
+use harms_network_scanner_windows_gui_only::settings::{Paths, Settings};
 use harms_network_scanner_windows_gui_only::store::Store;
 use harms_network_scanner_windows_gui_only::time::Time;
 use harms_network_scanner_windows_gui_only::{
-    APP_NAME, Cancel, Error, NOTICE, ScanEvent, ScanSettings, ScanStatus, compare, net, object, plan, report, sys,
+    APP_NAME, Cancel, Error, NOTICE, ScanEvent, ScanSettings, ScanStatus, backups, compare, net, object, plan, report,
+    sys,
 };
 
 use crate::args::{self, Args};
@@ -303,9 +305,44 @@ fn dispatch(args: &Args) -> Result<u8> {
             if !args.has("yes") {
                 return Err(format!("this would erase {lost}. To do it, add --yes").into());
             }
-            let backup = backup_name(&paths.database);
+            let backup = backups::new_name(&paths.database);
             store.erase_all(&backup)?;
             eprintln!("Erased {lost}. Backup: {}", backup.display());
+        }
+        "backup list" => {
+            let rows: Vec<Vec<String>> = backups::list(&paths)?
+                .iter()
+                .map(|b| vec![b.name(), b.kind.title().into(), b.size(), b.path.display().to_string()])
+                .collect();
+            print(&report::table(&["NAME", "HOLDS", "SIZE", "PLACE"], &rows))?;
+        }
+        "backup restore" | "backup delete" => {
+            let backup = backups::find(&paths, &args.words[0])?;
+            let restore = args.command == "backup restore";
+            if !args.has("yes") {
+                let what = backup.kind.title();
+                return Err(if restore {
+                    format!("this would replace all your {what} with those in the backup. To do it, add --yes")
+                } else {
+                    format!("this would delete a backup of your {what} for good. To do it, add --yes")
+                }
+                .into());
+            }
+            if !restore {
+                backup.delete()?;
+                eprintln!("Deleted {}.", backup.path.display());
+            } else {
+                let before = match backup.kind {
+                    Kind::Scans => {
+                        let current = backups::new_name(&paths.database);
+                        store()?.restore(&backup.path, &current)?;
+                        Some(current)
+                    }
+                    Kind::Settings => Settings::restore(&paths.settings, &backup.path)?,
+                };
+                let before = before.map_or(String::new(), |b| format!(" What was there before: {}", b.display()));
+                eprintln!("Restored your {}.{before}", backup.kind.title());
+            }
         }
         "ports list" => port_lists(&saved()?, output(args, false)?)?,
         "ports save" => {

@@ -114,6 +114,10 @@ mod id {
     pub const RESET: u16 = 611;
     pub const CLEAR_SETTINGS: u16 = 614;
     pub const ERASE_SCANS: u16 = 615;
+    pub const BACKUPS: u16 = 616;
+    pub const RESTORE: u16 = 617;
+    pub const DELETE_BACKUP: u16 = 618;
+    pub const PORT_REGISTRY: u16 = 619;
     pub const USE_GATEWAY: u16 = 612;
     pub const LEAVE_OUT_GATEWAY: u16 = 613;
     pub const SHOW_MAKERS: u16 = 217;
@@ -425,7 +429,7 @@ impl App {
             Page::History => &[&self.history.scans],
             Page::Profiles => &[&self.other.profiles, &self.other.schedules],
             Page::Adapters => &[&self.other.adapters],
-            Page::Settings => &[&self.options.lists, &self.options.ticks],
+            Page::Settings => &[&self.options.lists, &self.options.ticks, &self.options.backups],
             Page::Guide => &[],
         };
         tables.iter().for_each(|table| table.search(&text));
@@ -636,6 +640,7 @@ impl App {
             &self.other.adapters,
             &self.options.lists,
             &self.options.ticks,
+            &self.options.backups,
         ];
         let table = tables.into_iter().find(|t| t.control.0 == hwndFrom)?;
         let is_devices = [self.scan.results.control, self.history.details.control].contains(&table.control);
@@ -754,6 +759,10 @@ impl App {
             id::LEAVE_OUT_GATEWAY => self.change_gateway(),
             id::CLEAR_SETTINGS => self.clear_settings(),
             id::ERASE_SCANS => self.erase_scans(),
+            id::BACKUPS => self.flip_backups(),
+            id::RESTORE => self.restore_backup(),
+            id::DELETE_BACKUP => self.delete_backup(),
+            id::PORT_REGISTRY => self.open_port_registry(),
             id::RESET => self.reset_form(),
             id::SAVE_LIST => self.save_own_list(),
             id::REMOVE_LIST => self.remove_own_list(),

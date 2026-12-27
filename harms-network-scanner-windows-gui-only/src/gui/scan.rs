@@ -40,6 +40,9 @@ const PORT_HELP: &str = "\
 Pick a list for what you are looking for, such as web servers or Remote Desktop, \
 or type ports below: 80,443,8000-8100
 
+A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. \
+The guide says what each one is for.
+
 You can make your own lists on the Settings page.
 
 Click for more in the guide.";
@@ -268,8 +271,8 @@ impl ScanPage {
         self.basics[10].set_text(&typed);
     }
 
-    pub fn show_notice(&self) {
-        self.notice.iter().for_each(|c| c.show(true));
+    pub fn show_notice(&self, show: bool) {
+        self.notice.iter().for_each(|c| c.show(show));
     }
 
     pub fn show_profile_name(&self, name: &str) {

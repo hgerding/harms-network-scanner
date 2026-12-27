@@ -3,11 +3,12 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::thread::JoinHandle;
 
+use harms_network_scanner_windows_gui_only::backups::{Backup, Kind};
 use harms_network_scanner_windows_gui_only::makers::{Makers, SOURCE_NAME};
 use harms_network_scanner_windows_gui_only::ports::PortSet;
-use harms_network_scanner_windows_gui_only::settings::{Settings, backup_name};
+use harms_network_scanner_windows_gui_only::settings::Settings;
 use harms_network_scanner_windows_gui_only::time::Time;
-use harms_network_scanner_windows_gui_only::{Error, Proto, Result, report, services};
+use harms_network_scanner_windows_gui_only::{Error, Proto, Result, backups, report, services};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -16,10 +17,12 @@ use super::win::{
     Control, Table, TableRow, ask, ask_careful, ask_what_to_open, ask_where_to_save, message, open_outside,
 };
 use super::{App, EDGE, Layout, button, id, label, win};
+use crate::guide::purpose;
 
 const HINT: &str = "Your own lists appear first under Port list on the Scan page. Click a list to change it.";
 const TICK_HINT: &str =
     "Click a port to put it in the list below or take it out. Then give the list a name and save it.";
+const BACKUP_HINT: &str = "Click a backup, then restore or delete it. \"Open folder\" shows where the files are.";
 const TICK: &str = "&Choose ports…";
 /// Added to the number of a UDP port to tell its row from the TCP one.
 const UDP: i64 = 1 << 16;
@@ -33,13 +36,17 @@ pub struct SettingsPage {
     place: Control,
     open_folder: Control,
     makers: [Control; 3],
-    /// An explanation, clear the settings, erase the scans.
-    start_over: [Control; 3],
+    /// An explanation, clear the settings, erase the scans, show the backups.
+    start_over: [Control; 4],
     update: RefCell<Option<JoinHandle<Result<Makers>>>>,
     pub lists: Table,
     /// All ports with a name, to tick those that belong in the list below. Takes the place of `lists`.
     pub ticks: Table,
     ticking: Cell<bool>,
+    /// Also takes the place of `lists`, with its own buttons: restore and delete.
+    pub backups: Table,
+    showing_backups: Cell<bool>,
+    backup_actions: [Control; 2],
     /// Tick ports, import, export.
     list_actions: [Control; 3],
     /// Name, TCP and UDP, each a label and its field.
@@ -82,14 +89,21 @@ impl SettingsPage {
                 button(page, "&Import file…", id::IMPORT_MAKERS),
             ],
             start_over: [
-                label(page, "Start over. Both ask first and keep a backup.", id::MUTED),
+                label(page, "Start over. Both ask first and make a backup, which you can restore or delete", id::MUTED),
                 button(page, "Clear settings…", id::CLEAR_SETTINGS),
                 button(page, "Erase all scans…", id::ERASE_SCANS),
+                button(page, "&Backups…", id::BACKUPS),
             ],
             update: RefCell::default(),
             lists: Table::new(page, id::LISTS, "My port lists", false),
             ticks: Table::new(page, id::LISTS, "Ports to choose from", false),
             ticking: Cell::new(false),
+            backups: Table::new(page, id::LISTS, "Backups", false),
+            showing_backups: Cell::new(false),
+            backup_actions: [
+                button(page, "Restore…", id::RESTORE),
+                button(page, "Delete for good…", id::DELETE_BACKUP),
+            ],
             list_actions: [
                 button(page, TICK, id::TICK_PORTS),
                 button(page, "Import lists…", id::IMPORT_LISTS),
@@ -102,8 +116,12 @@ impl SettingsPage {
         new.menu[1].choose(settings.menu_at_side.into());
         new.start_fresh.set_checked(settings.start_fresh);
         new.leave_out_gateway.set_checked(!settings.include_gateway);
-        new.ticks.set_columns(&[("Port", 14), ("Kind", 12), ("Usual service", 56), ("In the list", 18)]);
+        new.ticks.set_columns(&[("Port", 9), ("Kind", 8), ("What it is for", 70), ("In the list", 13)]);
         new.ticks.control.show(false);
+        new.backups.set_columns(&[("Made", 18), ("Holds", 14), ("Size", 10), ("File", 58)]);
+        new.backups.set_empty_text("No backups yet. Clearing the settings or erasing the scans makes one.");
+        new.backups.control.show(false);
+        new.backup_actions.iter().for_each(|c| c.show(false));
         new.lists.set_columns(&[("Name", 30), ("TCP ports", 45), ("UDP ports", 25)]);
         new.lists.set_empty_text("No lists of your own yet.");
         new.fields[1].hint("Door cameras");
@@ -135,15 +153,19 @@ impl App {
         to.put(p.makers[0], EDGE, 151, width - 240, 34);
         to.put(p.makers[1], EDGE + width - 228, 142, 110, 30);
         to.put(p.makers[2], EDGE + width - 110, 142, 110, 30);
-        to.put(p.start_over[0], EDGE, 189, width - 270, 20);
+        to.put(p.start_over[0], EDGE, 189, width - 390, 20);
+        to.put(p.start_over[3], EDGE + width - 376, 180, 110, 30);
         to.put(p.start_over[1], EDGE + width - 258, 180, 125, 30);
         to.put(p.start_over[2], EDGE + width - 125, 180, 125, 30);
         to.put(p.headings[1], EDGE, 230, width - 400, 36);
         for (index, button) in (0..).zip(p.list_actions) {
             to.put(button, EDGE + width - 386 + 132 * index, 230, 122, 30);
         }
+        for (index, button) in (0..).zip(p.backup_actions) {
+            to.put(button, EDGE + width - 254 + 132 * index, 230, 122, 30);
+        }
         to.put(p.hint, EDGE, 268, width, 20);
-        for table in [&p.lists, &p.ticks] {
+        for table in [&p.lists, &p.ticks, &p.backups] {
             to.put(table.control, EDGE, 292, width, height - 292 - 68);
             table.fit();
         }
@@ -234,11 +256,125 @@ impl App {
             .collect();
         self.options.lists.set_rows(rows, true);
         self.options.actions[1].enable(!self.options.lists.selected().is_empty());
+        self.show_backups();
+    }
+
+    fn show_backups(&self) {
+        // A folder that cannot be read is reported when something is written to it.
+        let found = backups::list(&self.paths).unwrap_or_default();
+        let made = |b: &Backup| b.made.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let rows = (0..)
+            .zip(&found)
+            .map(|(id, b)| TableRow {
+                id,
+                cells: vec![Time(made(b)).local(), b.kind.title().into(), b.size(), b.path.display().to_string()],
+                ..Default::default()
+            })
+            .collect();
+        self.options.backups.set_rows(rows, true);
+        self.enable_backup_buttons();
+    }
+
+    fn enable_backup_buttons(&self) {
+        let chosen = !self.options.backups.selected().is_empty();
+        self.options.backup_actions.iter().for_each(|c| c.enable(chosen));
+    }
+
+    /// Swaps the person's lists for the backups, and back.
+    pub fn flip_backups(&self) {
+        let p = &self.options;
+        if p.ticking.get() {
+            self.flip_ticks();
+        }
+        let show = !p.showing_backups.get();
+        p.showing_backups.set(show);
+        self.show_backups();
+        p.backups.control.show(show);
+        p.lists.control.show(!show);
+        p.backup_actions.iter().for_each(|c| c.show(show));
+        p.list_actions.iter().chain(&p.fields).chain(&p.actions).for_each(|c| c.show(!show));
+        p.headings[1].set_text(if show { "Backups" } else { "My port lists" });
+        p.hint.set_text(if show { BACKUP_HINT } else { HINT });
+        p.start_over[3].set_text(if show { "&Back to lists" } else { "&Backups…" });
+    }
+
+    fn chosen_backup(&self) -> Option<Backup> {
+        let path = self.options.backups.selected_cell(3)?;
+        self.told(backups::list(&self.paths))?.into_iter().find(|b| b.path.display().to_string() == path)
+    }
+
+    pub fn restore_backup(&self) {
+        let Some(backup) = self.chosen_backup() else { return };
+        let (what, name) = (backup.kind.title(), backup.name());
+        let question = format!(
+            "RESTORE THIS BACKUP?\n\n\
+             All your {what} go back to how they were in {name}. The {what} that you have now are replaced, \
+             and saved as another backup first.\n\n\
+             Yes: restore the backup.\nNo: change nothing. Choose this if you are not sure."
+        );
+        if !ask_careful(self.main.0, &question) {
+            return;
+        }
+        let done = match backup.kind {
+            Kind::Scans => self.store.restore(&backup.path, &backups::new_name(&self.paths.database)),
+            Kind::Settings => Settings::restore(&self.paths.settings, &backup.path).map(drop),
+        };
+        if self.told(done).is_some() {
+            match backup.kind {
+                Kind::Scans => self.use_other_scans(),
+                Kind::Settings => self.use_other_settings(),
+            }
+            message(self.main.0, &format!("Your {what} are restored."), MB_ICONINFORMATION);
+        }
+    }
+
+    pub fn delete_backup(&self) {
+        let Some(backup) = self.chosen_backup() else { return };
+        let question = format!(
+            "DELETE THIS BACKUP FOR GOOD?\n\n\
+             {}\nIt holds {}. Nobody can bring it back after this, and no other copy is made. What you see in \
+             the program now stays.\n\n\
+             Yes: delete it.\nNo: keep it. Choose this if you are not sure.",
+            backup.path.display(),
+            backup.kind.title()
+        );
+        if ask_careful(self.main.0, &question) {
+            self.told(backup.delete());
+            self.show_backups();
+        }
+    }
+
+    /// After the settings file was replaced.
+    fn use_other_settings(&self) {
+        let Some(settings) = self.told(Settings::load(&self.paths.settings)) else { return };
+        self.options.menu[1].choose(settings.menu_at_side.into());
+        self.options.start_fresh.set_checked(settings.start_fresh);
+        self.options.leave_out_gateway.set_checked(!settings.include_gateway);
+        self.scan.show_notice(!settings.notice_dismissed);
+        *self.settings.borrow_mut() = settings;
+        self.scan.show_profile_name("");
+        self.start_scan_page();
+        self.show_profiles();
+        self.show_only_open();
+        self.show_port_lists();
+        self.show_own_lists();
+        self.arrange();
+    }
+
+    /// After the history was replaced.
+    fn use_other_scans(&self) {
+        self.forget_result();
+        self.show_scans();
+        self.show_profiles();
+        self.show_backups();
     }
 
     /// Puts the chosen list into the fields, so that it can be changed.
     pub fn pick_own_list(&self) {
         let p = &self.options;
+        if p.showing_backups.get() {
+            return self.enable_backup_buttons();
+        }
         let name = p.lists.selected_name();
         p.actions[1].enable(name.is_some());
         let found = name.and_then(|name| self.settings.borrow().port_lists.get(&name).cloned().map(|l| (name, l)));
@@ -271,7 +407,7 @@ impl App {
             let chosen: HashSet<u16> = ports_in(p.fields[field], proto).map(|p| p.iter().collect()).unwrap_or_default();
             for port in services::common(proto) {
                 let mark = if chosen.contains(&port) { "added" } else { "" };
-                let service = services::name(proto, port).unwrap_or_default();
+                let service = purpose(proto, port).unwrap_or_default();
                 let cells = vec![port.to_string(), kind.to_string(), service.to_string(), mark.to_string()];
                 rows.push(TableRow {
                     id: i64::from(port) + if kind == "UDP" { UDP } else { 0 },
@@ -315,25 +451,16 @@ impl App {
             return;
         }
         let Some(copy) = self.told(Settings::clear(&self.paths.settings)) else { return };
-        *self.settings.borrow_mut() = Settings::default();
-        self.options.menu[1].choose(0);
-        self.options.start_fresh.set_checked(false);
-        self.options.leave_out_gateway.set_checked(true);
-        self.scan.show_notice();
-        self.start_scan_page();
-        self.scan.show_profile_name("");
-        self.show_profiles();
-        self.show_only_open();
-        self.show_port_lists();
-        self.show_own_lists();
-        self.arrange();
-        let copy = copy.map_or(String::new(), |c| format!("\n\nThe old settings are kept in:\n{}", c.display()));
+        self.use_other_settings();
+        let copy = copy.map_or(String::new(), |c| {
+            format!("\n\nThe old settings are in:\n{}\n\nPress Backups to restore or delete them.", c.display())
+        });
         message(self.main.0, &format!("The settings are cleared.{copy}"), MB_ICONINFORMATION);
     }
 
     pub fn erase_scans(&self) {
         let Some(counts) = self.told(self.store.counts()) else { return };
-        let backup = backup_name(&self.paths.database);
+        let backup = backups::new_name(&self.paths.database);
         let question = format!(
             "ERASE ALL SAVED SCANS?\n\n\
              This erases {}, for every network and every client. You will not see them in this program \
@@ -345,12 +472,10 @@ impl App {
         if !ask_careful(self.main.0, &question) || self.told(self.store.erase_all(&backup)).is_none() {
             return;
         }
-        self.forget_result();
-        self.show_scans();
-        self.show_profiles();
+        self.use_other_scans();
         let text = format!(
             "All saved scans are erased.\n\nThe backup is:\n{}\n\n\
-             Delete that file too if nobody may see these scans again. The guide says how to get them back.",
+             Press Backups to restore it, or to delete it too if nobody may see these scans again.",
             backup.display()
         );
         message(self.main.0, &text, MB_ICONINFORMATION);

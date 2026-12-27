@@ -1,5 +1,8 @@
 //! The user guide, one text for the window, the command line and the file `GUIDE.md`.
 
+#[cfg(any(windows, test))]
+use harms_network_scanner_windows_gui_only::Proto;
+
 pub const GUIDE: &str = include_str!("../GUIDE.md");
 
 /// Title and text of each topic.
@@ -8,6 +11,24 @@ pub fn topics() -> impl Iterator<Item = (&'static str, &'static str)> {
     pages.map(|page| {
         page.split_once('\n')
             .map_or((page, ""), |(title, text)| (title.trim_end(), text.trim_end().trim_start_matches(['\r', '\n'])))
+    })
+}
+
+/// The official list of all ports, for what the guide does not name.
+#[cfg(any(windows, test))]
+pub const PORT_REGISTRY: &str = "https://www.iana.org/assignments/service-names-port-numbers";
+#[cfg(any(windows, test))]
+pub const PORT_PAGE: &str = "Well-known ports";
+
+/// What a port is for in plain words, from the table in the guide.
+#[cfg(any(windows, test))]
+pub fn purpose(proto: Proto, port: u16) -> Option<&'static str> {
+    let (_, page) = topics().find(|(title, _)| *title == PORT_PAGE)?;
+    page.lines().find_map(|line| {
+        let (number, rest) = line.trim_start().split_once(' ')?;
+        let (kind, text) = rest.trim_start().split_once(' ')?;
+        let fits = number.parse() == Ok(port) && (kind == "both" || kind == proto.to_string().to_uppercase());
+        fits.then_some(text.trim())
     })
 }
 
@@ -32,6 +53,9 @@ pub fn read(wanted: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use harms_network_scanner_windows_gui_only::ports::{LISTS, PortSet};
+    use harms_network_scanner_windows_gui_only::services;
+
     use super::*;
 
     #[test]
@@ -41,5 +65,21 @@ mod tests {
         assert!(read("makers").unwrap().contains("IEEE"));
         assert!(read("").unwrap().lines().count() > 15);
         assert_eq!(read("cooking"), None);
+    }
+
+    #[test]
+    fn every_port_that_can_be_picked_is_explained() {
+        assert!(purpose(Proto::Tcp, 22).unwrap().starts_with("SSH"));
+        assert!(purpose(Proto::Udp, 22).is_none() && GUIDE.contains(PORT_REGISTRY));
+        for proto in [Proto::Tcp, Proto::Udp] {
+            let lists = LISTS.iter().filter(|l| !["well-known", "all"].contains(&l.word));
+            let listed = lists.flat_map(|l| {
+                let text = if proto == Proto::Tcp { l.tcp } else { l.udp };
+                PortSet::parse(text, proto).unwrap().iter().collect::<Vec<_>>()
+            });
+            let all = listed.chain(services::common(proto));
+            let missing: Vec<u16> = all.filter(|port| purpose(proto, *port).is_none()).collect();
+            assert!(missing.is_empty(), "{proto}: {missing:?}");
+        }
     }
 }

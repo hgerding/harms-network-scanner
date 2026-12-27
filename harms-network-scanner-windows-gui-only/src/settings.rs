@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::json::Json;
 use crate::ports::{LISTS, PortSet};
 use crate::report::count;
-use crate::time::Time;
-use crate::{APP_NAME, Error, Proto, Result, ScanSettings, invalid, object};
+use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, invalid, object};
 
 /// Overrides both folders below, for portable use and for tests.
 pub const FOLDER_VARIABLE: &str = "HARMS_NETWORK_SCANNER_WINDOWS_GUI_ONLY_DIR";
@@ -176,18 +175,29 @@ impl Settings {
         Ok(settings)
     }
 
-    /// Back to an empty file, after putting a copy of the old one beside it. Also works when the file
-    /// cannot be read. Returns the copy, or nothing when there was no file.
+    /// Copies the file as it is, also when it cannot be read as settings. Nothing without a file.
+    fn back_up(path: &Path) -> Result<Option<PathBuf>> {
+        if !std::fs::exists(path)? {
+            return Ok(None);
+        }
+        let copy = backups::new_name(path);
+        // Written anew instead of copied, because its date should be the date of the backup.
+        std::fs::write(&copy, std::fs::read(path)?)?;
+        Ok(Some(copy))
+    }
+
+    /// Back to an empty file, after making a backup, which is returned.
     pub fn clear(path: &Path) -> Result<Option<PathBuf>> {
-        let copy = match std::fs::exists(path)? {
-            true => {
-                let copy = backup_name(path);
-                std::fs::copy(path, &copy)?;
-                Some(copy)
-            }
-            false => None,
-        };
+        let copy = Self::back_up(path)?;
         Self::default().save(path)?;
+        Ok(copy)
+    }
+
+    /// Puts a backup in the place of the settings, after making a backup of those too.
+    pub fn restore(path: &Path, backup: &Path) -> Result<Option<PathBuf>> {
+        let old = Self::load(backup)?;
+        let copy = Self::back_up(path)?;
+        old.save(path)?;
         Ok(copy)
     }
 
@@ -266,18 +276,6 @@ impl Settings {
     }
 }
 
-/// A free name beside the file, such as `scans-backup-2026-12-27.db`.
-pub fn backup_name(path: &Path) -> PathBuf {
-    let part = |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
-    let (stem, extension) = (part(path.file_stem()), part(path.extension()));
-    let day: String = Time::now().local().chars().take(10).collect();
-    let name = |number: u32| {
-        let number = if number == 1 { String::new() } else { format!("-{number}") };
-        path.with_file_name(format!("{stem}-backup-{day}{number}.{extension}"))
-    };
-    (1..).map(name).find(|name| !name.exists()).expect("numbers do not run out")
-}
-
 fn checked_name(name: &str, what: &str) -> Result<String> {
     let name = name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
@@ -315,14 +313,13 @@ mod tests {
         assert_eq!(elsewhere.import_lists(&settings.exported_lists()).unwrap(), ["mine"]);
         assert_eq!(elsewhere.port_lists, settings.port_lists);
         assert!(elsewhere.import_lists("{}").is_err() && elsewhere.import_lists("no").is_err());
-        for (number, end) in [(1, ".json"), (2, "-2.json")] {
-            Settings::update(&path, |s| s.set_profile("lan", lan.clone())).unwrap();
-            let copy = Settings::clear(&path).unwrap().unwrap();
-            assert!(
-                copy.to_string_lossy().ends_with(end) && Settings::load(&copy).unwrap().profiles.contains_key("lan")
-            );
-            assert_eq!(Settings::load(&path).unwrap(), Settings::default(), "{number}");
-        }
+        let copy = Settings::clear(&path).unwrap().unwrap();
+        assert_eq!(Settings::load(&path).unwrap(), Settings::default());
+        let second = Settings::restore(&path, &copy).unwrap().unwrap();
+        assert!(second != copy && Settings::load(&second).unwrap() == Settings::default());
+        assert_eq!(Settings::load(&path).unwrap(), settings);
+        let list = backups::list(&Paths::find(Some(&folder)).unwrap()).unwrap();
+        assert_eq!(list.len(), 2, "{list:?}");
         std::fs::remove_dir_all(folder).unwrap();
     }
 

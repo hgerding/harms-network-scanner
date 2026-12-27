@@ -163,6 +163,9 @@ const COMMANDS: &[Command] = &[
     ),
     command("clear settings", "", (0, 0), &[YES], "Forget all profiles, port lists and preferences; keeps a backup"),
     command("clear history", "", (0, 0), &[YES], "Erase all saved scans and schedules; keeps a backup"),
+    command("backup list", "", (0, 0), &[], "List the backups that were made before clearing or erasing"),
+    command("backup restore", "NAME", (1, 1), &[YES], "Put a backup back; what is there now becomes a backup"),
+    command("backup delete", "NAME", (1, 1), &[YES], "Delete a backup for good"),
     command(
         "guide",
         "[TOPIC]",

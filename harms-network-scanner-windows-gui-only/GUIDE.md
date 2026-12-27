@@ -227,7 +227,7 @@ page and on the command line. It is on at first. Profiles keep what they were
 saved with.
 
 Clear settings, Erase all scans
-To start over; see "Where scans are kept". Clearing the settings keeps your
+To start over; see "Start over and backups". Clearing the settings keeps your
 scans, and erasing the scans keeps your settings.
 
 My port lists
@@ -268,6 +268,9 @@ the devices you know.
 
 # Ports and port lists
 
+A port is a numbered door of a device; web pages wait behind 80 and 443, for
+example. "Well-known ports" in this guide says what each number is for.
+
   22,80,8000-8100     these ports
   quick               the 18 ports most often found open (the default):
                       21-23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587, 993,
@@ -304,6 +307,186 @@ computer or in version 1, press "Export lists" and "Import lists", or:
 
   harms-network-scanner-windows-gui-only ports export my-port-lists.json
   harms-network-scanner-windows-gui-only ports import my-port-lists.json
+
+
+# Well-known ports
+
+A port is a numbered door of a device, and each service waits behind its own.
+An open port tells what a device probably does: 9100 is a printer, 3389 a
+Windows computer that allows Remote Desktop. "both" stands for TCP and UDP.
+
+A number is a custom and not a proof. Any program can use any port, so look at
+what the service says as well. The official list of all registered ports is at
+
+  https://www.iana.org/assignments/service-names-port-numbers
+
+    7 TCP  Echo: sends back whatever it gets. Old; switch it off
+    9 TCP  Discard: throws away whatever it gets. Old test service
+   13 TCP  Daytime: tells the date and time as text. Old and rarely needed
+   19 TCP  Chargen: sends endless text. Old, can be abused; switch it off
+   21 TCP  FTP: copying files. Old, sends passwords unprotected
+   22 TCP  SSH: secure command line and file copying, on Linux and routers
+   23 TCP  Telnet: command line without protection. Old devices; use SSH instead
+   25 TCP  SMTP: mail servers pass mail to each other here
+   37 TCP  Time: an old way to set a clock
+   43 TCP  Whois: tells who owns a domain name
+   49 TCP  TACACS: sign-in for people who manage network devices
+   53 both DNS: turns names such as example.com into addresses
+   67 UDP  DHCP server: hands out addresses to devices, often your router
+   68 UDP  DHCP client: where a device receives its address
+   69 UDP  TFTP: simple file copying, for starting devices and phones
+   70 TCP  Gopher: a forerunner of the web
+   79 TCP  Finger: tells who is signed in. Old; switch it off
+   80 TCP  HTTP: web pages without encryption, also of printers and routers
+   81 TCP  HTTP: a second web page, often of cameras
+   88 both Kerberos: sign-in for Windows domains
+  102 TCP  ISO-TSAP: industrial controllers, such as Siemens S7
+  110 TCP  POP3: collecting mail, without encryption
+  111 both RPC bind: tells which port a Linux or Unix service uses, such as NFS
+  113 TCP  Ident: tells which user made a connection. Old
+  119 TCP  NNTP: newsgroups
+  123 UDP  NTP: setting the clock
+  135 TCP  Windows RPC: Windows programs talking to each other
+  137 UDP  NetBIOS names: how old Windows networks find computers by name
+  138 UDP  NetBIOS messages: old Windows networks
+  139 TCP  NetBIOS sessions: Windows file sharing, the old way
+  143 TCP  IMAP: reading mail on the server, without encryption
+  161 UDP  SNMP: reading the state of switches, printers and other devices
+  162 UDP  SNMP alerts: where devices report trouble
+  179 TCP  BGP: internet providers' routers exchanging routes
+  264 TCP  BGMP: some Check Point firewalls
+  389 both LDAP: a directory of users and computers, such as Active Directory
+  427 TCP  SLP: finding services, such as on VMware hosts and old Macs
+  443 both HTTPS: secure web pages; over UDP the newer QUIC
+  445 TCP  SMB: Windows shared folders and printers. Never open to the internet
+  464 TCP  Kerberos passwords: changing a password in a Windows domain
+  465 TCP  SMTPS: sending mail, encrypted
+  500 UDP  IKE: setting up an IPsec VPN
+  502 TCP  Modbus: industrial controllers and meters. Has no password
+  512 TCP  rexec: running commands from afar. Old and unprotected
+  513 TCP  rlogin: remote command line. Old and unprotected
+  514 both rsh over TCP: old, unprotected. Syslog over UDP: collects logs
+  515 TCP  LPD: printing, the old way
+  520 UDP  RIP: routers exchanging routes, the old way
+  543 TCP  klogin: remote command line with Kerberos. Old
+  548 TCP  AFP: file sharing of older Macs
+  554 TCP  RTSP: live video, typically of cameras and recorders
+  587 TCP  Mail submission: mail programs sending mail
+  593 TCP  Windows RPC through the web, such as old Exchange servers
+  623 both IPMI: managing a server even when it is off. Keep it private
+  631 TCP  IPP: printing, the modern way
+  636 TCP  LDAPS: the directory of 389, encrypted
+  646 TCP  LDP: providers' routers
+  830 TCP  NETCONF: configuring routers and switches
+  853 TCP  DNS over TLS: name lookups, encrypted
+  873 TCP  rsync: copying and backing up files, often without a password
+  902 TCP  VMware: managing virtual machines
+  989 TCP  FTPS data: file copying, encrypted
+  990 TCP  FTPS: file copying, encrypted
+  993 TCP  IMAPS: reading mail on the server, encrypted
+  995 TCP  POP3S: collecting mail, encrypted
+ 1025 TCP  Windows RPC: often used by older Windows
+ 1080 TCP  SOCKS: a proxy that passes on connections of others
+ 1194 both OpenVPN: a VPN
+ 1400 TCP  Sonos: speakers
+ 1433 TCP  Microsoft SQL Server: a database
+ 1434 UDP  Microsoft SQL Server: tells which databases there are
+ 1521 TCP  Oracle: a database
+ 1701 UDP  L2TP: a VPN
+ 1720 TCP  H.323: video meetings and internet phones
+ 1723 TCP  PPTP: an old VPN that is no longer safe
+ 1812 UDP  RADIUS: sign-in for Wi-Fi and VPNs
+ 1813 UDP  RADIUS accounting: keeps track of who was connected
+ 1883 TCP  MQTT: messages of smart home and other small devices
+ 1900 UDP  SSDP: how TVs, routers and media players find each other
+ 2000 TCP  Cisco SCCP: Cisco desk phones
+ 2049 TCP  NFS: file sharing of Linux and Unix
+ 2082 TCP  cPanel: managing a website, without encryption
+ 2083 TCP  cPanel: managing a website, encrypted
+ 2121 TCP  FTP on another port
+ 2222 TCP  SSH on another port
+ 2375 TCP  Docker without protection: whoever reaches it owns the computer
+ 2376 TCP  Docker, encrypted
+ 2379 TCP  etcd: the memory of a Kubernetes cluster
+ 3000 TCP  Web pages of programs in development, and Grafana
+ 3128 TCP  Web proxy, such as Squid
+ 3260 TCP  iSCSI: disks over the network
+ 3268 TCP  LDAP global catalog: the directory of a whole Windows forest
+ 3269 TCP  LDAP global catalog, encrypted
+ 3306 TCP  MySQL and MariaDB: databases
+ 3389 both RDP: Windows Remote Desktop. Keep it off the internet
+ 3478 UDP  STUN: helps calls and video through a router
+ 3690 TCP  Subversion: storing source code
+ 3702 UDP  WS-Discovery: how Windows finds printers and cameras
+ 4443 TCP  HTTPS on another port
+ 4500 UDP  IPsec: a VPN through a router
+ 5000 TCP  Web pages, such as Synology storage and programs in development
+ 5001 TCP  Synology storage, encrypted
+ 5060 both SIP: internet phones making calls
+ 5061 TCP  SIP, encrypted
+ 5222 TCP  XMPP: chat
+ 5353 UDP  mDNS: how Apple devices, printers and Chromecasts are found
+ 5355 UDP  LLMNR: how Windows finds computers by name
+ 5357 TCP  WSD: Windows talking to printers and scanners
+ 5432 TCP  PostgreSQL: a database
+ 5555 TCP  ADB: controlling an Android device. Should not be open
+ 5601 TCP  Kibana: web pages about data in Elasticsearch
+ 5666 TCP  NRPE: Nagios watching over a server
+ 5672 TCP  AMQP: messages between programs, such as RabbitMQ
+ 5800 TCP  VNC in a web browser
+ 5900 TCP  VNC: seeing and controlling a screen, also Macs
+ 5901 TCP  VNC: the first extra screen
+ 5902 TCP  VNC: the second extra screen
+ 5903 TCP  VNC: the third extra screen
+ 5984 TCP  CouchDB: a database
+ 5985 TCP  WinRM: managing Windows with PowerShell
+ 5986 TCP  WinRM, encrypted
+ 6000 TCP  X11: windows of Linux programs on another screen
+ 6379 TCP  Redis: a fast database, often without a password
+ 6443 TCP  Kubernetes: managing a cluster of containers
+ 6667 TCP  IRC: chat
+ 7000 TCP  Web pages, and AirPlay on Macs
+ 7001 TCP  WebLogic: Oracle's web server for business programs
+ 7547 TCP  TR-069: your internet provider managing your router
+ 8000 TCP  Web pages, often cameras, recorders and programs in development
+ 8006 TCP  Proxmox: managing virtual machines
+ 8008 TCP  Web pages, such as Chromecast
+ 8009 TCP  Chromecast, or a Tomcat web server
+ 8060 TCP  Roku: media players
+ 8080 TCP  Web pages on the usual second port, and web proxies
+ 8081 TCP  Web pages on another port
+ 8086 TCP  InfluxDB: a database for measurements
+ 8088 TCP  Web pages on another port
+ 8123 TCP  Home Assistant: smart home
+ 8291 TCP  Winbox: managing MikroTik routers
+ 8443 TCP  Secure web pages on the usual second port
+ 8554 TCP  RTSP on another port: live video of cameras
+ 8883 TCP  MQTT, encrypted
+ 8888 TCP  Web pages on another port, such as Jupyter
+ 9000 TCP  Web pages, such as Portainer and SonarQube
+ 9042 TCP  Cassandra: a database
+ 9090 TCP  Web pages, such as Prometheus and Linux Cockpit
+ 9091 TCP  Web pages, such as the Transmission download program
+ 9100 TCP  Printers: takes print jobs directly
+ 9200 TCP  Elasticsearch: a search database, often without a password
+ 9389 TCP  Active Directory: managing it with PowerShell
+ 9443 TCP  Secure web pages on another port, such as Portainer
+ 9999 TCP  Various programs, such as Abyss Web Server
+10000 TCP  Webmin: managing a Linux server in the browser
+10050 TCP  Zabbix agent: lets Zabbix watch this computer
+10051 TCP  Zabbix server: collects the reports
+10250 TCP  Kubernetes: managing the containers of one computer
+11211 both Memcached: a fast store without a password. Keep it private
+15672 TCP  RabbitMQ: its web page
+27017 TCP  MongoDB: a database
+32400 TCP  Plex: a media server
+37777 TCP  Dahua: cameras and recorders
+47001 TCP  WinRM: managing Windows
+49152 TCP  Windows gives this one to any service that asks, up from here
+49153 TCP  As 49152
+49154 TCP  As 49152
+51413 TCP  BitTorrent: the Transmission download program
+51820 UDP  WireGuard: a VPN
 
 
 # What the results mean
@@ -571,17 +754,37 @@ Paste a Windows path in the address bar of File Explorer to go there. Settings
 hold your profiles and port lists. To make a backup, copy both files while the
 program is closed.
 
-To begin again, use "Clear settings" or "Erase all scans" on the Settings page.
-Each says what will be lost, asks first, and puts a backup beside the file, with
-the date in its name. On the command line, without --yes they only say what would
-be lost:
+# Start over and backups
 
-  harms-network-scanner-windows-gui-only clear settings
+"Clear settings" on the Settings page forgets your profiles, port lists and
+preferences. "Erase all scans" empties the history and its schedules. Each says
+what will be lost, asks first, and makes a backup.
+
+The program shows the place of the backup, such as
+
+  C:\Users\You\AppData\Local\harms-network-scanner-windows-gui-only\
+    scans-backup-2026-12-27.db
+
+"Backups" on the same page lists them all.
+
+  Restore   puts a backup back. What you have at that moment is replaced, and
+            becomes a backup itself, so you can change your mind
+  Delete    destroys a backup for good. If nobody may see the old scans again,
+            erase them and then delete every backup of them here
+
+A backup from another computer appears in the list when you copy it to the same
+folder and its name starts with scans-backup- or settings-backup-.
+
+On the command line, without --yes these only say what would happen:
+
+  harms-network-scanner-windows-gui-only clear settings --yes
   harms-network-scanner-windows-gui-only clear history --yes
+  harms-network-scanner-windows-gui-only backup list
+  harms-network-scanner-windows-gui-only backup restore scans-backup-2026-12-27.db --yes
+  harms-network-scanner-windows-gui-only backup delete scans-backup-2026-12-27.db --yes
 
-To get a backup back, close the program, delete or rename scans.db or
-settings.json, and give the backup that name. To destroy the scans for good,
-delete the backup too.
+
+# Files
 
 To keep both files in a folder of your choice, start the program with
 --data-dir, and use the same folder each time:

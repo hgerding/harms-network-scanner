@@ -494,8 +494,12 @@ impl Table {
 
     /// The first cell of the first selected row.
     pub fn selected_name(&self) -> Option<String> {
+        self.selected_cell(0)
+    }
+
+    pub fn selected_cell(&self, column: usize) -> Option<String> {
         let place = *self.selected_places().first()?;
-        self.rows.borrow().get(place)?.cells.first().cloned()
+        self.rows.borrow().get(place)?.cells.get(column).cloned()
     }
 
     /// The devices of the selected rows.

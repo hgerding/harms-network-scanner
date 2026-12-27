@@ -1,5 +1,6 @@
 //! Scanning, storage and comparison. This library knows nothing about any user interface.
 
+pub mod backups;
 pub mod compare;
 mod db;
 mod discover;

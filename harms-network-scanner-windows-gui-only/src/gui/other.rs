@@ -5,9 +5,9 @@ use harms_network_scanner_windows_gui_only::{Error, net, report};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use super::win::{BAD, Control, GOOD, MUTED, Table, TableRow, ask, copy_text};
+use super::win::{BAD, Control, GOOD, MUTED, Table, TableRow, ask, copy_text, message, open_outside};
 use super::{App, EDGE, Layout, Page, button, id, label};
-use crate::guide::topics;
+use crate::guide::{PORT_PAGE, PORT_REGISTRY, topics};
 use crate::outside;
 
 const SHOW_COMMAND: &str = "Show &command line";
@@ -18,6 +18,8 @@ pub struct OtherPages {
     pub adapters: Table,
     topics: Control,
     pub topic: Control,
+    /// Opens the official list of ports; only there on the page about ports.
+    registry: Control,
     headings: [Control; 5],
     profile_actions: [Control; 2],
     repeat: [Control; 4],
@@ -102,6 +104,7 @@ impl OtherPages {
             ],
             adapter_notes: label(adapters, "", id::MUTED),
             topics: Control::new(guide, "LISTBOX", "Topics", topics_style, 0, id::TOPICS),
+            registry: button(guide, "Open the official list", id::PORT_REGISTRY),
             topic: Control::new(guide, "EDIT", "", guide_style, 0, 0),
         };
         new.show_commands(false);
@@ -136,6 +139,12 @@ impl App {
         self.show_topic();
     }
 
+    pub fn open_port_registry(&self) {
+        if !open_outside(self.main.0, PORT_REGISTRY, "") {
+            message(self.main.0, &format!("Windows could not open {PORT_REGISTRY}."), MB_ICONWARNING);
+        }
+    }
+
     pub fn show_topic(&self) {
         if self.other.topics.chosen_line().is_none() {
             self.other.topics.choose_line(0);
@@ -143,6 +152,7 @@ impl App {
         if let Some((title, text)) = self.other.topics.chosen_line().and_then(|i| topics().nth(i)) {
             self.other.headings[3].set_text(title);
             self.other.topic.set_text(text);
+            self.other.registry.show(title == PORT_PAGE);
         }
     }
 
@@ -184,7 +194,8 @@ impl App {
         to.put(p.adapter_actions[1], EDGE + 168, height - 82, 90, 32);
         to.put(p.adapter_notes, EDGE, height - 40, width, 40);
 
-        to.put(p.headings[3], EDGE + 214, 18, width - 214, 36);
+        to.put(p.headings[3], EDGE + 214, 18, width - 214 - 190, 36);
+        to.put(p.registry, EDGE + width - 180, 18, 180, 32);
         to.put(p.topics, EDGE, 24, 190, height - 24);
         p.topics.set_line_height(to.px(30));
         to.put(p.topic, EDGE + 214, 64, width - 214, height - 64);
