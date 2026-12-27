@@ -1,3 +1,5 @@
+<img src="logo/logo.svg" width="128" alt="A train track running into the distance, with yellow and black striped rails">
+
 # Harms Network Scanner Windows GUI Only
 
 Finds the devices on a network and their open ports, remembers every scan, and shows what changed.
@@ -84,7 +86,7 @@ this folder is the larger part of an audit. Look at these files first:
 | `src/gui/win.rs`, `src/gui/mod.rs` | Call Windows directly for the window |
 | `src/json.rs`, `src/args.rs` | Read the settings file, imported lists and the command line |
 | `src/makers.rs` | Starts `curl` from the system to fetch the list of adapter makers from IEEE, only when asked |
-| `build.rs` | Runs while compiling. Only adds `app.manifest` to the program |
+| `build.rs` | Runs while compiling. Only adds `app.manifest` and the logo to the program |
 
 Direct calls to the system are the lines marked `unsafe`. They are only in `src/sys/`, `src/db.rs`,
 `src/gui/win.rs` and `src/gui/mod.rs`; the rest is checked by the compiler.

@@ -175,7 +175,8 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
     let store = Store::open(&paths.database)
         .with_context(|| format!("could not open the scan history at {}", paths.database.display()))?;
     let browser_data = paths.database.with_file_name("window");
-    let window = WindowBuilder::new().with_title(DISPLAY_NAME).with_inner_size(LogicalSize::new(1180.0, 780.0));
+    let window =
+        with_logo(WindowBuilder::new()).with_title(DISPLAY_NAME).with_inner_size(LogicalSize::new(1180.0, 780.0));
     let config = WindowConfig::new()
         .with_window(window)
         .with_menu(None)
@@ -183,6 +184,21 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
         .with_custom_head(format!("<style>{}</style>", include_str!("style.css")));
     LaunchBuilder::desktop().with_cfg(config).with_context(Services { store, paths }).launch(Root);
     Ok(())
+}
+
+/// The logo is part of the program file, with the number that build.rs gives it.
+#[cfg(windows)]
+fn with_logo(window: WindowBuilder) -> WindowBuilder {
+    use dioxus::desktop::tao::dpi::PhysicalSize;
+    use dioxus::desktop::tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+    use dioxus::desktop::tao::window::Icon;
+    let logo = |size| Icon::from_resource(1, Some(PhysicalSize::new(size, size))).ok();
+    window.with_window_icon(logo(32)).with_taskbar_icon(logo(40))
+}
+
+#[cfg(not(windows))]
+fn with_logo(window: WindowBuilder) -> WindowBuilder {
+    window.with_window_icon(dioxus::desktop::icon_from_memory(include_bytes!("../../logo/logo.png")).ok())
 }
 
 #[component]

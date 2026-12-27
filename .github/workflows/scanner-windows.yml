@@ -41,6 +41,18 @@ jobs:
           $app scan 127.0.0.1 -p 130-140,445,1 --name self
           $app scan 127.0.0.1 -p 130-140,445,1 --diff -q
           $app show -o csv
+      - name: The program file has the logo
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $icon = [Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path target/release/harms-network-scanner.exe)).ToBitmap()
+          $yellow = 0
+          foreach ($x in 0..($icon.Width - 1)) { foreach ($y in 0..($icon.Height - 1)) {
+            $c = $icon.GetPixel($x, $y)
+            if ($c.R -gt 200 -and $c.G -gt 150 -and $c.B -lt 80) { $yellow++ }
+          } }
+          "$($icon.Width) x $($icon.Height), $yellow yellow points"
+          if ($yellow -lt 30) { exit 1 }
       - name: A SYN scan without Npcap says what to install
         run: |
           app="target/release/harms-network-scanner.exe --data-dir $RUNNER_TEMP/scanner"

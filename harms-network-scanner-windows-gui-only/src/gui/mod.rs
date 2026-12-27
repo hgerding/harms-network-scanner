@@ -28,7 +28,6 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F, VK_F1, VK_SHIFT, VK_TAB};
-use windows_sys::Win32::UI::Shell::{SHGSI_ICON, SHGetStockIconInfo, SHSTOCKICONINFO, SIID_MYNETWORK};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use win::{
@@ -213,15 +212,18 @@ fn open(paths: Paths, store: Store, settings: Settings, report: &Report) -> Resu
         InitCommonControlsEx(&kinds);
 
         let instance = GetModuleHandleW(null());
-        let mut icon: SHSTOCKICONINFO = std::mem::zeroed();
-        icon.cbSize = size_of::<SHSTOCKICONINFO>() as u32;
-        SHGetStockIconInfo(SIID_MYNETWORK, SHGSI_ICON, &mut icon);
+        // The logo is part of the program, with the number that build.rs gives it.
+        let logo = |width, height| {
+            let (width, height) = (GetSystemMetrics(width), GetSystemMetrics(height));
+            LoadImageW(instance, std::ptr::without_provenance(1), IMAGE_ICON, width, height, LR_SHARED)
+        };
         let names = [wide(MAIN_CLASS), wide(PAGE_CLASS)];
         let mut class: WNDCLASSEXW = std::mem::zeroed();
         class.cbSize = size_of::<WNDCLASSEXW>() as u32;
         class.hInstance = instance;
         class.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
-        class.hIcon = icon.hIcon;
+        class.hIcon = logo(SM_CXICON, SM_CYICON);
+        class.hIconSm = logo(SM_CXSMICON, SM_CYSMICON);
         class.lpfnWndProc = Some(main_window);
         class.lpszClassName = names[0].as_ptr();
         RegisterClassExW(&class);
