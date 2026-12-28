@@ -4,6 +4,25 @@ Scan only networks you own or have written permission to test.
 See "Responsible use" in this guide.
 
 
+CHECK THE RESULTS YOURSELF
+
+The results are a guide, not proof, and they are not always accurate. Check
+them yourself before you rely on them, for example before you change a firewall,
+unplug a device or report a problem.
+
+  - A device or a port can be missed. A firewall may not answer, a device may be
+    asleep, and an answer can get lost on a busy or slow network. See "Why a
+    device does not show up".
+  - The service is the usual one for that port number. Another program may be
+    using the port.
+  - The kind of device is a guess, and the maker comes from the MAC address,
+    which can be changed.
+  - A scan shows one moment. A minute later the network can look different.
+
+An open port is not a fault by itself, and a scan without findings does not
+mean that a network is safe.
+
+
 START
 
 Run the program without arguments, or double-click it, to open the window.
@@ -416,6 +435,68 @@ Ports
 The service name is only the usual use of that port number. The banner is what
 the service really said. Text is sent only to plain web ports; other ports are
 just listened to.
+
+
+WHY A DEVICE DOES NOT SHOW UP
+
+Only devices that answered are listed. A missing one did not answer, or the
+program did not ask it or does not show it. These are the usual reasons.
+
+The device itself
+  - It is turned off, unplugged or still starting. Turn it on and scan again.
+  - It is asleep. Phones, tablets, laptops and devices with a battery often stop
+    answering to save power. Wake it up and scan again.
+  - Its Wi-Fi is off, or it is out of range or on another Wi-Fi network.
+  - A bad cable, a wrong Wi-Fi password or a wrong address keeps it off the
+    network. See if the device itself can reach the network.
+  - It allows only a few connections or is too busy to answer. Scan again later.
+
+The address
+  - Its address is not in the range you scan. Look the address up on the device,
+    or in the list of devices that most routers have.
+  - The router gave it a new address. Scan the whole network, not one address.
+  - Two devices use the same address. Then only one of them shows, or they take
+    turns. Give one of them another address.
+  - It has only an IPv6 address. Use "Find IPv6 devices"; see "IPv6".
+
+The network
+  - It is on another network: a guest Wi-Fi, a separate network for cameras or
+    phones (a VLAN), or a second router. Add that network to the targets, or run
+    the program on a computer in that network.
+  - The Wi-Fi keeps its devices apart, as guest networks usually do. The setting
+    in the router is often called "client isolation" or "AP isolation".
+  - The scan leaves through the wrong adapter, such as a VPN or a virtual one.
+    Choose the right one in "Send from" under More options, or turn off the VPN.
+  - The network is slow or loses answers, as weak Wi-Fi does. Raise the timeout
+    and the retries, and lower "Probes at once"; see "Speed and accuracy".
+
+A firewall
+  - The device ignores questions. On your own network ARP finds it anyway; see
+    "ARP, for devices that hide". Behind a router or a VPN there is no ARP, and
+    the device shows only if it answers ping or has a port that answers. Scan
+    more ports there, and leave "Port-scan silent addresses too" on.
+  - A firewall between you and the device blocks the scan. Some also block your
+    computer for a while once they notice a scan.
+  - Security software on your own computer can stop the scan too.
+  - macOS asks if the program may find devices on your local network. Without
+    that permission every device there stays silent.
+
+The settings of this program
+  - The address is in "Leave out". Your gateway, which is your router or
+    firewall, is there from the start. See "The scan page".
+  - "Only show devices with open ports" is on. It says how many it hides. A device
+    without open ports among those you scanned is still there.
+  - There is still something in the search box above the results.
+  - "Find hosts" is set to "ARP only" or "TCP only", which finds fewer devices
+    than "Automatically". ARP alone finds nothing behind a router.
+  - "Port-scan silent addresses too" is off, so a silent address gets no second
+    chance.
+  - The scan was stopped before it was finished.
+
+To find out which it is, scan only that address with "Port-scan silent addresses
+too" on, and look for the device in the list of your router. If other devices
+answer and this one does not, the cause is most likely the device or its
+address. If nothing answers, look at the network and the adapter first.
 
 
 THE SCAN PAGE

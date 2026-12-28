@@ -284,5 +284,5 @@ fn in_sentence(title: &str) -> String {
     for word in ["ARP", "SYN"] {
         text = text.replace(&word.to_lowercase(), word);
     }
-    text.replace("Arp", "ARP").replace("Syn", "SYN")
+    text.replace("Arp", "ARP").replace("Syn", "SYN").replace("Ipv6", "IPv6").replace("Mac ", "MAC ")
 }
