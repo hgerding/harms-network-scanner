@@ -1,4 +1,4 @@
-HARMS NETWORK SCANNER: USER GUIDE
+HARM'S NETWORK SCANNER: USER GUIDE
 
 Scan only networks you own or have written permission to test.
 See "Responsible use" in this guide.
@@ -424,6 +424,9 @@ The page opens the way you left it. "Reset" goes back to the defaults, and under
 Settings you can choose to start with the defaults every time. Neither touches
 your profiles, port lists and saved scans. "Scan again" in the History fills in
 the settings of an old scan.
+
+The box "Before you scan" comes up each time the program opens, until you tick
+"Do not show this again" in it. A check mark under Settings brings it back.
 
 Leave out holds addresses that must not be scanned. A new setup has your gateway
 here: the router or firewall that connects your network. Some firewalls block a

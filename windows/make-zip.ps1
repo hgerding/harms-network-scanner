@@ -31,7 +31,7 @@ Copy-Item $program $folder
 Copy-Item LICENSE "$folder\LICENSE.txt"
 Copy-Item CRATES.md "$folder\CRATES.txt"
 @"
-Harms Network Scanner $version
+Harm's Network Scanner $version
 
 Unpack this folder anywhere and double-click $name.exe. Nothing is installed.
 

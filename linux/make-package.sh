@@ -10,6 +10,11 @@ folder="$target/$name-linux"
 # In folders of their own, so that no compile undoes another. The names of your own folders are left out.
 CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=home$(printf '\037')--remap-path-prefix=$PWD=$name$(printf '\037')-Clink-arg=-Wl,-rpath,\$ORIGIN"
 export CARGO_ENCODED_RUSTFLAGS
+# Systems also differ in their version of OpenSSL. The window contains code for it that it never uses, so
+# that goes into the program where the files for it are installed.
+if [ -e "$(pkg-config --variable=libdir libssl)/libssl.a" ]; then
+  export OPENSSL_STATIC=1
+fi
 cargo build --release --locked --target-dir "$target/window"
 cargo build --release --locked --target-dir "$target/terminal" --no-default-features
 

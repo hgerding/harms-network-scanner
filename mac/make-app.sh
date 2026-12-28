@@ -27,7 +27,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Harms Network Scanner</string>
+  <key>CFBundleName</key><string>Harm's Network Scanner</string>
   <key>CFBundleIdentifier</key><string>io.github.hgerding.harms-network-scanner</string>
   <key>CFBundleExecutable</key><string>harms-network-scanner</string>
   <key>CFBundleIconFile</key><string>logo</string>

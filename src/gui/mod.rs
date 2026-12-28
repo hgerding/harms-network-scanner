@@ -254,7 +254,8 @@ fn Root() -> Element {
         (Tab::Settings, "Settings"),
         (Tab::Guide, "Guide"),
     ];
-    let show_notice = !app.config.read().notice_dismissed;
+    // Only as the window opens, not when the setting is changed later.
+    let show_notice = use_hook(|| !app.config.peek().notice_dismissed);
     let progress = app.live.read().progress;
     rsx! {
         div { class: "app",
@@ -362,31 +363,35 @@ fn Notice() -> Element {
                 div { class: "name", "{DISPLAY_NAME}" }
                 h2 { id: "notice-title", "Before you scan" }
                 p { "{NOTICE}" }
-                label { class: "check",
-                    input {
-                        r#type: "checkbox",
-                        checked: never_again(),
-                        onchange: move |e| never_again.set(e.checked()),
-                    }
-                    "Do not show this again"
-                }
-                button {
-                    class: "primary",
-                    onclick: move |_| {
-                        open.set(false);
-                        if never_again() {
-                            app.update_config(|c| {
-                                c.notice_dismissed = true;
-                                Ok(())
-                            });
-                        }
-                    },
-                    "OK"
-                }
                 div {
                     class: "logo",
                     aria_hidden: "true",
                     dangerous_inner_html: include_str!("../../logo/logo.svg"),
+                }
+                div { class: "ends",
+                    // Not a label: a click on the words, such as to copy them, must not tick the box.
+                    div { class: "check",
+                        input {
+                            r#type: "checkbox",
+                            aria_labelledby: "notice-again",
+                            checked: never_again(),
+                            onchange: move |e| never_again.set(e.checked()),
+                        }
+                        span { id: "notice-again", "Do not show this again" }
+                    }
+                    button {
+                        class: "primary",
+                        onclick: move |_| {
+                            open.set(false);
+                            if never_again() {
+                                app.update_config(|c| {
+                                    c.notice_dismissed = true;
+                                    Ok(())
+                                });
+                            }
+                        },
+                        "OK"
+                    }
                 }
             }
         }

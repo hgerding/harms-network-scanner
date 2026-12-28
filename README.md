@@ -1,6 +1,6 @@
 <img src="logo/logo.svg" width="128" alt="A train track running into the distance, with yellow and black striped rails">
 
-# Harms Network Scanner
+# Harm's Network Scanner
 
 A complete network and port scanner in Rust with a desktop window, a scriptable command line and a
 history that shows what changed.

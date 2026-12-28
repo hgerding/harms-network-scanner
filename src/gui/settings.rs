@@ -32,7 +32,17 @@ pub fn Page() -> Element {
                     });
                 },
             }
-            p { class: "muted", "Without the check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once." }
+            Check {
+                label: "Show the box \"Before you scan\"",
+                checked: !config.notice_dismissed,
+                onchange: move |on: bool| {
+                    app.update_config(|c| {
+                        c.notice_dismissed = !on;
+                        Ok(())
+                    });
+                },
+            }
+            p { class: "muted", "Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once." }
         }
         section { class: "panel",
             h2 { "Your router or firewall" }

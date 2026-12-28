@@ -48,7 +48,7 @@ jobs:
             'dnf install -y -q webkit2gtk4.1 > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
       - name: The small program opens the window
         run: |
-          xvfb-run -a sh -c 'target/harms-network-scanner-linux/harms-network-scanner --data-dir /tmp/w & sleep 12; xdotool search --name "Harms Network Scanner"'
+          xvfb-run -a sh -c 'target/harms-network-scanner-linux/harms-network-scanner --data-dir /tmp/w & sleep 12; xdotool search --name "Harm.s Network Scanner"'
           pkill -f harms-network-scanner-window || true
       - uses: actions/upload-artifact@v4
         with:
