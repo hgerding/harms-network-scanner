@@ -182,7 +182,7 @@ pub fn common(proto: Proto) -> impl Iterator<Item = u16> {
 }
 
 pub fn speaks_https(port: u16) -> bool {
-    name(Proto::Tcp, port).is_some_and(|n| n.starts_with("https"))
+    name(Proto::Tcp, port).is_some_and(|n| n.starts_with("https") || n == "proxmox-https")
 }
 
 pub fn speaks_http(port: u16) -> bool {
