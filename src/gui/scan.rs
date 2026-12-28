@@ -17,7 +17,7 @@ use super::device::Address;
 use super::history::View;
 use super::table::{Heads, Search, use_sorting};
 use super::worker::Request;
-use super::{App, Tab};
+use super::{App, Before, Tab};
 use crate::cli::{PORT_PAGE, SYN_PAGE};
 
 /// More rows than this make the window slow; the saved scan always has all of them.
@@ -219,14 +219,11 @@ fn Targets() -> Element {
     let (mut form, mut refilled) = (app.form, app.refilled);
     let mut help = use_signal(|| false);
     // The field belongs to the person typing, so emptying it means making a new one.
-    let mut emptied = use_signal(|| 0u32);
+    let mut emptied = app.retargeted;
     let value = form.peek().targets.clone();
     let empty = form.read().targets.is_empty();
     let mut looking = use_signal(|| false);
-    let mut outcome = use_signal(|| None::<String>);
-    // The setup that the found devices changed: targets, adapter and what to leave out.
-    let mut before = use_signal(|| None::<(String, String, String)>);
-    let mut filled_in = use_signal(String::new);
+    let (mut outcome, mut before, mut filled_in) = (app.outcome, app.before, app.filled_in);
     let find_ipv6 = move |_| async move {
         looking.set(true);
         outcome.set(None);
@@ -246,7 +243,8 @@ fn Targets() -> Element {
                 // Asked twice in a row, the ones to put back are still those from before.
                 if !old.trim().is_empty() && old != *filled_in.peek() {
                     let now = form.peek();
-                    before.set(Some((old, now.interface.clone(), now.exclude.clone())));
+                    let adapter = Some((now.interface.clone(), now.exclude.clone()));
+                    before.set(Some(Before { targets: old, adapter }));
                 }
                 filled_in.set(form.peek().targets.clone());
                 emptied += 1;
@@ -305,6 +303,26 @@ fn Targets() -> Element {
                     oninput: move |e| form.write().targets = e.value(),
                 }
             }
+            if let Some(Before { targets, adapter }) = before() {
+                button {
+                    class: "small back",
+                    title: "{targets}",
+                    onclick: move |_| {
+                        form.with_mut(|form| {
+                            form.targets.clone_from(&targets);
+                            if let Some((interface, exclude)) = &adapter {
+                                form.interface.clone_from(interface);
+                                form.exclude.clone_from(exclude);
+                            }
+                        });
+                        emptied += 1;
+                        refilled += 1;
+                        before.set(None);
+                        outcome.set(None);
+                    },
+                    "↩ Put the earlier targets back"
+                }
+            }
             div { class: "row spaced",
                 button {
                     class: "small",
@@ -315,24 +333,6 @@ fn Targets() -> Element {
                 }
                 if let Some(text) = outcome() {
                     span { class: "muted", role: "status", "{text}" }
-                }
-                if let Some((targets, adapter, exclude)) = before() {
-                    button {
-                        class: "small",
-                        title: "{targets}",
-                        onclick: move |_| {
-                            form.with_mut(|form| {
-                                form.targets.clone_from(&targets);
-                                form.interface.clone_from(&adapter);
-                                form.exclude.clone_from(&exclude);
-                            });
-                            emptied += 1;
-                            refilled += 1;
-                            before.set(None);
-                            outcome.set(None);
-                        },
-                        "Put the earlier targets back"
-                    }
                 }
             }
         }
@@ -542,7 +542,7 @@ fn SendFrom() -> Element {
         div { class: "field",
             select {
                 id: "send-from",
-                onchange: move |e| app.choose_adapter(&e.value()),
+                onchange: move |e| app.choose_network(&e.value()),
                 option { value: "", selected: chosen.is_empty(), "{automatic}" }
                 if missing { option { value: "{chosen}", selected: true, "{chosen}" } }
                 for (name, label) in list {

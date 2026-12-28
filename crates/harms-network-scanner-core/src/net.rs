@@ -72,6 +72,12 @@ impl Interface {
             .map(|spec: crate::target::TargetSpec| spec.canonical())
     }
 
+    /// The block to scan when this adapter is chosen. Some VPNs give a computer one address and no
+    /// network around it, and scanning only itself is not what anyone means by choosing them.
+    pub fn own_network(&self) -> Option<String> {
+        self.suggested_target().filter(|target| target.contains('/'))
+    }
+
     /// For choosing an adapter: people know their address range better than the adapter's name.
     pub fn with_range(&self) -> String {
         let own = self.networks.first().map(|n| n.address.to_string());
@@ -394,6 +400,22 @@ pub fn gateway_to_leave_out(list: &[Interface], adapter: &str) -> String {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn network_of_an_adapter() {
+        let own = |address: &str, prefix| {
+            let networks = vec![
+                Network { address: "fe80::1".parse().unwrap(), prefix: 64 },
+                Network { address: address.parse().unwrap(), prefix },
+                Network { address: "172.16.0.1".parse().unwrap(), prefix: 24 },
+            ];
+            Interface { up: true, networks, ..Default::default() }.own_network()
+        };
+        assert_eq!(own("10.10.0.7", 16).as_deref(), Some("10.10.0.0/16"));
+        assert_eq!(own("192.168.1.7", 24).as_deref(), Some("192.168.1.0/24"));
+        assert_eq!(own("100.64.0.3", 32), None);
+        assert_eq!(Interface { up: true, ..Default::default() }.own_network(), None);
+    }
 
     #[test]
     fn membership_follows_the_prefix() {

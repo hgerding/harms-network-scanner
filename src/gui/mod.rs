@@ -54,6 +54,14 @@ struct App {
     loaded: Signal<u64>,
     /// Goes up when only "Leave out" is replaced, for the same reason.
     refilled: Signal<u64>,
+    /// Goes up when only the targets are replaced.
+    retargeted: Signal<u64>,
+    /// The targets that the program filled in last, to tell them from typed ones.
+    filled_in: Signal<String>,
+    /// Typed targets that filled in ones took the place of.
+    before: Signal<Option<Before>>,
+    /// What happened when targets were filled in.
+    outcome: Signal<Option<String>>,
     /// The page of the guide that is open.
     topic: Signal<usize>,
     config: Signal<Config>,
@@ -71,6 +79,13 @@ struct App {
     adapters: Signal<Vec<net::Interface>>,
 }
 
+#[derive(Clone, PartialEq)]
+struct Before {
+    targets: String,
+    /// The adapter and what to leave out, where those changed along with the targets.
+    adapter: Option<(String, String)>,
+}
+
 impl App {
     fn report(mut self, error: impl std::fmt::Display) {
         self.message.set(Some(error.to_string()));
@@ -80,6 +95,8 @@ impl App {
     fn load(mut self, profile: &str, settings: ScanSettings) {
         self.profile.set(profile.to_string());
         self.form.set(settings);
+        self.before.set(None);
+        self.outcome.set(None);
         self.loaded += 1;
     }
 
@@ -109,6 +126,34 @@ impl App {
             }
         });
         self.refilled += 1;
+    }
+
+    /// The person chose an adapter, so its own network takes the place of the targets. What was
+    /// typed there can be put back. An adapter without a network leaves the targets alone.
+    fn choose_network(mut self, name: &str) {
+        self.choose_adapter(name);
+        let (adapter, target, known) = {
+            let list = self.adapters.peek();
+            let adapter = net::chosen_or_default(name, &list);
+            let known: Vec<_> = list.iter().filter_map(net::Interface::suggested_target).collect();
+            (adapter.map(|i| i.name.clone()), adapter.and_then(net::Interface::own_network), known)
+        };
+        let Some(target) = target else {
+            self.outcome.set(Some("This adapter has no network of its own, so the targets stay as they were.".into()));
+            return;
+        };
+        let now = std::mem::replace(&mut self.form.write().targets, target.clone());
+        let typed = match self.before.take() {
+            Some(before) if now == *self.filled_in.peek() => before.targets,
+            _ => now,
+        };
+        // The network of an adapter comes back by choosing that adapter.
+        if !typed.trim().is_empty() && !known.iter().any(|network| network == typed.trim()) {
+            self.before.set(Some(Before { targets: typed, adapter: None }));
+        }
+        self.outcome.set(Some(format!("The network of \"{}\" is filled in.", adapter.unwrap_or_default())));
+        self.filled_in.set(target);
+        self.retargeted += 1;
     }
 
     /// After the settings are cleared or replaced.
@@ -220,6 +265,10 @@ fn Root() -> Element {
         loaded: use_signal(|| 0),
         topic: use_signal(|| 0),
         refilled: use_signal(|| 0),
+        retargeted: use_signal(|| 0),
+        filled_in: use_signal(String::new),
+        before: use_signal(|| None),
+        outcome: use_signal(|| None),
         config: use_signal(|| loaded.clone().unwrap_or_default()),
         live: use_signal(Live::default),
         running: use_signal(|| None),

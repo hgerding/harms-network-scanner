@@ -186,67 +186,70 @@ pub fn Profiles() -> Element {
 #[component]
 pub fn Adapters() -> Element {
     let app: App = use_context();
-    let (mut form, mut tab) = (app.form, app.tab);
+    let (mut adapters, mut tab) = (app.adapters, app.tab);
     let sorting = use_sorting();
     let mut found = use_resource(|| async {
         let list = blocking(|| Ok(net::interfaces())).await.map_err(|e| e.to_string())?;
         Ok::<_, String>((list, net::capabilities().await))
     });
     rsx! {
-        section { class: "panel table",
-            div { class: "row",
-                h2 { "Network adapters" }
-                Search { sorting, hint: "Search the adapters" }
-                button { class: "push", onclick: move |_| found.restart(), "Refresh" }
-            }
-            match &*found.read() {
-                None => rsx! { p { class: "muted", "Looking…" } },
-                Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
-                Some(Ok((list, can))) => rsx! {
-                    table {
-                        Heads { sorting, names: &["Adapter", "State", "Addresses", "Gateway", "Notes", ""] }
-                        tbody {
-                            for i in sorting.apply(list.clone(), |i| {
-                                let addresses: Vec<_> = i.networks.iter().map(|n| format!("{}/{}", n.address, n.prefix)).collect();
-                                let gateways: Vec<_> = i.gateways.iter().map(ToString::to_string).collect();
-                                let notes = format!("{} {}", if i.default { "default route" } else { "" }, i.notes.join(" "));
-                                vec![i.name.clone(), i.state.clone(), addresses.join(" "), gateways.join(" "), notes, i.label.clone()]
-                            }) {
-                                tr { key: "{i.index}",
-                                    td { class: "wrap",
-                                        "{i.name}"
-                                        if i.label != i.name { div { class: "muted", "{i.label}" } }
-                                    }
-                                    td { "{i.state}" }
-                                    td { class: "mono", for n in i.networks.iter() { div { "{n.address}/{n.prefix}" } } }
-                                    td { class: "mono", for g in i.gateways.iter() { div { "{g}" } } }
-                                    td {
-                                        if i.default { div { "default route" } }
-                                        for note in i.notes.iter() { div { "{note}" } }
-                                    }
-                                    td {
-                                        if let Some(target) = i.suggested_target() {
-                                            button {
-                                                onclick: move |_| {
-                                                    form.write().targets = target.clone();
-                                                    app.choose_adapter(&i.name);
-                                                    tab.set(Tab::Scan);
-                                                },
-                                                "Scan this network"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    for note in can.notes.iter() {
-                        p { class: "muted", "Note: {note}." }
-                    }
-                },
-            }
-        }
+           section { class: "panel table",
+               div { class: "row",
+                   h2 { "Network adapters" }
+                   Search { sorting, hint: "Search the adapters" }
+                   button { class: "push", onclick: move |_| found.restart(), "Refresh" }
+               }
+               match &*found.read() {
+                   None => rsx! { p { class: "muted", "Looking…" } },
+                   Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
+                   Some(Ok((list, can))) => rsx! {
+                       table {
+                           Heads { sorting, names: &["Adapter", "State", "Addresses", "Gateway", "Notes", ""] }
+                           tbody {
+                               for i in sorting.apply(list.clone(), |i| {
+                                   let addresses: Vec<_> = i.networks.iter().map(|n| format!("{}/{}", n.address, n.prefix)).collect();
+                                   let gateways: Vec<_> = i.gateways.iter().map(ToString::to_string).collect();
+                                   let notes = format!("{} {}", if i.default { "default route" } else { "" }, i.notes.join(" "));
+                                   vec![i.name.clone(), i.state.clone(), addresses.join(" "), gateways.join(" "), notes, i.label.clone()]
+                               }) {
+                                   tr { key: "{i.index}",
+                                       td { class: "wrap",
+                                           "{i.name}"
+                                           if i.label != i.name { div { class: "muted", "{i.label}" } }
+                                       }
+                                       td { "{i.state}" }
+                                       td { class: "mono", for n in i.networks.iter() { div { "{n.address}/{n.prefix}" } } }
+                                       td { class: "mono", for g in i.gateways.iter() { div { "{g}" } } }
+                                       td {
+                                           if i.default { div { "default route" } }
+                                           for note in i.notes.iter() { div { "{note}" } }
+                                       }
+                                       td {
+                                           if i.own_network().is_some() {
+                                               button {
+                                                   onclick: move |_| {
+                                                       // This list may be newer than the one on the Scan page.
+                                                       if let Some(Ok((list, _))) = &*found.peek() {
+    adapters.set(list.clone());
     }
+                                                       app.choose_network(&i.name);
+                                                       tab.set(Tab::Scan);
+                                                   },
+                                                   "Scan this network"
+                                               }
+                                           }
+                                       }
+                                   }
+                               }
+                           }
+                       }
+                       for note in can.notes.iter() {
+                           p { class: "muted", "Note: {note}." }
+                       }
+                   },
+               }
+           }
+       }
 }
 
 #[component]

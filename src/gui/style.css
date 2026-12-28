@@ -117,3 +117,6 @@ button.chosen, button.chosen:hover:not(:disabled) { background: var(--accent); b
 .topics button.current { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
 .small-text { font-size: 11px; }
 .maker { max-width: 190px; padding-right: 12px; }
+
+/* Easy to see, because it takes back something the program did by itself. */
+.back { display: block; margin: 0 0 8px; border-color: currentColor; color: var(--accent); font-weight: 600; }
