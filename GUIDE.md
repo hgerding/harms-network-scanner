@@ -767,3 +767,139 @@ LIMITS
   An IPv6 network cannot be tried address by address; see "IPv6".
   MAC addresses appear for hosts on your own segment, on Windows,
   Linux, macOS and OpenBSD.
+
+
+HOW SCANNING WORKS
+
+You do not need this to use the program. It explains in short what happens when
+you scan, and why two devices, or two computers, can give different results.
+
+TCP/IP, the language of networks
+  Devices on a network send each other small pieces of data, called packets.
+  TCP/IP is the set of rules for that. TCP and UDP both belong to it, and so do
+  these:
+
+  - IP gives every device an address and brings a packet to the right one, like
+    the address on an envelope. There are two kinds: IPv4, such as 192.168.1.20,
+    and the longer IPv6.
+  - ARP finds the MAC address, the number of a network adapter, that belongs to
+    an IPv4 address on your own network. IPv6 has Neighbor Discovery for that.
+  - ICMP carries short messages about the network itself. Ping is one: "are you
+    there?" Another says "nothing is listening on this port".
+
+  One device can run many services at once, such as a web page and file sharing.
+  The port number says which of them a packet is for. If the address is the
+  building, the port is the number of the door.
+
+Subnets
+  A subnet is a group of addresses that belong together, such as all devices in
+  your home. Think of an address as a street and a house number: devices in the
+  same street reach each other directly. Everything else goes through the
+  gateway, which is your router or firewall.
+
+  The number after the slash says how much of the address is the street. An IPv4
+  address is 32 bits long, and each of its four numbers is 8 of them. With /24
+  the first three numbers are the street and the last one is the house:
+
+    192.168.1.20/24     street 192.168.1, house 20
+
+  A smaller number after the slash means a bigger network:
+
+    size    netmask            addresses    example
+    /32     255.255.255.255            1    one device
+    /28     255.255.255.240           16    192.168.1.0 to 192.168.1.15
+    /24     255.255.255.0            256    192.168.1.0 to 192.168.1.255
+    /23     255.255.254.0            512    192.168.0.0 to 192.168.1.255
+    /16     255.255.0.0           65,536    192.168.0.0 to 192.168.255.255
+
+  In most subnets the first address stands for the network itself and the last
+  one for everybody in it, so a /24 has room for 254 devices.
+
+  This matters for a scan:
+
+  - The size decides how many addresses are tried, and so how long it takes. A
+    /16 has 256 times as many as a /24.
+  - ARP and MAC addresses work only inside your own subnet.
+  - A device in another subnet, such as a guest Wi-Fi, is not in the results
+    unless you scan that subnet too, and the router may not let you through.
+
+  The Adapters page shows the subnet of your own computer. "Targets" shows how to
+  type one.
+
+TCP and UDP
+  They are two ways to bring data to a port. TCP port 53 and UDP port 53 are
+  different doors, and one can be open while the other is closed.
+
+  - TCP is like a telephone call. Both sides first agree to talk, everything that
+    is sent is confirmed, and what gets lost is sent again. Web pages, mail, file
+    sharing and Remote Desktop normally use it.
+  - UDP is like a postcard. It is sent without asking first, and nobody confirms
+    that it arrived. That is quick and simple, which suits looking up names
+    (DNS), setting the clock, video calls, games and many VPNs. New web browsers
+    use it for some web pages too.
+
+  A TCP connection starts in three steps, the "handshake":
+
+    your computer    SYN       may I talk to you?
+    the device       SYN-ACK   yes, go ahead
+    your computer    ACK       good, we are connected
+
+  If nothing uses that port, the device normally answers RST instead: no.
+
+What this program does
+  1  It looks for devices. On your own network it uses ARP, ping and a few common
+     TCP ports. Behind a router it uses ping and some more TCP ports.
+  2  It tries every port you chose. For TCP it opens a connection, as a web
+     browser would, and closes it again. A SYN scan stops after the second step
+     of the handshake; see "SYN scan".
+  3  For UDP it sends one small packet. For some services, such as DNS, that is a
+     proper question they are likely to answer.
+  4  It listens for a greeting from open TCP ports. Usual web ports get a simple
+     request for a page.
+  5  If nothing comes back, it waits for the timeout and tries again, as often as
+     "Retries" says.
+
+What an answer tells you
+
+              TCP                              UDP
+    open      the device said yes              something came back
+    closed    the device said no               "nothing is listening here"
+    timeout   silence, often a firewall        silence, which is normal
+
+  Closed is useful too: the device is there and it answers. Timeout is the
+  uncertain one. The packet, or the answer to it, may have been dropped or lost.
+  For UDP you cannot tell an open port that keeps quiet from a blocked one.
+
+  Open only means that a program accepts connections there. It does not say
+  whether that is good or bad. See "What the results mean" and "If you find
+  something strange".
+
+Why devices differ
+  - Windows computers have a firewall that is on from the start. It normally says
+    nothing where others say no, so you see "timeout" instead of "closed", and
+    often no answer to ping. Which ports are open can depend on whether the
+    network is set to private or public.
+  - Linux computers and servers often say "closed" clearly, unless a firewall is
+    set up. What is open depends on what somebody installed.
+  - Macs have few open ports until you turn on something under Sharing. Their
+    firewall has a stealth mode, which ignores ping once somebody turns it on.
+  - Phones and tablets have hardly any open ports, sleep a lot, and may use a
+    random MAC address, so their maker stays unknown.
+  - Printers, cameras, televisions and network storage often have several open
+    ports, because offering services is their job. Many have a web page for their
+    settings.
+  - Many devices send only a few "nothing is listening here" messages each second.
+    In a UDP scan some closed ports therefore show as "timeout".
+
+Why the same scan differs from computer to computer
+  - The place in the network matters most. From behind a router, over a VPN or
+    from the guest Wi-Fi you see less, and no MAC addresses.
+  - A device may allow one computer in and refuse another.
+  - Systems remember ARP answers for different times. A device that was just
+    unplugged can look different on a Mac or on OpenBSD; see "ARP, for devices
+    that hide".
+  - The SYN scan needs extra rights, and on Windows also Npcap.
+  - macOS asks for permission before a program may look at the local network.
+
+A good way to learn is to scan a device you know well, such as your own printer
+or computer, and to look up each port you find under "Well-known ports".
