@@ -32,6 +32,16 @@ The finished program is `target\release\harms-network-scanner.exe`. Double-click
 it anywhere; it needs no other files. The window uses WebView2, which comes with Windows 11 and is on
 most Windows 10 computers.
 
+To give the program to somebody else, make a zip:
+
+```
+powershell -ExecutionPolicy Bypass -File windows\make-zip.ps1
+```
+
+It is `target\harms-network-scanner-<version>-windows.zip`. The program in it needs no other files, and the
+script leaves the names of your own folders out of it. Mail programs often refuse a program, also inside
+a zip, so send a link to the file instead.
+
 ## Compile it on Linux
 
 For Debian and Ubuntu; other systems have the same packages under similar names.

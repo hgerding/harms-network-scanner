@@ -16,7 +16,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -79,6 +79,16 @@ jobs:
           ! $app scan 127.0.0.1 -p 445 --technique syn 2> syn.txt
           cat syn.txt
           grep "npcap.com" syn.txt
+      - name: The zip for others holds a program that needs nothing else
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File windows\make-zip.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Expand-Archive (Get-Item target\*-windows.zip) $env:RUNNER_TEMP\zip
+          Get-ChildItem $env:RUNNER_TEMP\zip -Recurse | Select-Object Length, FullName
+          Get-Content $env:RUNNER_TEMP\zip\harms-network-scanner\README.txt
+          & $env:RUNNER_TEMP\zip\harms-network-scanner\harms-network-scanner.exe --data-dir $env:RUNNER_TEMP\zipdata scan 127.0.0.1 -p 445
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: harms-network-scanner-windows
