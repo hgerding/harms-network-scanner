@@ -510,9 +510,51 @@ fn read_item(s: &mut Config, kind: &'static str, item: &Entry, broken: &[Broken]
     s.aside.push(Aside { kind, name: item.name.clone(), reason, value });
 }
 
+fn is_wrong(name: &str, value: &Raw) -> bool {
+    matches!(set_scan_field(&mut ScanSettings::default(), name, value), Some(Err(_)))
+}
+
+/// The settings that somebody types, so they can be unfinished.
+fn typed(s: &ScanSettings) -> [(&'static str, Raw); 8] {
+    let text = |text: &String| Raw::Text(text.clone());
+    [
+        ("targets", text(&s.targets)),
+        ("exclude", text(&s.exclude)),
+        ("tcp", text(&s.tcp)),
+        ("udp", text(&s.udp)),
+        ("concurrency", Raw::Number(s.concurrency as f64)),
+        ("timeout_ms", Raw::Number(s.timeout_ms as f64)),
+        ("retries", Raw::Number(s.retries.into())),
+        ("rate", Raw::Number(s.rate.into())),
+    ]
+}
+
+/// The setup to remember while somebody types: what is unfinished stays as it was before. Nothing when
+/// there is no setup from before.
+pub(crate) fn finished(setup: ScanSettings, before: Option<&ScanSettings>) -> Option<ScanSettings> {
+    let mut kept = setup.clone();
+    for (index, (name, value)) in typed(&setup).iter().enumerate() {
+        if is_wrong(name, value) {
+            let _ = set_scan_field(&mut kept, name, &typed(before?)[index].1);
+        }
+    }
+    Some(kept)
+}
+
+/// Earlier versions also saved what was unfinished in the window. Nobody wrote that into the file by
+/// hand, so it is left out without a word.
 fn read_last(s: &mut Config, entry: &Entry, broken: &[Broken], report: &mut Report) {
-    let scan = read_scan(entry, "the last setup", broken, false, report);
-    s.last = scan.reasons.is_empty().then_some(scan.settings);
+    let mut entry = entry.clone();
+    let mut reaches_further = false;
+    if let Raw::Table(fields) = &mut entry.value {
+        fields.retain(|f| {
+            let wrong = is_wrong(&f.name, &f.value);
+            reaches_further |= wrong && f.name == "exclude";
+            !wrong
+        });
+    }
+    let scan = read_scan(&entry, "the last setup", broken, false, report);
+    s.last = (scan.reasons.is_empty() && !reaches_further).then_some(scan.settings);
     drop_last(report);
 }
 
@@ -599,6 +641,22 @@ mod tests {
         assert!(report.missing[0].contains("start_fresh, ") && !report.missing[0].contains("only_open"), "{report:?}");
         assert!(report.missing[1].starts_with("in the profile \"home\": tcp, udp, "), "{report:?}");
         assert!(read(&config.to_text().unwrap()).1.is_clean(), "{:?}", read(&config.to_text().unwrap()).1);
+    }
+
+    #[test]
+    fn what_was_unfinished_in_the_window_is_no_mistake_in_the_file() {
+        let (config, report) = read("[last]\ntargets = \"10.0.0.0/24\"\nudp = \"q\"\nconcurrency = 0");
+        assert!(report.is_clean(), "{report:?}");
+        let default = ScanSettings::default();
+        let last = config.last.unwrap();
+        assert_eq!(
+            (last.targets.as_str(), last.udp, last.concurrency),
+            ("10.0.0.0/24", default.udp, default.concurrency)
+        );
+        // Without what was left out, the setup would reach further than before.
+        let (config, report) = read("[last]\ntargets = \"10.0.0.0/24\"\nexclude = \"10.0.0.\"");
+        assert!(report.is_clean() && config.last.is_none(), "{report:?}");
+        assert!(read("[last]\nudpp = \"53\"").1.can_correct());
     }
 
     #[test]

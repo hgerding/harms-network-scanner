@@ -147,13 +147,22 @@ impl Config {
     }
 
     /// For what the program saves by itself: leaves a file alone that the person still has to look at.
-    pub fn remember(path: &Path, change: impl FnOnce(&mut Self)) -> Result<()> {
+    fn remember(path: &Path, change: impl FnOnce(&mut Self)) -> Result<()> {
         let (mut settings, report) = Self::read(path)?;
         if report.can_correct() {
             return Ok(());
         }
         change(&mut settings);
         settings.save(path)
+    }
+
+    /// Remembers the setup of the window for the next time, without what is still unfinished in it.
+    pub fn remember_setup(path: &Path, profile: String, setup: ScanSettings) -> Result<()> {
+        Self::remember(path, |c| {
+            if let Some(setup) = check::finished(setup, c.last.as_ref()) {
+                (c.last_profile, c.last) = (profile, Some(setup));
+            }
+        })
     }
 
     /// Writes the file anew: with defaults for what is wrong or missing, and with the profiles and port
@@ -412,6 +421,36 @@ mod tests {
         assert_eq!(Config::load(&path).unwrap(), config);
         let list = backups::list(&Paths::find(Some(&folder)).unwrap()).unwrap();
         assert_eq!(list.len(), 2, "{list:?}");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_typing_slip_is_not_remembered() {
+        let folder = std::env::temp_dir().join(format!("harms-network-scanner-slip-{}", std::process::id()));
+        let path = folder.join("config.toml");
+        let good = ScanSettings { targets: "10.0.0.0/24".into(), udp: "53".into(), ..Default::default() };
+        let slip = |udp: &str| ScanSettings { udp: udp.into(), ..good.clone() };
+        let remembered = |setup: ScanSettings| {
+            Config::remember_setup(&path, String::new(), setup).unwrap();
+            let (config, report) = Config::read(&path).unwrap();
+            assert!(report.is_clean(), "{report:?}");
+            config.last
+        };
+        assert_eq!(remembered(slip("q")), None);
+        assert_eq!(remembered(good.clone()).as_ref(), Some(&good));
+        let wrong = ScanSettings {
+            targets: "10.0.0.0/99".into(),
+            exclude: "10.0.0.300".into(),
+            tcp: "80,x".into(),
+            concurrency: 0,
+            timeout_ms: u64::MAX,
+            retries: 99,
+            site: "Office".into(),
+            ..slip("q")
+        };
+        let expected = ScanSettings { site: "Office".into(), ..good.clone() };
+        assert_eq!(remembered(wrong), Some(expected));
+        assert_eq!(remembered(slip("161")).unwrap().udp, "161");
         std::fs::remove_dir_all(folder).unwrap();
     }
 

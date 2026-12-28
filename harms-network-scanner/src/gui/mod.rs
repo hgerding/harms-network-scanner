@@ -239,7 +239,7 @@ fn Root() -> Element {
         async move {
             tokio::time::sleep(REMEMBER_AFTER).await;
             // Not worth a message. Mistakes in the file are reported when the window opens.
-            let _ = Config::remember(&path, |c| (c.last_profile, c.last) = (profile, Some(settings)));
+            let _ = Config::remember_setup(&path, profile, settings);
         }
     });
     use_coroutine(move |requests: UnboundedReceiver<Request>| worker::run(app, services.clone(), requests));
