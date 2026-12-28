@@ -41,9 +41,7 @@ fn explain(reason: &str, system: &str) -> String {
     };
     let install = match install(system) {
         Some(command) => format!("Install it with this command, then start the program again:\n\n  {command}"),
-        None => "Install WebKitGTK 4.1 and libxdo (part of xdotool) with the package manager of your Linux, \
-                 then start the program again."
-            .into(),
+        None => "Install WebKitGTK 4.1 with the package manager of your Linux, then start the program again.".into(),
     };
     format!(
         "The window needs WebKit and libraries that belong to it, and this one is missing here: {library}\n\n\
@@ -58,9 +56,9 @@ fn install(system: &str) -> Option<&'static str> {
         .flat_map(|names| names.trim_matches(['"', '\'']).split(' '))
         .collect();
     [
-        (["debian", "ubuntu"], "sudo apt install libwebkit2gtk-4.1-0 libxdo3"),
-        (["fedora", "rhel"], "sudo dnf install webkit2gtk4.1 libxdo"),
-        (["arch", "archlinux"], "sudo pacman -S webkit2gtk-4.1 xdotool"),
+        (["debian", "ubuntu"], "sudo apt install libwebkit2gtk-4.1-0"),
+        (["fedora", "rhel"], "sudo dnf install webkit2gtk4.1"),
+        (["arch", "archlinux"], "sudo pacman -S webkit2gtk-4.1"),
     ]
     .into_iter()
     .find(|(systems, _)| systems.iter().any(|s| names.contains(s)))

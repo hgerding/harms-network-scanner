@@ -78,7 +78,7 @@ sh linux/make-package.sh
 ```
 
 The package is `target/harms-network-scanner-linux-x86_64.tar.gz`, or with the name of another processor.
-Unpack it anywhere and start `harms-network-scanner` in it. Keep the two programs in it together. Typed
+Unpack it anywhere and start `harms-network-scanner` in it. Keep the files in it together. Typed
 commands work without WebKit. Where WebKit is missing for the window, the program says so and shows the
 command that installs it. The other computer needs a Linux that is about as new as yours, or newer.
 

@@ -43,9 +43,9 @@ jobs:
         run: |
           package="$PWD/target/harms-network-scanner-linux"
           docker run --rm -v "$package:/scanner:ro" debian:12 sh -c \
-            'apt-get update -qq && apt-get install -y -qq libwebkit2gtk-4.1-0 libxdo3 > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
+            'apt-get update -qq && apt-get install -y -qq libwebkit2gtk-4.1-0 > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
           docker run --rm -v "$package:/scanner:ro" fedora:latest sh -c \
-            'dnf install -y -q webkit2gtk4.1 libxdo > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
+            'dnf install -y -q webkit2gtk4.1 > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
       - name: The small program opens the window
         run: |
           xvfb-run -a sh -c 'target/harms-network-scanner-linux/harms-network-scanner --data-dir /tmp/w & sleep 12; xdotool search --name "Harms Network Scanner"'

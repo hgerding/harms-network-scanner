@@ -339,7 +339,7 @@ pub async fn prepare(settings: &ScanSettings) -> Result<Prepared> {
         udp_ports: plan.udp_ports.clone(),
         outbound: plan.interface.clone(),
         elevated: net::is_elevated(),
-        version: env!("CARGO_PKG_VERSION").to_string(),
+        version: crate::VERSION.to_string(),
     };
     Ok(Prepared { canonical: plan.canonical.clone(), plan, settings, snapshot, names })
 }

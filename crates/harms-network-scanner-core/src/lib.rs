@@ -28,6 +28,8 @@ pub mod ways;
 pub use types::*;
 
 pub const APP_NAME: &str = "harms-network-scanner";
+/// The number of this version. Saved scans keep it.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const DISPLAY_NAME: &str = "Harms Network Scanner";
 pub const NOTICE: &str = "Scan only networks you own or have written permission to test.";
 /// The terms in short, for places where the whole license does not fit.

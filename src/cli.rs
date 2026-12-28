@@ -1012,6 +1012,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_saved_scan_names_the_version_of_the_program() {
+        assert_eq!(harms_network_scanner_core::VERSION, env!("CARGO_PKG_VERSION"));
+    }
+
+    #[test]
     fn the_guide_is_found_by_topic() {
         assert!(guide("arp").unwrap().contains("--discovery arp"));
         assert!(guide("").unwrap().lines().count() > 8);
