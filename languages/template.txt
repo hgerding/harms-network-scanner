@@ -1,0 +1,2755 @@
+# HOW TO ADD A LANGUAGE, OR BETTER WORDS
+#
+# You need a text editor, such as Notepad. You do not have to be a programmer.
+#
+#  1. Make a copy of this file in the same folder. Name it after the code of your
+#     language: pl.txt for Polish, es.txt for Spanish, pt-BR.txt for the Portuguese
+#     of Brazil.
+#  2. Fill in the two lines below: the name of the language in the language itself,
+#     and whether a person who speaks it has checked the words.
+#  3. A line that begins with = is an English text of the program. Write the text in
+#     your language on the empty line below it. Leave the line with = as it is.
+#  4. Save the file. If the editor asks for an encoding, choose UTF-8.
+#  5. In the program, open Settings and press "Look for new files". Your language is
+#     now in the menu at the top right. Settings also says what is still wrong.
+#
+# To better the words of a language that comes with the program, such as German, make
+# a file de.txt with only the texts you want to change. The codes are fr, de, nl and
+# zh-Hans.
+#
+# Good to know
+#  - Lines with # explain something. The program does not read them.
+#  - Words between { and } are filled in by the program, such as {name}. Copy them as
+#    they are. You may move them to another place in the sentence.
+#  - Is a text missing or broken, or are the words between { and } different? Then the
+#    English text shows, and the rest of your file still works.
+#  - Menus, buttons and headings have little room, and the program should look the same
+#    in every language. "At most 12 letters" says what fits; anything longer is cut
+#    off there. A Chinese, Japanese or Korean letter counts as two. Look for a shorter
+#    word rather than an abbreviation.
+#  - Other texts may be up to three times as long as the English one.
+#  - The guide is a file of its own, template.guide.txt, and it can be as long as you
+#    want.
+#  - Only plain text is shown. Web code, pictures and links do nothing.
+#
+# Please share your file, so that others can use it too:
+# https://github.com/hgerding/harms-network-scanner/issues
+
+Language: 
+Checked by a person: no
+
+# ----------------------------------------------------------------------
+# The bar at the top and the notes
+
+# The page to scan from. A noun.
+# At most 8 letters.
+= Scan
+
+
+# At most 12 letters.
+= History
+
+
+# At most 24 letters.
+= Profiles and schedules
+
+
+# Network adapters: Wi-Fi, Ethernet, VPN.
+# At most 13 letters.
+= Adapters
+
+
+# At most 15 letters.
+= Settings
+
+
+# At most 13 letters.
+= Guide
+
+
+# Shown with a percentage while a scan runs.
+# At most 19 letters.
+= Scanning
+
+
+# At most 11 letters.
+= Dismiss
+
+
+# At most 29 letters.
+= Responsible use
+
+
+= Scan only networks you own or have written permission to test.
+
+
+# Shown until a person has checked the translation.
+= This translation was made by AI and may contain mistakes. Please tell us which words would be better.
+
+
+# A link to a page where people can write what should change.
+# At most 28 letters.
+= Suggest better words
+
+
+= This page is not translated yet, so here it is in English.
+
+
+
+# ----------------------------------------------------------------------
+# Words on many buttons
+
+# At most 8 letters.
+= OK
+
+
+# At most 11 letters.
+= Cancel
+
+
+# At most 11 letters.
+= Close
+
+
+# At most 13 letters.
+= Save
+
+
+# At most 11 letters.
+= Replace
+
+
+# Takes a profile, schedule or port list off the list.
+# At most 13 letters.
+= Remove
+
+
+# At most 10 letters.
+= Change
+
+
+# At most 11 letters.
+= Delete
+
+
+# At most 15 letters.
+= Refresh
+
+
+# At most 20 letters.
+= Open the guide
+
+
+# At most 15 letters.
+= Loading…
+
+
+# At most 14 letters.
+= Looking…
+
+
+# At most 15 letters.
+= Checking…
+
+
+
+# ----------------------------------------------------------------------
+# The box "Before you scan"
+
+= Version {number}
+
+
+# Below the name of the company in the first box. MSP is the usual short form.
+# At most 36 letters.
+= Managed IT services provider (MSP)
+
+
+# At most 18 letters.
+= Before you scan
+
+
+# At most 24 letters.
+= Do not show this again
+
+
+
+# ----------------------------------------------------------------------
+# Scan page: profile
+
+# Scan settings saved under a name.
+# At most 9 letters.
+= Profile
+
+
+# At most 14 letters.
+= No profile
+
+
+# At most 19 letters.
+= Save as…
+
+
+= Changed since it was saved.
+
+
+= The targets are different from those in "{name}". Make a new profile for them?
+
+
+# At most 16 letters.
+= New profile
+
+
+# At most 19 letters.
+= Change this one
+
+
+= There is already a profile called "{name}". Replace it?
+
+
+# At most 30 letters.
+= Name for the new profile
+
+
+# At most 29 letters.
+= Name for a new profile
+
+
+
+# ----------------------------------------------------------------------
+# Scan page: what to scan
+
+# The addresses to scan.
+# At most 9 letters.
+= Targets
+
+
+# At most 27 letters.
+= How to type targets
+
+
+= 192.168.1.0/24 is a whole network, 192.168.1.10-20 a part of it. Click for more.
+
+
+# Empties the field with the targets.
+# At most 11 letters.
+= Clear
+
+
+= One per line, or with commas between:
+
+
+# At most 35 letters.
+= a whole network, 256 addresses
+
+
+# At most 15 letters.
+= the same
+
+
+# At most 33 letters.
+= a part of it, from .10 to .20
+
+
+# At most 14 letters.
+= one device
+
+
+# At most 28 letters.
+= one device by name
+
+
+= The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. "Find IPv6 devices" fills in the devices nearby that have an IPv6 address, in place of what is there.
+
+
+# At most 36 letters.
+= Type a network or an address
+
+
+= Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
+
+
+# At most 23 letters.
+= Find IPv6 devices
+
+
+= No IPv6 device answered on "{adapter}".
+
+
+= Found {DEVICES} on "{adapter}". Only these will be scanned.
+
+
+= The network of "{name}" is filled in.
+
+
+= This adapter has no network of its own, so the targets stay as they were.
+
+
+# At most 30 letters.
+= Put the earlier targets back
+
+
+# At most 17 letters.
+= 1 IPv6 device
+
+
+= {number} IPv6 devices
+
+
+# Addresses that must not be scanned.
+# At most 11 letters.
+= Leave out
+
+
+= Addresses that must not be scanned. Some firewalls block a computer that scans them, so your gateway starts here. Empty the field to scan it too.
+
+
+# Tab is the key on the keyboard.
+= {gateway} (press Tab)
+
+
+# In the empty field "Leave out".
+# At most 9 letters.
+= nothing
+
+
+= Leave out {gateway}, your router or firewall
+
+
+# At most 23 letters.
+= Add gateway
+
+
+
+# ----------------------------------------------------------------------
+# Scan page: ports
+
+# At most 19 letters.
+= Ports to look for
+
+
+# At most 26 letters.
+= What ports are for
+
+
+= A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Most services use TCP. A few use UDP, such as DNS and VPNs; it is slow to scan, so it starts at none. Click to see what each port is for.
+
+
+# At most 49 letters.
+= Make, change and share your own port lists
+
+
+# At most 15 letters.
+= My lists…
+
+
+# At most 11 letters.
+= TCP list
+
+
+# At most 11 letters.
+= UDP list
+
+
+# Stands in the list when the ports were typed in the field below it.
+# At most 19 letters.
+= Typed below
+
+
+# At most 14 letters.
+= My lists
+
+
+# At most 19 letters.
+= Ready-made
+
+
+# At most 13 letters.
+= TCP ports
+
+
+# At most 13 letters.
+= UDP ports
+
+
+# No ports.
+# At most 8 letters.
+= none
+
+
+# At most 28 letters.
+= Name for the new port list
+
+
+# At most 22 letters.
+= Name for this list
+
+
+# At most 34 letters.
+= Save these ports as a list…
+
+
+
+# ----------------------------------------------------------------------
+# Scan page: options
+
+# The place where the network is, such as an office or a client.
+# At most 21 letters.
+= Site (optional)
+
+
+# At most 24 letters.
+= Where this network is
+
+
+# At most 18 letters.
+= More options
+
+
+# At most 23 letters.
+= Send from adapter
+
+
+= Look for adapters again, for example after connecting a VPN
+
+
+# At most 13 letters.
+= Automatic
+
+
+= {name} ({range}, has a gateway)
+
+
+# How to find out which devices are there.
+# At most 18 letters.
+= Find hosts
+
+
+= Automatically: ARP on your own network (Neighbor Discovery for IPv6), ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.
+
+
+# At most 15 letters.
+= Automatically
+
+
+# At most 15 letters.
+= ARP only
+
+
+# At most 15 letters.
+= TCP only
+
+
+# Do not look for devices first, scan every address.
+# At most 26 letters.
+= Skip, scan all
+
+
+# At most 13 letters.
+= TCP method
+
+
+# The normal way to scan. The guide calls it the same.
+# At most 21 letters.
+= Connect
+
+
+# At most 27 letters.
+= SYN scan (requires Npcap)
+
+
+# At most 31 letters.
+= SYN scan (requires root)
+
+
+# At most 16 letters.
+= Timeout (ms)
+
+
+# At most 16 letters.
+= Retries
+
+
+# At most 20 letters.
+= Probes at once
+
+
+# At most 28 letters.
+= Probes per second (0: any)
+
+
+# At most 25 letters.
+= enter a whole number
+
+
+# At most 35 letters.
+= Read greetings from open ports
+
+
+# At most 26 letters.
+= Look up host names
+
+
+# At most 36 letters.
+= Port-scan silent addresses too
+
+
+= Type a target to start a scan.
+
+
+# At most 14 letters.
+= What to do…
+
+
+# At most 21 letters.
+= Check again
+
+
+# At most 9 letters.
+= Stop
+
+
+# At most 16 letters.
+= Stopping…
+
+
+= Stop this scan to start another one.
+
+
+# At most 16 letters.
+= Start scan
+
+
+# At most 32 letters.
+= Back to the defaults
+
+
+# At most 15 letters.
+= Reset
+
+
+= Set this page back to the defaults? Profiles, port lists and saved scans stay.
+
+
+
+# ----------------------------------------------------------------------
+# Scan page: what the scan will do
+
+= {input} covers {first} to {last}.
+
+
+= {ADDRESSES}, {ports} ports each, at most {probes} probes.
+
+
+# At most 11 letters.
+= 1 address
+
+
+= {number} addresses
+
+
+= {ADDRESSES} and {number} by name
+
+
+# How long the scan takes when nothing answers.
+= Worst case about {TIME}.
+
+
+= {number} seconds
+
+
+= {number} minutes
+
+
+= {number} hours
+
+
+= {number} days
+
+
+= Leaves through {adapter}.
+
+
+
+# ----------------------------------------------------------------------
+# Results of a scan
+
+# At most 12 letters.
+= Results
+
+
+= Choose what to scan, then press Start scan. Every scan is saved in History.
+
+
+# At most 20 letters.
+= Scan complete
+
+
+# At most 36 letters.
+= Scan stopped, results kept
+
+
+# At most 24 letters.
+= Scan did not finish
+
+
+# At most 26 letters.
+= Open in History
+
+
+# Follows a number, as in "12 of 256 addresses".
+= of {number} addresses
+
+
+# A probe is one try of one port. Follows a number.
+= of {number} probes
+
+
+# Devices that answered. Follows a number, and is used in comparisons.
+# At most 8 letters.
+= alive
+
+
+# Addresses that gave no answer. Follows a number.
+# At most 8 letters.
+= silent
+
+
+# Nobody has this address. Follows a number, and is used in comparisons and for adapters.
+# At most 10 letters.
+= down
+
+
+# Follows a number.
+# At most 15 letters.
+= open ports
+
+
+# At most 35 letters.
+= Only show devices with open ports
+
+
+= Only show devices with open ports ({number} hidden)
+
+
+# At most 27 letters.
+= Show MAC addresses
+
+
+# At most 24 letters.
+= Search these devices
+
+
+# At most 9 letters.
+= Address
+
+
+# At most 8 letters.
+= Name
+
+
+# At most 17 letters.
+= Kind of device
+
+
+# At most 13 letters.
+= MAC address
+
+
+# At most 15 letters.
+= Open ports
+
+
+# At most 16 letters.
+= Other ports
+
+
+# At most 16 letters.
+= none found
+
+
+= same device as {address}
+
+
+= {number} more hosts are not shown here. Export the scan from History to see all.
+
+
+
+# ----------------------------------------------------------------------
+# The box about Npcap
+
+# At most 29 letters.
+= SYN scan requires Npcap
+
+
+= A SYN scan needs Npcap, which is not installed on this computer.
+
+
+= Npcap is a separate program. It is not included because its license does not let us pass it on with this one.
+
+
+= To use SYN scans, download the Npcap installer from https://npcap.com and run it. Then start the scan again. It works by itself from then on.
+
+
+= Npcap has its own license. Please review it to see whether you're allowed to use it, especially at work: https://github.com/nmap/npcap/blob/master/LICENSE
+
+
+= Or choose Connect as the TCP method. It finds the same open ports in nearly every case and needs nothing extra.
+
+
+# At most 15 letters.
+= Get Npcap
+
+
+# At most 18 letters.
+= Read its license
+
+
+# At most 19 letters.
+= Use Connect
+
+
+
+# ----------------------------------------------------------------------
+# The box after a click on an address or a port
+
+= Click to open or copy {address}, or drag over it to select
+
+
+= Go to this device in your browser?
+
+
+= Open {address}
+
+
+= Passwords are sent unprotected, so others on the network could read them.
+
+
+= The browser may warn about the certificate. That is usual for devices on your own network.
+
+
+= This port is not in the list of well-known ports, so it is not clear which program fits.
+
+
+= No program on this computer is known to go with it.
+
+
+= It signs in with your user name on this Mac.
+
+
+= This program cannot start one for it here. Copy the address to use it in your own program.
+
+
+= It signs in with your Windows user name. PuTTY, once installed, asks for a name.
+
+
+= Windows has no SSH program on this computer. Install PuTTY and try again.
+
+
+= Windows has a Telnet program, but it is turned off. To turn it on, open Windows Features, tick "Telnet Client" and press OK. Then try again. PuTTY works too.
+
+
+= No VNC viewer was found on this computer. Install one, such as TightVNC, and try again.
+
+
+= Browsers and most programs cannot open an address that starts with fe80, because it only means something on one network adapter. Use another address of this device.
+
+
+= This port answered like a web server.
+
+
+# At most 26 letters.
+= Start SSH in Terminal
+
+
+# At most 27 letters.
+= Open Screen Sharing
+
+
+# At most 30 letters.
+= Open shared folders
+
+
+# At most 23 letters.
+= Open SSH in PuTTY
+
+
+# At most 26 letters.
+= Open Telnet in PuTTY
+
+
+# At most 13 letters.
+= Start SSH
+
+
+# At most 16 letters.
+= Start Telnet
+
+
+# At most 35 letters.
+= Open Windows Features
+
+
+# At most 12 letters.
+= Open FTP
+
+
+# At most 26 letters.
+= Open Remote Desktop
+
+
+# At most 23 letters.
+= Open VNC viewer
+
+
+= {program} could not be started: {reason}
+
+
+# At most 28 letters.
+= Try in browser
+
+
+# At most 18 letters.
+= Copy address
+
+
+# At most 27 letters.
+= Copy address and port
+
+
+= Copied {address}
+
+
+= The address could not be copied. Select it with the mouse and press {keys}.
+
+
+
+# ----------------------------------------------------------------------
+# History page
+
+# At most 18 letters.
+= ← All scans
+
+
+= No scans are saved yet. Start one on the Scan tab.
+
+
+# At most 20 letters.
+= Saved scans
+
+
+# At most 37 letters.
+= Search the saved scans
+
+
+# At most 35 letters.
+= Search name, site, target or date
+
+
+# At most 23 letters.
+= Compare the two
+
+
+# At most 34 letters.
+= Tick two scans to compare
+
+
+# At most 10 letters.
+= Started
+
+
+# At most 10 letters.
+= Site
+
+
+# At most 8 letters.
+= Status
+
+
+# A column with the number of devices that answered.
+# At most 8 letters.
+= Alive
+
+
+= Compare scan {number}
+
+
+# A button that shows a saved scan.
+# At most 8 letters.
+= Open
+
+
+# At most 20 letters.
+= Really delete
+
+
+# At most 10 letters.
+= Keep
+
+
+# How a scan ended, or that it still runs. The next ones too.
+# At most 10 letters.
+= running
+
+
+# At most 10 letters.
+= complete
+
+
+# At most 11 letters.
+= cancelled
+
+
+# At most 16 letters.
+= failed
+
+
+# At most 14 letters.
+= interrupted
+
+
+= Scan {number}: {name}
+
+
+= What changed?
+
+
+# At most 17 letters.
+= Export CSV
+
+
+# At most 18 letters.
+= Export JSON
+
+
+# At most 18 letters.
+= Scan again…
+
+
+= Site: {name}
+
+
+# At most 26 letters.
+= Settings used
+
+
+# At most 12 letters.
+= Adapter
+
+
+# At most 17 letters.
+= Started by
+
+
+# The scan was started from the window, not by a schedule.
+# At most 9 letters.
+= window
+
+
+# At most 19 letters.
+= command line
+
+
+# The scan was started by a schedule.
+# At most 10 letters.
+= schedule
+
+
+# At most 25 letters.
+= Administrator rights
+
+
+# At most 8 letters.
+= yes
+
+
+# At most 8 letters.
+= no
+
+
+# At most 26 letters.
+= Version of the program
+
+
+= No host answered.
+
+
+# Numbers of ports.
+= {closed} closed, {silent} silent
+
+
+= {closed} closed, {silent} silent, stopped early
+
+
+= {number} more hosts are not shown. The exports contain all of them.
+
+
+= Saved to {file}
+
+
+# At most 18 letters.
+= Comparing…
+
+
+
+# ----------------------------------------------------------------------
+# History page: comparing two scans
+
+= Changes from scan {first} to scan {second}
+
+
+# At most 22 letters.
+= Read with care
+
+
+# At most 11 letters.
+= Hosts
+
+
+# At most 9 letters.
+= Ports
+
+
+# At most 46 letters.
+= Filtering (closed to silent, or back)
+
+
+# At most 14 letters.
+= Details
+
+
+= No differences in what both scans covered.
+
+
+= Not compared: {number} ports probed in only one scan.
+
+
+# At most 52 letters.
+= the two scans used different settings
+
+
+= the scans belong to different sites ("{first}" and "{second}"), so equal addresses may be different machines
+
+
+= scan {number} is {STATUS}, so its results are partial
+
+
+= some addresses were scanned only once and are not compared
+
+
+# The settings of a scan in a comparison, as far as the last line "elevated".
+# At most 13 letters.
+= tcp ports
+
+
+# At most 13 letters.
+= udp ports
+
+
+# At most 11 letters.
+= technique
+
+
+# At most 18 letters.
+= discovery
+
+
+# At most 30 letters.
+= scan unknown hosts
+
+
+# At most 16 letters.
+= timeout (ms)
+
+
+# At most 16 letters.
+= retries
+
+
+# At most 20 letters.
+= concurrency
+
+
+# At most 20 letters.
+= rate limit
+
+
+# At most 20 letters.
+= banners
+
+
+# At most 14 letters.
+= excluded
+
+
+# At most 12 letters.
+= interface
+
+
+# At most 25 letters.
+= elevated
+
+
+# At most 8 letters.
+= true
+
+
+# At most 8 letters.
+= false
+
+
+# The state of a port.
+# At most 8 letters.
+= open
+
+
+# At most 8 letters.
+= closed
+
+
+# The port gave no answer.
+# At most 9 letters.
+= timeout
+
+
+# Nobody knows whether a device has this address.
+# At most 11 letters.
+= unknown
+
+
+= open: {ports}
+
+
+# At most 12 letters.
+= host name
+
+
+= {port} banner
+
+
+
+# ----------------------------------------------------------------------
+# Page with profiles and schedules
+
+# At most 11 letters.
+= Profiles
+
+
+= Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule.
+
+
+# At most 21 letters.
+= Search the profiles
+
+
+# At most 9 letters.
+= Load
+
+
+# At most 11 letters.
+= Schedules
+
+
+# At most 27 letters.
+= Search the schedules
+
+
+= Schedules run while this window is open, or while "schedule run" runs in a terminal.
+
+
+# A column: how often a scan is repeated.
+# At most 10 letters.
+= Every
+
+
+# A column: when a scan is due.
+# At most 10 letters.
+= Next
+
+
+# At most 19 letters.
+= Last result
+
+
+# At most 12 letters.
+= paused
+
+
+= scan {number}
+
+
+# At most 10 letters.
+= Pause
+
+
+# At most 12 letters.
+= Resume
+
+
+# At most 26 letters.
+= Profile to repeat
+
+
+# At most 20 letters.
+= Choose a profile…
+
+
+# Followed by a field and the word "hours".
+# At most 12 letters.
+= every
+
+
+# At most 28 letters.
+= Hours between scans
+
+
+# At most 9 letters.
+= hours
+
+
+# At most 21 letters.
+= Add schedule
+
+
+= Enter the hours between scans as a number, such as 24 or 0.5.
+
+
+= The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
+
+
+# At most 9 letters.
+= profile
+
+
+# At most 16 letters.
+= port list
+
+
+
+# ----------------------------------------------------------------------
+# Adapters page
+
+# At most 20 letters.
+= Network adapters
+
+
+# At most 24 letters.
+= Search the adapters
+
+
+# At most 10 letters.
+= State
+
+
+# At most 11 letters.
+= Addresses
+
+
+# At most 12 letters.
+= Gateway
+
+
+# At most 13 letters.
+= Notes
+
+
+# The adapter works.
+# At most 8 letters.
+= up
+
+
+# At most 12 letters.
+= notpresent
+
+
+# The adapter waits for the one below it.
+# At most 17 letters.
+= lowerlayerdown
+
+
+# At most 11 letters.
+= dormant
+
+
+# Traffic to the internet leaves through this adapter.
+# At most 18 letters.
+= default route
+
+
+# The adapter by which the computer talks to itself.
+# At most 15 letters.
+= loopback
+
+
+# At most 20 letters.
+= looks like a VPN
+
+
+# At most 20 letters.
+= looks virtual
+
+
+# At most 48 letters.
+= self-assigned address, no real network
+
+
+# At most 25 letters.
+= Scan this network
+
+
+= Note: {TEXT}.
+
+
+= ping is not allowed here, so discovery relies on ARP and TCP
+
+
+= SYN scanning needs {WHAT}. See "SYN scan" in the guide
+
+
+# At most 17 letters.
+= root rights
+
+
+# At most 31 letters.
+= Npcap, which is not installed
+
+
+
+# ----------------------------------------------------------------------
+# Guide page
+
+# At most 28 letters.
+= Open the official list
+
+
+# In the table of ports: TCP and UDP. At most four letters keep the table straight.
+# At most 8 letters.
+= both
+
+
+
+# ----------------------------------------------------------------------
+# Settings page
+
+# At most 28 letters.
+= When the program opens
+
+
+= Start with the defaults, not with the last setup
+
+
+# At most 40 letters.
+= Show the box "Before you scan"
+
+
+= Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once.
+
+
+# At most 31 letters.
+= Your router or firewall
+
+
+# At most 42 letters.
+= Leave out the gateway in new scans
+
+
+= Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under "Leave out" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with.
+
+
+# At most 11 letters.
+= Languages
+
+
+= Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
+
+
+= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
+
+
+# At most 25 letters.
+= Save the templates
+
+
+# At most 32 letters.
+= Look for new files
+
+
+= {done} of {all} texts are translated.
+
+
+= line {number}: the English text above it is not one of this program's.
+
+
+= line {number}: the words in braces have to be the same as in English.
+
+
+= line {number}: only {limit} letters fit here, so the end is cut off.
+
+
+= line {number}: this is far longer than the English text, so the English one shows.
+
+
+= This file cannot be used. It has to be plain text, saved as UTF-8, and smaller than 1 MB.
+
+
+= A text that is missing or broken shows in English, and one that is too long for its place is cut off.
+
+
+# At most 33 letters.
+= Makers of network adapters
+
+
+= The list from IEEE of {date}, with {number} blocks of MAC addresses. It names who made the adapter of each device.
+
+
+= Fetched from these addresses, one on each line
+
+
+# At most 26 letters.
+= Save addresses
+
+
+# At most 33 letters.
+= Back to the default addresses
+
+
+= Change them only if IEEE moves its list. Any address with a file in the same form works.
+
+
+= Fetch the newest list from the addresses above?
+
+
+= The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere.
+
+
+# At most 13 letters.
+= Fetch it
+
+
+# At most 34 letters.
+= Save the addresses first
+
+
+# At most 17 letters.
+= Fetching…
+
+
+# At most 18 letters.
+= Update list…
+
+
+# At most 18 letters.
+= Start over
+
+
+= Both ask first and make a backup, which you can restore or delete here.
+
+
+# At most 24 letters.
+= Clear settings…
+
+
+# At most 25 letters.
+= Erase all scans…
+
+
+# At most 13 letters.
+= Backups
+
+
+# A column: when a backup was made.
+# At most 9 letters.
+= Made
+
+
+# A column: what is in a backup.
+# At most 9 letters.
+= Holds
+
+
+# At most 9 letters.
+= Size
+
+
+# At most 9 letters.
+= File
+
+
+# At most 20 letters.
+= saved scans
+
+
+# At most 15 letters.
+= settings
+
+
+# At most 19 letters.
+= Restore…
+
+
+# At most 12 letters.
+= Delete…
+
+
+= Clear all settings?
+
+
+= This removes {WHAT}. The program will look the way it did the first time you opened it. Schedules stop working, because they need their profiles.
+
+
+= {PROFILES}, {LISTS} and your preferences
+
+
+# At most 11 letters.
+= 1 profile
+
+
+= {number} profiles
+
+
+# At most 25 letters.
+= 1 port list of your own
+
+
+= {number} port lists of your own
+
+
+= Your saved scans stay. If you are not sure, keep everything.
+
+
+# At most 22 letters.
+= No, keep everything
+
+
+# At most 27 letters.
+= Yes, clear the settings
+
+
+= The settings are cleared.
+
+
+= The settings are cleared. The old settings are in {file}, and you can restore them below.
+
+
+= Erase all saved scans?
+
+
+= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
+
+
+= {SCANS} and {SCHEDULES}
+
+
+# At most 22 letters.
+= 1 saved scan
+
+
+= {number} saved scans
+
+
+# At most 23 letters.
+= 1 schedule
+
+
+= {number} schedules
+
+
+= Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything.
+
+
+# At most 21 letters.
+= Yes, erase them all
+
+
+= All saved scans are erased. The backup is {file}. You can restore it below, or delete it too if nobody may see these scans again.
+
+
+= Restore this backup?
+
+
+= All your {KIND} go back to how they were in {file}. The {KIND} that you have now are replaced, and saved as another backup first.
+
+
+# At most 22 letters.
+= No, change nothing
+
+
+# At most 22 letters.
+= Yes, restore it
+
+
+= Your {KIND} are restored.
+
+
+= Delete this backup for good?
+
+
+= It holds {KIND}. Nobody can bring it back after this, and no other copy is made. What you see in the program now stays.
+
+
+# At most 16 letters.
+= No, keep it
+
+
+# At most 19 letters.
+= Yes, delete it
+
+
+= Deleted {file}.
+
+
+# At most 11 letters.
+= Files
+
+
+# At most 41 letters.
+= Settings, profiles and port lists
+
+
+# At most 10 letters.
+= About
+
+
+# At most 23 letters.
+= About this program
+
+
+# At most 14 letters.
+= Donate
+
+
+= Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
+
+
+
+# ----------------------------------------------------------------------
+# Settings page: port lists
+
+# At most 21 letters.
+= My port lists
+
+
+= A list works for both TCP and UDP. Your lists come first under "Ports to look for" on the Scan page. The {number} lists that come with the program stay as they are.
+
+
+= No lists of your own yet. Make one below.
+
+
+# At most 25 letters.
+= Other ports for UDP
+
+
+# At most 29 letters.
+= Export to a file
+
+
+# At most 29 letters.
+= Import from a file
+
+
+= You already have {names}. Replace with the lists from the file?
+
+
+= Added {names}.
+
+
+# At most 20 letters.
+= Change a list
+
+
+# At most 16 letters.
+= New list
+
+
+# At most 32 letters.
+= Such as: door cameras
+
+
+# At most 37 letters.
+= Other ports for UDP (optional)
+
+
+# At most 22 letters.
+= Save changes
+
+
+# At most 22 letters.
+= Save list
+
+
+= Saved "{name}".
+
+
+# At most 18 letters.
+= Empty the fields
+
+
+# At most 47 letters.
+= Start from a list that comes with the program
+
+
+# At most 31 letters.
+= Start from a ready-made list…
+
+
+= Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields.
+
+
+# At most 14 letters.
+= TCP services
+
+
+# At most 46 letters.
+= UDP services, for "Other ports for UDP"
+
+
+
+# ----------------------------------------------------------------------
+# Names of the ready-made port lists
+
+= Quick look: 20 common ports
+
+
+= Popular: 50 ports
+
+
+= Popular: common services
+
+
+= Popular: often left open by mistake
+
+
+= Web servers (HTTP and HTTPS)
+
+
+= Remote Desktop (RDP)
+
+
+= Remote access (SSH, Telnet, VNC, RDP)
+
+
+= File sharing
+
+
+= Mail servers
+
+
+= Databases
+
+
+= DNS servers
+
+
+= Network services (DNS, NTP, SNMP, LDAP)
+
+
+= Windows domain controllers
+
+
+= Printers
+
+
+= Cameras and recorders
+
+
+= Smart home and media players
+
+
+= Internet phones (SIP)
+
+
+= Routers, switches and servers
+
+
+= VPN gateways
+
+
+= Containers and virtual machines
+
+
+= Well-known ports (1 to 1023)
+
+
+= All 65,535 ports
+
+
+= No ports, only find devices
+
+
+= No UDP ports
+
+
+
+# ----------------------------------------------------------------------
+# Kinds of device, and why the program thinks so
+
+= Printer
+
+
+= Camera or video recorder
+
+
+= Desk phone (VoIP)
+
+
+= Windows computer
+
+
+= Linux computer or device
+
+
+= Mac
+
+
+= iPhone or iPad
+
+
+= Android phone or tablet
+
+
+= Network storage (NAS)
+
+
+= Router, switch or access point
+
+
+= Virtual machine
+
+
+= TV, speaker or streaming box
+
+
+= Smart-home device
+
+
+= Game console
+
+
+= Computer
+
+
+= Server for virtual machines
+
+
+= Raspberry Pi
+
+
+= Small Linux device, such as a router or camera
+
+
+= Mac or network storage (NAS)
+
+
+= Label printer or barcode scanner
+
+
+= Router, access point or camera
+
+
+= Router, access point or smart plug
+
+
+= Server, switch or access point
+
+
+= Amazon device, such as an Echo or Fire TV
+
+
+= Google device, such as a speaker, camera or phone
+
+
+= Apple device
+
+
+= Samsung phone, tablet or TV
+
+
+= Windows computer or virtual machine
+
+
+= Server
+
+
+= Battery backup (UPS)
+
+
+= Computer or router
+
+
+= Computer or printer
+
+
+= Network storage or Linux computer
+
+
+= Router or name server
+
+
+= Linux computer or network device
+
+
+= This computer
+
+
+= probably, {WHY}
+
+
+= says so on port {port}
+
+
+= port {port} is open
+
+
+= ports 22 and 445 are open
+
+
+= by its name
+
+
+= by the maker of its adapter
+
+
+= not a MAC address
+
+
+= random or virtual address
+
+
+= unknown maker
+
+
+
+# ----------------------------------------------------------------------
+# Why a device is listed, or has no MAC address
+
+= {REASON}; no MAC: {WHY}
+
+
+= this computer
+
+
+= answered ping
+
+
+# ARP or Neighbor Discovery.
+= answered {protocol}
+
+
+= answered {protocol} only
+
+
+= tcp {port} open
+
+
+= tcp {port} refused
+
+
+= no {protocol} reply
+
+
+= not on the network of the adapter in use
+
+
+= "Find hosts" is set to TCP only
+
+
+= Windows could not ask by {protocol}, error {number}
+
+
+= asking by {protocol} went wrong: {error}
+
+
+
+# ----------------------------------------------------------------------
+# Notes about a scan
+
+= multicast, broadcast and unspecified addresses were left out
+
+
+= left out and not scanned: {addresses}
+
+
+= the adapter "{name}" has no {kind} address, so it cannot reach {kind} targets
+
+
+= {PROBLEM}; choose another one to send from
+
+
+= 169.254.x.x addresses are self-assigned and rarely lead to a real network
+
+
+= {number} addresses is a lot; consider scanning one subnet at a time
+
+
+= UDP ports that stay silent are reported as timeout, whether open or filtered
+
+
+= most of these ports have no known UDP service, so over UDP hardly anything will answer, slowly
+
+
+= ARP only works on a network this computer is directly connected to, so it will not find {addresses}. See "ARP" in the guide
+
+
+= a SYN scan never completes a connection, so it reads no banners
+
+
+= these addresses are on the network of the adapter "{first}", but the scan is set to leave through "{second}"
+
+
+= the adapter "{name}" has no MAC address, as is usual for a VPN, so ARP cannot be used on it
+
+
+= these addresses are behind a router, so their MAC addresses cannot be seen
+
+
+= concurrency lowered to {number}, the most this system's open-file limit allows
+
+
+= {number} probes could not be sent from this computer and are missing from the results
+
+
+= could not probe {address} port {port}: {error}
+
+
+= macOS does not let this program reach the local network. Allow it in System Settings under Privacy & Security, Local Network, and scan again
+
+
+
+# ----------------------------------------------------------------------
+# Mistakes in what was typed
+
+# The names quick, web and all stay in English.
+= "{word}" is not a port: use 1 to 65535, a range such as 8000-8100, or the name of a list such as quick, web or all
+
+
+= port range "{word}" runs backwards
+
+
+= no targets given; try an address, a range or a block such as 192.168.1.0/24
+
+
+= "{word}": leave out the %zone and choose the interface instead
+
+
+= "{word}": * stands for all numbers at the end, as in 192.168.1.* or 192.168.*.*
+
+
+= "{word}" mixes IPv4 and IPv6
+
+
+= "{word}" runs backwards
+
+
+= "{word}" is not complete; for the whole network type {start}.* or {start}.0/24
+
+
+= "{word}": not a valid IPv6 address
+
+
+= "{word}": an IPv4 address needs four numbers
+
+
+= "{word}": each number must be 0 to 255, without leading zeros
+
+
+= "{word}" is not a usable netmask: its bits have a gap
+
+
+= "{address}/" needs a number after the slash, as in {address}/{usual}
+
+
+= "{word}": the number after the slash must be 0 to {limit}, as in {example}
+
+
+= "{word}" is neither an address nor a valid host name
+
+
+= exclusions must be addresses, and "{name}" is a name
+
+
+= nothing to do: no ports are chosen and host discovery is off
+
+
+= nothing is left to scan, because every address is also in the ones to leave out
+
+
+= link-local IPv6 addresses (fe80::) need an interface to be chosen
+
+
+= concurrency must be between {low} and {high}, not {value}
+
+
+= timeout must be between {low} and {high}, not {value}
+
+
+= retries must be between {low} and {high}, not {value}
+
+
+= {number} addresses is more than one scan can hold; an IPv6 network is too big to sweep, so list the hosts you know
+
+
+= {number} addresses is more than one scan can hold; split it into smaller scans
+
+
+= no interface called "{name}"; this computer has: {names}
+
+
+= interface "{name}" is not up
+
+
+= the network adapter "{name}" is not connected
+
+
+= the network adapter "{name}" has no IPv6 address, so IPv6 is probably turned off there
+
+
+= could not look up "{name}": {REASON}
+
+
+= no answer within 10 seconds
+
+
+= it has no address
+
+
+= Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
+
+
+
+# ----------------------------------------------------------------------
+# Other messages
+
+= {WHAT} not found
+
+
+= profile "{name}"
+
+
+= port list "{name}"
+
+
+= schedule {number}
+
+
+= network error: {error}
+
+
+= database error: {error}
+
+
+= settings file error: {ERROR}
+
+
+= the {KIND} "{name}" is not used until it is corrected: {REASON}
+
+
+= "{name}" comes with the program; choose another name
+
+
+= this file holds no port lists: {error}
+
+
+= scan {number} is still running; stop it first
+
+
+= a scan is still running; stop it first
+
+
+= stopped before the scan began
+
+
+= "{address}" is not an address that begins with https://
+
+
+= {address} is not a list like those from IEEE, so the old one stays in use
+
+
+= this is not a complete list of makers, so the old one stays in use
+
+
+= could not fetch {address}: {reason}
+
+
+
+# ----------------------------------------------------------------------
+# Mistakes in the settings file
+
+# At most 40 letters.
+= Your settings file needs a look
+
+
+= Everything else in {file} is used as you wrote it.
+
+
+= Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them.
+
+
+= Until then your last setup is not remembered.
+
+
+= Not now
+
+
+= Yes, use the defaults
+
+
+= The settings file is in order again. Copy of the old one: {file}
+
+
+= line {number}: {PROBLEM}
+
+
+= missing, so the default is used: {names}
+
+
+= in the profile "{name}", {PROBLEM}. It is not used until this is corrected
+
+
+= in the port list "{name}", {PROBLEM}. It is not used until this is corrected
+
+
+= "{name}" is {value}, but must be {WANTED}
+
+
+= "{name}" is {value}, but must be {WANTED}. The default is used
+
+
+# These two words are typed in the file and stay in English.
+= true or false
+
+
+= text in quotes
+
+
+= a whole number from {low} to {high}
+
+
+= ports such as 80,443,8000-8100 or none ({REASON})
+
+
+= ports such as 80,443,8000-8100 or none, in quotes
+
+
+= addresses such as 192.168.1.0/24 ({REASON})
+
+
+= one of: {words}
+
+
+= "{name}" is not a setting
+
+
+= "{name}" is not a setting (did you mean "{other}"?)
+
+
+= {PROBLEM}. It is ignored
+
+
+= this cannot be read: {text}
+
+
+= this cannot be read, so it is ignored: {text}
+
+
+= "{name}" appears twice
+
+
+= "{name}" appears twice; the first one is used
+
+
+
+# ----------------------------------------------------------------------
+# What each port is for. These lines are part of the guide too, and may be long
+
+= Echo: sends back whatever it gets. Old; switch it off
+
+
+= Discard: throws away whatever it gets. Old test service
+
+
+= Daytime: tells the date and time as text. Old and rarely needed
+
+
+= Chargen: sends endless text. Old, can be abused; switch it off
+
+
+= FTP: copying files. Old, sends passwords unprotected
+
+
+= SSH: secure command line and file copying, on Linux and routers
+
+
+= Telnet: command line without protection. Old devices; use SSH instead
+
+
+= SMTP: mail servers pass mail to each other here
+
+
+= Time: an old way to set a clock
+
+
+= Whois: tells who owns a domain name
+
+
+= TACACS: sign-in for people who manage network devices
+
+
+= DNS: turns names such as example.com into addresses
+
+
+= DHCP server: hands out addresses to devices, often your router
+
+
+= DHCP client: where a device receives its address
+
+
+= TFTP: simple file copying, for starting devices and phones
+
+
+= Gopher: a forerunner of the web
+
+
+= Finger: tells who is signed in. Old; switch it off
+
+
+= HTTP: web pages without encryption, also of printers and routers
+
+
+= HTTP: a second web page, often of cameras
+
+
+= Kerberos: sign-in for Windows domains
+
+
+= ISO-TSAP: industrial controllers, such as Siemens S7
+
+
+= POP3: collecting mail, without encryption
+
+
+= RPC bind: tells which port a Linux or Unix service uses, such as NFS
+
+
+= Ident: tells which user made a connection. Old
+
+
+= NNTP: newsgroups
+
+
+= NTP: setting the clock
+
+
+= Windows RPC: Windows programs talking to each other
+
+
+= NetBIOS names: how old Windows networks find computers by name
+
+
+= NetBIOS messages: old Windows networks
+
+
+= NetBIOS sessions: Windows file sharing, the old way
+
+
+= IMAP: reading mail on the server, without encryption
+
+
+= SNMP: reading the state of switches, printers and other devices
+
+
+= SNMP alerts: where devices report trouble
+
+
+= BGP: internet providers' routers exchanging routes
+
+
+= BGMP: some Check Point firewalls
+
+
+= LDAP: a directory of users and computers, such as Active Directory
+
+
+= SLP: finding services, such as on VMware hosts and old Macs
+
+
+= HTTPS: secure web pages; over UDP the newer QUIC
+
+
+= SMB: Windows shared folders and printers. Never open to the internet
+
+
+= Kerberos passwords: changing a password in a Windows domain
+
+
+= SMTPS: sending mail, encrypted
+
+
+= IKE: setting up an IPsec VPN
+
+
+= Modbus: industrial controllers and meters. Has no password
+
+
+= rexec: running commands from afar. Old and unprotected
+
+
+= rlogin: remote command line. Old and unprotected
+
+
+= rsh over TCP: old, unprotected. Syslog over UDP: collects logs
+
+
+= LPD: printing, the old way
+
+
+= RIP: routers exchanging routes, the old way
+
+
+= klogin: remote command line with Kerberos. Old
+
+
+= AFP: file sharing of older Macs
+
+
+= RTSP: live video, typically of cameras and recorders
+
+
+= Mail submission: mail programs sending mail
+
+
+= Windows RPC through the web, such as old Exchange servers
+
+
+= IPMI: managing a server even when it is off. Keep it private
+
+
+= IPP: printing, the modern way
+
+
+= LDAPS: the directory of 389, encrypted
+
+
+= LDP: providers' routers
+
+
+= NETCONF: configuring routers and switches
+
+
+= DNS over TLS: name lookups, encrypted
+
+
+= rsync: copying and backing up files, often without a password
+
+
+= VMware: managing virtual machines
+
+
+= FTPS data: file copying, encrypted
+
+
+= FTPS: file copying, encrypted
+
+
+= IMAPS: reading mail on the server, encrypted
+
+
+= POP3S: collecting mail, encrypted
+
+
+= Windows RPC: often used by older Windows
+
+
+= SOCKS: a proxy that passes on connections of others
+
+
+= OpenVPN: a VPN
+
+
+= Sonos: speakers
+
+
+= Microsoft SQL Server: a database
+
+
+= Microsoft SQL Server: tells which databases there are
+
+
+= Oracle: a database
+
+
+= L2TP: a VPN
+
+
+= H.323: video meetings and internet phones
+
+
+= PPTP: an old VPN that is no longer safe
+
+
+= RADIUS: sign-in for Wi-Fi and VPNs
+
+
+= RADIUS accounting: keeps track of who was connected
+
+
+= MQTT: messages of smart home and other small devices
+
+
+= SSDP: how TVs, routers and media players find each other
+
+
+= Cisco SCCP: Cisco desk phones
+
+
+= NFS: file sharing of Linux and Unix
+
+
+= cPanel: managing a website, without encryption
+
+
+= cPanel: managing a website, encrypted
+
+
+= FTP on another port
+
+
+= SSH on another port
+
+
+= Docker without protection: whoever reaches it owns the computer
+
+
+= Docker, encrypted
+
+
+= etcd: the memory of a Kubernetes cluster
+
+
+= Web pages of programs in development, and Grafana
+
+
+= Web proxy, such as Squid
+
+
+= iSCSI: disks over the network
+
+
+= LDAP global catalog: the directory of a whole Windows forest
+
+
+= LDAP global catalog, encrypted
+
+
+= MySQL and MariaDB: databases
+
+
+= RDP: Windows Remote Desktop. Keep it off the internet
+
+
+= STUN: helps calls and video through a router
+
+
+= Subversion: storing source code
+
+
+= WS-Discovery: how Windows finds printers and cameras
+
+
+= HTTPS on another port
+
+
+= IPsec: a VPN through a router
+
+
+= Web pages, such as Synology storage and programs in development
+
+
+= Synology storage, encrypted
+
+
+= SIP: internet phones making calls
+
+
+= SIP, encrypted
+
+
+= XMPP: chat
+
+
+= mDNS: how Apple devices, printers and Chromecasts are found
+
+
+= LLMNR: how Windows finds computers by name
+
+
+= WSD: Windows talking to printers and scanners
+
+
+= PostgreSQL: a database
+
+
+= ADB: controlling an Android device. Should not be open
+
+
+= Kibana: web pages about data in Elasticsearch
+
+
+= NRPE: Nagios watching over a server
+
+
+= AMQP: messages between programs, such as RabbitMQ
+
+
+= VNC in a web browser
+
+
+= VNC: seeing and controlling a screen, also Macs
+
+
+= VNC: the first extra screen
+
+
+= VNC: the second extra screen
+
+
+= VNC: the third extra screen
+
+
+= CouchDB: a database
+
+
+= WinRM: managing Windows with PowerShell
+
+
+= WinRM, encrypted
+
+
+= X11: windows of Linux programs on another screen
+
+
+= Redis: a fast database, often without a password
+
+
+= Kubernetes: managing a cluster of containers
+
+
+= IRC: chat
+
+
+= Web pages, and AirPlay on Macs
+
+
+= WebLogic: Oracle's web server for business programs
+
+
+= TR-069: your internet provider managing your router
+
+
+= Web pages, often cameras, recorders and programs in development
+
+
+= Proxmox: managing virtual machines
+
+
+= Web pages, such as Chromecast
+
+
+= Chromecast, or a Tomcat web server
+
+
+= Roku: media players
+
+
+= Web pages on the usual second port, and web proxies
+
+
+= Web pages on another port
+
+
+= InfluxDB: a database for measurements
+
+
+= Home Assistant: smart home
+
+
+= Winbox: managing MikroTik routers
+
+
+= Secure web pages on the usual second port
+
+
+= RTSP on another port: live video of cameras
+
+
+= MQTT, encrypted
+
+
+= Web pages on another port, such as Jupyter
+
+
+= Web pages, such as Portainer and SonarQube
+
+
+= Cassandra: a database
+
+
+= Web pages, such as Prometheus and Linux Cockpit
+
+
+= Web pages, such as the Transmission download program
+
+
+= Printers: takes print jobs directly
+
+
+= Elasticsearch: a search database, often without a password
+
+
+= Active Directory: managing it with PowerShell
+
+
+= Secure web pages on another port, such as Portainer
+
+
+= Various programs, such as Abyss Web Server
+
+
+= Webmin: managing a Linux server in the browser
+
+
+= Zabbix agent: lets Zabbix watch this computer
+
+
+= Zabbix server: collects the reports
+
+
+= Kubernetes: managing the containers of one computer
+
+
+= Memcached: a fast store without a password. Keep it private
+
+
+= RabbitMQ: its web page
+
+
+= MongoDB: a database
+
+
+= Plex: a media server
+
+
+= Dahua: cameras and recorders
+
+
+= WinRM: managing Windows
+
+
+= Windows gives this one to any service that asks, up from here
+
+
+= As 49152
+
+
+= BitTorrent: the Transmission download program
+
+
+= WireGuard: a VPN

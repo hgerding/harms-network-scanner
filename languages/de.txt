@@ -1,0 +1,2387 @@
+# The words of the window. languages/README.md says how to better them.
+
+Language: Deutsch
+Checked by a person: no
+
+# ----------------------------------------------------------------------
+# The bar at the top and the notes
+
+= Scan
+Scan
+
+= History
+Verlauf
+
+= Profiles and schedules
+Profile und Zeitpläne
+
+= Adapters
+Adapter
+
+= Settings
+Einstellungen
+
+= Guide
+Anleitung
+
+= Scanning
+Scan läuft
+
+= Dismiss
+Schließen
+
+= Responsible use
+Verantwortungsvoller Umgang
+
+= Scan only networks you own or have written permission to test.
+Scannen Sie nur Netzwerke, die Ihnen gehören oder für die Sie eine schriftliche Erlaubnis haben.
+
+= This translation was made by AI and may contain mistakes. Please tell us which words would be better.
+Diese Übersetzung stammt von einer KI und kann Fehler enthalten. Bitte sagen Sie uns, welche Wörter besser wären.
+
+= Suggest better words
+Bessere Wörter vorschlagen
+
+= This page is not translated yet, so here it is in English.
+Diese Seite ist noch nicht übersetzt, deshalb steht sie hier auf Englisch.
+
+
+# ----------------------------------------------------------------------
+# Words on many buttons
+
+= OK
+OK
+
+= Cancel
+Abbrechen
+
+= Close
+Schließen
+
+= Save
+Speichern
+
+= Replace
+Ersetzen
+
+= Remove
+Entfernen
+
+= Change
+Ändern
+
+= Delete
+Löschen
+
+= Refresh
+Aktualisieren
+
+= Open the guide
+Anleitung öffnen
+
+= Loading…
+Wird geladen…
+
+= Looking…
+Suche läuft…
+
+= Checking…
+Wird geprüft…
+
+
+# ----------------------------------------------------------------------
+# The box "Before you scan"
+
+= Version {number}
+Version {number}
+
+= Managed IT services provider (MSP)
+Anbieter für IT-Betreuung (MSP)
+
+= Before you scan
+Vor dem Scannen
+
+= Do not show this again
+Nicht mehr anzeigen
+
+
+# ----------------------------------------------------------------------
+# Scan page: profile
+
+= Profile
+Profil
+
+= No profile
+Kein Profil
+
+= Save as…
+Speichern unter…
+
+= Changed since it was saved.
+Seit dem Speichern geändert.
+
+= The targets are different from those in "{name}". Make a new profile for them?
+Die Ziele sind andere als in „{name}“. Dafür ein neues Profil anlegen?
+
+= New profile
+Neues Profil
+
+= Change this one
+Dieses ändern
+
+= There is already a profile called "{name}". Replace it?
+Es gibt schon ein Profil „{name}“. Ersetzen?
+
+= Name for the new profile
+Name für das neue Profil
+
+= Name for a new profile
+Name für ein neues Profil
+
+
+# ----------------------------------------------------------------------
+# Scan page: what to scan
+
+= Targets
+Ziele
+
+= How to type targets
+Wie man Ziele eingibt
+
+= 192.168.1.0/24 is a whole network, 192.168.1.10-20 a part of it. Click for more.
+192.168.1.0/24 ist ein ganzes Netzwerk, 192.168.1.10-20 ein Teil davon. Klicken für mehr.
+
+= Clear
+Leeren
+
+= One per line, or with commas between:
+Eines pro Zeile oder mit Kommas getrennt:
+
+= a whole network, 256 addresses
+ein ganzes Netzwerk, 256 Adressen
+
+= the same
+dasselbe
+
+= a part of it, from .10 to .20
+ein Teil davon, von .10 bis .20
+
+= one device
+ein Gerät
+
+= one device by name
+ein Gerät mit seinem Namen
+
+= The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. "Find IPv6 devices" fills in the devices nearby that have an IPv6 address, in place of what is there.
+Die Zahl nach dem Schrägstrich ist die Größe des Netzwerks. Die meisten Heim- und Büronetze verwenden /24. Die Seite Adapter kann Ihr eigenes Netzwerk eintragen. „IPv6-Geräte suchen“ trägt die Geräte in der Nähe ein, die eine IPv6-Adresse haben, anstelle dessen, was dort steht.
+
+= Type a network or an address
+Netzwerk oder Adresse eingeben
+
+= Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
+Bittet die Geräte in Ihrem Netzwerk, sich über IPv6 zu melden, und trägt sie hier anstelle des jetzigen Inhalts ein
+
+= Find IPv6 devices
+IPv6-Geräte suchen
+
+= No IPv6 device answered on "{adapter}".
+Auf „{adapter}“ hat kein IPv6-Gerät geantwortet.
+
+= Found {DEVICES} on "{adapter}". Only these will be scanned.
+{DEVICES} auf „{adapter}“ gefunden. Nur diese werden gescannt.
+
+= The network of "{name}" is filled in.
+Das Netzwerk von „{name}“ ist eingetragen.
+
+= This adapter has no network of its own, so the targets stay as they were.
+Dieser Adapter hat kein eigenes Netzwerk, die Ziele bleiben also unverändert.
+
+= Put the earlier targets back
+Vorige Ziele zurückholen
+
+= 1 IPv6 device
+1 IPv6-Gerät
+
+= {number} IPv6 devices
+{number} IPv6-Geräte
+
+= Leave out
+Auslassen
+
+= Addresses that must not be scanned. Some firewalls block a computer that scans them, so your gateway starts here. Empty the field to scan it too.
+Adressen, die nicht gescannt werden dürfen. Manche Firewalls sperren einen Computer, der sie scannt, deshalb steht hier Ihr Gateway. Leeren Sie das Feld, um es auch zu scannen.
+
+= {gateway} (press Tab)
+{gateway} (Tab drücken)
+
+= nothing
+nichts
+
+= Leave out {gateway}, your router or firewall
+{gateway} auslassen, Ihren Router oder Ihre Firewall
+
+= Add gateway
+Gateway eintragen
+
+
+# ----------------------------------------------------------------------
+# Scan page: ports
+
+= Ports to look for
+Gesuchte Ports
+
+= What ports are for
+Wofür Ports da sind
+
+= A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Most services use TCP. A few use UDP, such as DNS and VPNs; it is slow to scan, so it starts at none. Click to see what each port is for.
+Ein Port ist eine nummerierte Tür eines Geräts: 443 für Webseiten, 3389 für Remotedesktop. Die meisten Dienste nutzen TCP. Einige wie DNS und VPNs nutzen UDP; das Scannen dauert dort lange, deshalb ist anfangs keiner gewählt. Klicken Sie, um zu sehen, wofür jeder Port da ist.
+
+= Make, change and share your own port lists
+Eigene Portlisten anlegen, ändern und teilen
+
+= My lists…
+Meine Listen…
+
+= TCP list
+TCP-Liste
+
+= UDP list
+UDP-Liste
+
+= Typed below
+Unten eingegeben
+
+= My lists
+Meine Listen
+
+= Ready-made
+Vorgefertigt
+
+= TCP ports
+TCP-Ports
+
+= UDP ports
+UDP-Ports
+
+= none
+keine
+
+= Name for the new port list
+Name für die neue Liste
+
+= Name for this list
+Name für diese Liste
+
+= Save these ports as a list…
+Diese Ports als Liste speichern…
+
+
+# ----------------------------------------------------------------------
+# Scan page: options
+
+= Site (optional)
+Standort (optional)
+
+= Where this network is
+Wo dieses Netzwerk ist
+
+= More options
+Weitere Optionen
+
+= Send from adapter
+Senden über Adapter
+
+= Look for adapters again, for example after connecting a VPN
+Adapter erneut suchen, zum Beispiel nach dem Verbinden eines VPN
+
+= Automatic
+Automatisch
+
+= {name} ({range}, has a gateway)
+{name} ({range}, mit Gateway)
+
+= Find hosts
+Geräte finden
+
+= Automatically: ARP on your own network (Neighbor Discovery for IPv6), ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.
+Automatisch: ARP im eigenen Netzwerk (Neighbor Discovery bei IPv6), Ping und einige Ports. ARP findet auch Geräte, deren Firewall alles verbirgt, aber nur im eigenen Netzwerk. Siehe Anleitung.
+
+= Automatically
+Automatisch
+
+= ARP only
+Nur ARP
+
+= TCP only
+Nur TCP
+
+= Skip, scan all
+Ohne, alle scannen
+
+= TCP method
+TCP-Methode
+
+= Connect
+Connect
+
+= SYN scan (requires Npcap)
+SYN-Scan (benötigt Npcap)
+
+= SYN scan (requires root)
+SYN-Scan (benötigt root)
+
+= Timeout (ms)
+Wartezeit (ms)
+
+= Retries
+Wiederholungen
+
+= Probes at once
+Sonden zugleich
+
+= Probes per second (0: any)
+Sonden/Sekunde (0: frei)
+
+= enter a whole number
+ganze Zahl eingeben
+
+= Read greetings from open ports
+Begrüßung offener Ports lesen
+
+= Look up host names
+Hostnamen nachschlagen
+
+= Port-scan silent addresses too
+Auch stille Adressen scannen
+
+= Type a target to start a scan.
+Geben Sie ein Ziel ein, um zu scannen.
+
+= What to do…
+Was tun…
+
+= Check again
+Erneut prüfen
+
+= Stop
+Stoppen
+
+= Stopping…
+Wird gestoppt…
+
+= Stop this scan to start another one.
+Stoppen Sie diesen Scan, um einen neuen zu starten.
+
+= Start scan
+Scan starten
+
+= Back to the defaults
+Zurück zu den Vorgaben
+
+= Reset
+Zurücksetzen
+
+= Set this page back to the defaults? Profiles, port lists and saved scans stay.
+Diese Seite auf die Vorgaben zurücksetzen? Profile, Portlisten und gespeicherte Scans bleiben.
+
+
+# ----------------------------------------------------------------------
+# Scan page: what the scan will do
+
+= {input} covers {first} to {last}.
+{input} reicht von {first} bis {last}.
+
+= {ADDRESSES}, {ports} ports each, at most {probes} probes.
+{ADDRESSES}, je {ports} Ports, höchstens {probes} Sonden.
+
+= 1 address
+1 Adresse
+
+= {number} addresses
+{number} Adressen
+
+= {ADDRESSES} and {number} by name
+{ADDRESSES} und {number} mit Namen
+
+= Worst case about {TIME}.
+Dauert höchstens etwa {TIME}.
+
+= {number} seconds
+{number} Sekunden
+
+= {number} minutes
+{number} Minuten
+
+= {number} hours
+{number} Std.
+
+= {number} days
+{number} Tg.
+
+= Leaves through {adapter}.
+Geht über {adapter} hinaus.
+
+
+# ----------------------------------------------------------------------
+# Results of a scan
+
+= Results
+Ergebnisse
+
+= Choose what to scan, then press Start scan. Every scan is saved in History.
+Wählen Sie, was gescannt wird, und drücken Sie Scan starten. Jeder Scan wird im Verlauf gespeichert.
+
+= Scan complete
+Scan abgeschlossen
+
+= Scan stopped, results kept
+Scan gestoppt, Ergebnisse behalten
+
+= Scan did not finish
+Scan nicht beendet
+
+= Open in History
+Im Verlauf öffnen
+
+= of {number} addresses
+von {number} Adressen
+
+= of {number} probes
+von {number} Sonden
+
+= alive
+aktiv
+
+= silent
+still
+
+= down
+nicht da
+
+= open ports
+offene Ports
+
+= Only show devices with open ports
+Nur Geräte mit offenen Ports
+
+= Only show devices with open ports ({number} hidden)
+Nur Geräte mit offenen Ports ({number} verborgen)
+
+= Show MAC addresses
+MAC-Adressen zeigen
+
+= Search these devices
+Geräte durchsuchen
+
+= Address
+Adresse
+
+= Name
+Name
+
+= Kind of device
+Geräteart
+
+= MAC address
+MAC-Adresse
+
+= Open ports
+Offene Ports
+
+= Other ports
+Andere Ports
+
+= none found
+keine gefunden
+
+= same device as {address}
+dasselbe Gerät wie {address}
+
+= {number} more hosts are not shown here. Export the scan from History to see all.
+{number} weitere Geräte werden hier nicht gezeigt. Exportieren Sie den Scan im Verlauf, um alle zu sehen.
+
+
+# ----------------------------------------------------------------------
+# The box about Npcap
+
+= SYN scan requires Npcap
+SYN-Scan benötigt Npcap
+
+= A SYN scan needs Npcap, which is not installed on this computer.
+Ein SYN-Scan braucht Npcap, das auf diesem Computer nicht installiert ist.
+
+= Npcap is a separate program. It is not included because its license does not let us pass it on with this one.
+Npcap ist ein eigenes Programm. Es ist nicht dabei, weil seine Lizenz uns die Weitergabe mit diesem Programm nicht erlaubt.
+
+= To use SYN scans, download the Npcap installer from https://npcap.com and run it. Then start the scan again. It works by itself from then on.
+Für SYN-Scans laden Sie das Npcap-Installationsprogramm von https://npcap.com herunter und führen es aus. Starten Sie dann den Scan erneut. Ab dann geht es von selbst.
+
+= Npcap has its own license. Please review it to see whether you're allowed to use it, especially at work: https://github.com/nmap/npcap/blob/master/LICENSE
+Npcap hat eine eigene Lizenz. Bitte prüfen Sie, ob Sie es verwenden dürfen, besonders bei der Arbeit: https://github.com/nmap/npcap/blob/master/LICENSE
+
+= Or choose Connect as the TCP method. It finds the same open ports in nearly every case and needs nothing extra.
+Oder wählen Sie Connect als TCP-Methode. Es findet fast immer dieselben offenen Ports und braucht nichts weiter.
+
+= Get Npcap
+Npcap holen
+
+= Read its license
+Lizenz lesen
+
+= Use Connect
+Connect verwenden
+
+
+# ----------------------------------------------------------------------
+# The box after a click on an address or a port
+
+= Click to open or copy {address}, or drag over it to select
+Klicken, um {address} zu öffnen oder zu kopieren, oder zum Auswählen darüberziehen
+
+= Go to this device in your browser?
+Dieses Gerät im Browser öffnen?
+
+= Open {address}
+{address} öffnen
+
+= Passwords are sent unprotected, so others on the network could read them.
+Passwörter werden ungeschützt gesendet, andere im Netzwerk könnten sie lesen.
+
+= The browser may warn about the certificate. That is usual for devices on your own network.
+Der Browser warnt vielleicht vor dem Zertifikat. Das ist bei Geräten im eigenen Netzwerk üblich.
+
+= This port is not in the list of well-known ports, so it is not clear which program fits.
+Dieser Port steht nicht in der Liste der bekannten Ports, deshalb ist unklar, welches Programm passt.
+
+= No program on this computer is known to go with it.
+Auf diesem Computer ist kein passendes Programm bekannt.
+
+= It signs in with your user name on this Mac.
+Es meldet sich mit Ihrem Benutzernamen auf diesem Mac an.
+
+= This program cannot start one for it here. Copy the address to use it in your own program.
+Dieses Programm kann hier keines dafür starten. Kopieren Sie die Adresse für Ihr eigenes Programm.
+
+= It signs in with your Windows user name. PuTTY, once installed, asks for a name.
+Es meldet sich mit Ihrem Windows-Benutzernamen an. PuTTY fragt, wenn es installiert ist, nach einem Namen.
+
+= Windows has no SSH program on this computer. Install PuTTY and try again.
+Windows hat auf diesem Computer kein SSH-Programm. Installieren Sie PuTTY und versuchen Sie es erneut.
+
+= Windows has a Telnet program, but it is turned off. To turn it on, open Windows Features, tick "Telnet Client" and press OK. Then try again. PuTTY works too.
+Windows hat ein Telnet-Programm, es ist aber ausgeschaltet. Öffnen Sie zum Einschalten Windows-Features, haken Sie „Telnet-Client“ an und drücken Sie OK. Dann erneut versuchen. PuTTY geht auch.
+
+= No VNC viewer was found on this computer. Install one, such as TightVNC, and try again.
+Auf diesem Computer wurde kein VNC-Programm gefunden. Installieren Sie eines, etwa TightVNC, und versuchen Sie es erneut.
+
+= Browsers and most programs cannot open an address that starts with fe80, because it only means something on one network adapter. Use another address of this device.
+Browser und die meisten Programme können eine Adresse, die mit fe80 beginnt, nicht öffnen, weil sie nur an einem Netzwerkadapter gilt. Nehmen Sie eine andere Adresse dieses Geräts.
+
+= This port answered like a web server.
+Dieser Port hat wie ein Webserver geantwortet.
+
+= Start SSH in Terminal
+SSH im Terminal starten
+
+= Open Screen Sharing
+Bildschirmfreigabe öffnen
+
+= Open shared folders
+Freigegebene Ordner öffnen
+
+= Open SSH in PuTTY
+SSH in PuTTY öffnen
+
+= Open Telnet in PuTTY
+Telnet in PuTTY öffnen
+
+= Start SSH
+SSH starten
+
+= Start Telnet
+Telnet starten
+
+= Open Windows Features
+Windows-Features öffnen
+
+= Open FTP
+FTP öffnen
+
+= Open Remote Desktop
+Remotedesktop öffnen
+
+= Open VNC viewer
+VNC-Programm öffnen
+
+= {program} could not be started: {reason}
+{program} konnte nicht gestartet werden: {reason}
+
+= Try in browser
+Im Browser versuchen
+
+= Copy address
+Adresse kopieren
+
+= Copy address and port
+Adresse und Port kopieren
+
+= Copied {address}
+Kopiert: {address}
+
+= The address could not be copied. Select it with the mouse and press {keys}.
+Die Adresse konnte nicht kopiert werden. Markieren Sie sie mit der Maus und drücken Sie {keys}.
+
+
+# ----------------------------------------------------------------------
+# History page
+
+= ← All scans
+← Alle Scans
+
+= No scans are saved yet. Start one on the Scan tab.
+Noch keine Scans gespeichert. Starten Sie einen auf der Seite Scan.
+
+= Saved scans
+Gespeicherte Scans
+
+= Search the saved scans
+Gespeicherte Scans durchsuchen
+
+= Search name, site, target or date
+Name, Standort, Ziel oder Datum
+
+= Compare the two
+Die zwei vergleichen
+
+= Tick two scans to compare
+Zwei Scans zum Vergleich anhaken
+
+= Started
+Begonnen
+
+= Site
+Standort
+
+= Status
+Status
+
+= Alive
+Aktiv
+
+= Compare scan {number}
+Scan {number} vergleichen
+
+= Open
+Öffnen
+
+= Really delete
+Wirklich löschen
+
+= Keep
+Behalten
+
+= running
+läuft
+
+= complete
+fertig
+
+= cancelled
+gestoppt
+
+= failed
+fehlgeschlagen
+
+= interrupted
+unterbrochen
+
+= Scan {number}: {name}
+Scan {number}: {name}
+
+= What changed?
+Was ist neu?
+
+= Export CSV
+CSV exportieren
+
+= Export JSON
+JSON exportieren
+
+= Scan again…
+Erneut scannen…
+
+= Site: {name}
+Standort: {name}
+
+= Settings used
+Verwendete Einstellungen
+
+= Adapter
+Adapter
+
+= Started by
+Gestartet durch
+
+= window
+Fenster
+
+= command line
+Befehlszeile
+
+= schedule
+Zeitplan
+
+= Administrator rights
+Administratorrechte
+
+= yes
+ja
+
+= no
+nein
+
+= Version of the program
+Programmversion
+
+= No host answered.
+Kein Gerät hat geantwortet.
+
+= {closed} closed, {silent} silent
+{closed} zu, {silent} still
+
+= {closed} closed, {silent} silent, stopped early
+{closed} zu, {silent} still, vorzeitig gestoppt
+
+= {number} more hosts are not shown. The exports contain all of them.
+{number} weitere Geräte werden nicht gezeigt. Die Exporte enthalten alle.
+
+= Saved to {file}
+Gespeichert in {file}
+
+= Comparing…
+Vergleich läuft…
+
+
+# ----------------------------------------------------------------------
+# History page: comparing two scans
+
+= Changes from scan {first} to scan {second}
+Änderungen von Scan {first} zu Scan {second}
+
+= Read with care
+Bitte beachten
+
+= Hosts
+Geräte
+
+= Ports
+Ports
+
+= Filtering (closed to silent, or back)
+Filterung (von zu nach still oder umgekehrt)
+
+= Details
+Einzelheiten
+
+= No differences in what both scans covered.
+Keine Unterschiede in dem, was beide Scans abdecken.
+
+= Not compared: {number} ports probed in only one scan.
+Nicht verglichen: {number} Ports, die nur ein Scan geprüft hat.
+
+= the two scans used different settings
+die beiden Scans hatten verschiedene Einstellungen
+
+= the scans belong to different sites ("{first}" and "{second}"), so equal addresses may be different machines
+die Scans gehören zu verschiedenen Standorten („{first}“ und „{second}“), gleiche Adressen können also verschiedene Geräte sein
+
+= scan {number} is {STATUS}, so its results are partial
+Scan {number} ist {STATUS}, seine Ergebnisse sind also unvollständig
+
+= some addresses were scanned only once and are not compared
+einige Adressen wurden nur einmal gescannt und werden nicht verglichen
+
+= tcp ports
+TCP-Ports
+
+= udp ports
+UDP-Ports
+
+= technique
+Methode
+
+= discovery
+Gerätesuche
+
+= scan unknown hosts
+stille Adressen scannen
+
+= timeout (ms)
+Wartezeit (ms)
+
+= retries
+Wiederholungen
+
+= concurrency
+Sonden zugleich
+
+= rate limit
+Grenze pro Sekunde
+
+= banners
+Begrüßungen
+
+= excluded
+ausgelassen
+
+= interface
+Adapter
+
+= elevated
+Administratorrechte
+
+= true
+ja
+
+= false
+nein
+
+= open
+offen
+
+= closed
+zu
+
+= timeout
+still
+
+= unknown
+unbekannt
+
+= open: {ports}
+offen: {ports}
+
+= host name
+Hostname
+
+= {port} banner
+Begrüßung von {port}
+
+
+# ----------------------------------------------------------------------
+# Page with profiles and schedules
+
+= Profiles
+Profile
+
+= Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule.
+Richten Sie auf der Seite Scan einen Scan ein und speichern Sie ihn als Profil. Danach können Sie ihn mit seinem Namen laden oder nach Zeitplan wiederholen.
+
+= Search the profiles
+Profile durchsuchen
+
+= Load
+Laden
+
+= Schedules
+Zeitpläne
+
+= Search the schedules
+Zeitpläne durchsuchen
+
+= Schedules run while this window is open, or while "schedule run" runs in a terminal.
+Zeitpläne laufen, solange dieses Fenster offen ist oder „schedule run“ in einem Terminal läuft.
+
+= Every
+Alle
+
+= Next
+Nächster
+
+= Last result
+Letztes Ergebnis
+
+= paused
+angehalten
+
+= scan {number}
+Scan {number}
+
+= Pause
+Anhalten
+
+= Resume
+Fortsetzen
+
+= Profile to repeat
+Zu wiederholendes Profil
+
+= Choose a profile…
+Profil wählen…
+
+= every
+alle
+
+= Hours between scans
+Stunden zwischen den Scans
+
+= hours
+Stunden
+
+= Add schedule
+Zeitplan hinzufügen
+
+= Enter the hours between scans as a number, such as 24 or 0.5.
+Geben Sie die Stunden zwischen den Scans als Zahl ein, etwa 24 oder 0.5.
+
+= The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
+„{name}“ ({KIND}) wird erst verwendet, wenn es in der Einstellungsdatei korrigiert ist: {REASON}. Sie können es auch unter demselben Namen neu speichern.
+
+= profile
+Profil
+
+= port list
+Portliste
+
+
+# ----------------------------------------------------------------------
+# Adapters page
+
+= Network adapters
+Netzwerkadapter
+
+= Search the adapters
+Adapter durchsuchen
+
+= State
+Zustand
+
+= Addresses
+Adressen
+
+= Gateway
+Gateway
+
+= Notes
+Hinweise
+
+= up
+aktiv
+
+= notpresent
+nicht da
+
+= lowerlayerdown
+ohne Verbindung
+
+= dormant
+ruht
+
+= default route
+Standardroute
+
+= loopback
+Loopback
+
+= looks like a VPN
+sieht nach VPN aus
+
+= looks virtual
+sieht virtuell aus
+
+= self-assigned address, no real network
+selbst vergebene Adresse, kein echtes Netzwerk
+
+= Scan this network
+Dieses Netzwerk scannen
+
+= Note: {TEXT}.
+Hinweis: {TEXT}.
+
+= ping is not allowed here, so discovery relies on ARP and TCP
+Ping ist hier nicht erlaubt, die Suche nutzt ARP und TCP
+
+= SYN scanning needs {WHAT}. See "SYN scan" in the guide
+SYN-Scans brauchen {WHAT}. Siehe „SYN-Scan“ in der Anleitung
+
+= root rights
+root-Rechte
+
+= Npcap, which is not installed
+Npcap (nicht installiert)
+
+
+# ----------------------------------------------------------------------
+# Guide page
+
+= Open the official list
+Offizielle Liste öffnen
+
+= both
+beid
+
+
+# ----------------------------------------------------------------------
+# Settings page
+
+= When the program opens
+Beim Öffnen des Programms
+
+= Start with the defaults, not with the last setup
+Mit den Vorgaben beginnen, nicht mit der letzten Einrichtung
+
+= Show the box "Before you scan"
+Das Feld „Vor dem Scannen“ zeigen
+
+= Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once.
+Ohne das erste Häkchen öffnet sich die Seite Scan so, wie Sie sie verlassen haben. Zurücksetzen auf der Seite Scan stellt die Vorgaben einmal wieder her.
+
+= Your router or firewall
+Ihr Router oder Ihre Firewall
+
+= Leave out the gateway in new scans
+Das Gateway bei neuen Scans auslassen
+
+= Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under "Leave out" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with.
+Manche Firewalls sperren einen Computer, der sie scannt; er verliert dann das Internet oder das ganze Netzwerk. Das Gateway steht auf der Seite Scan unter „Auslassen“. Leeren Sie das Feld, um es einmal zu scannen. Profile behalten, was gespeichert wurde.
+
+= Languages
+Sprachen
+
+= Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
+Wählen Sie die Sprache oben rechts. Möchten Sie eine hinzufügen oder bessere Wörter? Dafür genügen zwei Textdateien, und Sie müssen nicht programmieren können.
+
+= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
+Drücken Sie „Vorlagen speichern“ und folgen Sie den Schritten oben in der Datei template.txt. Ihre eigenen Dateien gehören in diesen Ordner:
+
+= Save the templates
+Vorlagen speichern
+
+= Look for new files
+Nach neuen Dateien suchen
+
+= {done} of {all} texts are translated.
+{done} von {all} Texten sind übersetzt.
+
+= line {number}: the English text above it is not one of this program's.
+Zeile {number}: Der englische Text darüber gehört nicht zu diesem Programm.
+
+= line {number}: the words in braces have to be the same as in English.
+Zeile {number}: Die Wörter in geschweiften Klammern müssen dieselben sein wie im Englischen.
+
+= line {number}: only {limit} letters fit here, so the end is cut off.
+Zeile {number}: Hier passen nur {limit} Buchstaben, das Ende wird abgeschnitten.
+
+= line {number}: this is far longer than the English text, so the English one shows.
+Zeile {number}: Viel länger als der englische Text, deshalb erscheint dieser.
+
+= This file cannot be used. It has to be plain text, saved as UTF-8, and smaller than 1 MB.
+Diese Datei ist nicht verwendbar. Sie muss reiner Text in UTF-8 und kleiner als 1 MB sein.
+
+= A text that is missing or broken shows in English, and one that is too long for its place is cut off.
+Ein fehlender oder fehlerhafter Text erscheint auf Englisch, ein zu langer wird abgeschnitten.
+
+= Makers of network adapters
+Hersteller von Netzwerkadaptern
+
+= The list from IEEE of {date}, with {number} blocks of MAC addresses. It names who made the adapter of each device.
+Die Liste der IEEE vom {date} mit {number} Blöcken von MAC-Adressen. Sie nennt den Hersteller des Adapters jedes Geräts.
+
+= Fetched from these addresses, one on each line
+Wird von diesen Adressen geholt, eine pro Zeile
+
+= Save addresses
+Adressen speichern
+
+= Back to the default addresses
+Zurück zu den Standardadressen
+
+= Change them only if IEEE moves its list. Any address with a file in the same form works.
+Ändern Sie sie nur, wenn die IEEE ihre Liste verschiebt. Jede Adresse mit einer Datei derselben Form geht.
+
+= Fetch the newest list from the addresses above?
+Die neueste Liste von den Adressen oben holen?
+
+= The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere.
+Die Dateien der IEEE sind zusammen etwa 5 MB groß. Die MAC-Adressen Ihrer Geräte werden nirgendwohin gesendet.
+
+= Fetch it
+Holen
+
+= Save the addresses first
+Erst die Adressen speichern
+
+= Fetching…
+Wird geholt…
+
+= Update list…
+Liste erneuern…
+
+= Start over
+Neu anfangen
+
+= Both ask first and make a backup, which you can restore or delete here.
+Beide fragen zuerst und legen eine Sicherung an, die Sie hier wiederherstellen oder löschen können.
+
+= Clear settings…
+Einstellungen löschen…
+
+= Erase all scans…
+Alle Scans löschen…
+
+= Backups
+Sicherungen
+
+= Made
+Vom
+
+= Holds
+Inhalt
+
+= Size
+Größe
+
+= File
+Datei
+
+= saved scans
+gespeicherte Scans
+
+= settings
+Einstellungen
+
+= Restore…
+Wiederherstellen…
+
+= Delete…
+Löschen…
+
+= Clear all settings?
+Alle Einstellungen löschen?
+
+= This removes {WHAT}. The program will look the way it did the first time you opened it. Schedules stop working, because they need their profiles.
+Das entfernt {WHAT}. Das Programm sieht dann aus wie beim ersten Öffnen. Zeitpläne funktionieren nicht mehr, weil sie ihre Profile brauchen.
+
+= {PROFILES}, {LISTS} and your preferences
+{PROFILES}, {LISTS} und Ihre Vorlieben
+
+= 1 profile
+1 Profil
+
+= {number} profiles
+{number} Profile
+
+= 1 port list of your own
+1 eigene Portliste
+
+= {number} port lists of your own
+{number} eigene Portlisten
+
+= Your saved scans stay. If you are not sure, keep everything.
+Ihre gespeicherten Scans bleiben. Wenn Sie unsicher sind, behalten Sie alles.
+
+= No, keep everything
+Nein, alles behalten
+
+= Yes, clear the settings
+Ja, Einstellungen löschen
+
+= The settings are cleared.
+Die Einstellungen sind gelöscht.
+
+= The settings are cleared. The old settings are in {file}, and you can restore them below.
+Die Einstellungen sind gelöscht. Die alten stehen in {file}, und Sie können sie unten wiederherstellen.
+
+= Erase all saved scans?
+Alle gespeicherten Scans löschen?
+
+= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
+Das löscht {WHAT}, für alle Netzwerke und alle Kunden. Sie sind in diesem Programm nicht mehr zu sehen, und neue Scans lassen sich mit nichts vergleichen.
+
+= {SCANS} and {SCHEDULES}
+{SCANS} und {SCHEDULES}
+
+= 1 saved scan
+1 gespeicherten Scan
+
+= {number} saved scans
+{number} gespeicherte Scans
+
+= 1 schedule
+1 Zeitplan
+
+= {number} schedules
+{number} Zeitpläne
+
+= Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything.
+Ihre Profile, Portlisten und Einstellungen bleiben. Zuerst wird eine Sicherung angelegt. Wenn Sie unsicher sind, behalten Sie alles.
+
+= Yes, erase them all
+Ja, alle löschen
+
+= All saved scans are erased. The backup is {file}. You can restore it below, or delete it too if nobody may see these scans again.
+Alle gespeicherten Scans sind gelöscht. Die Sicherung ist {file}. Sie können sie unten wiederherstellen oder auch löschen, wenn niemand diese Scans mehr sehen darf.
+
+= Restore this backup?
+Diese Sicherung wiederherstellen?
+
+= All your {KIND} go back to how they were in {file}. The {KIND} that you have now are replaced, and saved as another backup first.
+Alles wird so, wie es in {file} war: {KIND}. Der jetzige Stand wird ersetzt und vorher selbst gesichert.
+
+= No, change nothing
+Nein, nichts ändern
+
+= Yes, restore it
+Ja, wiederherstellen
+
+= Your {KIND} are restored.
+Wiederhergestellt: {KIND}.
+
+= Delete this backup for good?
+Diese Sicherung endgültig löschen?
+
+= It holds {KIND}. Nobody can bring it back after this, and no other copy is made. What you see in the program now stays.
+Inhalt: {KIND}. Danach kann sie niemand zurückholen, und es wird keine Kopie angelegt. Was Sie jetzt im Programm sehen, bleibt.
+
+= No, keep it
+Nein, behalten
+
+= Yes, delete it
+Ja, löschen
+
+= Deleted {file}.
+{file} gelöscht.
+
+= Files
+Dateien
+
+= Settings, profiles and port lists
+Einstellungen, Profile und Portlisten
+
+= About
+Über
+
+= About this program
+Über dieses Programm
+
+= Donate
+Spenden
+
+= Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
+Copyright (C) 2026 hgerding. Freie Software unter der GNU Affero General Public License, Version 3 oder neuer. Ohne jede Garantie. Siehe die Datei LICENSE.
+
+
+# ----------------------------------------------------------------------
+# Settings page: port lists
+
+= My port lists
+Meine Portlisten
+
+= A list works for both TCP and UDP. Your lists come first under "Ports to look for" on the Scan page. The {number} lists that come with the program stay as they are.
+Eine Liste gilt für TCP und UDP. Ihre Listen stehen auf der Seite Scan unter „Gesuchte Ports“ zuerst. Die {number} mitgelieferten Listen bleiben, wie sie sind.
+
+= No lists of your own yet. Make one below.
+Noch keine eigenen Listen. Legen Sie unten eine an.
+
+= Other ports for UDP
+Andere Ports für UDP
+
+= Export to a file
+In eine Datei exportieren
+
+= Import from a file
+Aus einer Datei importieren
+
+= You already have {names}. Replace with the lists from the file?
+Sie haben schon {names}. Durch die Listen aus der Datei ersetzen?
+
+= Added {names}.
+Hinzugefügt: {names}.
+
+= Change a list
+Liste ändern
+
+= New list
+Neue Liste
+
+= Such as: door cameras
+Zum Beispiel: Türkameras
+
+= Other ports for UDP (optional)
+Andere Ports für UDP (optional)
+
+= Save changes
+Änderungen speichern
+
+= Save list
+Liste speichern
+
+= Saved "{name}".
+„{name}“ gespeichert.
+
+= Empty the fields
+Felder leeren
+
+= Start from a list that comes with the program
+Mit einer mitgelieferten Liste beginnen
+
+= Start from a ready-made list…
+Mit fertiger Liste beginnen…
+
+= Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields.
+Klicken Sie auf einen Port, um ihn aufzunehmen oder wieder herauszunehmen. Zeigen Sie darauf, um zu sehen, wofür er da ist. Sie können auch jede andere Nummer eintippen.
+
+= TCP services
+TCP-Dienste
+
+= UDP services, for "Other ports for UDP"
+UDP-Dienste, für „Andere Ports für UDP“
+
+
+# ----------------------------------------------------------------------
+# Names of the ready-made port lists
+
+= Quick look: 20 common ports
+Kurzer Blick: 20 übliche Ports
+
+= Popular: 50 ports
+Beliebt: 50 Ports
+
+= Popular: common services
+Beliebt: übliche Dienste
+
+= Popular: often left open by mistake
+Beliebt: oft versehentlich offen
+
+= Web servers (HTTP and HTTPS)
+Webserver (HTTP und HTTPS)
+
+= Remote Desktop (RDP)
+Remotedesktop (RDP)
+
+= Remote access (SSH, Telnet, VNC, RDP)
+Fernzugriff (SSH, Telnet, VNC, RDP)
+
+= File sharing
+Dateifreigabe
+
+= Mail servers
+Mailserver
+
+= Databases
+Datenbanken
+
+= DNS servers
+DNS-Server
+
+= Network services (DNS, NTP, SNMP, LDAP)
+Netzwerkdienste (DNS, NTP, SNMP, LDAP)
+
+= Windows domain controllers
+Windows-Domänencontroller
+
+= Printers
+Drucker
+
+= Cameras and recorders
+Kameras und Rekorder
+
+= Smart home and media players
+Smart Home und Mediaplayer
+
+= Internet phones (SIP)
+Internettelefone (SIP)
+
+= Routers, switches and servers
+Router, Switches und Server
+
+= VPN gateways
+VPN-Gateways
+
+= Containers and virtual machines
+Container und virtuelle Maschinen
+
+= Well-known ports (1 to 1023)
+Bekannte Ports (1 bis 1023)
+
+= All 65,535 ports
+Alle 65.535 Ports
+
+= No ports, only find devices
+Keine Ports, nur Geräte finden
+
+= No UDP ports
+Keine UDP-Ports
+
+
+# ----------------------------------------------------------------------
+# Kinds of device, and why the program thinks so
+
+= Printer
+Drucker
+
+= Camera or video recorder
+Kamera oder Videorekorder
+
+= Desk phone (VoIP)
+Tischtelefon (VoIP)
+
+= Windows computer
+Windows-Computer
+
+= Linux computer or device
+Linux-Computer oder -Gerät
+
+= Mac
+Mac
+
+= iPhone or iPad
+iPhone oder iPad
+
+= Android phone or tablet
+Android-Handy oder -Tablet
+
+= Network storage (NAS)
+Netzwerkspeicher (NAS)
+
+= Router, switch or access point
+Router, Switch oder Access Point
+
+= Virtual machine
+Virtuelle Maschine
+
+= TV, speaker or streaming box
+TV, Lautsprecher oder Streaming-Box
+
+= Smart-home device
+Smart-Home-Gerät
+
+= Game console
+Spielkonsole
+
+= Computer
+Computer
+
+= Server for virtual machines
+Server für virtuelle Maschinen
+
+= Raspberry Pi
+Raspberry Pi
+
+= Small Linux device, such as a router or camera
+Kleines Linux-Gerät, etwa Router oder Kamera
+
+= Mac or network storage (NAS)
+Mac oder Netzwerkspeicher (NAS)
+
+= Label printer or barcode scanner
+Etikettendrucker oder Barcodescanner
+
+= Router, access point or camera
+Router, Access Point oder Kamera
+
+= Router, access point or smart plug
+Router, Access Point oder smarte Steckdose
+
+= Server, switch or access point
+Server, Switch oder Access Point
+
+= Amazon device, such as an Echo or Fire TV
+Amazon-Gerät, etwa Echo oder Fire TV
+
+= Google device, such as a speaker, camera or phone
+Google-Gerät, etwa Lautsprecher, Kamera oder Handy
+
+= Apple device
+Apple-Gerät
+
+= Samsung phone, tablet or TV
+Samsung-Handy, -Tablet oder -TV
+
+= Windows computer or virtual machine
+Windows-Computer oder virtuelle Maschine
+
+= Server
+Server
+
+= Battery backup (UPS)
+Notstromversorgung (USV)
+
+= Computer or router
+Computer oder Router
+
+= Computer or printer
+Computer oder Drucker
+
+= Network storage or Linux computer
+Netzwerkspeicher oder Linux-Computer
+
+= Router or name server
+Router oder Nameserver
+
+= Linux computer or network device
+Linux-Computer oder Netzwerkgerät
+
+= This computer
+Dieser Computer
+
+= probably, {WHY}
+wahrscheinlich, {WHY}
+
+= says so on port {port}
+sagt es auf Port {port}
+
+= port {port} is open
+Port {port} ist offen
+
+= ports 22 and 445 are open
+Ports 22 und 445 sind offen
+
+= by its name
+nach dem Namen
+
+= by the maker of its adapter
+nach dem Hersteller des Adapters
+
+= not a MAC address
+keine MAC-Adresse
+
+= random or virtual address
+zufällige oder virtuelle Adresse
+
+= unknown maker
+unbekannter Hersteller
+
+
+# ----------------------------------------------------------------------
+# Why a device is listed, or has no MAC address
+
+= {REASON}; no MAC: {WHY}
+{REASON}; keine MAC: {WHY}
+
+= this computer
+dieser Computer
+
+= answered ping
+hat auf Ping geantwortet
+
+= answered {protocol}
+hat auf {protocol} geantwortet
+
+= answered {protocol} only
+hat nur auf {protocol} geantwortet
+
+= tcp {port} open
+TCP {port} offen
+
+= tcp {port} refused
+TCP {port} abgelehnt
+
+= no {protocol} reply
+keine {protocol}-Antwort
+
+= not on the network of the adapter in use
+nicht im Netzwerk des benutzten Adapters
+
+= "Find hosts" is set to TCP only
+„Geräte finden“ steht auf Nur TCP
+
+= Windows could not ask by {protocol}, error {number}
+Windows konnte nicht per {protocol} fragen, Fehler {number}
+
+= asking by {protocol} went wrong: {error}
+die Anfrage per {protocol} ging schief: {error}
+
+
+# ----------------------------------------------------------------------
+# Notes about a scan
+
+= multicast, broadcast and unspecified addresses were left out
+Multicast-, Broadcast- und unbestimmte Adressen wurden ausgelassen
+
+= left out and not scanned: {addresses}
+ausgelassen und nicht gescannt: {addresses}
+
+= the adapter "{name}" has no {kind} address, so it cannot reach {kind} targets
+der Adapter „{name}“ hat keine {kind}-Adresse und erreicht deshalb keine {kind}-Ziele
+
+= {PROBLEM}; choose another one to send from
+{PROBLEM}; wählen Sie einen anderen zum Senden
+
+= 169.254.x.x addresses are self-assigned and rarely lead to a real network
+169.254.x.x-Adressen sind selbst vergeben und führen selten zu einem echten Netzwerk
+
+= {number} addresses is a lot; consider scanning one subnet at a time
+{number} Adressen sind viel; scannen Sie besser ein Subnetz nach dem anderen
+
+= UDP ports that stay silent are reported as timeout, whether open or filtered
+stille UDP-Ports erscheinen als still, ob offen oder gefiltert
+
+= most of these ports have no known UDP service, so over UDP hardly anything will answer, slowly
+die meisten dieser Ports haben keinen bekannten UDP-Dienst; über UDP antwortet kaum etwas, und es dauert
+
+= ARP only works on a network this computer is directly connected to, so it will not find {addresses}. See "ARP" in the guide
+ARP geht nur in einem Netzwerk, mit dem dieser Computer direkt verbunden ist, und findet {addresses} nicht. Siehe „ARP“ in der Anleitung
+
+= a SYN scan never completes a connection, so it reads no banners
+ein SYN-Scan stellt nie eine Verbindung her und liest deshalb keine Begrüßungen
+
+= these addresses are on the network of the adapter "{first}", but the scan is set to leave through "{second}"
+diese Adressen liegen im Netzwerk des Adapters „{first}“, der Scan geht aber über „{second}“
+
+= the adapter "{name}" has no MAC address, as is usual for a VPN, so ARP cannot be used on it
+der Adapter „{name}“ hat keine MAC-Adresse, wie bei VPNs üblich, deshalb geht dort kein ARP
+
+= these addresses are behind a router, so their MAC addresses cannot be seen
+diese Adressen liegen hinter einem Router, ihre MAC-Adressen sind deshalb nicht zu sehen
+
+= concurrency lowered to {number}, the most this system's open-file limit allows
+Sonden zugleich auf {number} gesenkt, mehr erlaubt die Grenze offener Dateien dieses Systems nicht
+
+= {number} probes could not be sent from this computer and are missing from the results
+{number} Sonden konnten von diesem Computer nicht gesendet werden und fehlen in den Ergebnissen
+
+= could not probe {address} port {port}: {error}
+{address} Port {port} konnte nicht geprüft werden: {error}
+
+= macOS does not let this program reach the local network. Allow it in System Settings under Privacy & Security, Local Network, and scan again
+macOS lässt dieses Programm nicht ins lokale Netzwerk. Erlauben Sie es in den Systemeinstellungen unter Datenschutz & Sicherheit, Lokales Netzwerk, und scannen Sie erneut
+
+
+# ----------------------------------------------------------------------
+# Mistakes in what was typed
+
+= "{word}" is not a port: use 1 to 65535, a range such as 8000-8100, or the name of a list such as quick, web or all
+„{word}“ ist kein Port: 1 bis 65535, ein Bereich wie 8000-8100 oder der Name einer Liste wie quick, web oder all
+
+= port range "{word}" runs backwards
+der Portbereich „{word}“ läuft rückwärts
+
+= no targets given; try an address, a range or a block such as 192.168.1.0/24
+keine Ziele angegeben; versuchen Sie eine Adresse, einen Bereich oder einen Block wie 192.168.1.0/24
+
+= "{word}": leave out the %zone and choose the interface instead
+„{word}“: Lassen Sie %zone weg und wählen Sie stattdessen den Adapter
+
+= "{word}": * stands for all numbers at the end, as in 192.168.1.* or 192.168.*.*
+„{word}“: * steht für alle Zahlen am Ende, wie in 192.168.1.* oder 192.168.*.*
+
+= "{word}" mixes IPv4 and IPv6
+„{word}“ mischt IPv4 und IPv6
+
+= "{word}" runs backwards
+„{word}“ läuft rückwärts
+
+= "{word}" is not complete; for the whole network type {start}.* or {start}.0/24
+„{word}“ ist unvollständig; für das ganze Netzwerk {start}.* oder {start}.0/24 eingeben
+
+= "{word}": not a valid IPv6 address
+„{word}“: keine gültige IPv6-Adresse
+
+= "{word}": an IPv4 address needs four numbers
+„{word}“: Eine IPv4-Adresse braucht vier Zahlen
+
+= "{word}": each number must be 0 to 255, without leading zeros
+„{word}“: Jede Zahl muss 0 bis 255 sein, ohne führende Nullen
+
+= "{word}" is not a usable netmask: its bits have a gap
+„{word}“ ist keine brauchbare Netzmaske: Ihre Bits haben eine Lücke
+
+= "{address}/" needs a number after the slash, as in {address}/{usual}
+„{address}/“ braucht eine Zahl nach dem Schrägstrich, wie {address}/{usual}
+
+= "{word}": the number after the slash must be 0 to {limit}, as in {example}
+„{word}“: Die Zahl nach dem Schrägstrich muss 0 bis {limit} sein, wie {example}
+
+= "{word}" is neither an address nor a valid host name
+„{word}“ ist weder eine Adresse noch ein gültiger Hostname
+
+= exclusions must be addresses, and "{name}" is a name
+auslassen kann man nur Adressen, und „{name}“ ist ein Name
+
+= nothing to do: no ports are chosen and host discovery is off
+nichts zu tun: keine Ports gewählt und die Gerätesuche ist aus
+
+= nothing is left to scan, because every address is also in the ones to leave out
+nichts zu scannen, weil jede Adresse auch ausgelassen wird
+
+= link-local IPv6 addresses (fe80::) need an interface to be chosen
+für link-lokale IPv6-Adressen (fe80::) muss ein Adapter gewählt sein
+
+= concurrency must be between {low} and {high}, not {value}
+Sonden zugleich muss zwischen {low} und {high} liegen, nicht {value}
+
+= timeout must be between {low} and {high}, not {value}
+die Wartezeit muss zwischen {low} und {high} liegen, nicht {value}
+
+= retries must be between {low} and {high}, not {value}
+Wiederholungen müssen zwischen {low} und {high} liegen, nicht {value}
+
+= {number} addresses is more than one scan can hold; an IPv6 network is too big to sweep, so list the hosts you know
+{number} Adressen sind zu viel für einen Scan; ein IPv6-Netzwerk ist zu groß, geben Sie die bekannten Geräte an
+
+= {number} addresses is more than one scan can hold; split it into smaller scans
+{number} Adressen sind zu viel für einen Scan; teilen Sie ihn auf
+
+= no interface called "{name}"; this computer has: {names}
+kein Adapter „{name}“; dieser Computer hat: {names}
+
+= interface "{name}" is not up
+der Adapter „{name}“ ist nicht aktiv
+
+= the network adapter "{name}" is not connected
+der Netzwerkadapter „{name}“ ist nicht verbunden
+
+= the network adapter "{name}" has no IPv6 address, so IPv6 is probably turned off there
+der Netzwerkadapter „{name}“ hat keine IPv6-Adresse, IPv6 ist dort wohl ausgeschaltet
+
+= could not look up "{name}": {REASON}
+„{name}“ konnte nicht nachgeschlagen werden: {REASON}
+
+= no answer within 10 seconds
+keine Antwort innerhalb von 10 Sekunden
+
+= it has no address
+es hat keine Adresse
+
+= Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
+Npcap konnte „{name}“ nicht öffnen: {error}. Wenn Npcap nur für Administratoren installiert ist, starten Sie dieses Programm als Administrator
+
+
+# ----------------------------------------------------------------------
+# Other messages
+
+= {WHAT} not found
+nicht gefunden: {WHAT}
+
+= profile "{name}"
+Profil „{name}“
+
+= port list "{name}"
+Portliste „{name}“
+
+= schedule {number}
+Zeitplan {number}
+
+= network error: {error}
+Netzwerkfehler: {error}
+
+= database error: {error}
+Datenbankfehler: {error}
+
+= settings file error: {ERROR}
+Fehler in der Einstellungsdatei: {ERROR}
+
+= the {KIND} "{name}" is not used until it is corrected: {REASON}
+„{name}“ ({KIND}) wird erst nach der Korrektur verwendet: {REASON}
+
+= "{name}" comes with the program; choose another name
+„{name}“ gehört zum Programm; wählen Sie einen anderen Namen
+
+= this file holds no port lists: {error}
+diese Datei enthält keine Portlisten: {error}
+
+= scan {number} is still running; stop it first
+Scan {number} läuft noch; stoppen Sie ihn zuerst
+
+= a scan is still running; stop it first
+ein Scan läuft noch; stoppen Sie ihn zuerst
+
+= stopped before the scan began
+vor Beginn des Scans gestoppt
+
+= "{address}" is not an address that begins with https://
+„{address}“ ist keine Adresse, die mit https:// beginnt
+
+= {address} is not a list like those from IEEE, so the old one stays in use
+{address} ist keine Liste wie die der IEEE, deshalb bleibt die alte in Gebrauch
+
+= this is not a complete list of makers, so the old one stays in use
+diese Herstellerliste ist unvollständig, deshalb bleibt die alte in Gebrauch
+
+= could not fetch {address}: {reason}
+{address} konnte nicht geholt werden: {reason}
+
+
+# ----------------------------------------------------------------------
+# Mistakes in the settings file
+
+= Your settings file needs a look
+Ihre Einstellungsdatei hat Fehler
+
+= Everything else in {file} is used as you wrote it.
+Alles andere in {file} gilt so, wie Sie es geschrieben haben.
+
+= Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them.
+Die Datei mit den Vorgaben dafür neu schreiben? Eine Kopie bleibt erhalten. Nicht verwendete Profile und Portlisten bleiben darin, wie Sie sie eingegeben haben.
+
+= Until then your last setup is not remembered.
+Bis dahin wird Ihre letzte Einrichtung nicht gemerkt.
+
+= Not now
+Nicht jetzt
+
+= Yes, use the defaults
+Ja, Vorgaben verwenden
+
+= The settings file is in order again. Copy of the old one: {file}
+Die Einstellungsdatei ist wieder in Ordnung. Kopie der alten: {file}
+
+= line {number}: {PROBLEM}
+Zeile {number}: {PROBLEM}
+
+= missing, so the default is used: {names}
+fehlt, daher gilt die Vorgabe: {names}
+
+= in the profile "{name}", {PROBLEM}. It is not used until this is corrected
+im Profil „{name}“: {PROBLEM}. Es wird erst nach der Korrektur verwendet
+
+= in the port list "{name}", {PROBLEM}. It is not used until this is corrected
+in der Portliste „{name}“: {PROBLEM}. Sie wird erst nach der Korrektur verwendet
+
+= "{name}" is {value}, but must be {WANTED}
+„{name}“ ist {value}, muss aber sein: {WANTED}
+
+= "{name}" is {value}, but must be {WANTED}. The default is used
+„{name}“ ist {value}, muss aber sein: {WANTED}. Es gilt die Vorgabe
+
+= true or false
+true oder false
+
+= text in quotes
+Text in Anführungszeichen
+
+= a whole number from {low} to {high}
+eine ganze Zahl von {low} bis {high}
+
+= ports such as 80,443,8000-8100 or none ({REASON})
+Ports wie 80,443,8000-8100 oder none ({REASON})
+
+= ports such as 80,443,8000-8100 or none, in quotes
+Ports wie 80,443,8000-8100 oder none, in Anführungszeichen
+
+= addresses such as 192.168.1.0/24 ({REASON})
+Adressen wie 192.168.1.0/24 ({REASON})
+
+= one of: {words}
+eines von: {words}
+
+= "{name}" is not a setting
+„{name}“ ist keine Einstellung
+
+= "{name}" is not a setting (did you mean "{other}"?)
+„{name}“ ist keine Einstellung (meinten Sie „{other}“?)
+
+= {PROBLEM}. It is ignored
+{PROBLEM}. Das wird ignoriert
+
+= this cannot be read: {text}
+das ist nicht lesbar: {text}
+
+= this cannot be read, so it is ignored: {text}
+das ist nicht lesbar und wird ignoriert: {text}
+
+= "{name}" appears twice
+„{name}“ kommt zweimal vor
+
+= "{name}" appears twice; the first one is used
+„{name}“ kommt zweimal vor; das erste gilt
+
+
+# ----------------------------------------------------------------------
+# What each port is for. These lines are part of the guide too, and may be long
+
+= Echo: sends back whatever it gets. Old; switch it off
+Echo: schickt alles zurück. Alt; besser ausschalten
+
+= Discard: throws away whatever it gets. Old test service
+Discard: wirft alles weg. Alter Testdienst
+
+= Daytime: tells the date and time as text. Old and rarely needed
+Daytime: nennt Datum und Uhrzeit als Text. Alt, selten nötig
+
+= Chargen: sends endless text. Old, can be abused; switch it off
+Chargen: sendet endlos Text. Alt, missbrauchbar; besser ausschalten
+
+= FTP: copying files. Old, sends passwords unprotected
+FTP: Dateien kopieren. Alt, Passwörter ungeschützt
+
+= SSH: secure command line and file copying, on Linux and routers
+SSH: sichere Befehlszeile und Dateikopie, auf Linux und Routern
+
+= Telnet: command line without protection. Old devices; use SSH instead
+Telnet: Befehlszeile ohne Schutz. Alte Geräte; besser SSH
+
+= SMTP: mail servers pass mail to each other here
+SMTP: Mailserver reichen hier Mails weiter
+
+= Time: an old way to set a clock
+Time: alte Art, die Uhr zu stellen
+
+= Whois: tells who owns a domain name
+Whois: sagt, wem ein Domainname gehört
+
+= TACACS: sign-in for people who manage network devices
+TACACS: Anmeldung für Verwalter von Netzwerkgeräten
+
+= DNS: turns names such as example.com into addresses
+DNS: macht aus Namen wie example.com Adressen
+
+= DHCP server: hands out addresses to devices, often your router
+DHCP-Server: vergibt Adressen an Geräte, oft Ihr Router
+
+= DHCP client: where a device receives its address
+DHCP-Client: hier bekommt ein Gerät seine Adresse
+
+= TFTP: simple file copying, for starting devices and phones
+TFTP: einfache Dateikopie, zum Starten von Geräten und Telefonen
+
+= Gopher: a forerunner of the web
+Gopher: ein Vorläufer des Webs
+
+= Finger: tells who is signed in. Old; switch it off
+Finger: sagt, wer angemeldet ist. Alt; besser ausschalten
+
+= HTTP: web pages without encryption, also of printers and routers
+HTTP: Webseiten ohne Verschlüsselung, auch von Druckern und Routern
+
+= HTTP: a second web page, often of cameras
+HTTP: eine zweite Webseite, oft von Kameras
+
+= Kerberos: sign-in for Windows domains
+Kerberos: Anmeldung in Windows-Domänen
+
+= ISO-TSAP: industrial controllers, such as Siemens S7
+ISO-TSAP: Industriesteuerungen wie Siemens S7
+
+= POP3: collecting mail, without encryption
+POP3: Mails abholen, unverschlüsselt
+
+= RPC bind: tells which port a Linux or Unix service uses, such as NFS
+RPC bind: sagt, welchen Port ein Linux- oder Unix-Dienst wie NFS nutzt
+
+= Ident: tells which user made a connection. Old
+Ident: sagt, welcher Benutzer eine Verbindung aufbaute. Alt
+
+= NNTP: newsgroups
+NNTP: Newsgroups
+
+= NTP: setting the clock
+NTP: Uhr stellen
+
+= Windows RPC: Windows programs talking to each other
+Windows RPC: Windows-Programme sprechen miteinander
+
+= NetBIOS names: how old Windows networks find computers by name
+NetBIOS-Namen: so finden alte Windows-Netze Computer
+
+= NetBIOS messages: old Windows networks
+NetBIOS-Nachrichten: alte Windows-Netze
+
+= NetBIOS sessions: Windows file sharing, the old way
+NetBIOS-Sitzungen: Windows-Dateifreigabe, alte Art
+
+= IMAP: reading mail on the server, without encryption
+IMAP: Mails auf dem Server lesen, unverschlüsselt
+
+= SNMP: reading the state of switches, printers and other devices
+SNMP: Zustand von Switches, Druckern und anderen Geräten lesen
+
+= SNMP alerts: where devices report trouble
+SNMP-Meldungen: hierher melden Geräte Störungen
+
+= BGP: internet providers' routers exchanging routes
+BGP: Router der Internetanbieter tauschen Routen aus
+
+= BGMP: some Check Point firewalls
+BGMP: einige Check-Point-Firewalls
+
+= LDAP: a directory of users and computers, such as Active Directory
+LDAP: Verzeichnis von Benutzern und Computern, wie Active Directory
+
+= SLP: finding services, such as on VMware hosts and old Macs
+SLP: Dienste finden, etwa auf VMware-Hosts und alten Macs
+
+= HTTPS: secure web pages; over UDP the newer QUIC
+HTTPS: sichere Webseiten; über UDP das neuere QUIC
+
+= SMB: Windows shared folders and printers. Never open to the internet
+SMB: Windows-Ordner und -Drucker. Nie zum Internet öffnen
+
+= Kerberos passwords: changing a password in a Windows domain
+Kerberos-Passwörter: Passwort in einer Windows-Domäne ändern
+
+= SMTPS: sending mail, encrypted
+SMTPS: Mails senden, verschlüsselt
+
+= IKE: setting up an IPsec VPN
+IKE: IPsec-VPN aufbauen
+
+= Modbus: industrial controllers and meters. Has no password
+Modbus: Industriesteuerungen und Zähler. Ohne Passwort
+
+= rexec: running commands from afar. Old and unprotected
+rexec: Befehle aus der Ferne ausführen. Alt und ungeschützt
+
+= rlogin: remote command line. Old and unprotected
+rlogin: entfernte Befehlszeile. Alt und ungeschützt
+
+= rsh over TCP: old, unprotected. Syslog over UDP: collects logs
+rsh über TCP: alt, ungeschützt. Syslog über UDP: sammelt Protokolle
+
+= LPD: printing, the old way
+LPD: Drucken, alte Art
+
+= RIP: routers exchanging routes, the old way
+RIP: Router tauschen Routen aus, alte Art
+
+= klogin: remote command line with Kerberos. Old
+klogin: entfernte Befehlszeile mit Kerberos. Alt
+
+= AFP: file sharing of older Macs
+AFP: Dateifreigabe älterer Macs
+
+= RTSP: live video, typically of cameras and recorders
+RTSP: Live-Video, meist von Kameras und Rekordern
+
+= Mail submission: mail programs sending mail
+Mail-Einlieferung: Mailprogramme senden Mails
+
+= Windows RPC through the web, such as old Exchange servers
+Windows RPC über das Web, etwa alte Exchange-Server
+
+= IPMI: managing a server even when it is off. Keep it private
+IPMI: Server verwalten, auch ausgeschaltet. Nicht öffentlich machen
+
+= IPP: printing, the modern way
+IPP: Drucken, moderne Art
+
+= LDAPS: the directory of 389, encrypted
+LDAPS: das Verzeichnis von 389, verschlüsselt
+
+= LDP: providers' routers
+LDP: Router von Anbietern
+
+= NETCONF: configuring routers and switches
+NETCONF: Router und Switches einrichten
+
+= DNS over TLS: name lookups, encrypted
+DNS über TLS: Namen nachschlagen, verschlüsselt
+
+= rsync: copying and backing up files, often without a password
+rsync: Dateien kopieren und sichern, oft ohne Passwort
+
+= VMware: managing virtual machines
+VMware: virtuelle Maschinen verwalten
+
+= FTPS data: file copying, encrypted
+FTPS-Daten: Dateien kopieren, verschlüsselt
+
+= FTPS: file copying, encrypted
+FTPS: Dateien kopieren, verschlüsselt
+
+= IMAPS: reading mail on the server, encrypted
+IMAPS: Mails auf dem Server lesen, verschlüsselt
+
+= POP3S: collecting mail, encrypted
+POP3S: Mails abholen, verschlüsselt
+
+= Windows RPC: often used by older Windows
+Windows RPC: oft von älterem Windows genutzt
+
+= SOCKS: a proxy that passes on connections of others
+SOCKS: ein Proxy, der Verbindungen anderer weiterreicht
+
+= OpenVPN: a VPN
+OpenVPN: ein VPN
+
+= Sonos: speakers
+Sonos: Lautsprecher
+
+= Microsoft SQL Server: a database
+Microsoft SQL Server: eine Datenbank
+
+= Microsoft SQL Server: tells which databases there are
+Microsoft SQL Server: sagt, welche Datenbanken es gibt
+
+= Oracle: a database
+Oracle: eine Datenbank
+
+= L2TP: a VPN
+L2TP: ein VPN
+
+= H.323: video meetings and internet phones
+H.323: Videokonferenzen und Internettelefone
+
+= PPTP: an old VPN that is no longer safe
+PPTP: ein altes, nicht mehr sicheres VPN
+
+= RADIUS: sign-in for Wi-Fi and VPNs
+RADIUS: Anmeldung für WLAN und VPNs
+
+= RADIUS accounting: keeps track of who was connected
+RADIUS-Accounting: hält fest, wer verbunden war
+
+= MQTT: messages of smart home and other small devices
+MQTT: Nachrichten von Smart-Home- und anderen kleinen Geräten
+
+= SSDP: how TVs, routers and media players find each other
+SSDP: so finden sich TVs, Router und Mediaplayer
+
+= Cisco SCCP: Cisco desk phones
+Cisco SCCP: Tischtelefone von Cisco
+
+= NFS: file sharing of Linux and Unix
+NFS: Dateifreigabe von Linux und Unix
+
+= cPanel: managing a website, without encryption
+cPanel: Website verwalten, unverschlüsselt
+
+= cPanel: managing a website, encrypted
+cPanel: Website verwalten, verschlüsselt
+
+= FTP on another port
+FTP auf einem anderen Port
+
+= SSH on another port
+SSH auf einem anderen Port
+
+= Docker without protection: whoever reaches it owns the computer
+Docker ohne Schutz: Wer ihn erreicht, beherrscht den Computer
+
+= Docker, encrypted
+Docker, verschlüsselt
+
+= etcd: the memory of a Kubernetes cluster
+etcd: das Gedächtnis eines Kubernetes-Clusters
+
+= Web pages of programs in development, and Grafana
+Webseiten von Programmen in Entwicklung, und Grafana
+
+= Web proxy, such as Squid
+Web-Proxy wie Squid
+
+= iSCSI: disks over the network
+iSCSI: Festplatten über das Netzwerk
+
+= LDAP global catalog: the directory of a whole Windows forest
+Globaler LDAP-Katalog: das Verzeichnis einer ganzen Windows-Struktur
+
+= LDAP global catalog, encrypted
+Globaler LDAP-Katalog, verschlüsselt
+
+= MySQL and MariaDB: databases
+MySQL und MariaDB: Datenbanken
+
+= RDP: Windows Remote Desktop. Keep it off the internet
+RDP: Windows-Remotedesktop. Vom Internet fernhalten
+
+= STUN: helps calls and video through a router
+STUN: hilft Anrufen und Video durch einen Router
+
+= Subversion: storing source code
+Subversion: Quellcode speichern
+
+= WS-Discovery: how Windows finds printers and cameras
+WS-Discovery: so findet Windows Drucker und Kameras
+
+= HTTPS on another port
+HTTPS auf einem anderen Port
+
+= IPsec: a VPN through a router
+IPsec: ein VPN durch einen Router
+
+= Web pages, such as Synology storage and programs in development
+Webseiten, etwa Synology-Speicher und Programme in Entwicklung
+
+= Synology storage, encrypted
+Synology-Speicher, verschlüsselt
+
+= SIP: internet phones making calls
+SIP: Anrufe mit Internettelefonen
+
+= SIP, encrypted
+SIP, verschlüsselt
+
+= XMPP: chat
+XMPP: Chat
+
+= mDNS: how Apple devices, printers and Chromecasts are found
+mDNS: so findet man Apple-Geräte, Drucker und Chromecasts
+
+= LLMNR: how Windows finds computers by name
+LLMNR: so findet Windows Computer nach Namen
+
+= WSD: Windows talking to printers and scanners
+WSD: Windows spricht mit Druckern und Scannern
+
+= PostgreSQL: a database
+PostgreSQL: eine Datenbank
+
+= ADB: controlling an Android device. Should not be open
+ADB: Android-Gerät steuern. Sollte nicht offen sein
+
+= Kibana: web pages about data in Elasticsearch
+Kibana: Webseiten über Daten in Elasticsearch
+
+= NRPE: Nagios watching over a server
+NRPE: Nagios überwacht einen Server
+
+= AMQP: messages between programs, such as RabbitMQ
+AMQP: Nachrichten zwischen Programmen, wie RabbitMQ
+
+= VNC in a web browser
+VNC im Webbrowser
+
+= VNC: seeing and controlling a screen, also Macs
+VNC: Bildschirm sehen und steuern, auch bei Macs
+
+= VNC: the first extra screen
+VNC: der erste zusätzliche Bildschirm
+
+= VNC: the second extra screen
+VNC: der zweite zusätzliche Bildschirm
+
+= VNC: the third extra screen
+VNC: der dritte zusätzliche Bildschirm
+
+= CouchDB: a database
+CouchDB: eine Datenbank
+
+= WinRM: managing Windows with PowerShell
+WinRM: Windows mit PowerShell verwalten
+
+= WinRM, encrypted
+WinRM, verschlüsselt
+
+= X11: windows of Linux programs on another screen
+X11: Fenster von Linux-Programmen auf anderem Bildschirm
+
+= Redis: a fast database, often without a password
+Redis: schnelle Datenbank, oft ohne Passwort
+
+= Kubernetes: managing a cluster of containers
+Kubernetes: Container-Cluster verwalten
+
+= IRC: chat
+IRC: Chat
+
+= Web pages, and AirPlay on Macs
+Webseiten, und AirPlay auf Macs
+
+= WebLogic: Oracle's web server for business programs
+WebLogic: Oracles Webserver für Unternehmen
+
+= TR-069: your internet provider managing your router
+TR-069: Ihr Internetanbieter verwaltet Ihren Router
+
+= Web pages, often cameras, recorders and programs in development
+Webseiten, oft Kameras, Rekorder und Programme in Entwicklung
+
+= Proxmox: managing virtual machines
+Proxmox: virtuelle Maschinen verwalten
+
+= Web pages, such as Chromecast
+Webseiten, etwa Chromecast
+
+= Chromecast, or a Tomcat web server
+Chromecast oder ein Tomcat-Webserver
+
+= Roku: media players
+Roku: Mediaplayer
+
+= Web pages on the usual second port, and web proxies
+Webseiten auf dem üblichen zweiten Port, und Web-Proxys
+
+= Web pages on another port
+Webseiten auf einem anderen Port
+
+= InfluxDB: a database for measurements
+InfluxDB: eine Datenbank für Messwerte
+
+= Home Assistant: smart home
+Home Assistant: Smart Home
+
+= Winbox: managing MikroTik routers
+Winbox: MikroTik-Router verwalten
+
+= Secure web pages on the usual second port
+Sichere Webseiten auf dem üblichen zweiten Port
+
+= RTSP on another port: live video of cameras
+RTSP auf anderem Port: Live-Video von Kameras
+
+= MQTT, encrypted
+MQTT, verschlüsselt
+
+= Web pages on another port, such as Jupyter
+Webseiten auf anderem Port, etwa Jupyter
+
+= Web pages, such as Portainer and SonarQube
+Webseiten, etwa Portainer und SonarQube
+
+= Cassandra: a database
+Cassandra: eine Datenbank
+
+= Web pages, such as Prometheus and Linux Cockpit
+Webseiten, etwa Prometheus und Linux Cockpit
+
+= Web pages, such as the Transmission download program
+Webseiten, etwa das Download-Programm Transmission
+
+= Printers: takes print jobs directly
+Drucker: nimmt Druckaufträge direkt an
+
+= Elasticsearch: a search database, often without a password
+Elasticsearch: Suchdatenbank, oft ohne Passwort
+
+= Active Directory: managing it with PowerShell
+Active Directory: mit PowerShell verwalten
+
+= Secure web pages on another port, such as Portainer
+Sichere Webseiten auf anderem Port, etwa Portainer
+
+= Various programs, such as Abyss Web Server
+Verschiedene Programme, etwa Abyss Web Server
+
+= Webmin: managing a Linux server in the browser
+Webmin: Linux-Server im Browser verwalten
+
+= Zabbix agent: lets Zabbix watch this computer
+Zabbix-Agent: lässt Zabbix diesen Computer überwachen
+
+= Zabbix server: collects the reports
+Zabbix-Server: sammelt die Berichte
+
+= Kubernetes: managing the containers of one computer
+Kubernetes: Container eines Computers verwalten
+
+= Memcached: a fast store without a password. Keep it private
+Memcached: schneller Speicher ohne Passwort. Nicht öffentlich machen
+
+= RabbitMQ: its web page
+RabbitMQ: seine Webseite
+
+= MongoDB: a database
+MongoDB: eine Datenbank
+
+= Plex: a media server
+Plex: ein Medienserver
+
+= Dahua: cameras and recorders
+Dahua: Kameras und Rekorder
+
+= WinRM: managing Windows
+WinRM: Windows verwalten
+
+= Windows gives this one to any service that asks, up from here
+Windows gibt diesen und die folgenden an Dienste, die einen anfordern
+
+= As 49152
+Wie 49152
+
+= BitTorrent: the Transmission download program
+BitTorrent: das Download-Programm Transmission
+
+= WireGuard: a VPN
+WireGuard: ein VPN

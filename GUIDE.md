@@ -583,6 +583,50 @@ Telnet and FTP send passwords unprotected, so others on the network could read
 them. Use SSH where the device allows it.
 
 
+LANGUAGES
+
+The globe at the top right of the window is the menu for the language. It stays
+in the same place on every page, each language has its own name in it, and English
+is always the first one. The window remembers your choice.
+
+Most translations were made by AI. They need people who speak the language to say
+which words are right. Please tell us what could be better, also when it is only
+one word. The button above this page opens the place for it:
+
+  https://github.com/hgerding/harms-network-scanner/issues
+
+A message says so once for each language, in that language and in English. It
+stays until you close it.
+
+The command line, the files with results and the names of your own profiles and
+lists stay as they are.
+
+Adding a language, or better words
+You need a text editor and do not have to be a programmer. Settings, "Languages",
+has a button that saves two templates in a folder: template.txt for the words of
+the window and template.guide.txt for this guide. The steps are at the top of
+each. Copy them, fill them in and press "Look for new files". Nothing has to be
+compiled.
+
+How long a text can be
+The guide can be as long as you want. Menus, buttons and headings can not: they
+have a fixed place, so that the window looks the same in every language. The
+template says how many letters fit.
+
+What the program does with a mistake
+  missing or broken    the English text shows, and the rest still works
+  too long             a menu or button is cut off where its place ends
+  no translated page   this guide shows the English page
+
+Settings names the lines that need another look. A language file is only shown as
+plain text, whoever made it: it cannot run anything or change a setting.
+
+Chinese on Linux and OpenBSD
+Windows and Mac can show it from the start. If you see empty boxes elsewhere,
+install a font for it: fonts-noto-cjk on Debian and Ubuntu,
+google-noto-sans-cjk-fonts on Fedora, noto-cjk on OpenBSD.
+
+
 SORTING
 
 Click a heading to sort a table, and again to turn it around. Opening the

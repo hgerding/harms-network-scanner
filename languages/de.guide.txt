@@ -1,0 +1,900 @@
+Die Anleitung auf Deutsch. languages/README.md sagt, wie man sie verbessert.
+
+
+=== CHECK THE RESULTS YOURSELF
+Ergebnisse selbst prüfen
+
+Die Ergebnisse sind ein Anhaltspunkt, kein Beweis, und sie stimmen nicht immer.
+Prüfen Sie sie selbst, bevor Sie sich darauf verlassen, zum Beispiel bevor Sie
+eine Firewall ändern, ein Gerät abschalten oder eine Störung melden.
+
+  - Ein Gerät oder ein Port kann übersehen werden. Eine Firewall antwortet
+    vielleicht nicht, ein Gerät schläft, oder eine Antwort geht in einem vollen
+    oder langsamen Netzwerk verloren. Siehe „Warum ein Gerät fehlt“.
+  - Der Dienst ist der übliche für diese Portnummer. Ein anderes Programm kann
+    den Port benutzen.
+  - Die Geräteart ist geraten, und der Hersteller kommt aus der MAC-Adresse, die
+    sich ändern lässt.
+  - Ein Scan zeigt einen Augenblick. Eine Minute später kann das Netzwerk anders
+    aussehen.
+
+Ein offener Port ist für sich kein Fehler, und ein Scan ohne Funde heißt nicht,
+dass ein Netzwerk sicher ist.
+
+
+=== IF YOU FIND SOMETHING STRANGE
+Wenn etwas seltsam aussieht
+
+Bleiben Sie ruhig. Ein Ergebnis ist nicht unbedingt gefährlich, und meistens
+gibt es eine einfache Erklärung: ein neues Handy, ein Fernseher, ein Drucker mit
+eigener Webseite, ein Programm, das sich aktualisiert, oder eine falsche
+Vermutung dieses Programms.
+
+Nehmen Sie sich Zeit herauszufinden, was es ist, bevor Sie handeln. Löschen Sie
+wegen eines Scans keinen Computer und keine Daten. Das kann etwas zerstören, das
+Sie brauchen, und auch das, was den Fund erklärt hätte.
+
+  - Sehen Sie sich Name, Hersteller und Geräteart an. Gehen Sie dann durch, was
+    Sie besitzen: Auch Fernseher, Kameras, Lautsprecher und Lampen sind im Netz.
+  - Schlagen Sie die Portnummer nach und das Programm, das sie benutzt.
+  - Vergleichen Sie mit einem früheren Scan, um zu sehen, was sich wann geändert
+    hat.
+  - Fragen Sie die Leute, die das Netzwerk benutzen oder betreuen.
+
+Wenn Sie es immer noch nicht erklären können und es Sie beunruhigt, trennen Sie
+das Gerät vom Netzwerk und lassen Sie es, wie es ist. Fragen Sie dann jemanden,
+der sich damit auskennt. Bei der Arbeit sagen Sie zuerst der IT- oder
+Sicherheitsabteilung Bescheid und überlassen ihr das Gerät.
+
+
+=== START
+Start
+
+Starten Sie das Programm ohne Angaben oder mit einem Doppelklick, um das Fenster
+zu öffnen. Mit einem Befehl benutzen Sie es im Terminal. --help zeigt alle
+Befehle. Die Befehlszeile spricht Englisch.
+
+  harms-network-scanner scan 192.168.1.0/24
+
+
+=== TARGETS
+Ziele
+
+  192.168.1.0/24                  ein Block
+  192.168.1.77/24                 derselbe Block; der ganze Block wird gescannt
+  192.168.1.0 255.255.255.0       dasselbe mit einer Netzmaske
+  192.168.1.*                     dasselbe mit einem Platzhalter am Ende
+  192.168.1.10-20                 ein Bereich in der letzten Zahl
+  192.168.1.250-192.168.2.5       ein beliebiger Bereich
+  printer.local                   ein Name, wird beim Start nachgeschlagen
+  2001:db8::10                    IPv6, eine Adresse oder ein kleiner Bereich;
+                                  siehe „IPv6“
+
+Trennen Sie mehrere Ziele mit Kommas, Leerzeichen oder neuen Zeilen. Eine
+doppelt genannte Adresse wird einmal gescannt. --exclude lässt Adressen aus, und
+--targets-file liest Ziele aus einer Datei.
+
+„describe“ (oder „scan --describe“) zeigt, was gescannt würde, und sendet
+nichts.
+
+
+=== ARP, FOR DEVICES THAT HIDE
+ARP, für versteckte Geräte
+
+Im eigenen Netzwerk muss jedes Gerät die Frage „Wer hat diese Adresse?
+“beantworten. Sie heißt ARP und wirkt auch, wenn die Firewall Ping und alle
+Ports sperrt. Die normale Suche nach Geräten nutzt ARP schon, zusammen mit Ping
+und einigen Ports. So ein Gerät erscheint als aktiv, mit seiner MAC-Adresse. Bei
+jedem Scan wird neu gefragt, ein eben abgeschaltetes Gerät zählt also nicht als
+vorhanden.
+
+Ein Mac glaubt einer Antwort bis zu drei Minuten lang, bevor er neu fragt. Ein
+Gerät, das kurz vor dem Scan getrennt wurde, kann dort noch als aktiv
+erscheinen. OpenBSD fragt 20 Minuten lang nicht neu. Ein Gerät, das vor dem Scan
+auf ARP geantwortet hat und jetzt still ist, erscheint dort deshalb als
+unbekannt, mit seiner MAC-Adresse.
+
+macOS fragt Sie, ob das Programm Geräte im lokalen Netzwerk finden darf. Ohne
+Erlaubnis ist dort jedes Gerät unbekannt. Ändern können Sie das in den
+Systemeinstellungen unter Datenschutz & Sicherheit, Lokales Netzwerk. Aus dem
+Terminal gestartet braucht das Programm keine Erlaubnis.
+
+  scan 192.168.1.0/24 -p none --discovery arp
+
+benutzt nur ARP und macht schnell eine Liste der angeschlossenen Geräte. Im
+Fenster ist das „Geräte finden: Nur ARP“ unter Weitere Optionen.
+
+ARP geht nicht durch einen Router. In jedem anderen Bereich, etwa einer
+Zweigstelle oder einem Netzwerk hinter einem VPN, findet es nichts, und
+MAC-Adressen sind nicht zu sehen. Das Programm warnt davor. Um ARP dort zu
+nutzen, starten Sie das Programm auf einem Computer in jenem Netzwerk.
+
+
+=== IPV6
+IPv6
+
+Neben einer Adresse wie 192.168.1.20 haben die meisten Geräte auch
+IPv6-Adressen. Ein IPv6-Netzwerk ist viel zu groß, um jede Adresse zu versuchen:
+Das würde länger als ein Leben dauern. „IPv6-Geräte suchen“ auf der Seite Scan
+fragt stattdessen alle im eigenen Netzwerk auf einmal und trägt eine Adresse
+jedes Geräts ein, das antwortet. Diese ersetzen die Ziele, die dort standen, es
+werden also nur diese Geräte gescannt; „Vorige Ziele zurückholen“ macht das
+rückgängig. Es dauert ein paar Sekunden. Der benutzte Adapter wird unter „Senden
+über Adapter“ gewählt, weil diese Adressen ihn brauchen.
+
+  harms-network-scanner find-ipv6
+  harms-network-scanner find-ipv6 -i Wi-Fi
+
+nennt alle ihre IPv6-Adressen mit der MAC-Adresse.
+
+Es kann Geräte übersehen. Windows-Computer zum Beispiel beachten eine Frage an
+alle nicht, wenn kein Dienst sie beantwortet, und manche WLANs geben sie nicht
+weiter. Machen Sie einen zweiten Scan des normalen Bereichs, um vollständig zu
+sein.
+
+Sie können auch eine IPv6-Adresse eingeben, die Sie kennen. Im eigenen Netzwerk
+fragt das Programm mit Neighbor Discovery danach, das für IPv6 ist, was ARP für
+IPv4 ist: Ein Gerät muss antworten, auch wenn seine Firewall alles andere
+sperrt, und die Antwort enthält seine MAC-Adresse. Beides geht nicht durch einen
+Router.
+
+Ein Gerät, mehrere Adressen
+Adressen mit derselben MAC-Adresse gehören zu einem Gerät. Enthält ein Scan
+beide Arten, stehen sie zusammen, und bei den weiteren steht „dasselbe Gerät wie
+192.168.1.20“.
+
+Adressen, die mit fe80 beginnen
+Jedes IPv6-Gerät hat eine, aber sie gilt nur an einem Netzwerkadapter. Browser
+und die meisten Programme können sie nicht öffnen. Nehmen Sie eine andere
+Adresse des Geräts, etwa die IPv4-Adresse, bei der sie steht.
+
+
+=== MAC ADDRESSES AND MAKERS
+MAC-Adressen und Hersteller
+
+Jeder Netzwerkadapter hat eine MAC-Adresse, und ihre erste Hälfte sagt, wer ihn
+hergestellt hat. Das hilft zu erkennen, welches Gerät welches ist. Die
+Ergebnisse auf der Seite Scan und im Verlauf zeigen beides. Entfernen Sie das
+Häkchen bei „MAC-Adressen zeigen“, um sie zu verbergen; die Wahl wird gemerkt.
+
+  b8:27:eb:12:34:56  Raspberry Pi Foundation
+
+Bei manchen Geräten steht „zufällige oder virtuelle Adresse“. Handys und viele
+Laptops erfinden eine Adresse, damit man sie nicht verfolgen kann, und virtuelle
+Maschinen haben keine echte. Deren Hersteller kann niemand nachschlagen.
+
+Nur Geräte im eigenen Netzwerk zeigen eine MAC-Adresse, weil sie nicht durch
+einen Router geht. Wo sie fehlt, steht der Grund: Das Gerät ist in einem anderen
+Netzwerk, es hat nicht auf ARP geantwortet, „Geräte finden“ steht auf Nur TCP,
+oder Windows meldete einen Fehler mit seiner Nummer.
+
+Woher die Liste kommt
+Die IEEE, die diese Adressen vergibt, veröffentlicht, wer sie bekommen hat. Das
+Programm bringt eine Kopie mit. Nachgeschlagen wird auf diesem Computer; Ihre
+Adressen werden nirgendwohin gesendet.
+
+Die Liste erneuern
+Drücken Sie auf der Seite Einstellungen „Liste erneuern“. Das Programm fragt
+zuerst und lädt dann die neueste Liste. Von selbst tut es das nie. Die neue
+Liste wird geprüft, bevor sie die alte ersetzt.
+
+Das Feld über dem Knopf zeigt die Adressen, von denen geladen wird. Falls die
+IEEE ihre Dateien verschiebt, ändern Sie die Adressen dort, eine pro Zeile, und
+drücken Sie „Adressen speichern“. „Zurück zu den Standardadressen“ macht das
+rückgängig. Sie müssen mit https:// beginnen, und „makers update“ auf der
+Befehlszeile benutzt sie auch.
+
+Ohne Internet laden Sie diese Dateien auf einem anderen Computer und lesen sie
+mit „makers import“ ein. Was eine Datei nicht nennt, bleibt, wie es war.
+
+  https://standards-oui.ieee.org/oui/oui.csv
+  https://standards-oui.ieee.org/oui28/mam.csv
+  https://standards-oui.ieee.org/oui36/oui36.csv
+  https://standards-oui.ieee.org/iab/iab.csv
+
+Auf der Befehlszeile:
+
+  harms-network-scanner makers show
+  harms-network-scanner makers show b8:27:eb:12:34:56
+  harms-network-scanner makers update
+  harms-network-scanner makers import oui.csv mam.csv oui36.csv iab.csv
+
+
+=== KIND OF DEVICE
+Geräteart
+
+Die Ergebnisse auf der Seite Scan und im Verlauf haben eine Spalte „Geräteart“.
+Sie ist die beste Vermutung, was geantwortet hat, etwa „Drucker“ oder
+„Windows-Computer“, mit dem Grund dafür. Das Programm schließt sie aus dem, was
+der Scan schon gefunden hat:
+
+  was das Gerät über sich sagt, wenn ein Port geöffnet wird
+  offene Ports, die kaum etwas anderes benutzt, wie 9100 bei Druckern
+  sein Name, wie „DESKTOP-...“ oder „iPhone“
+  der Hersteller seines Netzwerkadapters
+
+Der erste Punkt, der auf eine Art hinweist, entscheidet. Es wird nichts
+zusätzlich gesendet. Eine Vermutung kann falsch sein, und das Feld bleibt leer,
+wenn nichts auf eine Art hinweist.
+
+Ein Scan von mehr Ports gibt bessere Vermutungen. „Beliebt: übliche Dienste“ in
+der Portliste enthält die von Druckern, Kameras, Telefonen und Speichern. Ein
+Handy mit zufälliger Adresse und ohne offene Ports gibt keine Hinweise.
+
+
+=== PORTS
+Ports
+
+Ein Port ist eine nummerierte Tür eines Geräts; Webseiten warten zum Beispiel
+hinter 80 und 443. „Bekannte Ports“ in dieser Anleitung sagt, wofür jede Nummer
+da ist.
+
+  -p 22,80,8000-8100     TCP-Ports
+  -p quick               20 Ports, die oft offen sind (die Vorgabe):
+                         21-23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587,
+                         993, 995, 3389, 8006 (Proxmox), 8008, 8080, 9100
+  -p common              etwa 130 bekannte Dienste
+  -p well-known          1 bis 1023
+  -p web                 übliche Webports
+  -p all                 1 bis 65535
+  -p none                nur Geräte finden
+  -u 53,161  -u vpn      UDP-Ports (anfangs keine)
+
+Eine Portliste ist ein Name für die Ports, um die es Ihnen geht. Die Seite Scan
+bietet sie unter „Gesuchte Ports“ an, für TCP und für UDP. Auf der Befehlszeile
+heißen sie:
+
+  quick  popular-50  common  exposed
+  web  rdp  remote-access  file-sharing  mail  databases  dns  network-services
+  directory  printers  cameras  smart-home  phones  management  vpn  containers
+  well-known  all  none
+
+Die erste Zeile enthält gemischte Listen der meistgesuchten Ports; „exposed“sind
+Dienste, die oft versehentlich offen sind. Sie sind von Hand ausgewählt und
+keine gemessene Rangliste.
+
+Jede Liste gilt für TCP und UDP, auch Ihre eigenen. Manche Zwecke haben bei UDP
+andere Ports: „Drucker“ ist 515, 631 und 9100 bei TCP, aber 161, 3702 und 5353
+bei UDP. Das Programm nimmt die richtigen. Die anderen Listen benutzen dieselben
+Nummern.
+
+UDP beginnt ohne Ports, weil wenige Dienste es benutzen und das Scannen lange
+dauert: Ein stiller Port antwortet nicht, das Programm muss also warten. Eine
+Liste wie „Webserver“ kann für UDP gewählt werden, aber kaum etwas wird
+antworten; ein Hinweis sagt das vorher.
+
+Eigene Listen machen Sie auf der Seite Einstellungen: Klicken Sie die Ports an,
+geben Sie einen Namen ein und drücken Sie „Liste speichern“. Oder auf der
+Befehlszeile:
+
+  harms-network-scanner ports save doors -p 80,554,8000-8010
+  harms-network-scanner scan 192.168.1.0/24 -p doors
+  harms-network-scanner scan 192.168.1.0/24 -p doors -u doors
+  harms-network-scanner ports list
+
+Der erste Scan benutzt die Liste für TCP, der zweite für TCP und UDP. Braucht
+UDP andere Ports, geben Sie sie unter „Andere Ports für UDP“ ein, oder mit -u.
+Frühere Listen mit TCP- und UDP-Ports behalten beide.
+
+Es gibt auch --port-list NAME. Es setzt TCP, und auch UDP, wenn die Liste
+UDP-Ports hat, wie dns, network-services, phones, management und vpn. Die
+anderen Listen fügen so keine UDP-Ports hinzu, auch wenn „ports list“ welche
+zeigt. Um auch diese zu scannen, nennen Sie die Liste mit -u, wie in -p printers
+-u printers, oder wählen Sie sie im Fenster unter „UDP-Liste“.
+
+Ihre Listen bleiben, wenn Sie eine neuere Version installieren. Für einen
+anderen Computer oder Version 2 exportieren Sie sie in eine Datei und
+importieren diese:
+
+  harms-network-scanner ports export my-port-lists.json
+  harms-network-scanner ports import my-port-lists.json
+
+
+=== WELL-KNOWN PORTS
+Bekannte Ports
+
+Ein Port ist eine nummerierte Tür eines Geräts, und jeder Dienst wartet hinter
+seiner eigenen. Ein offener Port verrät, was ein Gerät wahrscheinlich tut: 9100
+ist ein Drucker, 3389 ein Windows-Computer, der Remotedesktop erlaubt. „beid
+“steht für beide: TCP und UDP.
+
+Eine Nummer ist ein Brauch und kein Beweis. Jedes Programm kann jeden Port
+benutzen, achten Sie also auch darauf, was der Dienst sagt. Die offizielle Liste
+aller Ports steht unter
+
+  https://www.iana.org/assignments/service-names-port-numbers
+
+{ports}
+
+
+=== WHAT THE RESULTS MEAN
+Was die Ergebnisse bedeuten
+
+Geräte
+  aktiv      etwas hat geantwortet
+  nicht da   im eigenen Netzwerk hat niemand auf ARP geantwortet
+  unbekannt  keine Antwort, was nicht beweist, dass niemand da ist
+
+Ports
+  offen      er nahm die Verbindung an, oder ein UDP-Dienst antwortete
+  zu         das Gerät ist da und lehnte ab
+  still      keine Antwort. Bei TCP ist das meist eine Firewall. Ein stiller
+             UDP-Port kann offen sein, weil die meisten UDP-Dienste Fragen nicht
+             beachten, die sie nicht kennen.
+
+Der Name des Dienstes ist nur die übliche Verwendung dieser Portnummer. Die
+Begrüßung ist, was der Dienst wirklich sagte. Text wird nur an einfache Webports
+gesendet; bei anderen Ports hört das Programm nur zu.
+
+
+=== WHY A DEVICE DOES NOT SHOW UP
+Warum ein Gerät fehlt
+
+Nur Geräte, die geantwortet haben, stehen in der Liste. Ein fehlendes hat nicht
+geantwortet, oder das Programm hat es nicht gefragt oder zeigt es nicht. Das
+sind die üblichen Gründe.
+
+Das Gerät selbst
+  - Es ist aus, nicht angeschlossen oder startet noch. Schalten Sie es ein und
+    scannen Sie erneut.
+  - Es schläft. Handys, Tablets, Laptops und Geräte mit Akku antworten oft nicht
+    mehr, um Strom zu sparen. Wecken Sie es und scannen Sie erneut.
+  - Sein WLAN ist aus, oder es ist außer Reichweite oder in einem anderen WLAN.
+  - Ein schlechtes Kabel, ein falsches WLAN-Passwort oder eine falsche Adresse
+    hält es vom Netzwerk fern. Prüfen Sie, ob das Gerät selbst ins Netzwerk
+    kommt.
+  - Es erlaubt nur wenige Verbindungen oder ist überlastet. Scannen Sie später
+    erneut.
+
+Die Adresse
+  - Seine Adresse liegt nicht im gescannten Bereich. Sehen Sie am Gerät nach
+    oder in der Geräteliste, die die meisten Router haben.
+  - Der Router hat ihm eine neue Adresse gegeben. Scannen Sie das ganze
+    Netzwerk, nicht eine Adresse.
+  - Zwei Geräte benutzen dieselbe Adresse. Dann erscheint nur eines, oder sie
+    wechseln sich ab. Geben Sie einem davon eine andere Adresse.
+  - Es hat nur eine IPv6-Adresse. Benutzen Sie „IPv6-Geräte suchen“; siehe „IPv6
+    “.
+
+Das Netzwerk
+  - Es ist in einem anderen Netzwerk: einem Gast-WLAN, einem eigenen Netzwerk
+    für Kameras oder Telefone (einem VLAN) oder hinter einem zweiten Router.
+    Nehmen Sie jenes Netzwerk in die Ziele auf, oder starten Sie das Programm
+    auf einem Computer dort.
+  - Das WLAN trennt seine Geräte voneinander, wie Gastnetze es meist tun. Die
+    Einstellung im Router heißt oft „Client-Isolierung“ oder „AP-Isolation“.
+  - Der Scan geht über den falschen Adapter hinaus, etwa ein VPN oder einen
+    virtuellen. Wählen Sie den richtigen in „Senden über Adapter“ unter Weitere
+    Optionen, oder schalten Sie das VPN aus.
+  - Das Netzwerk ist langsam oder verliert Antworten, wie schwaches WLAN.
+    Erhöhen Sie Wartezeit und Wiederholungen, und senken Sie „Sonden zugleich“;
+    siehe „Tempo und Genauigkeit“.
+
+Eine Firewall
+  - Das Gerät beachtet Fragen nicht. Im eigenen Netzwerk findet ARP es trotzdem;
+    siehe „ARP, für versteckte Geräte“. Hinter einem Router oder VPN gibt es
+    kein ARP, und das Gerät erscheint nur, wenn es auf Ping oder an einem Port
+    antwortet. Scannen Sie dort mehr Ports und lassen Sie „Auch stille Adressen
+    scannen“ an.
+  - Eine Firewall zwischen Ihnen und dem Gerät sperrt den Scan. Manche sperren
+    auch Ihren Computer eine Weile, wenn sie einen Scan bemerken.
+  - Auch Sicherheitssoftware auf Ihrem Computer kann den Scan verhindern.
+  - macOS fragt, ob das Programm Geräte im lokalen Netzwerk finden darf. Ohne
+    diese Erlaubnis bleibt dort jedes Gerät still.
+
+Die Einstellungen dieses Programms
+  - Die Adresse steht unter „Auslassen“. Ihr Gateway, also Ihr Router oder Ihre
+    Firewall, steht dort von Anfang an. Siehe „Die Seite Scan“.
+  - „Nur Geräte mit offenen Ports“ ist an. Dort steht, wie viele verborgen sind.
+    Ein Gerät ohne offene Ports unter den gescannten ist trotzdem da.
+  - Im Suchfeld über den Ergebnissen steht noch etwas.
+  - „Geräte finden“ steht auf „Nur ARP“ oder „Nur TCP“, was weniger findet als
+    „Automatisch“. ARP allein findet hinter einem Router nichts.
+  - „Auch stille Adressen scannen“ ist aus, eine stille Adresse bekommt also
+    keine zweite Chance.
+  - Der Scan wurde vor dem Ende gestoppt.
+
+Um herauszufinden, was es ist, scannen Sie nur diese Adresse, mit „Auch stille
+Adressen scannen“ an, und suchen Sie das Gerät in der Liste Ihres Routers.
+Antworten andere Geräte und dieses nicht, liegt es wahrscheinlich am Gerät oder
+seiner Adresse. Antwortet nichts, prüfen Sie zuerst Netzwerk und Adapter.
+
+
+=== THE SCAN PAGE
+Die Seite Scan
+
+Die Seite öffnet sich so, wie Sie sie verlassen haben. „Zurücksetzen“ stellt die
+Vorgaben her, und unter Einstellungen können Sie wählen, immer mit den Vorgaben
+zu beginnen. Profile, Portlisten und gespeicherte Scans bleiben dabei. „Erneut
+scannen“ im Verlauf trägt die Einstellungen eines alten Scans ein.
+
+Wählen Sie unter „Senden über Adapter“ einen anderen Adapter, wird sein Netzwerk
+als Ziel eingetragen und sein Gateway unter Auslassen. Hat der Adapter mehrere
+Adressen, ist es das Netzwerk neben seinem Namen. Hat er kein eigenes Netzwerk,
+wie manche VPNs, bleiben die Ziele. Selbst eingegebene Ziele gehen nicht
+verloren: „Vorige Ziele zurückholen“ erscheint gleich unter dem Feld und behält
+den gewählten Adapter. Um ein Netzwerk hinter einem VPN zu scannen, wählen Sie
+zuerst das VPN und geben dann dessen Netzwerk ein. Ein Profil lädt immer seine
+eigenen Ziele.
+
+Das Feld „Vor dem Scannen“ erscheint bei jedem Öffnen, bis Sie darin „Nicht mehr
+anzeigen“ ankreuzen. Ein Häkchen unter Einstellungen bringt es zurück.
+
+Unter Auslassen stehen Adressen, die nicht gescannt werden dürfen. Anfangs steht
+dort Ihr Gateway: der Router oder die Firewall, die Ihr Netzwerk verbindet.
+Manche Firewalls sperren einen Computer, der sie scannt; er verliert dann das
+Internet oder das ganze Netzwerk. Um das Gateway auch zu scannen, leeren Sie das
+Feld. Es bleibt dann leer, auch im Profil. Es ist das Gateway des Adapters unter
+„Senden über Adapter“ und wechselt mit ihm. Das Gateway eines Netzwerks hinter
+einem anderen Router ist nicht bekannt; tippen Sie es selbst ein. Ein Vergleich
+nennt eine ausgelassene Adresse nicht verschwunden.
+
+Auch auf der Befehlszeile wird das Gateway ausgelassen, außer Sie scannen ein
+Profil. Ein Hinweis sagt es. --include-gateway scannt es, ebenso wenn Sie nur
+seine Adresse nennen. Unter Einstellungen können Sie all das abschalten. Das
+Feld beginnt dann leer, und Tab trägt das Gateway ein.
+
+
+=== GOING TO A DEVICE OR A PORT
+Zu einem Gerät oder Port gehen
+
+Klicken Sie in den Ergebnissen auf eine Adresse oder einen Port. Das Programm
+sagt, wofür der Port da ist, und bietet an, was passt. Ohne Ihren Klick geht es
+nirgendwohin.
+
+  Webseiten             Ihr eigener Browser
+  SSH, Telnet           PuTTY, wenn installiert, sonst das Programm von Windows
+  Remotedesktop         das Programm von Windows
+  Freigegebene Ordner   der Explorer
+  FTP                   FileZilla oder WinSCP, wenn installiert, sonst der Explorer
+  VNC                   TightVNC, RealVNC, UltraVNC oder TigerVNC, wenn installiert
+
+So ist es unter Windows. Ein Mac öffnet Webseiten, SSH im Terminal, freigegebene
+Ordner im Finder und VNC in der Bildschirmfreigabe. Unter Linux und OpenBSD
+öffnet das Programm Webseiten; für den Rest kopieren Sie die Adresse.
+
+Was der Port im Scan sagte, zählt mehr als seine Nummer: Ein SSH-Server auf Port
+4022 öffnet sich mit SSH. Bei einem Dienst ohne solches Programm, etwa einer
+Datenbank oder einem Drucker, können Sie die Adresse kopieren. Bei einem
+unbekannten Port können Sie den Browser versuchen.
+
+Windows hat ein Telnet-Programm, es ist aber ausgeschaltet. Zum Einschalten:
+Start öffnen, „Windows-Features aktivieren oder deaktivieren“ eingeben,
+„Telnet-Client“ ankreuzen und OK drücken. Telnet und FTP senden Passwörter
+ungeschützt, andere im Netzwerk könnten sie lesen. Nehmen Sie SSH, wo das Gerät
+es erlaubt.
+
+
+=== LANGUAGES
+Sprachen
+
+Der Globus oben rechts im Fenster ist das Menü für die Sprache. Er bleibt auf
+jeder Seite am selben Platz, jede Sprache steht dort mit ihrem eigenen Namen,
+und Englisch ist immer die erste. Das Fenster merkt sich Ihre Wahl.
+
+Die meisten Übersetzungen stammen von einer KI. Es braucht Menschen, die die
+Sprache sprechen, um zu sagen, welche Wörter richtig sind. Bitte sagen Sie uns,
+was besser sein könnte, auch wenn es nur ein Wort ist. Der Knopf über dieser
+Seite öffnet den Ort dafür:
+
+  https://github.com/hgerding/harms-network-scanner/issues
+
+In English: Most translations were made by AI. They need people who speak the
+language to say which words are right. Please tell us what could be better.
+
+Eine Meldung sagt das einmal für jede Sprache, in dieser Sprache und auf
+Englisch. Sie bleibt, bis Sie sie schließen.
+
+Die Befehlszeile, die Dateien mit Ergebnissen und die Namen Ihrer eigenen
+Profile und Listen bleiben, wie sie sind.
+
+Eine Sprache hinzufügen, oder bessere Wörter
+Sie brauchen einen Texteditor und müssen nicht programmieren können. Unter
+Einstellungen, „Sprachen“, speichert ein Knopf zwei Vorlagen in einem Ordner:
+template.txt für die Wörter des Fensters und template.guide.txt für diese
+Anleitung. Die Schritte stehen jeweils oben, auf Englisch. Kopieren Sie sie,
+füllen Sie sie aus und drücken Sie „Nach neuen Dateien suchen“. Nichts muss
+kompiliert werden.
+
+Wie lang ein Text sein darf
+Die Anleitung kann so lang sein, wie Sie wollen. Menüs, Knöpfe und Überschriften
+nicht: Sie haben einen festen Platz, damit das Fenster in jeder Sprache gleich
+aussieht. Die Vorlage sagt, wie viele Buchstaben passen.
+
+Was das Programm mit einem Fehler macht
+  fehlt oder kaputt      der englische Text erscheint, der Rest geht weiter
+  zu lang                ein Menü oder Knopf wird am Ende seines Platzes abgeschnitten
+  Seite nicht übersetzt  diese Anleitung zeigt die englische Seite
+
+Einstellungen nennt die Zeilen, die Sie noch einmal ansehen sollten. Eine
+Sprachdatei wird nur als reiner Text gezeigt, von wem sie auch kommt: Sie kann
+nichts ausführen und keine Einstellung ändern.
+
+Chinesisch unter Linux und OpenBSD
+Windows und Mac zeigen es von Anfang an. Sehen Sie anderswo leere Kästchen,
+installieren Sie eine Schrift dafür: fonts-noto-cjk bei Debian und Ubuntu,
+google-noto-sans-cjk-fonts bei Fedora, noto-cjk bei OpenBSD.
+
+
+=== SORTING
+Sortieren
+
+Klicken Sie auf eine Überschrift, um eine Tabelle zu sortieren, und noch einmal,
+um sie umzudrehen. Beim nächsten Öffnen des Programms sind Sortierung und Suche
+zurückgesetzt.
+
+
+=== START OVER AND BACKUPS
+Neu anfangen und Sicherungen
+
+„Einstellungen löschen“ auf der Seite Einstellungen vergisst Profile, Portlisten
+und Vorlieben. „Alle Scans löschen“leert den Verlauf und seine Zeitpläne. Beide
+sagen, was verloren geht, fragen zuerst und legen eine Sicherung an. Das
+Programm zeigt, wo sie ist, und die Seite nennt alle Sicherungen.
+
+  Wiederherstellen  holt eine Sicherung zurück. Was Sie gerade haben, wird ersetzt
+                    und selbst zur Sicherung, Sie können es sich also anders überlegen
+  Löschen           zerstört eine Sicherung endgültig. Darf niemand die alten Scans
+                    mehr sehen, löschen Sie die Scans und dann hier jede Sicherung
+
+Eine Sicherung von einem anderen Computer erscheint in der Liste, wenn Sie sie
+in denselben Ordner kopieren und ihr Name mit scans-backup- oder config-backup-
+beginnt.
+
+Auf der Befehlszeile sagen diese Befehle ohne --yes nur, was geschehen würde:
+
+  harms-network-scanner clear settings --yes
+  harms-network-scanner clear history --yes
+  harms-network-scanner backup list
+  harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
+  harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
+
+
+=== COMMANDS
+Befehle
+
+  scan ZIELE            scannen und speichern; --diff zeigt, was sich geändert hat
+  describe ZIELE        zeigen, was ein Scan täte
+  interfaces            Netzwerkadapter, und was auf diesem Computer möglich ist
+  find-ipv6             die IPv6-Geräte im lokalen Netzwerk
+  history               gespeicherte Scans
+  show [ID]             ein gespeicherter Scan
+  diff [ID]             Änderungen seit dem vorigen Scan desselben Ziels
+  diff ID --since ID    Änderungen zwischen zwei beliebigen Scans
+  delete ID             einen gespeicherten Scan löschen
+  profile save NAME     Scan-Optionen unter einem Namen speichern (auch: list, remove)
+  ports list            Portlisten (auch: save, remove, export, import)
+  makers show           wer einen Netzwerkadapter herstellte (auch: update, import)
+  scan --port-list NAME eine davon benutzen
+  scan --profile NAME   sie wieder benutzen; andere Angaben gehen vor
+  schedule add NAME --every 6h
+  schedule run          Zeitpläne ausführen, wenn sie fällig sind
+  schedule run --once   Fälliges ausführen und enden, für die Windows-Aufgabenplanung
+  guide [THEMA]         diese Anleitung auf Englisch, oder ein Thema: guide arp
+
+-o json und -o csv ändern die Ausgabe von scan und show; die meisten Listen
+bieten json. Ergebnisse gehen nach stdout und Meldungen nach stderr, das hier
+geht also:
+
+  harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
+
+Strg-C stoppt einen Scan und behält das Gefundene. Ein zweites Strg-C beendet
+sofort. Rückgabewerte: 0 fertig, 1 fehlgeschlagen, 2 falsch benutzt, 130
+gestoppt.
+
+
+=== SITES
+Standorte
+
+Private Bereiche wiederholen sich: 192.168.1.0/24 bei einem Kunden ist nicht das
+zu Hause. Geben Sie Scans einen Standort, auf der Befehlszeile --site, und ihre
+Verläufe bleiben getrennt.
+
+
+=== COMPARING
+Vergleichen
+
+Nur Ports, die beide Scans wirklich geprüft haben, werden verglichen. Mehr Ports
+zu scannen erzeugt also keine falschen „neuen“ Ports. Unterschiede in den
+Einstellungen stehen zuerst.
+
+
+=== SPEED AND ACCURACY
+Tempo und Genauigkeit
+
+  -t 1000    Millisekunden, die auf eine Antwort gewartet wird
+  -r 1       weitere Versuche, wenn nichts antwortet
+  -c 256     Sonden zugleich; senken, wenn Ergebnisse von Mal zu Mal abweichen
+  --rate N   höchstens N Sonden pro Sekunde, für langsame Leitungen und VPNs
+  --skip-unknown   stille Adressen nicht scannen; schneller, übersieht aber
+                   Geräte, die sich verstecken
+
+
+=== SYN SCAN
+SYN-Scan
+
+Ein SYN-Scan fragt, ob ein Port offen ist, stellt die Verbindung aber nie fertig
+her. Wählen Sie ihn unter TCP-Methode auf der Seite Scan oder mit --technique
+syn.
+
+Sie brauchen ihn selten. Der normale Weg, Connect, findet fast immer dieselben
+offenen Ports und braucht nichts weiter.
+
+Was er braucht
+  Windows   Npcap, ein eigenes Programm, das solche Pakete sendet und empfängt.
+            Es ist nicht dabei, weil die Lizenz von Npcap uns die Weitergabe mit
+            anderen Programmen nicht erlaubt
+  Linux     root-Rechte: mit sudo starten. Kein Npcap
+  Mac       root-Rechte: im Terminal mit sudo starten. Kein Npcap
+  OpenBSD   root-Rechte: mit doas starten. Kein Npcap
+
+Npcap unter Windows installieren
+  1  Lesen Sie die Lizenz von Npcap (siehe unten)
+  2  Laden Sie das Installationsprogramm von https://npcap.com und führen Sie es
+     aus. Die vorgeschlagenen Einstellungen sind in Ordnung
+  3  Starten Sie den Scan erneut. In diesem Programm muss nichts geändert oder neu
+     kompiliert werden
+
+Wenn Sie dort „Restrict Npcap driver's access to Administrators only“ ankreuzen,
+muss auch dieses Programm für SYN-Scans als Administrator gestartet werden.
+
+Npcap hat eine eigene Lizenz. Bitte prüfen Sie, ob Sie es verwenden dürfen,
+besonders bei der Arbeit:
+
+  https://github.com/nmap/npcap/blob/master/LICENSE
+
+Gut zu wissen
+  Er geht für IPv4 über Ethernet oder WLAN. Andere Adressen und dieser Computer
+  selbst werden mit Connect geprüft. Er stellt nie eine Verbindung fertig her
+  und liest deshalb keine Begrüßungen.
+
+
+=== CHANGING THE SETTINGS FILE BY HAND
+Einstellungsdatei von Hand ändern
+
+Einstellungen, Profile und Portlisten stehen in einer Textdatei; „Dateien“ sagt,
+wo. Sie können sie mit jedem Editor ändern, während das Programm geschlossen
+ist. Die Reihenfolge ist egal, und ein Fehler kostet nie den Rest.
+
+  settings check          nennt jeden Fehler mit seiner Zeile, und was fehlt
+  settings check --yes    schreibt die Datei auch neu, mit den Vorgaben dafür
+
+Das Fenster prüft die Datei beim Öffnen, sagt dasselbe und fragt zuerst. Eine
+Kopie Ihrer Datei bleibt immer erhalten, etwa config-backup-2026-12-27.toml.
+
+Ein Fehler in etwas Harmlosem, etwa der Wartezeit, wird durch die Vorgabe
+ersetzt. Anders bei etwas, das bestimmt, was gescannt wird, etwa den Zielen oder
+„exclude“: Die Vorgabe könnte mehr scannen, als Sie wollten. So ein Profil oder
+so eine Portliste wird nicht benutzt, auch nicht von einem Zeitplan, bis Sie es
+korrigieren. Es bleibt in der Datei, wie Sie es eingegeben haben. Eine Zeile,
+die gar keinen Sinn ergab, bleibt unter dem Namen „unreadable“; korrigieren Sie
+sie und entfernen Sie diesen Namen.
+
+Ein Scan von der Befehlszeile oder einem Zeitplan hält nie an, um zu fragen. Er
+nennt die Fehler und macht mit dem weiter, was brauchbar ist.
+
+
+=== FILES
+Dateien
+
+  Windows   Einstellungen  %APPDATA%\harms-network-scanner\config\config.toml
+            Verlauf        %LOCALAPPDATA%\harms-network-scanner\data\scans.db
+  Linux     Einstellungen  ~/.config/harms-network-scanner/config.toml
+            Verlauf        ~/.local/share/harms-network-scanner/scans.db
+  OpenBSD   wie Linux
+  Mac       beides         ~/Library/Application Support/harms-network-scanner/
+
+--data-dir ORDNER legt stattdessen beides in einen Ordner.
+
+
+=== RESPONSIBLE USE
+Verantwortungsvoller Umgang
+
+Das ist ein Werkzeug zum Betreuen von Netzwerken, die Ihnen gehören oder die Sie
+scannen dürfen. Eine schriftliche Erlaubnis ist am besten.
+
+Wie die meisten Netzwerkwerkzeuge kann es auch missbraucht werden. Was es
+nützlich macht, jedes Gerät und jeden offenen Port zu finden, lässt sich davon
+nicht trennen. Das Programm überlässt die Entscheidung und die Verantwortung
+deshalb Ihnen.
+
+Bei der Arbeit dürfen meist nur die Leute scannen, deren Aufgabe das ist. In den
+meisten Firmennetzen darf es sonst niemand, auch nicht mit guten Absichten. Ist
+es nicht Ihre Aufgabe, fragen Sie zuerst die IT- oder Sicherheitsabteilung und
+lassen Sie sich die Erlaubnis schriftlich geben.
+
+Scannen ohne Erlaubnis kann gegen das Gesetz verstoßen oder gegen die Regeln
+Ihres Arbeitgebers oder Internetanbieters. Ein Scan kann auch Alarm auslösen,
+Ihre Adresse sperren lassen oder empfindliche Geräte stören, etwa alte Drucker
+und Industriesteuerungen.
+
+Das Programm wird ohne jede Garantie bereitgestellt, wie es ist, und seine
+Autoren haften nicht für Schäden durch seine Benutzung.
+
+Sie dürfen es unter der GNU Affero General Public License (AGPL), Version 3 oder
+neuer, benutzen, ändern und weitergeben. Geben Sie das Programm weiter oder
+lassen andere eine geänderte Version über ein Netzwerk benutzen, müssen Sie
+ihnen auch den Quelltext unter derselben Lizenz geben. Es gilt der englische
+Text in der Datei LICENSE.
+
+
+=== ABOUT THIS PROGRAM
+Über dieses Programm
+
+Von Harm Gerding, Hearthstone Consulting and Development Ltd., einem Anbieter
+für IT-Betreuung (MSP) in Edmonton, Alberta, Kanada.
+
+Warum es dieses Programm gibt
+Ich benutze seit vielen Jahren Open-Source-Software und empfehle sie, wann immer
+ich kann, aber ich hatte nie die Gelegenheit, so beizutragen, wie ich es wollte.
+Dieses Programm ist mein Beitrag für die Gemeinschaft.
+
+In unserer Firma arbeiten wir mit Windows, Linux, OpenBSD und gelegentlich Mac.
+
+Die Firma
+Wir betreuen Computer und Netzwerke von Firmen: Netzwerke, VPN, Mail- und
+Webserver, Hilfe am Arbeitsplatz, Datensicherung, Schutz vor Viren und Spam,
+Alarmanlagen und Videoüberwachung. Wir arbeiten vor allem im Raum Edmonton und
+helfen aus der Ferne und vor Ort in ganz Kanada.
+
+Unterstützung und Aufträge
+Das Programm ist kostenlos. Alle Funktionen sind für alle enthalten, nichts ist
+hinter einer Zahlung versteckt, und das bleibt so. Spenden sind willkommen,
+werden aber nie erwartet; ein Link dafür folgt hier. Wenn Sie Hilfe mit Ihrem
+Netzwerk oder Ihrer IT brauchen, können Sie uns auch beauftragen:
+
+  https://www.hstone.com/
+
+
+=== LIMITS
+Grenzen
+
+  Ein Scan umfasst höchstens 1.048.576 Adressen.
+  Ein IPv6-Netzwerk kann man nicht Adresse für Adresse versuchen; siehe „IPv6“.
+  MAC-Adressen erscheinen für Geräte im eigenen Netzwerk, unter Windows, Linux,
+  macOS und OpenBSD.
+
+
+=== HOW SCANNING WORKS
+Wie Scannen funktioniert
+
+Sie brauchen das nicht, um das Programm zu benutzen. Es erklärt kurz, was beim
+Scannen geschieht und warum zwei Geräte, oder zwei Computer, verschiedene
+Ergebnisse geben können.
+
+TCP/IP, die Sprache der Netzwerke
+  Geräte in einem Netzwerk senden einander kleine Datenstücke, sogenannte
+  Pakete. TCP/IP sind die Regeln dafür. TCP und UDP gehören beide dazu, und
+  ebenso:
+
+  - IP gibt jedem Gerät eine Adresse und bringt ein Paket zum richtigen, wie die
+    Adresse auf einem Umschlag. Es gibt zwei Arten: IPv4 wie 192.168.1.20 und
+    das längere IPv6.
+  - ARP findet die MAC-Adresse, die Nummer eines Netzwerkadapters, zu einer
+    IPv4-Adresse im eigenen Netzwerk. IPv6 hat dafür Neighbor Discovery.
+  - ICMP trägt kurze Nachrichten über das Netzwerk selbst. Ping ist eine davon:
+    „Bist du da?“ Eine andere sagt „Hinter diesem Port hört niemand zu“.
+
+  Ein Gerät kann viele Dienste zugleich anbieten, etwa eine Webseite und
+  Dateifreigabe. Die Portnummer sagt, für welchen ein Paket ist. Ist die Adresse
+  das Gebäude, dann ist der Port die Nummer der Tür.
+
+Subnetze
+  Ein Subnetz ist eine Gruppe von Adressen, die zusammengehören, etwa alle
+  Geräte bei Ihnen zu Hause. Denken Sie an Straße und Hausnummer: Geräte in
+  derselben Straße erreichen einander direkt. Alles andere geht durch das
+  Gateway, Ihren Router oder Ihre Firewall.
+
+  Die Zahl nach dem Schrägstrich sagt, wie viel von der Adresse die Straße ist.
+  Eine IPv4-Adresse ist 32 Bit lang, und jede ihrer vier Zahlen hat 8 davon. Bei
+  /24 sind die ersten drei Zahlen die Straße und die letzte das Haus:
+
+    192.168.1.20/24     Straße 192.168.1, Haus 20
+
+  Eine kleinere Zahl nach dem Schrägstrich bedeutet ein größeres Netzwerk:
+
+    Größe   Netzmaske          Adressen    Beispiel
+    /32     255.255.255.255           1    ein Gerät
+    /28     255.255.255.240          16    192.168.1.0 bis 192.168.1.15
+    /24     255.255.255.0           256    192.168.1.0 bis 192.168.1.255
+    /23     255.255.254.0           512    192.168.0.0 bis 192.168.1.255
+    /16     255.255.0.0          65.536    192.168.0.0 bis 192.168.255.255
+
+  In den meisten Subnetzen steht die erste Adresse für das Netzwerk selbst und
+  die letzte für alle darin, ein /24 hat also Platz für 254 Geräte.
+
+  Für einen Scan heißt das:
+
+  - Die Größe bestimmt, wie viele Adressen versucht werden, und damit die Dauer.
+    Ein /16 hat 256-mal so viele wie ein /24.
+  - ARP und MAC-Adressen gehen nur im eigenen Subnetz.
+  - Ein Gerät in einem anderen Subnetz, etwa einem Gast-WLAN, fehlt in den
+    Ergebnissen, wenn Sie jenes Subnetz nicht auch scannen, und der Router lässt
+    Sie vielleicht nicht durch.
+
+  Die Seite Adapter zeigt das Subnetz Ihres Computers. „Ziele“ zeigt, wie man
+  eines eingibt.
+
+TCP und UDP
+  Das sind zwei Wege, Daten zu einem Port zu bringen. TCP-Port 53 und UDP-Port
+  53 sind verschiedene Türen, und eine kann offen sein, während die andere zu
+  ist.
+
+  - TCP ist wie ein Telefongespräch. Beide Seiten verabreden sich zuerst, alles
+    Gesendete wird bestätigt, und was verloren geht, wird neu gesendet.
+    Webseiten, Mail, Dateifreigabe und Remotedesktop benutzen es normalerweise.
+  - UDP ist wie eine Postkarte. Sie wird ohne zu fragen gesendet, und niemand
+    bestätigt die Ankunft. Das ist schnell und einfach und passt zum
+    Nachschlagen von Namen (DNS), zum Stellen der Uhr, zu Videoanrufen, Spielen
+    und vielen VPNs. Neue Webbrowser benutzen es auch für manche Webseiten.
+
+  Eine TCP-Verbindung beginnt in drei Schritten, dem „Handshake“:
+
+    Ihr Computer    SYN       Darf ich mit dir sprechen?
+    das Gerät       SYN-ACK   Ja, nur zu
+    Ihr Computer    ACK       Gut, wir sind verbunden
+
+  Wenn nichts diesen Port benutzt, antwortet das Gerät normalerweise RST: nein.
+
+Was dieses Programm tut
+  1  Es sucht Geräte. Im eigenen Netzwerk nutzt es ARP, Ping und einige übliche
+     TCP-Ports. Hinter einem Router nutzt es Ping und mehr TCP-Ports.
+  2  Es versucht jeden gewählten Port. Bei TCP öffnet es eine Verbindung, wie ein
+     Browser, und schließt sie wieder. Ein SYN-Scan hört nach dem zweiten Schritt
+     des Handshakes auf; siehe „SYN-Scan“.
+  3  Bei UDP sendet es ein kleines Paket. Für manche Dienste, etwa DNS, ist das eine
+     richtige Frage, die sie wahrscheinlich beantworten.
+  4  Es hört auf die Begrüßung offener TCP-Ports. Übliche Webports bekommen eine
+     einfache Bitte um eine Seite.
+  5  Kommt nichts zurück, wartet es die Wartezeit ab und versucht es erneut, so oft,
+     wie „Wiederholungen“ sagt.
+
+Was eine Antwort Ihnen sagt
+
+              TCP                              UDP
+    offen     das Gerät sagte ja               etwas kam zurück
+    zu        das Gerät sagte nein             „hier hört niemand zu“
+    still     Stille, oft eine Firewall        Stille, das ist normal
+
+  Zu ist auch nützlich: Das Gerät ist da und antwortet. Still ist das Unsichere.
+  Das Paket oder die Antwort darauf kann verworfen worden oder verloren gegangen
+  sein. Bei UDP kann man einen offenen Port, der nichts sagt, nicht von einem
+  gesperrten unterscheiden.
+
+  Offen heißt nur, dass ein Programm dort Verbindungen annimmt. Es sagt nicht,
+  ob das gut oder schlecht ist. Siehe „Was die Ergebnisse bedeuten“ und „Wenn
+  etwas seltsam aussieht“.
+
+Warum Geräte sich unterscheiden
+  - Windows-Computer haben eine Firewall, die von Anfang an läuft. Sie sagt
+    meist nichts, wo andere nein sagen; Sie sehen also „still“statt „zu“ und oft
+    keine Antwort auf Ping. Welche Ports offen sind, kann davon abhängen, ob das
+    Netzwerk privat oder öffentlich ist.
+  - Linux-Computer und Server sagen oft deutlich „zu“, wenn keine Firewall
+    eingerichtet ist. Was offen ist, hängt davon ab, was jemand installiert hat.
+  - Macs haben wenige offene Ports, bis Sie unter Teilen etwas einschalten. Ihre
+    Firewall hat einen Tarnmodus, der Ping nicht beachtet, wenn ihn jemand
+    einschaltet.
+  - Handys und Tablets haben kaum offene Ports, schlafen viel und benutzen oft
+    eine zufällige MAC-Adresse, ihr Hersteller bleibt also unbekannt.
+  - Drucker, Kameras, Fernseher und Netzwerkspeicher haben oft mehrere offene
+    Ports, weil Dienste ihre Aufgabe sind. Viele haben eine Webseite für ihre
+    Einstellungen.
+  - Viele Geräte senden nur wenige „hier hört niemand zu“-Nachrichten pro
+    Sekunde. In einem UDP-Scan erscheinen manche geschlossenen Ports deshalb als
+    „still“.
+
+Warum derselbe Scan je nach Computer anders ausfällt
+  - Der Platz im Netzwerk zählt am meisten. Hinter einem Router, über ein VPN
+    oder aus dem Gast-WLAN sehen Sie weniger und keine MAC-Adressen.
+  - Ein Gerät kann einen Computer hereinlassen und einen anderen abweisen.
+  - Systeme merken sich ARP-Antworten verschieden lange. Ein eben getrenntes
+    Gerät kann auf einem Mac oder unter OpenBSD anders aussehen; siehe „ARP, für
+    versteckte Geräte“.
+  - Der SYN-Scan braucht besondere Rechte, unter Windows auch Npcap.
+  - macOS fragt um Erlaubnis, bevor ein Programm das lokale Netzwerk ansehen
+    darf.
+
+Gut lernen kann man, indem man ein Gerät scannt, das man gut kennt, etwa den
+eigenen Drucker oder Computer, und jeden gefundenen Port unter „Bekannte Ports
+“nachschlägt.

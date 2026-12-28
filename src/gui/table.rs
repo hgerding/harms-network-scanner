@@ -4,6 +4,8 @@ use std::cmp::Ordering;
 
 use dioxus::prelude::*;
 
+use super::language::t;
+
 #[derive(Clone, Copy, PartialEq)]
 pub struct Sorting {
     /// The column, and whether it starts with the last. Nothing keeps the order the rows came in.
@@ -59,7 +61,7 @@ pub fn Heads(sorting: Sorting, names: &'static [&'static str]) -> Element {
                         button {
                             class: "sort",
                             onclick: move |_| by.set(Some((index, now == Some((index, false))))),
-                            "{name}"
+                            {t(name)}
                             if let Some((_, down)) = now.filter(|n| n.0 == index) {
                                 if down { " ▼" } else { " ▲" }
                             }
@@ -72,14 +74,14 @@ pub fn Heads(sorting: Sorting, names: &'static [&'static str]) -> Element {
 }
 
 #[component]
-pub fn Search(sorting: Sorting, hint: &'static str) -> Element {
+pub fn Search(sorting: Sorting, hint: String) -> Element {
     let mut words = sorting.words;
     rsx! {
         input {
             class: "search",
             r#type: "search",
-            aria_label: hint,
-            placeholder: hint,
+            aria_label: "{hint}",
+            placeholder: "{hint}",
             initial_value: "{words.peek()}",
             oninput: move |e| words.set(e.value()),
         }

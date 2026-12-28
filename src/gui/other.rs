@@ -3,6 +3,7 @@ use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{COMPANY_SITE, DISPLAY_NAME, VERSION, net, report};
 
 use super::history::local;
+use super::language::{FEEDBACK, LANGUAGE_PAGE, WORDS, t};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 use crate::cli::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE};
@@ -14,7 +15,7 @@ fn NotUsed() -> Element {
     rsx! {
         for aside in app.config.read().aside.iter() {
             p { class: "note",
-                "The {aside.title()} \"{aside.name}\" is not used until it is corrected in the settings file: {aside.reason}. You can also save it again under the same name."
+                {t(format!("The {} \"{}\" is not used until it is corrected in the settings file: {}. You can also save it again under the same name.", aside.title(), aside.name, aside.reason))}
             }
         }
     }
@@ -66,14 +67,14 @@ pub fn Profiles() -> Element {
         NotUsed {}
         if profiles.is_empty() {
             section { class: "panel",
-                h2 { "Profiles" }
-                p { class: "muted", "Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule." }
+                h2 { {t("Profiles")} }
+                p { class: "muted", {t("Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule.")} }
             }
         } else {
             section { class: "panel table",
                 div { class: "row",
-                    h2 { "Profiles" }
-                    Search { sorting: by_profile, hint: "Search the profiles" }
+                    h2 { {t("Profiles")} }
+                    Search { sorting: by_profile, hint: t("Search the profiles") }
                 }
                 table {
                     Heads { sorting: by_profile, names: &["Name", "Site", "Targets", "TCP", "UDP", ""] }
@@ -94,12 +95,12 @@ pub fn Profiles() -> Element {
                                                 app.load(&load_name, settings.clone());
                                                 tab.set(Tab::Scan);
                                             } },
-                                            "Load"
+                                            {t("Load")}
                                         }
                                         button {
                                             class: "danger",
                                             onclick: move |_| { app.update_config(|c| c.remove_profile(&name)); },
-                                            "Remove"
+                                            {t("Remove")}
                                         }
                                     }
                                 }
@@ -112,29 +113,29 @@ pub fn Profiles() -> Element {
         if scheduled || !profiles.is_empty() {
             section { class: "panel table",
                 div { class: "row",
-                    h2 { "Schedules" }
-                    Search { sorting: by_schedule, hint: "Search the schedules" }
+                    h2 { {t("Schedules")} }
+                    Search { sorting: by_schedule, hint: t("Search the schedules") }
                 }
-                p { class: "muted", "Schedules run while this window is open, or while \"schedule run\" runs in a terminal." }
+                p { class: "muted", {t("Schedules run while this window is open, or while \"schedule run\" runs in a terminal.")} }
                 match &*schedules.read() {
                     Some(Ok(list)) if !list.is_empty() => rsx! {
                         table {
                             Heads { sorting: by_schedule, names: &["Profile", "Every", "Next", "Last result", ""] }
                             tbody {
                                 for s in by_schedule.apply(list.clone(), |s| {
-                                    let next = if s.enabled { local(s.next_due_at) } else { "paused".into() };
-                                    let last = s.last_error.clone().or_else(|| s.last_scan_id.map(|id| format!("scan {id}")));
+                                    let next = if s.enabled { local(s.next_due_at) } else { t("paused") };
+                                    let last = s.last_error.as_ref().map(t).or_else(|| s.last_scan_id.map(|id| t(format!("scan {id}"))));
                                     vec![s.profile.clone(), s.every_minutes.to_string(), next, last.unwrap_or_default()]
                                 }) {
                                     tr { key: "{s.id}",
                                         td { "{s.profile}" }
-                                        td { {report::duration(s.every_minutes as f64 * 60.0)} }
-                                        td { if s.enabled { {local(s.next_due_at)} } else { "paused" } }
+                                        td { {t(report::duration(s.every_minutes as f64 * 60.0))} }
+                                        td { if s.enabled { {local(s.next_due_at)} } else { {t("paused")} } }
                                         td { class: "wrap",
                                             if let Some(error) = &s.last_error {
-                                                span { class: "failed", "{error}" }
+                                                span { class: "failed", {t(error)} }
                                             } else if let Some(id) = s.last_scan_id {
-                                                "scan {id}"
+                                                {t(format!("scan {id}"))}
                                             }
                                         }
                                         td {
@@ -147,12 +148,12 @@ pub fn Profiles() -> Element {
                                                             change(|store, id| store.enable_schedule(id, true), s.id)
                                                         }
                                                     } },
-                                                    if s.enabled { "Pause" } else { "Resume" }
+                                                    if s.enabled { {t("Pause")} } else { {t("Resume")} }
                                                 }
                                                 button {
                                                     class: "danger",
                                                     onclick: { let change = change.clone(); move |_| change(|store, id| store.remove_schedule(id), s.id) },
-                                                    "Remove"
+                                                    {t("Remove")}
                                                 }
                                             }
                                         }
@@ -161,22 +162,22 @@ pub fn Profiles() -> Element {
                             }
                         }
                     },
-                    Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
+                    Some(Err(error)) => rsx! { p { class: "note error", {t(error)} } },
                     _ => rsx! {},
                 }
                 div { class: "row",
                     select {
-                        aria_label: "Profile to repeat",
+                        aria_label: t("Profile to repeat"),
                         onchange: move |e| chosen.set(e.value()),
-                        option { value: "", selected: !picked, "Choose a profile…" }
+                        option { value: "", selected: !picked, {t("Choose a profile…")} }
                         for name in profiles.keys() {
                             option { key: "{name}", value: "{name}", selected: *chosen.read() == *name, "{name}" }
                         }
                     }
-                    "every"
-                    input { aria_label: "Hours between scans", initial_value: "24", oninput: move |e| every.set(e.value()) }
-                    "hours"
-                    button { disabled: !picked, onclick: add, "Add schedule" }
+                    {t("every")}
+                    input { aria_label: t("Hours between scans"), initial_value: "24", oninput: move |e| every.set(e.value()) }
+                    {t("hours")}
+                    button { disabled: !picked, onclick: add, {t("Add schedule")} }
                 }
             }
         }
@@ -193,63 +194,63 @@ pub fn Adapters() -> Element {
         Ok::<_, String>((list, net::capabilities().await))
     });
     rsx! {
-           section { class: "panel table",
-               div { class: "row",
-                   h2 { "Network adapters" }
-                   Search { sorting, hint: "Search the adapters" }
-                   button { class: "push", onclick: move |_| found.restart(), "Refresh" }
-               }
-               match &*found.read() {
-                   None => rsx! { p { class: "muted", "Looking…" } },
-                   Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
-                   Some(Ok((list, can))) => rsx! {
-                       table {
-                           Heads { sorting, names: &["Adapter", "State", "Addresses", "Gateway", "Notes", ""] }
-                           tbody {
-                               for i in sorting.apply(list.clone(), |i| {
-                                   let addresses: Vec<_> = i.networks.iter().map(|n| format!("{}/{}", n.address, n.prefix)).collect();
-                                   let gateways: Vec<_> = i.gateways.iter().map(ToString::to_string).collect();
-                                   let notes = format!("{} {}", if i.default { "default route" } else { "" }, i.notes.join(" "));
-                                   vec![i.name.clone(), i.state.clone(), addresses.join(" "), gateways.join(" "), notes, i.label.clone()]
-                               }) {
-                                   tr { key: "{i.index}",
-                                       td { class: "wrap",
-                                           "{i.name}"
-                                           if i.label != i.name { div { class: "muted", "{i.label}" } }
-                                       }
-                                       td { "{i.state}" }
-                                       td { class: "mono", for n in i.networks.iter() { div { "{n.address}/{n.prefix}" } } }
-                                       td { class: "mono", for g in i.gateways.iter() { div { "{g}" } } }
-                                       td {
-                                           if i.default { div { "default route" } }
-                                           for note in i.notes.iter() { div { "{note}" } }
-                                       }
-                                       td {
-                                           if i.own_network().is_some() {
-                                               button {
-                                                   onclick: move |_| {
-                                                       // This list may be newer than the one on the Scan page.
-                                                       if let Some(Ok((list, _))) = &*found.peek() {
-    adapters.set(list.clone());
+        section { class: "panel table",
+            div { class: "row",
+                h2 { {t("Network adapters")} }
+                Search { sorting, hint: t("Search the adapters") }
+                button { class: "push", onclick: move |_| found.restart(), {t("Refresh")} }
+            }
+            match &*found.read() {
+                None => rsx! { p { class: "muted", {t("Looking…")} } },
+                Some(Err(error)) => rsx! { p { class: "note error", {t(error)} } },
+                Some(Ok((list, can))) => rsx! {
+                    table {
+                        Heads { sorting, names: &["Adapter", "State", "Addresses", "Gateway", "Notes", ""] }
+                        tbody {
+                            for i in sorting.apply(list.clone(), |i| {
+                                let addresses: Vec<_> = i.networks.iter().map(|n| format!("{}/{}", n.address, n.prefix)).collect();
+                                let gateways: Vec<_> = i.gateways.iter().map(ToString::to_string).collect();
+                                let notes = format!("{} {}", if i.default { t("default route") } else { String::new() }, i.notes.iter().map(t).collect::<Vec<_>>().join(" "));
+                                vec![i.name.clone(), t(&i.state), addresses.join(" "), gateways.join(" "), notes, i.label.clone()]
+                            }) {
+                                tr { key: "{i.index}",
+                                    td { class: "wrap",
+                                        "{i.name}"
+                                        if i.label != i.name { div { class: "muted", "{i.label}" } }
+                                    }
+                                    td { {t(&i.state)} }
+                                    td { class: "mono", for n in i.networks.iter() { div { "{n.address}/{n.prefix}" } } }
+                                    td { class: "mono", for g in i.gateways.iter() { div { "{g}" } } }
+                                    td {
+                                        if i.default { div { {t("default route")} } }
+                                        for note in i.notes.iter() { div { {t(note)} } }
+                                    }
+                                    td {
+                                        if i.own_network().is_some() {
+                                            button {
+                                                onclick: move |_| {
+                                                    // This list may be newer than the one on the Scan page.
+                                                    if let Some(Ok((list, _))) = &*found.peek() {
+                                                        adapters.set(list.clone());
+                                                    }
+                                                    app.choose_network(&i.name);
+                                                    tab.set(Tab::Scan);
+                                                },
+                                                {t("Scan this network")}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    for note in can.notes.iter() {
+                        p { class: "muted", {t(format!("Note: {note}."))} }
+                    }
+                },
+            }
+        }
     }
-                                                       app.choose_network(&i.name);
-                                                       tab.set(Tab::Scan);
-                                                   },
-                                                   "Scan this network"
-                                               }
-                                           }
-                                       }
-                                   }
-                               }
-                           }
-                       }
-                       for note in can.notes.iter() {
-                           p { class: "muted", "Note: {note}." }
-                       }
-                   },
-               }
-           }
-       }
 }
 
 #[component]
@@ -257,6 +258,11 @@ pub fn Guide() -> Element {
     let mut chosen = use_context::<App>().topic;
     let topics = use_hook(crate::cli::topics);
     let Some((title, text)) = topics.get(chosen()) else { return rsx! {} };
+    let words = WORDS.read();
+    // The names of the topics stay the English ones inside the program, because the links use them.
+    let shown = |title: &str| words.topic(title).map_or_else(|| in_sentence(title), |topic| topic.0.clone());
+    let translated = words.topic(title).map(|topic| words.with_ports(&topic.1, text));
+    let missing = translated.is_none() && !words.is_english();
     rsx! {
         div { class: "split guide",
             section { class: "panel topics",
@@ -264,27 +270,33 @@ pub fn Guide() -> Element {
                     button {
                         class: if chosen() == index { "current" },
                         onclick: move |_| chosen.set(index),
-                        {in_sentence(topic.0)}
+                        {shown(topic.0)}
                     }
                 }
             }
             section { class: "panel",
                 div { class: "row",
-                    h2 { {in_sentence(title)} }
+                    h2 { {shown(title)} }
                     if *title == PORT_PAGE {
-                        a { class: "button primary push", href: PORT_REGISTRY, "Open the official list" }
+                        a { class: "button primary push", href: PORT_REGISTRY, {t("Open the official list")} }
                     }
                     if *title == ABOUT_PAGE {
                         a { class: "button primary push", href: COMPANY_SITE, "www.hstone.com" }
                     }
                     if *title == SYN_PAGE {
-                        a { class: "button primary push", href: net::NPCAP_SITE, "Get Npcap" }
+                        a { class: "button primary push", href: net::NPCAP_SITE, {t("Get Npcap")} }
+                    }
+                    if *title == LANGUAGE_PAGE {
+                        a { class: "button primary push", href: FEEDBACK, {t("Suggest better words")} }
                     }
                 }
                 if *title == ABOUT_PAGE {
                     p { "{DISPLAY_NAME} {VERSION}" }
                 }
-                pre { {text.trim_matches('\n')} }
+                if missing {
+                    p { class: "muted", {t("This page is not translated yet, so here it is in English.")} }
+                }
+                pre { {translated.unwrap_or_else(|| text.clone()).trim_matches('\n').to_string()} }
             }
         }
     }

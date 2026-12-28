@@ -1,0 +1,2387 @@
+# The words of the window. languages/README.md says how to better them.
+
+Language: 中文
+Checked by a person: no
+
+# ----------------------------------------------------------------------
+# The bar at the top and the notes
+
+= Scan
+扫描
+
+= History
+历史
+
+= Profiles and schedules
+配置和计划
+
+= Adapters
+网卡
+
+= Settings
+设置
+
+= Guide
+指南
+
+= Scanning
+正在扫描
+
+= Dismiss
+关闭
+
+= Responsible use
+负责任地使用
+
+= Scan only networks you own or have written permission to test.
+只扫描你自己的网络，或已获得书面许可的网络。
+
+= This translation was made by AI and may contain mistakes. Please tell us which words would be better.
+此翻译由 AI 完成，可能有错误。请告诉我们哪些词语可以改进。
+
+= Suggest better words
+提出更好的译法
+
+= This page is not translated yet, so here it is in English.
+此页尚未翻译，因此显示英文。
+
+
+# ----------------------------------------------------------------------
+# Words on many buttons
+
+= OK
+确定
+
+= Cancel
+取消
+
+= Close
+关闭
+
+= Save
+保存
+
+= Replace
+替换
+
+= Remove
+移除
+
+= Change
+更改
+
+= Delete
+删除
+
+= Refresh
+刷新
+
+= Open the guide
+打开指南
+
+= Loading…
+正在加载…
+
+= Looking…
+正在查找…
+
+= Checking…
+正在检查…
+
+
+# ----------------------------------------------------------------------
+# The box "Before you scan"
+
+= Version {number}
+版本 {number}
+
+= Managed IT services provider (MSP)
+IT 托管服务商 (MSP)
+
+= Before you scan
+扫描之前
+
+= Do not show this again
+不再显示
+
+
+# ----------------------------------------------------------------------
+# Scan page: profile
+
+= Profile
+配置
+
+= No profile
+无配置
+
+= Save as…
+另存为…
+
+= Changed since it was saved.
+保存后已更改。
+
+= The targets are different from those in "{name}". Make a new profile for them?
+目标与“{name}”中的不同。要为它们新建配置吗？
+
+= New profile
+新建配置
+
+= Change this one
+更改此配置
+
+= There is already a profile called "{name}". Replace it?
+已有名为“{name}”的配置。要替换吗？
+
+= Name for the new profile
+新配置的名称
+
+= Name for a new profile
+新配置的名称
+
+
+# ----------------------------------------------------------------------
+# Scan page: what to scan
+
+= Targets
+目标
+
+= How to type targets
+如何输入目标
+
+= 192.168.1.0/24 is a whole network, 192.168.1.10-20 a part of it. Click for more.
+192.168.1.0/24 是整个网络，192.168.1.10-20 是其中一部分。点击查看更多。
+
+= Clear
+清空
+
+= One per line, or with commas between:
+每行一个，或用逗号分隔：
+
+= a whole network, 256 addresses
+整个网络，256 个地址
+
+= the same
+同上
+
+= a part of it, from .10 to .20
+其中一部分，从 .10 到 .20
+
+= one device
+一台设备
+
+= one device by name
+用名称指定一台设备
+
+= The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. "Find IPv6 devices" fills in the devices nearby that have an IPv6 address, in place of what is there.
+斜杠后的数字表示网络大小。大多数家庭和办公网络使用 /24。“网卡”页可以填入你自己的网络。“查找 IPv6 设备”会填入附近有 IPv6 地址的设备，取代原有内容。
+
+= Type a network or an address
+输入网络或地址
+
+= Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
+让你网络中的设备通过 IPv6 现身，并填入这里取代原有内容
+
+= Find IPv6 devices
+查找 IPv6 设备
+
+= No IPv6 device answered on "{adapter}".
+“{adapter}”上没有 IPv6 设备响应。
+
+= Found {DEVICES} on "{adapter}". Only these will be scanned.
+在“{adapter}”上找到 {DEVICES}。只会扫描这些设备。
+
+= The network of "{name}" is filled in.
+已填入“{name}”的网络。
+
+= This adapter has no network of its own, so the targets stay as they were.
+此网卡没有自己的网络，目标保持不变。
+
+= Put the earlier targets back
+恢复之前的目标
+
+= 1 IPv6 device
+1 台 IPv6 设备
+
+= {number} IPv6 devices
+{number} 台 IPv6 设备
+
+= Leave out
+排除
+
+= Addresses that must not be scanned. Some firewalls block a computer that scans them, so your gateway starts here. Empty the field to scan it too.
+不可扫描的地址。有些防火墙会封锁扫描它们的电脑，所以你的网关默认在这里。清空此栏即可一并扫描。
+
+= {gateway} (press Tab)
+{gateway}（按 Tab 键）
+
+= nothing
+无
+
+= Leave out {gateway}, your router or firewall
+排除 {gateway}（你的路由器或防火墙）
+
+= Add gateway
+添加网关
+
+
+# ----------------------------------------------------------------------
+# Scan page: ports
+
+= Ports to look for
+要查找的端口
+
+= What ports are for
+端口的用途
+
+= A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Most services use TCP. A few use UDP, such as DNS and VPNs; it is slow to scan, so it starts at none. Click to see what each port is for.
+端口是设备上带编号的门：443 用于网页，3389 用于远程桌面。大多数服务使用 TCP。少数服务（如 DNS 和 VPN）使用 UDP；扫描 UDP 很慢，所以默认不选。点击查看每个端口的用途。
+
+= Make, change and share your own port lists
+创建、更改和分享你自己的端口列表
+
+= My lists…
+我的列表…
+
+= TCP list
+TCP 列表
+
+= UDP list
+UDP 列表
+
+= Typed below
+在下方输入
+
+= My lists
+我的列表
+
+= Ready-made
+现成列表
+
+= TCP ports
+TCP 端口
+
+= UDP ports
+UDP 端口
+
+= none
+无
+
+= Name for the new port list
+新端口列表的名称
+
+= Name for this list
+此列表的名称
+
+= Save these ports as a list…
+将这些端口存为列表…
+
+
+# ----------------------------------------------------------------------
+# Scan page: options
+
+= Site (optional)
+地点（可选）
+
+= Where this network is
+此网络所在的地方
+
+= More options
+更多选项
+
+= Send from adapter
+发送网卡
+
+= Look for adapters again, for example after connecting a VPN
+重新查找网卡，例如在连接 VPN 之后
+
+= Automatic
+自动
+
+= {name} ({range}, has a gateway)
+{name}（{range}，有网关）
+
+= Find hosts
+查找设备
+
+= Automatically: ARP on your own network (Neighbor Discovery for IPv6), ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.
+自动：在你自己的网络中使用 ARP（IPv6 用邻居发现）、ping 和几个端口。ARP 还能找到防火墙隐藏一切的设备，但仅限你自己的网络。见指南。
+
+= Automatically
+自动
+
+= ARP only
+仅 ARP
+
+= TCP only
+仅 TCP
+
+= Skip, scan all
+跳过，全部扫描
+
+= TCP method
+TCP 方式
+
+= Connect
+Connect（普通连接）
+
+= SYN scan (requires Npcap)
+SYN 扫描（需要 Npcap）
+
+= SYN scan (requires root)
+SYN 扫描（需要 root）
+
+= Timeout (ms)
+超时（毫秒）
+
+= Retries
+重试次数
+
+= Probes at once
+同时探测数
+
+= Probes per second (0: any)
+每秒探测数（0：不限）
+
+= enter a whole number
+请输入整数
+
+= Read greetings from open ports
+读取开放端口的问候信息
+
+= Look up host names
+查找主机名
+
+= Port-scan silent addresses too
+也扫描无响应的地址
+
+= Type a target to start a scan.
+输入目标即可开始扫描。
+
+= What to do…
+怎么办…
+
+= Check again
+再次检查
+
+= Stop
+停止
+
+= Stopping…
+正在停止…
+
+= Stop this scan to start another one.
+停止此扫描后才能开始另一个。
+
+= Start scan
+开始扫描
+
+= Back to the defaults
+恢复默认值
+
+= Reset
+重置
+
+= Set this page back to the defaults? Profiles, port lists and saved scans stay.
+将此页恢复为默认值？配置、端口列表和已保存的扫描都会保留。
+
+
+# ----------------------------------------------------------------------
+# Scan page: what the scan will do
+
+= {input} covers {first} to {last}.
+{input} 包括 {first} 到 {last}。
+
+= {ADDRESSES}, {ports} ports each, at most {probes} probes.
+{ADDRESSES}，每个 {ports} 个端口，最多 {probes} 次探测。
+
+= 1 address
+1 个地址
+
+= {number} addresses
+{number} 个地址
+
+= {ADDRESSES} and {number} by name
+{ADDRESSES} 和 {number} 个名称
+
+= Worst case about {TIME}.
+最长约 {TIME}。
+
+= {number} seconds
+{number} 秒
+
+= {number} minutes
+{number} 分钟
+
+= {number} hours
+{number} 小时
+
+= {number} days
+{number} 天
+
+= Leaves through {adapter}.
+经由 {adapter} 发出。
+
+
+# ----------------------------------------------------------------------
+# Results of a scan
+
+= Results
+结果
+
+= Choose what to scan, then press Start scan. Every scan is saved in History.
+选择要扫描的内容，然后点击“开始扫描”。每次扫描都保存在“历史”中。
+
+= Scan complete
+扫描完成
+
+= Scan stopped, results kept
+扫描已停止，结果已保留
+
+= Scan did not finish
+扫描未完成
+
+= Open in History
+在历史中打开
+
+= of {number} addresses
+/ {number} 个地址
+
+= of {number} probes
+/ {number} 次探测
+
+= alive
+在线
+
+= silent
+无响应
+
+= down
+离线
+
+= open ports
+开放端口
+
+= Only show devices with open ports
+只显示有开放端口的设备
+
+= Only show devices with open ports ({number} hidden)
+只显示有开放端口的设备（已隐藏 {number} 台）
+
+= Show MAC addresses
+显示 MAC 地址
+
+= Search these devices
+搜索这些设备
+
+= Address
+地址
+
+= Name
+名称
+
+= Kind of device
+设备类型
+
+= MAC address
+MAC 地址
+
+= Open ports
+开放端口
+
+= Other ports
+其他端口
+
+= none found
+未找到
+
+= same device as {address}
+与 {address} 是同一设备
+
+= {number} more hosts are not shown here. Export the scan from History to see all.
+还有 {number} 台设备未显示。从“历史”导出扫描可查看全部。
+
+
+# ----------------------------------------------------------------------
+# The box about Npcap
+
+= SYN scan requires Npcap
+SYN 扫描需要 Npcap
+
+= A SYN scan needs Npcap, which is not installed on this computer.
+SYN 扫描需要 Npcap，但这台电脑上没有安装。
+
+= Npcap is a separate program. It is not included because its license does not let us pass it on with this one.
+Npcap 是一个独立的程序。它的许可证不允许我们随本程序一起分发，因此没有包含。
+
+= To use SYN scans, download the Npcap installer from https://npcap.com and run it. Then start the scan again. It works by itself from then on.
+要使用 SYN 扫描，请从 https://npcap.com 下载 Npcap 安装程序并运行，然后重新开始扫描。之后即可自动工作。
+
+= Npcap has its own license. Please review it to see whether you're allowed to use it, especially at work: https://github.com/nmap/npcap/blob/master/LICENSE
+Npcap 有自己的许可证。请查看你是否可以使用它，尤其是在工作中：https://github.com/nmap/npcap/blob/master/LICENSE
+
+= Or choose Connect as the TCP method. It finds the same open ports in nearly every case and needs nothing extra.
+或者选择 Connect 作为 TCP 方式。它几乎总能找到相同的开放端口，而且不需要额外的东西。
+
+= Get Npcap
+获取 Npcap
+
+= Read its license
+阅读许可证
+
+= Use Connect
+使用 Connect
+
+
+# ----------------------------------------------------------------------
+# The box after a click on an address or a port
+
+= Click to open or copy {address}, or drag over it to select
+点击可打开或复制 {address}，拖动可选中
+
+= Go to this device in your browser?
+在浏览器中打开此设备？
+
+= Open {address}
+打开 {address}
+
+= Passwords are sent unprotected, so others on the network could read them.
+密码以未加密方式发送，网络中的其他人可能会读到。
+
+= The browser may warn about the certificate. That is usual for devices on your own network.
+浏览器可能会发出证书警告。对于你自己网络中的设备，这很常见。
+
+= This port is not in the list of well-known ports, so it is not clear which program fits.
+此端口不在常见端口列表中，因此不清楚适合用哪个程序。
+
+= No program on this computer is known to go with it.
+这台电脑上没有已知的对应程序。
+
+= It signs in with your user name on this Mac.
+它会使用你在这台 Mac 上的用户名登录。
+
+= This program cannot start one for it here. Copy the address to use it in your own program.
+本程序无法在此启动对应程序。请复制地址，在你自己的程序中使用。
+
+= It signs in with your Windows user name. PuTTY, once installed, asks for a name.
+它会使用你的 Windows 用户名登录。安装 PuTTY 后，会询问用户名。
+
+= Windows has no SSH program on this computer. Install PuTTY and try again.
+这台电脑的 Windows 没有 SSH 程序。请安装 PuTTY 后重试。
+
+= Windows has a Telnet program, but it is turned off. To turn it on, open Windows Features, tick "Telnet Client" and press OK. Then try again. PuTTY works too.
+Windows 带有 Telnet 程序，但默认关闭。要启用，请打开“Windows 功能”，勾选“Telnet 客户端”并按“确定”，然后重试。也可以使用 PuTTY。
+
+= No VNC viewer was found on this computer. Install one, such as TightVNC, and try again.
+这台电脑上未找到 VNC 查看器。请安装一个（如 TightVNC）后重试。
+
+= Browsers and most programs cannot open an address that starts with fe80, because it only means something on one network adapter. Use another address of this device.
+浏览器和大多数程序无法打开以 fe80 开头的地址，因为它只在某一块网卡上有意义。请使用此设备的其他地址。
+
+= This port answered like a web server.
+此端口的响应像是网页服务器。
+
+= Start SSH in Terminal
+在“终端”中启动 SSH
+
+= Open Screen Sharing
+打开“屏幕共享”
+
+= Open shared folders
+打开共享文件夹
+
+= Open SSH in PuTTY
+用 PuTTY 打开 SSH
+
+= Open Telnet in PuTTY
+用 PuTTY 打开 Telnet
+
+= Start SSH
+启动 SSH
+
+= Start Telnet
+启动 Telnet
+
+= Open Windows Features
+打开“Windows 功能”
+
+= Open FTP
+打开 FTP
+
+= Open Remote Desktop
+打开远程桌面
+
+= Open VNC viewer
+打开 VNC 查看器
+
+= {program} could not be started: {reason}
+无法启动 {program}：{reason}
+
+= Try in browser
+在浏览器中尝试
+
+= Copy address
+复制地址
+
+= Copy address and port
+复制地址和端口
+
+= Copied {address}
+已复制 {address}
+
+= The address could not be copied. Select it with the mouse and press {keys}.
+无法复制地址。请用鼠标选中并按 {keys}。
+
+
+# ----------------------------------------------------------------------
+# History page
+
+= ← All scans
+← 所有扫描
+
+= No scans are saved yet. Start one on the Scan tab.
+还没有保存的扫描。请在“扫描”页开始一次。
+
+= Saved scans
+已保存的扫描
+
+= Search the saved scans
+搜索已保存的扫描
+
+= Search name, site, target or date
+搜索名称、地点、目标或日期
+
+= Compare the two
+比较这两个
+
+= Tick two scans to compare
+勾选两次扫描进行比较
+
+= Started
+开始时间
+
+= Site
+地点
+
+= Status
+状态
+
+= Alive
+在线
+
+= Compare scan {number}
+比较扫描 {number}
+
+= Open
+打开
+
+= Really delete
+确认删除
+
+= Keep
+保留
+
+= running
+运行中
+
+= complete
+完成
+
+= cancelled
+已停止
+
+= failed
+失败
+
+= interrupted
+中断
+
+= Scan {number}: {name}
+扫描 {number}：{name}
+
+= What changed?
+有何变化？
+
+= Export CSV
+导出 CSV
+
+= Export JSON
+导出 JSON
+
+= Scan again…
+再次扫描…
+
+= Site: {name}
+地点：{name}
+
+= Settings used
+使用的设置
+
+= Adapter
+网卡
+
+= Started by
+启动者
+
+= window
+窗口
+
+= command line
+命令行
+
+= schedule
+计划
+
+= Administrator rights
+管理员权限
+
+= yes
+是
+
+= no
+否
+
+= Version of the program
+程序版本
+
+= No host answered.
+没有设备响应。
+
+= {closed} closed, {silent} silent
+{closed} 个关闭，{silent} 个无响应
+
+= {closed} closed, {silent} silent, stopped early
+{closed} 个关闭，{silent} 个无响应，提前停止
+
+= {number} more hosts are not shown. The exports contain all of them.
+还有 {number} 台设备未显示。导出文件包含全部。
+
+= Saved to {file}
+已保存到 {file}
+
+= Comparing…
+正在比较…
+
+
+# ----------------------------------------------------------------------
+# History page: comparing two scans
+
+= Changes from scan {first} to scan {second}
+从扫描 {first} 到扫描 {second} 的变化
+
+= Read with care
+请注意
+
+= Hosts
+设备
+
+= Ports
+端口
+
+= Filtering (closed to silent, or back)
+过滤（从关闭到无响应，或相反）
+
+= Details
+详情
+
+= No differences in what both scans covered.
+两次扫描都覆盖的部分没有差异。
+
+= Not compared: {number} ports probed in only one scan.
+未比较：{number} 个端口只在一次扫描中探测过。
+
+= the two scans used different settings
+两次扫描使用了不同的设置
+
+= the scans belong to different sites ("{first}" and "{second}"), so equal addresses may be different machines
+两次扫描属于不同地点（“{first}”和“{second}”），相同地址可能是不同的机器
+
+= scan {number} is {STATUS}, so its results are partial
+扫描 {number} 的状态为{STATUS}，结果不完整
+
+= some addresses were scanned only once and are not compared
+有些地址只扫描过一次，未作比较
+
+= tcp ports
+TCP 端口
+
+= udp ports
+UDP 端口
+
+= technique
+方式
+
+= discovery
+设备查找
+
+= scan unknown hosts
+扫描无响应的地址
+
+= timeout (ms)
+超时（毫秒）
+
+= retries
+重试次数
+
+= concurrency
+同时探测数
+
+= rate limit
+速率限制
+
+= banners
+问候信息
+
+= excluded
+已排除
+
+= interface
+网卡
+
+= elevated
+管理员权限
+
+= true
+是
+
+= false
+否
+
+= open
+开放
+
+= closed
+关闭
+
+= timeout
+无响应
+
+= unknown
+未知
+
+= open: {ports}
+开放：{ports}
+
+= host name
+主机名
+
+= {port} banner
+{port} 的问候信息
+
+
+# ----------------------------------------------------------------------
+# Page with profiles and schedules
+
+= Profiles
+配置
+
+= Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule.
+在“扫描”页设置一次扫描并保存为配置。之后可以按名称载入，或按计划重复执行。
+
+= Search the profiles
+搜索配置
+
+= Load
+载入
+
+= Schedules
+计划
+
+= Search the schedules
+搜索计划
+
+= Schedules run while this window is open, or while "schedule run" runs in a terminal.
+此窗口打开时，或终端中运行“schedule run”时，计划才会执行。
+
+= Every
+间隔
+
+= Next
+下次
+
+= Last result
+上次结果
+
+= paused
+已暂停
+
+= scan {number}
+扫描 {number}
+
+= Pause
+暂停
+
+= Resume
+继续
+
+= Profile to repeat
+要重复的配置
+
+= Choose a profile…
+选择配置…
+
+= every
+每
+
+= Hours between scans
+两次扫描之间的小时数
+
+= hours
+小时
+
+= Add schedule
+添加计划
+
+= Enter the hours between scans as a number, such as 24 or 0.5.
+请以数字输入两次扫描之间的小时数，例如 24 或 0.5。
+
+= The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
+“{name}”（{KIND}）在设置文件中更正之前不会使用：{REASON}。也可以用同一名称重新保存。
+
+= profile
+配置
+
+= port list
+端口列表
+
+
+# ----------------------------------------------------------------------
+# Adapters page
+
+= Network adapters
+网络适配器
+
+= Search the adapters
+搜索网卡
+
+= State
+状态
+
+= Addresses
+地址
+
+= Gateway
+网关
+
+= Notes
+备注
+
+= up
+已启用
+
+= notpresent
+不存在
+
+= lowerlayerdown
+无连接
+
+= dormant
+休眠
+
+= default route
+默认路由
+
+= loopback
+环回
+
+= looks like a VPN
+像是 VPN
+
+= looks virtual
+像是虚拟的
+
+= self-assigned address, no real network
+自动分配的地址，没有真正的网络
+
+= Scan this network
+扫描此网络
+
+= Note: {TEXT}.
+注意：{TEXT}。
+
+= ping is not allowed here, so discovery relies on ARP and TCP
+这里不允许 ping，因此依靠 ARP 和 TCP 查找设备
+
+= SYN scanning needs {WHAT}. See "SYN scan" in the guide
+SYN 扫描需要{WHAT}。见指南中的“SYN 扫描”
+
+= root rights
+root 权限
+
+= Npcap, which is not installed
+Npcap（尚未安装）
+
+
+# ----------------------------------------------------------------------
+# Guide page
+
+= Open the official list
+打开官方列表
+
+= both
+两者
+
+
+# ----------------------------------------------------------------------
+# Settings page
+
+= When the program opens
+程序打开时
+
+= Start with the defaults, not with the last setup
+使用默认值，而不是上次的设置
+
+= Show the box "Before you scan"
+显示“扫描之前”提示框
+
+= Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once.
+不勾选第一项时，“扫描”页会保持你离开时的样子。“扫描”页上的“重置”可恢复一次默认值。
+
+= Your router or firewall
+你的路由器或防火墙
+
+= Leave out the gateway in new scans
+新扫描中排除网关
+
+= Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under "Leave out" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with.
+有些防火墙会封锁扫描它们的电脑，使其断开互联网甚至整个网络。网关已填在“扫描”页的“排除”栏中，清空该栏即可扫描一次。配置保持保存时的内容。
+
+= Languages
+语言
+
+= Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
+在右上角选择语言。想添加语言或改进译文吗？只需两个文本文件，不必会编程。
+
+= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
+点击“保存模板”，并按照 template.txt 文件开头的步骤操作。你自己的文件应放在此文件夹：
+
+= Save the templates
+保存模板
+
+= Look for new files
+查找新文件
+
+= {done} of {all} texts are translated.
+已翻译 {done} / {all} 条文字。
+
+= line {number}: the English text above it is not one of this program's.
+第 {number} 行：上面的英文不是本程序的文字。
+
+= line {number}: the words in braces have to be the same as in English.
+第 {number} 行：大括号中的词必须与英文相同。
+
+= line {number}: only {limit} letters fit here, so the end is cut off.
+第 {number} 行：此处只能显示 {limit} 个字符宽度，末尾会被截去。
+
+= line {number}: this is far longer than the English text, so the English one shows.
+第 {number} 行：比英文长太多，因此显示英文。
+
+= This file cannot be used. It has to be plain text, saved as UTF-8, and smaller than 1 MB.
+此文件无法使用。它必须是 UTF-8 纯文本，且小于 1 MB。
+
+= A text that is missing or broken shows in English, and one that is too long for its place is cut off.
+缺少或有误的文字会显示英文，过长的文字会被截断。
+
+= Makers of network adapters
+网卡制造商
+
+= The list from IEEE of {date}, with {number} blocks of MAC addresses. It names who made the adapter of each device.
+IEEE 于 {date} 的列表，含 {number} 个 MAC 地址段，用于显示每台设备网卡的制造商。
+
+= Fetched from these addresses, one on each line
+从这些地址下载，每行一个
+
+= Save addresses
+保存地址
+
+= Back to the default addresses
+恢复默认地址
+
+= Change them only if IEEE moves its list. Any address with a file in the same form works.
+仅当 IEEE 移动其列表时才需更改。任何提供相同格式文件的地址都可以。
+
+= Fetch the newest list from the addresses above?
+从上面的地址下载最新列表？
+
+= The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere.
+IEEE 的文件共约 5 MB。你的设备的 MAC 地址不会发送到任何地方。
+
+= Fetch it
+下载
+
+= Save the addresses first
+请先保存地址
+
+= Fetching…
+正在下载…
+
+= Update list…
+更新列表…
+
+= Start over
+重新开始
+
+= Both ask first and make a backup, which you can restore or delete here.
+两者都会先询问并进行备份，你可以在这里恢复或删除备份。
+
+= Clear settings…
+清除设置…
+
+= Erase all scans…
+删除所有扫描…
+
+= Backups
+备份
+
+= Made
+时间
+
+= Holds
+内容
+
+= Size
+大小
+
+= File
+文件
+
+= saved scans
+已保存的扫描
+
+= settings
+设置
+
+= Restore…
+恢复…
+
+= Delete…
+删除…
+
+= Clear all settings?
+清除所有设置？
+
+= This removes {WHAT}. The program will look the way it did the first time you opened it. Schedules stop working, because they need their profiles.
+这会删除{WHAT}。程序将恢复到第一次打开时的样子。计划会停止工作，因为它们需要配置。
+
+= {PROFILES}, {LISTS} and your preferences
+{PROFILES}、{LISTS}和你的偏好
+
+= 1 profile
+1 个配置
+
+= {number} profiles
+{number} 个配置
+
+= 1 port list of your own
+1 个自己的端口列表
+
+= {number} port lists of your own
+{number} 个自己的端口列表
+
+= Your saved scans stay. If you are not sure, keep everything.
+已保存的扫描会保留。如果不确定，请全部保留。
+
+= No, keep everything
+不，全部保留
+
+= Yes, clear the settings
+是，清除设置
+
+= The settings are cleared.
+设置已清除。
+
+= The settings are cleared. The old settings are in {file}, and you can restore them below.
+设置已清除。旧设置在 {file} 中，可在下面恢复。
+
+= Erase all saved scans?
+删除所有已保存的扫描？
+
+= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
+这会删除所有网络和所有客户的{WHAT}。你将不再能在本程序中看到它们，新扫描也没有可比较的对象。
+
+= {SCANS} and {SCHEDULES}
+{SCANS}和{SCHEDULES}
+
+= 1 saved scan
+1 次已保存的扫描
+
+= {number} saved scans
+{number} 次已保存的扫描
+
+= 1 schedule
+1 个计划
+
+= {number} schedules
+{number} 个计划
+
+= Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything.
+你的配置、端口列表和设置会保留。会先保存备份。如果不确定，请全部保留。
+
+= Yes, erase them all
+是，全部删除
+
+= All saved scans are erased. The backup is {file}. You can restore it below, or delete it too if nobody may see these scans again.
+所有已保存的扫描已删除。备份为 {file}。可在下面恢复；如果任何人都不应再看到这些扫描，也可将其删除。
+
+= Restore this backup?
+恢复此备份？
+
+= All your {KIND} go back to how they were in {file}. The {KIND} that you have now are replaced, and saved as another backup first.
+所有{KIND}将恢复为 {file} 中的状态。现有内容会被替换，并会先另存为备份。
+
+= No, change nothing
+不，不作更改
+
+= Yes, restore it
+是，恢复
+
+= Your {KIND} are restored.
+{KIND}已恢复。
+
+= Delete this backup for good?
+永久删除此备份？
+
+= It holds {KIND}. Nobody can bring it back after this, and no other copy is made. What you see in the program now stays.
+其中包含{KIND}。删除后无法找回，也不会另存副本。程序中现有的内容会保留。
+
+= No, keep it
+不，保留
+
+= Yes, delete it
+是，删除
+
+= Deleted {file}.
+已删除 {file}。
+
+= Files
+文件
+
+= Settings, profiles and port lists
+设置、配置和端口列表
+
+= About
+关于
+
+= About this program
+关于本程序
+
+= Donate
+捐赠
+
+= Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
+Copyright (C) 2026 hgerding。自由软件，采用 GNU Affero 通用公共许可证第 3 版或更高版本。不提供任何担保。见 LICENSE 文件。
+
+
+# ----------------------------------------------------------------------
+# Settings page: port lists
+
+= My port lists
+我的端口列表
+
+= A list works for both TCP and UDP. Your lists come first under "Ports to look for" on the Scan page. The {number} lists that come with the program stay as they are.
+每个列表可同时用于 TCP 和 UDP。在“扫描”页的“要查找的端口”下，你的列表排在最前。程序自带的 {number} 个列表保持不变。
+
+= No lists of your own yet. Make one below.
+还没有自己的列表。请在下面创建。
+
+= Other ports for UDP
+UDP 使用的其他端口
+
+= Export to a file
+导出到文件
+
+= Import from a file
+从文件导入
+
+= You already have {names}. Replace with the lists from the file?
+你已有 {names}。要用文件中的列表替换吗？
+
+= Added {names}.
+已添加 {names}。
+
+= Change a list
+更改列表
+
+= New list
+新列表
+
+= Such as: door cameras
+例如：门口摄像头
+
+= Other ports for UDP (optional)
+UDP 使用的其他端口（可选）
+
+= Save changes
+保存更改
+
+= Save list
+保存列表
+
+= Saved "{name}".
+已保存“{name}”。
+
+= Empty the fields
+清空各栏
+
+= Start from a list that comes with the program
+从程序自带的列表开始
+
+= Start from a ready-made list…
+从现成列表开始…
+
+= Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields.
+点击端口可加入或移出列表。将鼠标指向端口可查看用途。也可以在各栏中输入其他编号。
+
+= TCP services
+TCP 服务
+
+= UDP services, for "Other ports for UDP"
+UDP 服务，用于“UDP 使用的其他端口”
+
+
+# ----------------------------------------------------------------------
+# Names of the ready-made port lists
+
+= Quick look: 20 common ports
+快速：20 个常见端口
+
+= Popular: 50 ports
+常用：50 个端口
+
+= Popular: common services
+常用：常见服务
+
+= Popular: often left open by mistake
+常用：常被误开放的端口
+
+= Web servers (HTTP and HTTPS)
+网页服务器（HTTP 和 HTTPS）
+
+= Remote Desktop (RDP)
+远程桌面 (RDP)
+
+= Remote access (SSH, Telnet, VNC, RDP)
+远程访问（SSH、Telnet、VNC、RDP）
+
+= File sharing
+文件共享
+
+= Mail servers
+邮件服务器
+
+= Databases
+数据库
+
+= DNS servers
+DNS 服务器
+
+= Network services (DNS, NTP, SNMP, LDAP)
+网络服务（DNS、NTP、SNMP、LDAP）
+
+= Windows domain controllers
+Windows 域控制器
+
+= Printers
+打印机
+
+= Cameras and recorders
+摄像头和录像机
+
+= Smart home and media players
+智能家居和媒体播放器
+
+= Internet phones (SIP)
+网络电话 (SIP)
+
+= Routers, switches and servers
+路由器、交换机和服务器
+
+= VPN gateways
+VPN 网关
+
+= Containers and virtual machines
+容器和虚拟机
+
+= Well-known ports (1 to 1023)
+知名端口（1 到 1023）
+
+= All 65,535 ports
+全部 65,535 个端口
+
+= No ports, only find devices
+不扫描端口，只查找设备
+
+= No UDP ports
+无 UDP 端口
+
+
+# ----------------------------------------------------------------------
+# Kinds of device, and why the program thinks so
+
+= Printer
+打印机
+
+= Camera or video recorder
+摄像头或录像机
+
+= Desk phone (VoIP)
+桌面电话 (VoIP)
+
+= Windows computer
+Windows 电脑
+
+= Linux computer or device
+Linux 电脑或设备
+
+= Mac
+Mac
+
+= iPhone or iPad
+iPhone 或 iPad
+
+= Android phone or tablet
+Android 手机或平板
+
+= Network storage (NAS)
+网络存储 (NAS)
+
+= Router, switch or access point
+路由器、交换机或接入点
+
+= Virtual machine
+虚拟机
+
+= TV, speaker or streaming box
+电视、音箱或流媒体盒子
+
+= Smart-home device
+智能家居设备
+
+= Game console
+游戏机
+
+= Computer
+电脑
+
+= Server for virtual machines
+虚拟机服务器
+
+= Raspberry Pi
+树莓派
+
+= Small Linux device, such as a router or camera
+小型 Linux 设备，如路由器或摄像头
+
+= Mac or network storage (NAS)
+Mac 或网络存储 (NAS)
+
+= Label printer or barcode scanner
+标签打印机或条码扫描器
+
+= Router, access point or camera
+路由器、接入点或摄像头
+
+= Router, access point or smart plug
+路由器、接入点或智能插座
+
+= Server, switch or access point
+服务器、交换机或接入点
+
+= Amazon device, such as an Echo or Fire TV
+亚马逊设备，如 Echo 或 Fire TV
+
+= Google device, such as a speaker, camera or phone
+谷歌设备，如音箱、摄像头或手机
+
+= Apple device
+苹果设备
+
+= Samsung phone, tablet or TV
+三星手机、平板或电视
+
+= Windows computer or virtual machine
+Windows 电脑或虚拟机
+
+= Server
+服务器
+
+= Battery backup (UPS)
+不间断电源 (UPS)
+
+= Computer or router
+电脑或路由器
+
+= Computer or printer
+电脑或打印机
+
+= Network storage or Linux computer
+网络存储或 Linux 电脑
+
+= Router or name server
+路由器或域名服务器
+
+= Linux computer or network device
+Linux 电脑或网络设备
+
+= This computer
+这台电脑
+
+= probably, {WHY}
+可能，{WHY}
+
+= says so on port {port}
+在端口 {port} 上自称
+
+= port {port} is open
+端口 {port} 开放
+
+= ports 22 and 445 are open
+端口 22 和 445 开放
+
+= by its name
+根据名称
+
+= by the maker of its adapter
+根据网卡制造商
+
+= not a MAC address
+不是 MAC 地址
+
+= random or virtual address
+随机或虚拟地址
+
+= unknown maker
+未知制造商
+
+
+# ----------------------------------------------------------------------
+# Why a device is listed, or has no MAC address
+
+= {REASON}; no MAC: {WHY}
+{REASON}；无 MAC：{WHY}
+
+= this computer
+这台电脑
+
+= answered ping
+响应了 ping
+
+= answered {protocol}
+响应了 {protocol}
+
+= answered {protocol} only
+只响应了 {protocol}
+
+= tcp {port} open
+TCP {port} 开放
+
+= tcp {port} refused
+TCP {port} 被拒绝
+
+= no {protocol} reply
+没有 {protocol} 响应
+
+= not on the network of the adapter in use
+不在所用网卡的网络中
+
+= "Find hosts" is set to TCP only
+“查找设备”设为仅 TCP
+
+= Windows could not ask by {protocol}, error {number}
+Windows 无法通过 {protocol} 查询，错误 {number}
+
+= asking by {protocol} went wrong: {error}
+通过 {protocol} 查询出错：{error}
+
+
+# ----------------------------------------------------------------------
+# Notes about a scan
+
+= multicast, broadcast and unspecified addresses were left out
+已排除多播、广播和未指定的地址
+
+= left out and not scanned: {addresses}
+已排除且不扫描：{addresses}
+
+= the adapter "{name}" has no {kind} address, so it cannot reach {kind} targets
+网卡“{name}”没有 {kind} 地址，无法到达 {kind} 目标
+
+= {PROBLEM}; choose another one to send from
+{PROBLEM}；请选择其他网卡发送
+
+= 169.254.x.x addresses are self-assigned and rarely lead to a real network
+169.254.x.x 是自动分配的地址，很少通向真正的网络
+
+= {number} addresses is a lot; consider scanning one subnet at a time
+{number} 个地址太多了，建议一次扫描一个子网
+
+= UDP ports that stay silent are reported as timeout, whether open or filtered
+无响应的 UDP 端口一律显示为无响应，无论是开放还是被过滤
+
+= most of these ports have no known UDP service, so over UDP hardly anything will answer, slowly
+这些端口大多没有已知的 UDP 服务，通过 UDP 几乎不会有响应，而且很慢
+
+= ARP only works on a network this computer is directly connected to, so it will not find {addresses}. See "ARP" in the guide
+ARP 只在这台电脑直接连接的网络中有效，因此找不到 {addresses}。见指南中的“ARP”
+
+= a SYN scan never completes a connection, so it reads no banners
+SYN 扫描从不完成连接，因此不会读取问候信息
+
+= these addresses are on the network of the adapter "{first}", but the scan is set to leave through "{second}"
+这些地址在网卡“{first}”的网络中，但扫描设为从“{second}”发出
+
+= the adapter "{name}" has no MAC address, as is usual for a VPN, so ARP cannot be used on it
+网卡“{name}”没有 MAC 地址（VPN 通常如此），因此无法使用 ARP
+
+= these addresses are behind a router, so their MAC addresses cannot be seen
+这些地址在路由器后面，因此看不到它们的 MAC 地址
+
+= concurrency lowered to {number}, the most this system's open-file limit allows
+同时探测数已降为 {number}，这是系统打开文件数限制所允许的最大值
+
+= {number} probes could not be sent from this computer and are missing from the results
+有 {number} 次探测无法从这台电脑发出，结果中没有它们
+
+= could not probe {address} port {port}: {error}
+无法探测 {address} 端口 {port}：{error}
+
+= macOS does not let this program reach the local network. Allow it in System Settings under Privacy & Security, Local Network, and scan again
+macOS 不允许本程序访问本地网络。请在“系统设置”的“隐私与安全性”、“本地网络”中允许，然后重新扫描
+
+
+# ----------------------------------------------------------------------
+# Mistakes in what was typed
+
+= "{word}" is not a port: use 1 to 65535, a range such as 8000-8100, or the name of a list such as quick, web or all
+“{word}”不是端口：请使用 1 到 65535、范围（如 8000-8100）或列表名称（如 quick、web、all）
+
+= port range "{word}" runs backwards
+端口范围“{word}”顺序颠倒
+
+= no targets given; try an address, a range or a block such as 192.168.1.0/24
+未指定目标；请尝试地址、范围或网段，如 192.168.1.0/24
+
+= "{word}": leave out the %zone and choose the interface instead
+“{word}”：请去掉 %zone，改为选择网卡
+
+= "{word}": * stands for all numbers at the end, as in 192.168.1.* or 192.168.*.*
+“{word}”：* 代表末尾的所有数字，如 192.168.1.* 或 192.168.*.*
+
+= "{word}" mixes IPv4 and IPv6
+“{word}”混用了 IPv4 和 IPv6
+
+= "{word}" runs backwards
+“{word}”顺序颠倒
+
+= "{word}" is not complete; for the whole network type {start}.* or {start}.0/24
+“{word}”不完整；整个网络请输入 {start}.* 或 {start}.0/24
+
+= "{word}": not a valid IPv6 address
+“{word}”：不是有效的 IPv6 地址
+
+= "{word}": an IPv4 address needs four numbers
+“{word}”：IPv4 地址需要四个数字
+
+= "{word}": each number must be 0 to 255, without leading zeros
+“{word}”：每个数字必须是 0 到 255，且不能以零开头
+
+= "{word}" is not a usable netmask: its bits have a gap
+“{word}”不是可用的子网掩码：其位不连续
+
+= "{address}/" needs a number after the slash, as in {address}/{usual}
+“{address}/”的斜杠后需要数字，如 {address}/{usual}
+
+= "{word}": the number after the slash must be 0 to {limit}, as in {example}
+“{word}”：斜杠后的数字必须是 0 到 {limit}，如 {example}
+
+= "{word}" is neither an address nor a valid host name
+“{word}”既不是地址，也不是有效的主机名
+
+= exclusions must be addresses, and "{name}" is a name
+只能排除地址，而“{name}”是名称
+
+= nothing to do: no ports are chosen and host discovery is off
+无事可做：未选择端口，且设备查找已关闭
+
+= nothing is left to scan, because every address is also in the ones to leave out
+没有可扫描的地址，因为所有地址都在排除之列
+
+= link-local IPv6 addresses (fe80::) need an interface to be chosen
+链路本地 IPv6 地址 (fe80::) 需要选择网卡
+
+= concurrency must be between {low} and {high}, not {value}
+同时探测数必须在 {low} 到 {high} 之间，不能是 {value}
+
+= timeout must be between {low} and {high}, not {value}
+超时必须在 {low} 到 {high} 之间，不能是 {value}
+
+= retries must be between {low} and {high}, not {value}
+重试次数必须在 {low} 到 {high} 之间，不能是 {value}
+
+= {number} addresses is more than one scan can hold; an IPv6 network is too big to sweep, so list the hosts you know
+{number} 个地址超过一次扫描的上限；IPv6 网络太大，请列出你知道的设备
+
+= {number} addresses is more than one scan can hold; split it into smaller scans
+{number} 个地址超过一次扫描的上限；请分成较小的扫描
+
+= no interface called "{name}"; this computer has: {names}
+没有名为“{name}”的网卡；这台电脑有：{names}
+
+= interface "{name}" is not up
+网卡“{name}”未启用
+
+= the network adapter "{name}" is not connected
+网卡“{name}”未连接
+
+= the network adapter "{name}" has no IPv6 address, so IPv6 is probably turned off there
+网卡“{name}”没有 IPv6 地址，可能已关闭 IPv6
+
+= could not look up "{name}": {REASON}
+无法查找“{name}”：{REASON}
+
+= no answer within 10 seconds
+10 秒内没有响应
+
+= it has no address
+它没有地址
+
+= Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
+Npcap 无法打开“{name}”：{error}。如果 Npcap 仅供管理员使用，请以管理员身份启动本程序
+
+
+# ----------------------------------------------------------------------
+# Other messages
+
+= {WHAT} not found
+未找到{WHAT}
+
+= profile "{name}"
+配置“{name}”
+
+= port list "{name}"
+端口列表“{name}”
+
+= schedule {number}
+计划 {number}
+
+= network error: {error}
+网络错误：{error}
+
+= database error: {error}
+数据库错误：{error}
+
+= settings file error: {ERROR}
+设置文件错误：{ERROR}
+
+= the {KIND} "{name}" is not used until it is corrected: {REASON}
+“{name}”（{KIND}）在更正之前不会使用：{REASON}
+
+= "{name}" comes with the program; choose another name
+“{name}”是程序自带的；请选择其他名称
+
+= this file holds no port lists: {error}
+此文件不含端口列表：{error}
+
+= scan {number} is still running; stop it first
+扫描 {number} 仍在运行；请先停止
+
+= a scan is still running; stop it first
+仍有扫描在运行；请先停止
+
+= stopped before the scan began
+在扫描开始前已停止
+
+= "{address}" is not an address that begins with https://
+“{address}”不是以 https:// 开头的地址
+
+= {address} is not a list like those from IEEE, so the old one stays in use
+{address} 不是 IEEE 那样的列表，继续使用旧列表
+
+= this is not a complete list of makers, so the old one stays in use
+此制造商列表不完整，继续使用旧列表
+
+= could not fetch {address}: {reason}
+无法下载 {address}：{reason}
+
+
+# ----------------------------------------------------------------------
+# Mistakes in the settings file
+
+= Your settings file needs a look
+你的设置文件需要检查
+
+= Everything else in {file} is used as you wrote it.
+{file} 中的其他内容按你所写的使用。
+
+= Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them.
+用默认值重写这些内容？会保留文件副本。未使用的配置和端口列表会原样留在其中。
+
+= Until then your last setup is not remembered.
+在此之前，不会记住你上次的设置。
+
+= Not now
+以后再说
+
+= Yes, use the defaults
+是，使用默认值
+
+= The settings file is in order again. Copy of the old one: {file}
+设置文件已恢复正常。旧文件副本：{file}
+
+= line {number}: {PROBLEM}
+第 {number} 行：{PROBLEM}
+
+= missing, so the default is used: {names}
+缺少，因此使用默认值：{names}
+
+= in the profile "{name}", {PROBLEM}. It is not used until this is corrected
+配置“{name}”中：{PROBLEM}。更正之前不会使用
+
+= in the port list "{name}", {PROBLEM}. It is not used until this is corrected
+端口列表“{name}”中：{PROBLEM}。更正之前不会使用
+
+= "{name}" is {value}, but must be {WANTED}
+“{name}”为 {value}，但必须是：{WANTED}
+
+= "{name}" is {value}, but must be {WANTED}. The default is used
+“{name}”为 {value}，但必须是：{WANTED}。使用默认值
+
+= true or false
+true 或 false
+
+= text in quotes
+带引号的文字
+
+= a whole number from {low} to {high}
+{low} 到 {high} 的整数
+
+= ports such as 80,443,8000-8100 or none ({REASON})
+端口，如 80,443,8000-8100 或 none（{REASON}）
+
+= ports such as 80,443,8000-8100 or none, in quotes
+端口，如 80,443,8000-8100 或 none，带引号
+
+= addresses such as 192.168.1.0/24 ({REASON})
+地址，如 192.168.1.0/24（{REASON}）
+
+= one of: {words}
+以下之一：{words}
+
+= "{name}" is not a setting
+“{name}”不是设置项
+
+= "{name}" is not a setting (did you mean "{other}"?)
+“{name}”不是设置项（是否指“{other}”？）
+
+= {PROBLEM}. It is ignored
+{PROBLEM}。已忽略
+
+= this cannot be read: {text}
+无法读取：{text}
+
+= this cannot be read, so it is ignored: {text}
+无法读取，已忽略：{text}
+
+= "{name}" appears twice
+“{name}”出现了两次
+
+= "{name}" appears twice; the first one is used
+“{name}”出现了两次；使用第一个
+
+
+# ----------------------------------------------------------------------
+# What each port is for. These lines are part of the guide too, and may be long
+
+= Echo: sends back whatever it gets. Old; switch it off
+Echo：原样返回收到的内容。过时，请关闭
+
+= Discard: throws away whatever it gets. Old test service
+Discard：丢弃收到的一切。旧的测试服务
+
+= Daytime: tells the date and time as text. Old and rarely needed
+Daytime：以文字报告日期和时间。过时，很少需要
+
+= Chargen: sends endless text. Old, can be abused; switch it off
+Chargen：无休止地发送文字。过时，可被滥用，请关闭
+
+= FTP: copying files. Old, sends passwords unprotected
+FTP：复制文件。过时，密码不加密
+
+= SSH: secure command line and file copying, on Linux and routers
+SSH：安全的命令行和文件复制，用于 Linux 和路由器
+
+= Telnet: command line without protection. Old devices; use SSH instead
+Telnet：无保护的命令行。用于旧设备，请改用 SSH
+
+= SMTP: mail servers pass mail to each other here
+SMTP：邮件服务器之间传递邮件
+
+= Time: an old way to set a clock
+Time：旧的对时方式
+
+= Whois: tells who owns a domain name
+Whois：查询域名所有者
+
+= TACACS: sign-in for people who manage network devices
+TACACS：网络设备管理员登录
+
+= DNS: turns names such as example.com into addresses
+DNS：把 example.com 这样的名称转换为地址
+
+= DHCP server: hands out addresses to devices, often your router
+DHCP 服务器：为设备分配地址，通常是你的路由器
+
+= DHCP client: where a device receives its address
+DHCP 客户端：设备在此接收地址
+
+= TFTP: simple file copying, for starting devices and phones
+TFTP：简单的文件复制，用于启动设备和电话
+
+= Gopher: a forerunner of the web
+Gopher：万维网的前身
+
+= Finger: tells who is signed in. Old; switch it off
+Finger：显示谁已登录。过时，请关闭
+
+= HTTP: web pages without encryption, also of printers and routers
+HTTP：未加密的网页，也用于打印机和路由器
+
+= HTTP: a second web page, often of cameras
+HTTP：第二个网页，常见于摄像头
+
+= Kerberos: sign-in for Windows domains
+Kerberos：Windows 域登录
+
+= ISO-TSAP: industrial controllers, such as Siemens S7
+ISO-TSAP：工业控制器，如西门子 S7
+
+= POP3: collecting mail, without encryption
+POP3：收取邮件，未加密
+
+= RPC bind: tells which port a Linux or Unix service uses, such as NFS
+RPC bind：告知 Linux 或 Unix 服务（如 NFS）使用哪个端口
+
+= Ident: tells which user made a connection. Old
+Ident：告知连接由哪个用户建立。过时
+
+= NNTP: newsgroups
+NNTP：新闻组
+
+= NTP: setting the clock
+NTP：对时
+
+= Windows RPC: Windows programs talking to each other
+Windows RPC：Windows 程序之间通信
+
+= NetBIOS names: how old Windows networks find computers by name
+NetBIOS 名称：旧 Windows 网络按名称查找电脑
+
+= NetBIOS messages: old Windows networks
+NetBIOS 消息：旧 Windows 网络
+
+= NetBIOS sessions: Windows file sharing, the old way
+NetBIOS 会话：旧式 Windows 文件共享
+
+= IMAP: reading mail on the server, without encryption
+IMAP：在服务器上读邮件，未加密
+
+= SNMP: reading the state of switches, printers and other devices
+SNMP：读取交换机、打印机等设备的状态
+
+= SNMP alerts: where devices report trouble
+SNMP 告警：设备在此报告故障
+
+= BGP: internet providers' routers exchanging routes
+BGP：运营商路由器交换路由
+
+= BGMP: some Check Point firewalls
+BGMP：某些 Check Point 防火墙
+
+= LDAP: a directory of users and computers, such as Active Directory
+LDAP：用户和电脑目录，如 Active Directory
+
+= SLP: finding services, such as on VMware hosts and old Macs
+SLP：查找服务，如 VMware 主机和旧 Mac
+
+= HTTPS: secure web pages; over UDP the newer QUIC
+HTTPS：安全网页；UDP 上是较新的 QUIC
+
+= SMB: Windows shared folders and printers. Never open to the internet
+SMB：Windows 共享文件夹和打印机。切勿对互联网开放
+
+= Kerberos passwords: changing a password in a Windows domain
+Kerberos 密码：在 Windows 域中更改密码
+
+= SMTPS: sending mail, encrypted
+SMTPS：发送邮件，加密
+
+= IKE: setting up an IPsec VPN
+IKE：建立 IPsec VPN
+
+= Modbus: industrial controllers and meters. Has no password
+Modbus：工业控制器和仪表。没有密码
+
+= rexec: running commands from afar. Old and unprotected
+rexec：远程执行命令。过时且无保护
+
+= rlogin: remote command line. Old and unprotected
+rlogin：远程命令行。过时且无保护
+
+= rsh over TCP: old, unprotected. Syslog over UDP: collects logs
+TCP 为 rsh：过时、无保护；UDP 为 Syslog：收集日志
+
+= LPD: printing, the old way
+LPD：旧式打印
+
+= RIP: routers exchanging routes, the old way
+RIP：路由器交换路由的旧方式
+
+= klogin: remote command line with Kerberos. Old
+klogin：使用 Kerberos 的远程命令行。过时
+
+= AFP: file sharing of older Macs
+AFP：旧 Mac 的文件共享
+
+= RTSP: live video, typically of cameras and recorders
+RTSP：实时视频，通常来自摄像头和录像机
+
+= Mail submission: mail programs sending mail
+邮件提交：邮件程序发送邮件
+
+= Windows RPC through the web, such as old Exchange servers
+通过网页的 Windows RPC，如旧 Exchange 服务器
+
+= IPMI: managing a server even when it is off. Keep it private
+IPMI：即使服务器关机也能管理。请勿公开
+
+= IPP: printing, the modern way
+IPP：现代打印方式
+
+= LDAPS: the directory of 389, encrypted
+LDAPS：389 的目录，加密
+
+= LDP: providers' routers
+LDP：运营商路由器
+
+= NETCONF: configuring routers and switches
+NETCONF：配置路由器和交换机
+
+= DNS over TLS: name lookups, encrypted
+DNS over TLS：加密的名称查询
+
+= rsync: copying and backing up files, often without a password
+rsync：复制和备份文件，常无密码
+
+= VMware: managing virtual machines
+VMware：管理虚拟机
+
+= FTPS data: file copying, encrypted
+FTPS 数据：复制文件，加密
+
+= FTPS: file copying, encrypted
+FTPS：复制文件，加密
+
+= IMAPS: reading mail on the server, encrypted
+IMAPS：在服务器上读邮件，加密
+
+= POP3S: collecting mail, encrypted
+POP3S：收取邮件，加密
+
+= Windows RPC: often used by older Windows
+Windows RPC：旧版 Windows 常用
+
+= SOCKS: a proxy that passes on connections of others
+SOCKS：转发他人连接的代理
+
+= OpenVPN: a VPN
+OpenVPN：一种 VPN
+
+= Sonos: speakers
+Sonos：音箱
+
+= Microsoft SQL Server: a database
+Microsoft SQL Server：数据库
+
+= Microsoft SQL Server: tells which databases there are
+Microsoft SQL Server：告知有哪些数据库
+
+= Oracle: a database
+Oracle：数据库
+
+= L2TP: a VPN
+L2TP：一种 VPN
+
+= H.323: video meetings and internet phones
+H.323：视频会议和网络电话
+
+= PPTP: an old VPN that is no longer safe
+PPTP：不再安全的旧 VPN
+
+= RADIUS: sign-in for Wi-Fi and VPNs
+RADIUS：Wi-Fi 和 VPN 登录
+
+= RADIUS accounting: keeps track of who was connected
+RADIUS 记账：记录谁连接过
+
+= MQTT: messages of smart home and other small devices
+MQTT：智能家居等小型设备的消息
+
+= SSDP: how TVs, routers and media players find each other
+SSDP：电视、路由器和播放器相互发现
+
+= Cisco SCCP: Cisco desk phones
+Cisco SCCP：思科桌面电话
+
+= NFS: file sharing of Linux and Unix
+NFS：Linux 和 Unix 的文件共享
+
+= cPanel: managing a website, without encryption
+cPanel：管理网站，未加密
+
+= cPanel: managing a website, encrypted
+cPanel：管理网站，加密
+
+= FTP on another port
+其他端口上的 FTP
+
+= SSH on another port
+其他端口上的 SSH
+
+= Docker without protection: whoever reaches it owns the computer
+无保护的 Docker：谁能访问就能控制电脑
+
+= Docker, encrypted
+Docker，加密
+
+= etcd: the memory of a Kubernetes cluster
+etcd：Kubernetes 集群的存储
+
+= Web pages of programs in development, and Grafana
+开发中程序的网页，以及 Grafana
+
+= Web proxy, such as Squid
+网页代理，如 Squid
+
+= iSCSI: disks over the network
+iSCSI：网络磁盘
+
+= LDAP global catalog: the directory of a whole Windows forest
+LDAP 全局编录：整个 Windows 林的目录
+
+= LDAP global catalog, encrypted
+LDAP 全局编录，加密
+
+= MySQL and MariaDB: databases
+MySQL 和 MariaDB：数据库
+
+= RDP: Windows Remote Desktop. Keep it off the internet
+RDP：Windows 远程桌面。不要对互联网开放
+
+= STUN: helps calls and video through a router
+STUN：帮助通话和视频穿过路由器
+
+= Subversion: storing source code
+Subversion：保存源代码
+
+= WS-Discovery: how Windows finds printers and cameras
+WS-Discovery：Windows 查找打印机和摄像头
+
+= HTTPS on another port
+其他端口上的 HTTPS
+
+= IPsec: a VPN through a router
+IPsec：穿过路由器的 VPN
+
+= Web pages, such as Synology storage and programs in development
+网页，如群晖存储和开发中的程序
+
+= Synology storage, encrypted
+群晖存储，加密
+
+= SIP: internet phones making calls
+SIP：网络电话通话
+
+= SIP, encrypted
+SIP，加密
+
+= XMPP: chat
+XMPP：聊天
+
+= mDNS: how Apple devices, printers and Chromecasts are found
+mDNS：发现苹果设备、打印机和 Chromecast
+
+= LLMNR: how Windows finds computers by name
+LLMNR：Windows 按名称查找电脑
+
+= WSD: Windows talking to printers and scanners
+WSD：Windows 与打印机和扫描仪通信
+
+= PostgreSQL: a database
+PostgreSQL：数据库
+
+= ADB: controlling an Android device. Should not be open
+ADB：控制安卓设备。不应开放
+
+= Kibana: web pages about data in Elasticsearch
+Kibana：展示 Elasticsearch 数据的网页
+
+= NRPE: Nagios watching over a server
+NRPE：Nagios 监控服务器
+
+= AMQP: messages between programs, such as RabbitMQ
+AMQP：程序间消息，如 RabbitMQ
+
+= VNC in a web browser
+浏览器中的 VNC
+
+= VNC: seeing and controlling a screen, also Macs
+VNC：查看和控制屏幕，也用于 Mac
+
+= VNC: the first extra screen
+VNC：第一个附加屏幕
+
+= VNC: the second extra screen
+VNC：第二个附加屏幕
+
+= VNC: the third extra screen
+VNC：第三个附加屏幕
+
+= CouchDB: a database
+CouchDB：数据库
+
+= WinRM: managing Windows with PowerShell
+WinRM：用 PowerShell 管理 Windows
+
+= WinRM, encrypted
+WinRM，加密
+
+= X11: windows of Linux programs on another screen
+X11：在另一屏幕显示 Linux 程序窗口
+
+= Redis: a fast database, often without a password
+Redis：快速数据库，常无密码
+
+= Kubernetes: managing a cluster of containers
+Kubernetes：管理容器集群
+
+= IRC: chat
+IRC：聊天
+
+= Web pages, and AirPlay on Macs
+网页，以及 Mac 上的 AirPlay
+
+= WebLogic: Oracle's web server for business programs
+WebLogic：甲骨文的企业网页服务器
+
+= TR-069: your internet provider managing your router
+TR-069：运营商管理你的路由器
+
+= Web pages, often cameras, recorders and programs in development
+网页，常见于摄像头、录像机和开发中的程序
+
+= Proxmox: managing virtual machines
+Proxmox：管理虚拟机
+
+= Web pages, such as Chromecast
+网页，如 Chromecast
+
+= Chromecast, or a Tomcat web server
+Chromecast 或 Tomcat 网页服务器
+
+= Roku: media players
+Roku：媒体播放器
+
+= Web pages on the usual second port, and web proxies
+常用备用端口上的网页，以及网页代理
+
+= Web pages on another port
+其他端口上的网页
+
+= InfluxDB: a database for measurements
+InfluxDB：测量数据的数据库
+
+= Home Assistant: smart home
+Home Assistant：智能家居
+
+= Winbox: managing MikroTik routers
+Winbox：管理 MikroTik 路由器
+
+= Secure web pages on the usual second port
+常用备用端口上的安全网页
+
+= RTSP on another port: live video of cameras
+其他端口上的 RTSP：摄像头实时视频
+
+= MQTT, encrypted
+MQTT，加密
+
+= Web pages on another port, such as Jupyter
+其他端口上的网页，如 Jupyter
+
+= Web pages, such as Portainer and SonarQube
+网页，如 Portainer 和 SonarQube
+
+= Cassandra: a database
+Cassandra：数据库
+
+= Web pages, such as Prometheus and Linux Cockpit
+网页，如 Prometheus 和 Linux Cockpit
+
+= Web pages, such as the Transmission download program
+网页，如下载程序 Transmission
+
+= Printers: takes print jobs directly
+打印机：直接接收打印任务
+
+= Elasticsearch: a search database, often without a password
+Elasticsearch：搜索数据库，常无密码
+
+= Active Directory: managing it with PowerShell
+Active Directory：用 PowerShell 管理
+
+= Secure web pages on another port, such as Portainer
+其他端口上的安全网页，如 Portainer
+
+= Various programs, such as Abyss Web Server
+各种程序，如 Abyss Web Server
+
+= Webmin: managing a Linux server in the browser
+Webmin：在浏览器中管理 Linux 服务器
+
+= Zabbix agent: lets Zabbix watch this computer
+Zabbix 代理：让 Zabbix 监控此电脑
+
+= Zabbix server: collects the reports
+Zabbix 服务器：收集报告
+
+= Kubernetes: managing the containers of one computer
+Kubernetes：管理单台电脑的容器
+
+= Memcached: a fast store without a password. Keep it private
+Memcached：无密码的快速缓存。请勿公开
+
+= RabbitMQ: its web page
+RabbitMQ：其网页
+
+= MongoDB: a database
+MongoDB：数据库
+
+= Plex: a media server
+Plex：媒体服务器
+
+= Dahua: cameras and recorders
+大华：摄像头和录像机
+
+= WinRM: managing Windows
+WinRM：管理 Windows
+
+= Windows gives this one to any service that asks, up from here
+Windows 从此端口起分配给提出请求的服务
+
+= As 49152
+同 49152
+
+= BitTorrent: the Transmission download program
+BitTorrent：下载程序 Transmission
+
+= WireGuard: a VPN
+WireGuard：一种 VPN

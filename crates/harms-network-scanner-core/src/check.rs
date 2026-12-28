@@ -123,7 +123,7 @@ impl Report {
 }
 
 /// Reads the text of a file, also as Notepad or PowerShell may have saved it.
-pub(crate) fn text_of(path: &Path, bytes: Vec<u8>) -> Result<String> {
+pub fn text_of(path: &Path, bytes: Vec<u8>) -> Result<String> {
     let wrong = || Error::Config(format!("{}: this is not a text file", path.display()));
     let wide = |of: fn([u8; 2]) -> u16| {
         let units: Vec<u16> = bytes[2..].as_chunks::<2>().0.iter().map(|pair| of(*pair)).collect();
@@ -404,6 +404,8 @@ fn with_broken(value: &Raw, broken: &[Broken]) -> Raw {
 const OWN: &[&str] = &[
     VERSION_FIELD,
     "notice_dismissed",
+    "language",
+    "language_notes_closed",
     "only_open",
     "hide_makers",
     "maker_addresses",
@@ -438,6 +440,8 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
         let result = match name {
             VERSION_FIELD => number(value, 1, u32::MAX).map(|_| ()),
             "notice_dismissed" => yes_no(value, &mut s.notice_dismissed),
+            "language" => text(value, &mut s.language),
+            "language_notes_closed" => text(value, &mut s.language_notes_closed),
             "only_open" => yes_no(value, &mut s.only_open),
             "hide_makers" => yes_no(value, &mut s.hide_makers),
             "maker_addresses" => meaning(value, &mut s.maker_addresses, "addresses that begin with https://", |text| {

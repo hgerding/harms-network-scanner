@@ -2,6 +2,7 @@
 
 mod device;
 mod history;
+mod language;
 mod other;
 mod scan;
 mod settings;
@@ -20,6 +21,7 @@ use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{AUTHOR, COMPANY, COMPANY_SITE, DISPLAY_NAME, NOTICE, ScanSettings, VERSION, net};
+use language::{Language, WORDS, Words, t};
 use tokio_util::sync::CancellationToken;
 use worker::{Live, Request};
 
@@ -77,6 +79,8 @@ struct App {
     makers: Signal<Makers>,
     /// Read once, because Windows can take a while to list them.
     adapters: Signal<Vec<net::Interface>>,
+    /// What can be chosen at the top right.
+    languages: Signal<Vec<Language>>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -196,6 +200,14 @@ impl App {
         });
     }
 
+    /// Reads the language files again, such as after one was added or changed.
+    fn read_languages(mut self) {
+        let services: Services = consume_context();
+        let folder = language::folder(services.paths.data_folder());
+        self.languages.set(language::all(&folder));
+        *WORDS.write() = Words::load(&self.config.peek().language, &folder);
+    }
+
     fn changed(mut self) {
         self.revision += 1;
     }
@@ -277,10 +289,23 @@ fn Root() -> Element {
         viewing: use_signal(|| None),
         place: use_signal(|| None),
         adapters: use_signal(Vec::new),
+        languages: use_signal(Vec::new),
         makers: use_signal(|| Makers::load(services.paths.data_folder())),
     };
     use_context_provider(|| app);
-    use_hook(move || app.find_adapters());
+    use_hook(move || {
+        app.find_adapters();
+        app.read_languages();
+    });
+    // Also when the settings are cleared or restored. The page has to know it too: Chinese and Japanese
+    // draw some letters differently.
+    let language = use_memo(move || app.config.read().language.clone());
+    use_effect(move || {
+        if WORDS.peek().code != language() {
+            app.read_languages();
+        }
+        document::eval(&format!("document.documentElement.lang = '{}'", WORDS.peek().tag()));
+    });
     // Remembers the setup for the next time, after a pause in the typing.
     let config_path = services.paths.config.clone();
     use_resource(move || {
@@ -315,21 +340,23 @@ fn Root() -> Element {
                         button {
                             class: if tab() == which { "current" },
                             onclick: move |_| tab.set(which),
-                            "{label}"
+                            {t(label)}
                         }
                     }
                 }
                 if app.running.read().is_some() {
-                    span { class: "now", "Scanning {progress.fraction() * 100.0:.0}%" }
+                    span { class: "now", {t("Scanning")} " {progress.fraction() * 100.0:.0}%" }
                 }
+                language::Menu {}
             }
             main {
                 if let Some(text) = message() {
                     div { class: "note error banner-line", role: "alert",
-                        span { "{text}" }
-                        button { aria_label: "Dismiss", onclick: move |_| message.set(None), "✕" }
+                        span { {t(text)} }
+                        button { aria_label: t("Dismiss"), onclick: move |_| message.set(None), "✕" }
                     }
                 }
+                language::Note {}
                 match tab() {
                     Tab::Scan => rsx! { scan::Page {} },
                     Tab::History => rsx! { history::Page {} },
@@ -340,10 +367,10 @@ fn Root() -> Element {
                 }
             }
             footer {
-                "{NOTICE} "
-                button { class: "link", onclick: move |_| app.open_guide(USE_PAGE), "Responsible use" }
+                {t(NOTICE)} " "
+                button { class: "link", onclick: move |_| app.open_guide(USE_PAGE), {t("Responsible use")} }
                 " · "
-                button { class: "link", onclick: move |_| app.open_guide(ABOUT_PAGE), "About" }
+                button { class: "link", onclick: move |_| app.open_guide(ABOUT_PAGE), {t("About")} }
             }
         }
         if let Some(place) = (app.place)() {
@@ -368,19 +395,19 @@ fn Mistakes(report: Signal<Report>) -> Element {
     rsx! {
         div { class: "veil",
             div { class: "dialog wide", role: "dialog", aria_modal: "true", aria_labelledby: "mistakes-title",
-                h2 { id: "mistakes-title", "Your settings file needs a look" }
-                p { "Everything else in " span { class: "mono wrap", "{shown}" } " is used as you wrote it." }
+                h2 { id: "mistakes-title", {t("Your settings file needs a look")} }
+                p { class: "wrap", {t(format!("Everything else in {shown} is used as you wrote it."))} }
                 ul { class: "mistakes",
                     for line in report.read().lines() {
-                        li { "{line}" }
+                        li { {t(line)} }
                     }
                 }
                 if can_correct {
-                    p { "Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them." }
-                    p { class: "muted", "Until then your last setup is not remembered." }
+                    p { {t("Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them.")} }
+                    p { class: "muted", {t("Until then your last setup is not remembered.")} }
                 }
                 div { class: "row",
-                    button { class: "primary", onclick: move |_| report.set(Report::default()), if can_correct { "Not now" } else { "OK" } }
+                    button { class: "primary", onclick: move |_| report.set(Report::default()), if can_correct { {t("Not now")} } else { {t("OK")} } }
                     if can_correct {
                         button {
                             onclick: move |_| {
@@ -391,7 +418,7 @@ fn Mistakes(report: Signal<Report>) -> Element {
                                 }
                                 report.set(Report::default());
                             },
-                            "Yes, use the defaults"
+                            {t("Yes, use the defaults")}
                         }
                     }
                 }
@@ -412,9 +439,9 @@ fn Notice() -> Element {
         div { class: "veil",
             div { class: "dialog", role: "dialog", aria_modal: "true", aria_labelledby: "notice-title",
                 div { class: "name", "{DISPLAY_NAME}" }
-                div { class: "version", "Version {VERSION}" }
-                h2 { id: "notice-title", "Before you scan" }
-                p { "{NOTICE}" }
+                div { class: "version", {t(format!("Version {VERSION}"))} }
+                h2 { id: "notice-title", {t("Before you scan")} }
+                p { {t(NOTICE)} }
                 div {
                     class: "logo",
                     aria_hidden: "true",
@@ -423,7 +450,7 @@ fn Notice() -> Element {
                 div { class: "by",
                     div { "{AUTHOR}" }
                     div { "{COMPANY}" }
-                    div { "Managed IT services provider (MSP)" }
+                    div { {t("Managed IT services provider (MSP)")} }
                     a { href: COMPANY_SITE, "www.hstone.com" }
                 }
                 div { class: "ends",
@@ -435,7 +462,7 @@ fn Notice() -> Element {
                             checked: never_again(),
                             onchange: move |e| never_again.set(e.checked()),
                         }
-                        span { id: "notice-again", "Do not show this again" }
+                        span { id: "notice-again", {t("Do not show this again")} }
                     }
                     button {
                         class: "primary",
@@ -448,7 +475,7 @@ fn Notice() -> Element {
                                 });
                             }
                         },
-                        "OK"
+                        {t("OK")}
                     }
                 }
             }

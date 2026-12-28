@@ -148,6 +148,8 @@ of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped
 - Compares two scans, only where both really looked
 - Profiles, site labels, schedules, JSON and CSV
+- The window and guide in English, French, German, Dutch and Chinese. Most translations were made by AI, so
+  [help with the words is welcome](languages/README.md), and adding a language takes no programming
 
 [GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
 
@@ -190,6 +192,7 @@ when asked.
 | `crates/harms-network-scanner-core/` | all scanning, storage and comparison; no user interface |
 | `src/cli.rs` | the command line |
 | `src/gui/` | the window (Dioxus) |
+| `languages/` | the words of the window and the guide in other languages |
 
 `cargo test --workspace` runs the tests, including real scans of sockets opened on this computer.
 

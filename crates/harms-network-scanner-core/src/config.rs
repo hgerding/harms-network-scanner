@@ -71,6 +71,12 @@ struct ListFile {
 #[serde(default)]
 pub struct Config {
     pub notice_dismissed: bool,
+    /// The language of the window, such as "de". Nothing means English.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub language: String,
+    /// The languages whose note about the translation was closed, with spaces between.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub language_notes_closed: String,
     /// Hide devices without an open port in the results.
     pub only_open: bool,
     /// Leave out the MAC addresses and who made the adapter.

@@ -1,0 +1,2387 @@
+# The words of the window. languages/README.md says how to better them.
+
+Language: Nederlands
+Checked by a person: no
+
+# ----------------------------------------------------------------------
+# The bar at the top and the notes
+
+= Scan
+Scan
+
+= History
+Historie
+
+= Profiles and schedules
+Profielen en planning
+
+= Adapters
+Adapters
+
+= Settings
+Instellingen
+
+= Guide
+Handleiding
+
+= Scanning
+Bezig met scannen
+
+= Dismiss
+Sluiten
+
+= Responsible use
+Verantwoord gebruik
+
+= Scan only networks you own or have written permission to test.
+Scan alleen netwerken die van jou zijn of waarvoor je schriftelijke toestemming hebt.
+
+= This translation was made by AI and may contain mistakes. Please tell us which words would be better.
+Deze vertaling is door AI gemaakt en kan fouten bevatten. Laat ons weten welke woorden beter zijn.
+
+= Suggest better words
+Betere woorden voorstellen
+
+= This page is not translated yet, so here it is in English.
+Deze pagina is nog niet vertaald en staat hier daarom in het Engels.
+
+
+# ----------------------------------------------------------------------
+# Words on many buttons
+
+= OK
+OK
+
+= Cancel
+Annuleren
+
+= Close
+Sluiten
+
+= Save
+Opslaan
+
+= Replace
+Vervangen
+
+= Remove
+Verwijderen
+
+= Change
+Wijzigen
+
+= Delete
+Wissen
+
+= Refresh
+Vernieuwen
+
+= Open the guide
+Handleiding openen
+
+= Loading…
+Laden…
+
+= Looking…
+Zoeken…
+
+= Checking…
+Controleren…
+
+
+# ----------------------------------------------------------------------
+# The box "Before you scan"
+
+= Version {number}
+Versie {number}
+
+= Managed IT services provider (MSP)
+Beheerder van IT-diensten (MSP)
+
+= Before you scan
+Voordat je scant
+
+= Do not show this again
+Niet meer tonen
+
+
+# ----------------------------------------------------------------------
+# Scan page: profile
+
+= Profile
+Profiel
+
+= No profile
+Geen profiel
+
+= Save as…
+Opslaan als…
+
+= Changed since it was saved.
+Gewijzigd sinds het opslaan.
+
+= The targets are different from those in "{name}". Make a new profile for them?
+De doelen zijn anders dan in "{name}". Er een nieuw profiel voor maken?
+
+= New profile
+Nieuw profiel
+
+= Change this one
+Dit wijzigen
+
+= There is already a profile called "{name}". Replace it?
+Er is al een profiel "{name}". Vervangen?
+
+= Name for the new profile
+Naam voor het nieuwe profiel
+
+= Name for a new profile
+Naam voor een nieuw profiel
+
+
+# ----------------------------------------------------------------------
+# Scan page: what to scan
+
+= Targets
+Doelen
+
+= How to type targets
+Hoe je doelen invult
+
+= 192.168.1.0/24 is a whole network, 192.168.1.10-20 a part of it. Click for more.
+192.168.1.0/24 is een heel netwerk, 192.168.1.10-20 een deel ervan. Klik voor meer.
+
+= Clear
+Leegmaken
+
+= One per line, or with commas between:
+Eén per regel, of met komma's ertussen:
+
+= a whole network, 256 addresses
+een heel netwerk, 256 adressen
+
+= the same
+hetzelfde
+
+= a part of it, from .10 to .20
+een deel ervan, van .10 tot .20
+
+= one device
+één apparaat
+
+= one device by name
+één apparaat met zijn naam
+
+= The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. "Find IPv6 devices" fills in the devices nearby that have an IPv6 address, in place of what is there.
+Het getal na de schuine streep is de grootte van het netwerk. De meeste netwerken thuis en op kantoor gebruiken /24. De pagina Adapters kan je eigen netwerk invullen. "IPv6-apparaten zoeken" vult de apparaten in de buurt in die een IPv6-adres hebben, in plaats van wat er staat.
+
+= Type a network or an address
+Typ een netwerk of een adres
+
+= Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
+Vraagt de apparaten in je netwerk zich via IPv6 te melden en vult ze hier in, in plaats van wat er staat
+
+= Find IPv6 devices
+IPv6-apparaten zoeken
+
+= No IPv6 device answered on "{adapter}".
+Geen IPv6-apparaat antwoordde op "{adapter}".
+
+= Found {DEVICES} on "{adapter}". Only these will be scanned.
+{DEVICES} gevonden op "{adapter}". Alleen deze worden gescand.
+
+= The network of "{name}" is filled in.
+Het netwerk van "{name}" is ingevuld.
+
+= This adapter has no network of its own, so the targets stay as they were.
+Deze adapter heeft geen eigen netwerk, dus de doelen blijven zoals ze waren.
+
+= Put the earlier targets back
+Vorige doelen terugzetten
+
+= 1 IPv6 device
+1 IPv6-apparaat
+
+= {number} IPv6 devices
+{number} IPv6-apparaten
+
+= Leave out
+Overslaan
+
+= Addresses that must not be scanned. Some firewalls block a computer that scans them, so your gateway starts here. Empty the field to scan it too.
+Adressen die niet gescand mogen worden. Sommige firewalls blokkeren een computer die ze scant, daarom staat je gateway hier al. Maak het veld leeg om die ook te scannen.
+
+= {gateway} (press Tab)
+{gateway} (druk op Tab)
+
+= nothing
+niets
+
+= Leave out {gateway}, your router or firewall
+{gateway} overslaan, je router of firewall
+
+= Add gateway
+Gateway invullen
+
+
+# ----------------------------------------------------------------------
+# Scan page: ports
+
+= Ports to look for
+Te zoeken poorten
+
+= What ports are for
+Waar poorten voor zijn
+
+= A port is a numbered door of a device: 443 is for web pages, 3389 for Remote Desktop. Most services use TCP. A few use UDP, such as DNS and VPNs; it is slow to scan, so it starts at none. Click to see what each port is for.
+Een poort is een genummerde deur van een apparaat: 443 is voor webpagina's, 3389 voor Extern bureaublad. De meeste diensten gebruiken TCP. Een paar, zoals DNS en VPN's, gebruiken UDP; dat scannen is traag, dus staat het eerst op geen. Klik om te zien waar elke poort voor is.
+
+= Make, change and share your own port lists
+Je eigen poortlijsten maken, wijzigen en delen
+
+= My lists…
+Mijn lijsten…
+
+= TCP list
+TCP-lijst
+
+= UDP list
+UDP-lijst
+
+= Typed below
+Hieronder getypt
+
+= My lists
+Mijn lijsten
+
+= Ready-made
+Kant-en-klaar
+
+= TCP ports
+TCP-poorten
+
+= UDP ports
+UDP-poorten
+
+= none
+geen
+
+= Name for the new port list
+Naam voor de nieuwe lijst
+
+= Name for this list
+Naam voor deze lijst
+
+= Save these ports as a list…
+Deze poorten als lijst opslaan…
+
+
+# ----------------------------------------------------------------------
+# Scan page: options
+
+= Site (optional)
+Locatie (optioneel)
+
+= Where this network is
+Waar dit netwerk is
+
+= More options
+Meer opties
+
+= Send from adapter
+Verzenden via adapter
+
+= Look for adapters again, for example after connecting a VPN
+Opnieuw adapters zoeken, bijvoorbeeld na het verbinden van een VPN
+
+= Automatic
+Automatisch
+
+= {name} ({range}, has a gateway)
+{name} ({range}, met gateway)
+
+= Find hosts
+Apparaten vinden
+
+= Automatically: ARP on your own network (Neighbor Discovery for IPv6), ping and a few ports. ARP also finds devices whose firewall hides everything, but only on your own network. See the Guide.
+Automatisch: ARP in je eigen netwerk (Neighbor Discovery bij IPv6), ping en een paar poorten. ARP vindt ook apparaten waarvan de firewall alles verbergt, maar alleen in je eigen netwerk. Zie de handleiding.
+
+= Automatically
+Automatisch
+
+= ARP only
+Alleen ARP
+
+= TCP only
+Alleen TCP
+
+= Skip, scan all
+Overslaan, alles scannen
+
+= TCP method
+TCP-methode
+
+= Connect
+Connect
+
+= SYN scan (requires Npcap)
+SYN-scan (vereist Npcap)
+
+= SYN scan (requires root)
+SYN-scan (vereist root)
+
+= Timeout (ms)
+Wachttijd (ms)
+
+= Retries
+Herhalingen
+
+= Probes at once
+Probes tegelijk
+
+= Probes per second (0: any)
+Probes/seconde (0: vrij)
+
+= enter a whole number
+vul een heel getal in
+
+= Read greetings from open ports
+Begroeting van open poorten lezen
+
+= Look up host names
+Hostnamen opzoeken
+
+= Port-scan silent addresses too
+Ook stille adressen scannen
+
+= Type a target to start a scan.
+Typ een doel om te kunnen scannen.
+
+= What to do…
+Wat te doen…
+
+= Check again
+Opnieuw controleren
+
+= Stop
+Stoppen
+
+= Stopping…
+Stoppen…
+
+= Stop this scan to start another one.
+Stop deze scan om een andere te starten.
+
+= Start scan
+Scan starten
+
+= Back to the defaults
+Terug naar de standaard
+
+= Reset
+Herstellen
+
+= Set this page back to the defaults? Profiles, port lists and saved scans stay.
+Deze pagina terugzetten naar de standaard? Profielen, poortlijsten en bewaarde scans blijven.
+
+
+# ----------------------------------------------------------------------
+# Scan page: what the scan will do
+
+= {input} covers {first} to {last}.
+{input} loopt van {first} tot {last}.
+
+= {ADDRESSES}, {ports} ports each, at most {probes} probes.
+{ADDRESSES}, elk {ports} poorten, hoogstens {probes} probes.
+
+= 1 address
+1 adres
+
+= {number} addresses
+{number} adressen
+
+= {ADDRESSES} and {number} by name
+{ADDRESSES} en {number} op naam
+
+= Worst case about {TIME}.
+Duurt hoogstens ongeveer {TIME}.
+
+= {number} seconds
+{number} seconden
+
+= {number} minutes
+{number} minuten
+
+= {number} hours
+{number} uur
+
+= {number} days
+{number} dg.
+
+= Leaves through {adapter}.
+Gaat via {adapter} naar buiten.
+
+
+# ----------------------------------------------------------------------
+# Results of a scan
+
+= Results
+Resultaten
+
+= Choose what to scan, then press Start scan. Every scan is saved in History.
+Kies wat je wilt scannen en druk op Scan starten. Elke scan wordt bewaard in Historie.
+
+= Scan complete
+Scan klaar
+
+= Scan stopped, results kept
+Scan gestopt, resultaten bewaard
+
+= Scan did not finish
+Scan niet afgemaakt
+
+= Open in History
+Openen in Historie
+
+= of {number} addresses
+van {number} adressen
+
+= of {number} probes
+van {number} probes
+
+= alive
+actief
+
+= silent
+stil
+
+= down
+afwezig
+
+= open ports
+open poorten
+
+= Only show devices with open ports
+Alleen apparaten met open poorten
+
+= Only show devices with open ports ({number} hidden)
+Alleen apparaten met open poorten ({number} verborgen)
+
+= Show MAC addresses
+MAC-adressen tonen
+
+= Search these devices
+Zoek in deze apparaten
+
+= Address
+Adres
+
+= Name
+Naam
+
+= Kind of device
+Soort apparaat
+
+= MAC address
+MAC-adres
+
+= Open ports
+Open poorten
+
+= Other ports
+Andere poorten
+
+= none found
+geen gevonden
+
+= same device as {address}
+zelfde apparaat als {address}
+
+= {number} more hosts are not shown here. Export the scan from History to see all.
+{number} andere apparaten staan hier niet. Exporteer de scan vanuit Historie om alles te zien.
+
+
+# ----------------------------------------------------------------------
+# The box about Npcap
+
+= SYN scan requires Npcap
+SYN-scan vereist Npcap
+
+= A SYN scan needs Npcap, which is not installed on this computer.
+Een SYN-scan heeft Npcap nodig, dat niet op deze computer staat.
+
+= Npcap is a separate program. It is not included because its license does not let us pass it on with this one.
+Npcap is een apart programma. Het zit er niet bij, omdat de licentie niet toestaat dat we het met dit programma meegeven.
+
+= To use SYN scans, download the Npcap installer from https://npcap.com and run it. Then start the scan again. It works by itself from then on.
+Download voor SYN-scans het installatieprogramma van Npcap op https://npcap.com en voer het uit. Start daarna de scan opnieuw. Vanaf dan werkt het vanzelf.
+
+= Npcap has its own license. Please review it to see whether you're allowed to use it, especially at work: https://github.com/nmap/npcap/blob/master/LICENSE
+Npcap heeft een eigen licentie. Kijk daarin of je het mag gebruiken, vooral op het werk: https://github.com/nmap/npcap/blob/master/LICENSE
+
+= Or choose Connect as the TCP method. It finds the same open ports in nearly every case and needs nothing extra.
+Of kies Connect als TCP-methode. Dat vindt bijna altijd dezelfde open poorten en heeft niets extra's nodig.
+
+= Get Npcap
+Npcap ophalen
+
+= Read its license
+Licentie lezen
+
+= Use Connect
+Connect gebruiken
+
+
+# ----------------------------------------------------------------------
+# The box after a click on an address or a port
+
+= Click to open or copy {address}, or drag over it to select
+Klik om {address} te openen of te kopiëren, of sleep eroverheen om te selecteren
+
+= Go to this device in your browser?
+Naar dit apparaat gaan in je browser?
+
+= Open {address}
+{address} openen
+
+= Passwords are sent unprotected, so others on the network could read them.
+Wachtwoorden worden onbeveiligd verstuurd, dus anderen in het netwerk kunnen ze lezen.
+
+= The browser may warn about the certificate. That is usual for devices on your own network.
+De browser waarschuwt misschien voor het certificaat. Dat is gewoon bij apparaten in je eigen netwerk.
+
+= This port is not in the list of well-known ports, so it is not clear which program fits.
+Deze poort staat niet in de lijst met bekende poorten, dus het is niet duidelijk welk programma past.
+
+= No program on this computer is known to go with it.
+Op deze computer is er geen passend programma voor bekend.
+
+= It signs in with your user name on this Mac.
+Het meldt zich aan met je gebruikersnaam op deze Mac.
+
+= This program cannot start one for it here. Copy the address to use it in your own program.
+Dit programma kan er hier geen voor starten. Kopieer het adres voor je eigen programma.
+
+= It signs in with your Windows user name. PuTTY, once installed, asks for a name.
+Het meldt zich aan met je Windows-gebruikersnaam. PuTTY vraagt, als het geïnstalleerd is, om een naam.
+
+= Windows has no SSH program on this computer. Install PuTTY and try again.
+Windows heeft op deze computer geen SSH-programma. Installeer PuTTY en probeer het opnieuw.
+
+= Windows has a Telnet program, but it is turned off. To turn it on, open Windows Features, tick "Telnet Client" and press OK. Then try again. PuTTY works too.
+Windows heeft een Telnet-programma, maar het staat uit. Open Windows-onderdelen om het aan te zetten, vink "Telnet-client" aan en druk op OK. Probeer het dan opnieuw. PuTTY kan ook.
+
+= No VNC viewer was found on this computer. Install one, such as TightVNC, and try again.
+Er is geen VNC-programma op deze computer gevonden. Installeer er een, zoals TightVNC, en probeer het opnieuw.
+
+= Browsers and most programs cannot open an address that starts with fe80, because it only means something on one network adapter. Use another address of this device.
+Browsers en de meeste programma's kunnen een adres dat met fe80 begint niet openen, omdat het maar op één netwerkadapter iets betekent. Gebruik een ander adres van dit apparaat.
+
+= This port answered like a web server.
+Deze poort antwoordde als een webserver.
+
+= Start SSH in Terminal
+SSH starten in Terminal
+
+= Open Screen Sharing
+Schermdeling openen
+
+= Open shared folders
+Gedeelde mappen openen
+
+= Open SSH in PuTTY
+SSH openen in PuTTY
+
+= Open Telnet in PuTTY
+Telnet openen in PuTTY
+
+= Start SSH
+SSH starten
+
+= Start Telnet
+Telnet starten
+
+= Open Windows Features
+Windows-onderdelen openen
+
+= Open FTP
+FTP openen
+
+= Open Remote Desktop
+Extern bureaublad openen
+
+= Open VNC viewer
+VNC-programma openen
+
+= {program} could not be started: {reason}
+{program} kon niet worden gestart: {reason}
+
+= Try in browser
+Proberen in browser
+
+= Copy address
+Adres kopiëren
+
+= Copy address and port
+Adres en poort kopiëren
+
+= Copied {address}
+Gekopieerd: {address}
+
+= The address could not be copied. Select it with the mouse and press {keys}.
+Het adres kon niet worden gekopieerd. Selecteer het met de muis en druk op {keys}.
+
+
+# ----------------------------------------------------------------------
+# History page
+
+= ← All scans
+← Alle scans
+
+= No scans are saved yet. Start one on the Scan tab.
+Er zijn nog geen scans bewaard. Start er een op de pagina Scan.
+
+= Saved scans
+Bewaarde scans
+
+= Search the saved scans
+Zoeken in de bewaarde scans
+
+= Search name, site, target or date
+Naam, locatie, doel of datum
+
+= Compare the two
+Deze twee vergelijken
+
+= Tick two scans to compare
+Vink twee scans aan
+
+= Started
+Gestart
+
+= Site
+Locatie
+
+= Status
+Status
+
+= Alive
+Actief
+
+= Compare scan {number}
+Scan {number} vergelijken
+
+= Open
+Openen
+
+= Really delete
+Echt wissen
+
+= Keep
+Bewaren
+
+= running
+bezig
+
+= complete
+klaar
+
+= cancelled
+gestopt
+
+= failed
+mislukt
+
+= interrupted
+onderbroken
+
+= Scan {number}: {name}
+Scan {number}: {name}
+
+= What changed?
+Wat is er anders?
+
+= Export CSV
+CSV exporteren
+
+= Export JSON
+JSON exporteren
+
+= Scan again…
+Opnieuw scannen…
+
+= Site: {name}
+Locatie: {name}
+
+= Settings used
+Gebruikte instellingen
+
+= Adapter
+Adapter
+
+= Started by
+Gestart door
+
+= window
+venster
+
+= command line
+opdrachtregel
+
+= schedule
+planning
+
+= Administrator rights
+Beheerdersrechten
+
+= yes
+ja
+
+= no
+nee
+
+= Version of the program
+Versie van het programma
+
+= No host answered.
+Geen apparaat antwoordde.
+
+= {closed} closed, {silent} silent
+{closed} dicht, {silent} stil
+
+= {closed} closed, {silent} silent, stopped early
+{closed} dicht, {silent} stil, te vroeg gestopt
+
+= {number} more hosts are not shown. The exports contain all of them.
+{number} andere apparaten staan hier niet. De exports bevatten ze allemaal.
+
+= Saved to {file}
+Opgeslagen in {file}
+
+= Comparing…
+Vergelijken…
+
+
+# ----------------------------------------------------------------------
+# History page: comparing two scans
+
+= Changes from scan {first} to scan {second}
+Wijzigingen van scan {first} naar scan {second}
+
+= Read with care
+Let op
+
+= Hosts
+Apparaten
+
+= Ports
+Poorten
+
+= Filtering (closed to silent, or back)
+Filtering (van dicht naar stil, of terug)
+
+= Details
+Details
+
+= No differences in what both scans covered.
+Geen verschillen in wat beide scans bekeken.
+
+= Not compared: {number} ports probed in only one scan.
+Niet vergeleken: {number} poorten die maar in één scan zijn bekeken.
+
+= the two scans used different settings
+de twee scans hadden andere instellingen
+
+= the scans belong to different sites ("{first}" and "{second}"), so equal addresses may be different machines
+de scans horen bij verschillende locaties ("{first}" en "{second}"), dus gelijke adressen kunnen andere apparaten zijn
+
+= scan {number} is {STATUS}, so its results are partial
+scan {number} is {STATUS}, dus de resultaten zijn niet volledig
+
+= some addresses were scanned only once and are not compared
+sommige adressen zijn maar één keer gescand en worden niet vergeleken
+
+= tcp ports
+TCP-poorten
+
+= udp ports
+UDP-poorten
+
+= technique
+methode
+
+= discovery
+apparaten vinden
+
+= scan unknown hosts
+stille adressen scannen
+
+= timeout (ms)
+wachttijd (ms)
+
+= retries
+herhalingen
+
+= concurrency
+probes tegelijk
+
+= rate limit
+grens per seconde
+
+= banners
+begroetingen
+
+= excluded
+overgeslagen
+
+= interface
+adapter
+
+= elevated
+beheerdersrechten
+
+= true
+ja
+
+= false
+nee
+
+= open
+open
+
+= closed
+dicht
+
+= timeout
+stil
+
+= unknown
+onbekend
+
+= open: {ports}
+open: {ports}
+
+= host name
+hostnaam
+
+= {port} banner
+begroeting van {port}
+
+
+# ----------------------------------------------------------------------
+# Page with profiles and schedules
+
+= Profiles
+Profielen
+
+= Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule.
+Stel op de pagina Scan een scan in en bewaar die als profiel. Daarna kun je hem op naam laden of volgens een planning herhalen.
+
+= Search the profiles
+Zoeken in profielen
+
+= Load
+Laden
+
+= Schedules
+Planning
+
+= Search the schedules
+Zoeken in de planning
+
+= Schedules run while this window is open, or while "schedule run" runs in a terminal.
+De planning loopt zolang dit venster open is, of zolang "schedule run" in een terminal draait.
+
+= Every
+Elke
+
+= Next
+Volgende
+
+= Last result
+Laatste resultaat
+
+= paused
+gepauzeerd
+
+= scan {number}
+scan {number}
+
+= Pause
+Pauzeren
+
+= Resume
+Hervatten
+
+= Profile to repeat
+Te herhalen profiel
+
+= Choose a profile…
+Kies een profiel…
+
+= every
+elke
+
+= Hours between scans
+Uren tussen de scans
+
+= hours
+uur
+
+= Add schedule
+Planning toevoegen
+
+= Enter the hours between scans as a number, such as 24 or 0.5.
+Vul de uren tussen de scans in als getal, zoals 24 of 0.5.
+
+= The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
+"{name}" ({KIND}) wordt niet gebruikt tot het in het instellingenbestand is verbeterd: {REASON}. Je kunt het ook opnieuw opslaan onder dezelfde naam.
+
+= profile
+profiel
+
+= port list
+poortlijst
+
+
+# ----------------------------------------------------------------------
+# Adapters page
+
+= Network adapters
+Netwerkadapters
+
+= Search the adapters
+Zoeken in adapters
+
+= State
+Toestand
+
+= Addresses
+Adressen
+
+= Gateway
+Gateway
+
+= Notes
+Opmerkingen
+
+= up
+actief
+
+= notpresent
+afwezig
+
+= lowerlayerdown
+geen verbinding
+
+= dormant
+in rust
+
+= default route
+standaardroute
+
+= loopback
+loopback
+
+= looks like a VPN
+lijkt een VPN
+
+= looks virtual
+lijkt virtueel
+
+= self-assigned address, no real network
+zelf gekozen adres, geen echt netwerk
+
+= Scan this network
+Dit netwerk scannen
+
+= Note: {TEXT}.
+Let op: {TEXT}.
+
+= ping is not allowed here, so discovery relies on ARP and TCP
+ping is hier niet toegestaan, dus het zoeken gebruikt ARP en TCP
+
+= SYN scanning needs {WHAT}. See "SYN scan" in the guide
+SYN-scans hebben {WHAT} nodig. Zie "SYN-scan" in de handleiding
+
+= root rights
+rootrechten
+
+= Npcap, which is not installed
+Npcap (niet geïnstalleerd)
+
+
+# ----------------------------------------------------------------------
+# Guide page
+
+= Open the official list
+Officiële lijst openen
+
+= both
+beid
+
+
+# ----------------------------------------------------------------------
+# Settings page
+
+= When the program opens
+Als het programma opent
+
+= Start with the defaults, not with the last setup
+Beginnen met de standaard, niet met de laatste instelling
+
+= Show the box "Before you scan"
+Het venster "Voordat je scant" tonen
+
+= Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once.
+Zonder het eerste vinkje opent de pagina Scan zoals je die achterliet. Herstellen op de pagina Scan zet één keer de standaard terug.
+
+= Your router or firewall
+Je router of firewall
+
+= Leave out the gateway in new scans
+De gateway overslaan in nieuwe scans
+
+= Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under "Leave out" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with.
+Sommige firewalls blokkeren een computer die ze scant, en dan valt het internet of het hele netwerk weg. De gateway staat op de pagina Scan onder "Overslaan"; maak dat veld leeg om hem één keer te scannen. Profielen houden wat erin is opgeslagen.
+
+= Languages
+Talen
+
+= Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
+Kies de taal rechtsboven. Wil je er een toevoegen, of betere woorden? Twee tekstbestanden zijn genoeg, en je hoeft geen programmeur te zijn.
+
+= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
+Druk op "Sjablonen opslaan" en volg de stappen boven in het bestand template.txt. Je eigen bestanden horen in deze map:
+
+= Save the templates
+Sjablonen opslaan
+
+= Look for new files
+Nieuwe bestanden zoeken
+
+= {done} of {all} texts are translated.
+{done} van {all} teksten zijn vertaald.
+
+= line {number}: the English text above it is not one of this program's.
+regel {number}: de Engelse tekst erboven is niet van dit programma.
+
+= line {number}: the words in braces have to be the same as in English.
+regel {number}: de woorden tussen accolades moeten dezelfde zijn als in het Engels.
+
+= line {number}: only {limit} letters fit here, so the end is cut off.
+regel {number}: hier passen maar {limit} letters, het eind valt weg.
+
+= line {number}: this is far longer than the English text, so the English one shows.
+regel {number}: veel langer dan de Engelse tekst, dus die wordt getoond.
+
+= This file cannot be used. It has to be plain text, saved as UTF-8, and smaller than 1 MB.
+Dit bestand is niet bruikbaar. Het moet platte tekst in UTF-8 zijn en kleiner dan 1 MB.
+
+= A text that is missing or broken shows in English, and one that is too long for its place is cut off.
+Een tekst die ontbreekt of niet klopt staat er in het Engels, en een te lange wordt afgekapt.
+
+= Makers of network adapters
+Makers van netwerkadapters
+
+= The list from IEEE of {date}, with {number} blocks of MAC addresses. It names who made the adapter of each device.
+De lijst van IEEE van {date}, met {number} blokken MAC-adressen. Die noemt wie de adapter van elk apparaat maakte.
+
+= Fetched from these addresses, one on each line
+Opgehaald van deze adressen, één per regel
+
+= Save addresses
+Adressen opslaan
+
+= Back to the default addresses
+Terug naar de standaardadressen
+
+= Change them only if IEEE moves its list. Any address with a file in the same form works.
+Wijzig ze alleen als IEEE de lijst verplaatst. Elk adres met een bestand in dezelfde vorm werkt.
+
+= Fetch the newest list from the addresses above?
+De nieuwste lijst ophalen van de adressen hierboven?
+
+= The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere.
+De bestanden van IEEE zijn samen ongeveer 5 MB. De MAC-adressen van je apparaten worden nergens heen gestuurd.
+
+= Fetch it
+Ophalen
+
+= Save the addresses first
+Sla eerst de adressen op
+
+= Fetching…
+Ophalen…
+
+= Update list…
+Lijst bijwerken…
+
+= Start over
+Opnieuw beginnen
+
+= Both ask first and make a backup, which you can restore or delete here.
+Beide vragen het eerst en maken een back-up, die je hier kunt terugzetten of wissen.
+
+= Clear settings…
+Instellingen wissen…
+
+= Erase all scans…
+Alle scans wissen…
+
+= Backups
+Back-ups
+
+= Made
+Gemaakt
+
+= Holds
+Inhoud
+
+= Size
+Grootte
+
+= File
+Bestand
+
+= saved scans
+bewaarde scans
+
+= settings
+instellingen
+
+= Restore…
+Terugzetten…
+
+= Delete…
+Wissen…
+
+= Clear all settings?
+Alle instellingen wissen?
+
+= This removes {WHAT}. The program will look the way it did the first time you opened it. Schedules stop working, because they need their profiles.
+Dit verwijdert {WHAT}. Het programma ziet er dan uit zoals de eerste keer. De planning werkt niet meer, omdat die de profielen nodig heeft.
+
+= {PROFILES}, {LISTS} and your preferences
+{PROFILES}, {LISTS} en je voorkeuren
+
+= 1 profile
+1 profiel
+
+= {number} profiles
+{number} profielen
+
+= 1 port list of your own
+1 eigen poortlijst
+
+= {number} port lists of your own
+{number} eigen poortlijsten
+
+= Your saved scans stay. If you are not sure, keep everything.
+Je bewaarde scans blijven. Twijfel je, houd dan alles.
+
+= No, keep everything
+Nee, alles houden
+
+= Yes, clear the settings
+Ja, instellingen wissen
+
+= The settings are cleared.
+De instellingen zijn gewist.
+
+= The settings are cleared. The old settings are in {file}, and you can restore them below.
+De instellingen zijn gewist. De oude staan in {file}, en je kunt ze hieronder terugzetten.
+
+= Erase all saved scans?
+Alle bewaarde scans wissen?
+
+= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
+Dit wist {WHAT}, voor elk netwerk en elke klant. Je ziet ze niet meer in dit programma, en er is niets meer om nieuwe scans mee te vergelijken.
+
+= {SCANS} and {SCHEDULES}
+{SCANS} en {SCHEDULES}
+
+= 1 saved scan
+1 bewaarde scan
+
+= {number} saved scans
+{number} bewaarde scans
+
+= 1 schedule
+1 planning
+
+= {number} schedules
+{number} planningen
+
+= Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything.
+Je profielen, poortlijsten en instellingen blijven. Er wordt eerst een back-up gemaakt. Twijfel je, houd dan alles.
+
+= Yes, erase them all
+Ja, alles wissen
+
+= All saved scans are erased. The backup is {file}. You can restore it below, or delete it too if nobody may see these scans again.
+Alle bewaarde scans zijn gewist. De back-up is {file}. Je kunt die hieronder terugzetten, of ook wissen als niemand deze scans nog mag zien.
+
+= Restore this backup?
+Deze back-up terugzetten?
+
+= All your {KIND} go back to how they were in {file}. The {KIND} that you have now are replaced, and saved as another backup first.
+Alles wordt weer zoals in {file}: {KIND}. Wat je nu hebt wordt vervangen, en eerst zelf als back-up bewaard.
+
+= No, change nothing
+Nee, niets wijzigen
+
+= Yes, restore it
+Ja, terugzetten
+
+= Your {KIND} are restored.
+Teruggezet: {KIND}.
+
+= Delete this backup for good?
+Deze back-up voorgoed wissen?
+
+= It holds {KIND}. Nobody can bring it back after this, and no other copy is made. What you see in the program now stays.
+Inhoud: {KIND}. Daarna kan niemand hem terughalen, en er wordt geen kopie gemaakt. Wat je nu in het programma ziet blijft.
+
+= No, keep it
+Nee, houden
+
+= Yes, delete it
+Ja, wissen
+
+= Deleted {file}.
+{file} gewist.
+
+= Files
+Bestanden
+
+= Settings, profiles and port lists
+Instellingen, profielen en poortlijsten
+
+= About
+Over
+
+= About this program
+Over dit programma
+
+= Donate
+Doneren
+
+= Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
+Copyright (C) 2026 hgerding. Vrije software onder de GNU Affero General Public License, versie 3 of later. Zonder enige garantie. Zie het bestand LICENSE.
+
+
+# ----------------------------------------------------------------------
+# Settings page: port lists
+
+= My port lists
+Mijn poortlijsten
+
+= A list works for both TCP and UDP. Your lists come first under "Ports to look for" on the Scan page. The {number} lists that come with the program stay as they are.
+Een lijst werkt voor TCP en UDP. Je lijsten staan op de pagina Scan vooraan onder "Te zoeken poorten". De {number} lijsten van het programma blijven zoals ze zijn.
+
+= No lists of your own yet. Make one below.
+Nog geen eigen lijsten. Maak er hieronder een.
+
+= Other ports for UDP
+Andere poorten voor UDP
+
+= Export to a file
+Exporteren naar een bestand
+
+= Import from a file
+Importeren uit een bestand
+
+= You already have {names}. Replace with the lists from the file?
+Je hebt al {names}. Vervangen door de lijsten uit het bestand?
+
+= Added {names}.
+Toegevoegd: {names}.
+
+= Change a list
+Lijst wijzigen
+
+= New list
+Nieuwe lijst
+
+= Such as: door cameras
+Bijvoorbeeld: deurcamera's
+
+= Other ports for UDP (optional)
+Andere poorten voor UDP (optioneel)
+
+= Save changes
+Wijzigingen opslaan
+
+= Save list
+Lijst opslaan
+
+= Saved "{name}".
+"{name}" opgeslagen.
+
+= Empty the fields
+Velden leegmaken
+
+= Start from a list that comes with the program
+Beginnen met een lijst van het programma
+
+= Start from a ready-made list…
+Beginnen met een lijst…
+
+= Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields.
+Klik op een poort om hem in de lijst te zetten of er weer uit te halen. Wijs er een aan om te zien waar hij voor is. Je kunt ook elk ander nummer in de velden typen.
+
+= TCP services
+TCP-diensten
+
+= UDP services, for "Other ports for UDP"
+UDP-diensten, voor "Andere poorten voor UDP"
+
+
+# ----------------------------------------------------------------------
+# Names of the ready-made port lists
+
+= Quick look: 20 common ports
+Snel: 20 gewone poorten
+
+= Popular: 50 ports
+Populair: 50 poorten
+
+= Popular: common services
+Populair: gewone diensten
+
+= Popular: often left open by mistake
+Populair: vaak per ongeluk open
+
+= Web servers (HTTP and HTTPS)
+Webservers (HTTP en HTTPS)
+
+= Remote Desktop (RDP)
+Extern bureaublad (RDP)
+
+= Remote access (SSH, Telnet, VNC, RDP)
+Toegang op afstand (SSH, Telnet, VNC, RDP)
+
+= File sharing
+Bestanden delen
+
+= Mail servers
+Mailservers
+
+= Databases
+Databases
+
+= DNS servers
+DNS-servers
+
+= Network services (DNS, NTP, SNMP, LDAP)
+Netwerkdiensten (DNS, NTP, SNMP, LDAP)
+
+= Windows domain controllers
+Windows-domeincontrollers
+
+= Printers
+Printers
+
+= Cameras and recorders
+Camera's en recorders
+
+= Smart home and media players
+Slim huis en mediaspelers
+
+= Internet phones (SIP)
+Internettelefoons (SIP)
+
+= Routers, switches and servers
+Routers, switches en servers
+
+= VPN gateways
+VPN-gateways
+
+= Containers and virtual machines
+Containers en virtuele machines
+
+= Well-known ports (1 to 1023)
+Bekende poorten (1 tot 1023)
+
+= All 65,535 ports
+Alle 65.535 poorten
+
+= No ports, only find devices
+Geen poorten, alleen apparaten
+
+= No UDP ports
+Geen UDP-poorten
+
+
+# ----------------------------------------------------------------------
+# Kinds of device, and why the program thinks so
+
+= Printer
+Printer
+
+= Camera or video recorder
+Camera of videorecorder
+
+= Desk phone (VoIP)
+Bureautelefoon (VoIP)
+
+= Windows computer
+Windows-computer
+
+= Linux computer or device
+Linux-computer of -apparaat
+
+= Mac
+Mac
+
+= iPhone or iPad
+iPhone of iPad
+
+= Android phone or tablet
+Android-telefoon of -tablet
+
+= Network storage (NAS)
+Netwerkopslag (NAS)
+
+= Router, switch or access point
+Router, switch of accesspoint
+
+= Virtual machine
+Virtuele machine
+
+= TV, speaker or streaming box
+Tv, speaker of streamingkastje
+
+= Smart-home device
+Slim apparaat voor thuis
+
+= Game console
+Spelcomputer
+
+= Computer
+Computer
+
+= Server for virtual machines
+Server voor virtuele machines
+
+= Raspberry Pi
+Raspberry Pi
+
+= Small Linux device, such as a router or camera
+Klein Linux-apparaat, zoals een router of camera
+
+= Mac or network storage (NAS)
+Mac of netwerkopslag (NAS)
+
+= Label printer or barcode scanner
+Labelprinter of barcodescanner
+
+= Router, access point or camera
+Router, accesspoint of camera
+
+= Router, access point or smart plug
+Router, accesspoint of slimme stekker
+
+= Server, switch or access point
+Server, switch of accesspoint
+
+= Amazon device, such as an Echo or Fire TV
+Amazon-apparaat, zoals een Echo of Fire TV
+
+= Google device, such as a speaker, camera or phone
+Google-apparaat, zoals een speaker, camera of telefoon
+
+= Apple device
+Apple-apparaat
+
+= Samsung phone, tablet or TV
+Samsung-telefoon, -tablet of -tv
+
+= Windows computer or virtual machine
+Windows-computer of virtuele machine
+
+= Server
+Server
+
+= Battery backup (UPS)
+Noodstroomvoeding (UPS)
+
+= Computer or router
+Computer of router
+
+= Computer or printer
+Computer of printer
+
+= Network storage or Linux computer
+Netwerkopslag of Linux-computer
+
+= Router or name server
+Router of naamserver
+
+= Linux computer or network device
+Linux-computer of netwerkapparaat
+
+= This computer
+Deze computer
+
+= probably, {WHY}
+waarschijnlijk, {WHY}
+
+= says so on port {port}
+zegt het op poort {port}
+
+= port {port} is open
+poort {port} is open
+
+= ports 22 and 445 are open
+poorten 22 en 445 zijn open
+
+= by its name
+volgens de naam
+
+= by the maker of its adapter
+volgens de maker van de adapter
+
+= not a MAC address
+geen MAC-adres
+
+= random or virtual address
+willekeurig of virtueel adres
+
+= unknown maker
+onbekende maker
+
+
+# ----------------------------------------------------------------------
+# Why a device is listed, or has no MAC address
+
+= {REASON}; no MAC: {WHY}
+{REASON}; geen MAC: {WHY}
+
+= this computer
+deze computer
+
+= answered ping
+antwoordde op ping
+
+= answered {protocol}
+antwoordde op {protocol}
+
+= answered {protocol} only
+antwoordde alleen op {protocol}
+
+= tcp {port} open
+TCP {port} open
+
+= tcp {port} refused
+TCP {port} geweigerd
+
+= no {protocol} reply
+geen antwoord op {protocol}
+
+= not on the network of the adapter in use
+niet in het netwerk van de gebruikte adapter
+
+= "Find hosts" is set to TCP only
+"Apparaten vinden" staat op Alleen TCP
+
+= Windows could not ask by {protocol}, error {number}
+Windows kon niet vragen via {protocol}, fout {number}
+
+= asking by {protocol} went wrong: {error}
+vragen via {protocol} ging mis: {error}
+
+
+# ----------------------------------------------------------------------
+# Notes about a scan
+
+= multicast, broadcast and unspecified addresses were left out
+multicast-, broadcast- en onbepaalde adressen zijn overgeslagen
+
+= left out and not scanned: {addresses}
+overgeslagen en niet gescand: {addresses}
+
+= the adapter "{name}" has no {kind} address, so it cannot reach {kind} targets
+de adapter "{name}" heeft geen {kind}-adres en kan dus geen {kind}-doelen bereiken
+
+= {PROBLEM}; choose another one to send from
+{PROBLEM}; kies een andere om mee te verzenden
+
+= 169.254.x.x addresses are self-assigned and rarely lead to a real network
+169.254.x.x-adressen zijn zelf gekozen en leiden zelden naar een echt netwerk
+
+= {number} addresses is a lot; consider scanning one subnet at a time
+{number} adressen is veel; scan liever één subnet tegelijk
+
+= UDP ports that stay silent are reported as timeout, whether open or filtered
+UDP-poorten die niets zeggen staan er als stil, of ze nu open of gefilterd zijn
+
+= most of these ports have no known UDP service, so over UDP hardly anything will answer, slowly
+de meeste van deze poorten hebben geen bekende UDP-dienst; via UDP antwoordt bijna niets, en het duurt lang
+
+= ARP only works on a network this computer is directly connected to, so it will not find {addresses}. See "ARP" in the guide
+ARP werkt alleen in een netwerk waarmee deze computer direct verbonden is, dus vindt het {addresses} niet. Zie "ARP" in de handleiding
+
+= a SYN scan never completes a connection, so it reads no banners
+een SYN-scan maakt nooit een verbinding af en leest dus geen begroetingen
+
+= these addresses are on the network of the adapter "{first}", but the scan is set to leave through "{second}"
+deze adressen horen bij het netwerk van de adapter "{first}", maar de scan gaat via "{second}"
+
+= the adapter "{name}" has no MAC address, as is usual for a VPN, so ARP cannot be used on it
+de adapter "{name}" heeft geen MAC-adres, zoals gewoon is bij een VPN, dus ARP kan daar niet
+
+= these addresses are behind a router, so their MAC addresses cannot be seen
+deze adressen zitten achter een router, dus hun MAC-adressen zijn niet te zien
+
+= concurrency lowered to {number}, the most this system's open-file limit allows
+probes tegelijk verlaagd naar {number}, meer staat de grens voor open bestanden van dit systeem niet toe
+
+= {number} probes could not be sent from this computer and are missing from the results
+{number} probes konden niet vanaf deze computer worden verstuurd en ontbreken in de resultaten
+
+= could not probe {address} port {port}: {error}
+kon {address} poort {port} niet bekijken: {error}
+
+= macOS does not let this program reach the local network. Allow it in System Settings under Privacy & Security, Local Network, and scan again
+macOS laat dit programma niet toe tot het lokale netwerk. Sta het toe in Systeeminstellingen onder Privacy en beveiliging, Lokaal netwerk, en scan opnieuw
+
+
+# ----------------------------------------------------------------------
+# Mistakes in what was typed
+
+= "{word}" is not a port: use 1 to 65535, a range such as 8000-8100, or the name of a list such as quick, web or all
+"{word}" is geen poort: gebruik 1 tot 65535, een bereik zoals 8000-8100, of de naam van een lijst zoals quick, web of all
+
+= port range "{word}" runs backwards
+het poortbereik "{word}" loopt achteruit
+
+= no targets given; try an address, a range or a block such as 192.168.1.0/24
+geen doelen opgegeven; probeer een adres, een bereik of een blok zoals 192.168.1.0/24
+
+= "{word}": leave out the %zone and choose the interface instead
+"{word}": laat %zone weg en kies in plaats daarvan de adapter
+
+= "{word}": * stands for all numbers at the end, as in 192.168.1.* or 192.168.*.*
+"{word}": * staat voor alle getallen aan het eind, zoals in 192.168.1.* of 192.168.*.*
+
+= "{word}" mixes IPv4 and IPv6
+"{word}" mengt IPv4 en IPv6
+
+= "{word}" runs backwards
+"{word}" loopt achteruit
+
+= "{word}" is not complete; for the whole network type {start}.* or {start}.0/24
+"{word}" is niet volledig; typ voor het hele netwerk {start}.* of {start}.0/24
+
+= "{word}": not a valid IPv6 address
+"{word}": geen geldig IPv6-adres
+
+= "{word}": an IPv4 address needs four numbers
+"{word}": een IPv4-adres heeft vier getallen nodig
+
+= "{word}": each number must be 0 to 255, without leading zeros
+"{word}": elk getal moet 0 tot 255 zijn, zonder nullen vooraan
+
+= "{word}" is not a usable netmask: its bits have a gap
+"{word}" is geen bruikbaar netmasker: er zit een gat in de bits
+
+= "{address}/" needs a number after the slash, as in {address}/{usual}
+"{address}/" heeft een getal nodig na de streep, zoals {address}/{usual}
+
+= "{word}": the number after the slash must be 0 to {limit}, as in {example}
+"{word}": het getal na de streep moet 0 tot {limit} zijn, zoals {example}
+
+= "{word}" is neither an address nor a valid host name
+"{word}" is geen adres en ook geen geldige hostnaam
+
+= exclusions must be addresses, and "{name}" is a name
+alleen adressen kunnen worden overgeslagen, en "{name}" is een naam
+
+= nothing to do: no ports are chosen and host discovery is off
+niets te doen: geen poorten gekozen en apparaten vinden staat uit
+
+= nothing is left to scan, because every address is also in the ones to leave out
+niets te scannen, want elk adres wordt ook overgeslagen
+
+= link-local IPv6 addresses (fe80::) need an interface to be chosen
+voor link-local IPv6-adressen (fe80::) moet een adapter gekozen zijn
+
+= concurrency must be between {low} and {high}, not {value}
+probes tegelijk moet tussen {low} en {high} zijn, niet {value}
+
+= timeout must be between {low} and {high}, not {value}
+de wachttijd moet tussen {low} en {high} zijn, niet {value}
+
+= retries must be between {low} and {high}, not {value}
+herhalingen moet tussen {low} en {high} zijn, niet {value}
+
+= {number} addresses is more than one scan can hold; an IPv6 network is too big to sweep, so list the hosts you know
+{number} adressen is te veel voor één scan; een IPv6-netwerk is te groot, noem de apparaten die je kent
+
+= {number} addresses is more than one scan can hold; split it into smaller scans
+{number} adressen is te veel voor één scan; verdeel het in kleinere scans
+
+= no interface called "{name}"; this computer has: {names}
+geen adapter "{name}"; deze computer heeft: {names}
+
+= interface "{name}" is not up
+de adapter "{name}" is niet actief
+
+= the network adapter "{name}" is not connected
+de netwerkadapter "{name}" is niet verbonden
+
+= the network adapter "{name}" has no IPv6 address, so IPv6 is probably turned off there
+de netwerkadapter "{name}" heeft geen IPv6-adres, dus IPv6 staat daar waarschijnlijk uit
+
+= could not look up "{name}": {REASON}
+kon "{name}" niet opzoeken: {REASON}
+
+= no answer within 10 seconds
+geen antwoord binnen 10 seconden
+
+= it has no address
+het heeft geen adres
+
+= Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
+Npcap kon "{name}" niet openen: {error}. Is Npcap alleen voor beheerders geïnstalleerd, start dit programma dan als beheerder
+
+
+# ----------------------------------------------------------------------
+# Other messages
+
+= {WHAT} not found
+niet gevonden: {WHAT}
+
+= profile "{name}"
+profiel "{name}"
+
+= port list "{name}"
+poortlijst "{name}"
+
+= schedule {number}
+planning {number}
+
+= network error: {error}
+netwerkfout: {error}
+
+= database error: {error}
+databasefout: {error}
+
+= settings file error: {ERROR}
+fout in het instellingenbestand: {ERROR}
+
+= the {KIND} "{name}" is not used until it is corrected: {REASON}
+"{name}" ({KIND}) wordt pas na verbetering gebruikt: {REASON}
+
+= "{name}" comes with the program; choose another name
+"{name}" hoort bij het programma; kies een andere naam
+
+= this file holds no port lists: {error}
+dit bestand bevat geen poortlijsten: {error}
+
+= scan {number} is still running; stop it first
+scan {number} is nog bezig; stop die eerst
+
+= a scan is still running; stop it first
+er is nog een scan bezig; stop die eerst
+
+= stopped before the scan began
+gestopt voordat de scan begon
+
+= "{address}" is not an address that begins with https://
+"{address}" is geen adres dat met https:// begint
+
+= {address} is not a list like those from IEEE, so the old one stays in use
+{address} is geen lijst zoals die van IEEE, dus de oude blijft in gebruik
+
+= this is not a complete list of makers, so the old one stays in use
+deze lijst met makers is niet volledig, dus de oude blijft in gebruik
+
+= could not fetch {address}: {reason}
+kon {address} niet ophalen: {reason}
+
+
+# ----------------------------------------------------------------------
+# Mistakes in the settings file
+
+= Your settings file needs a look
+Kijk je instellingenbestand na
+
+= Everything else in {file} is used as you wrote it.
+Al het andere in {file} wordt gebruikt zoals je het schreef.
+
+= Write the file anew with the defaults for these? A copy of your file is kept. Profiles and port lists that are not used stay in it as you typed them.
+Het bestand opnieuw schrijven met de standaard hiervoor? Er blijft een kopie bewaard. Profielen en poortlijsten die niet worden gebruikt blijven erin zoals je ze typte.
+
+= Until then your last setup is not remembered.
+Tot dan wordt je laatste instelling niet onthouden.
+
+= Not now
+Niet nu
+
+= Yes, use the defaults
+Ja, de standaard gebruiken
+
+= The settings file is in order again. Copy of the old one: {file}
+Het instellingenbestand is weer in orde. Kopie van het oude: {file}
+
+= line {number}: {PROBLEM}
+regel {number}: {PROBLEM}
+
+= missing, so the default is used: {names}
+ontbreekt, dus de standaard wordt gebruikt: {names}
+
+= in the profile "{name}", {PROBLEM}. It is not used until this is corrected
+in het profiel "{name}": {PROBLEM}. Het wordt pas na verbetering gebruikt
+
+= in the port list "{name}", {PROBLEM}. It is not used until this is corrected
+in de poortlijst "{name}": {PROBLEM}. Die wordt pas na verbetering gebruikt
+
+= "{name}" is {value}, but must be {WANTED}
+"{name}" is {value}, maar moet zijn: {WANTED}
+
+= "{name}" is {value}, but must be {WANTED}. The default is used
+"{name}" is {value}, maar moet zijn: {WANTED}. De standaard wordt gebruikt
+
+= true or false
+true of false
+
+= text in quotes
+tekst tussen aanhalingstekens
+
+= a whole number from {low} to {high}
+een heel getal van {low} tot {high}
+
+= ports such as 80,443,8000-8100 or none ({REASON})
+poorten zoals 80,443,8000-8100 of none ({REASON})
+
+= ports such as 80,443,8000-8100 or none, in quotes
+poorten zoals 80,443,8000-8100 of none, tussen aanhalingstekens
+
+= addresses such as 192.168.1.0/24 ({REASON})
+adressen zoals 192.168.1.0/24 ({REASON})
+
+= one of: {words}
+een van: {words}
+
+= "{name}" is not a setting
+"{name}" is geen instelling
+
+= "{name}" is not a setting (did you mean "{other}"?)
+"{name}" is geen instelling (bedoelde je "{other}"?)
+
+= {PROBLEM}. It is ignored
+{PROBLEM}. Dat wordt genegeerd
+
+= this cannot be read: {text}
+dit is niet te lezen: {text}
+
+= this cannot be read, so it is ignored: {text}
+dit is niet te lezen en wordt genegeerd: {text}
+
+= "{name}" appears twice
+"{name}" staat er twee keer
+
+= "{name}" appears twice; the first one is used
+"{name}" staat er twee keer; de eerste wordt gebruikt
+
+
+# ----------------------------------------------------------------------
+# What each port is for. These lines are part of the guide too, and may be long
+
+= Echo: sends back whatever it gets. Old; switch it off
+Echo: stuurt alles terug. Oud; zet het uit
+
+= Discard: throws away whatever it gets. Old test service
+Discard: gooit alles weg. Oude testdienst
+
+= Daytime: tells the date and time as text. Old and rarely needed
+Daytime: geeft datum en tijd als tekst. Oud, zelden nodig
+
+= Chargen: sends endless text. Old, can be abused; switch it off
+Chargen: stuurt eindeloos tekst. Oud, te misbruiken; zet het uit
+
+= FTP: copying files. Old, sends passwords unprotected
+FTP: bestanden kopiëren. Oud, wachtwoorden onbeveiligd
+
+= SSH: secure command line and file copying, on Linux and routers
+SSH: veilige opdrachtregel en bestanden kopiëren, op Linux en routers
+
+= Telnet: command line without protection. Old devices; use SSH instead
+Telnet: opdrachtregel zonder beveiliging. Oude apparaten; gebruik liever SSH
+
+= SMTP: mail servers pass mail to each other here
+SMTP: mailservers geven hier mail aan elkaar door
+
+= Time: an old way to set a clock
+Time: een oude manier om de klok gelijk te zetten
+
+= Whois: tells who owns a domain name
+Whois: zegt van wie een domeinnaam is
+
+= TACACS: sign-in for people who manage network devices
+TACACS: aanmelden voor beheerders van netwerkapparaten
+
+= DNS: turns names such as example.com into addresses
+DNS: maakt van namen zoals example.com adressen
+
+= DHCP server: hands out addresses to devices, often your router
+DHCP-server: deelt adressen uit aan apparaten, vaak je router
+
+= DHCP client: where a device receives its address
+DHCP-client: hier krijgt een apparaat zijn adres
+
+= TFTP: simple file copying, for starting devices and phones
+TFTP: eenvoudig bestanden kopiëren, om apparaten en telefoons te starten
+
+= Gopher: a forerunner of the web
+Gopher: een voorloper van het web
+
+= Finger: tells who is signed in. Old; switch it off
+Finger: zegt wie er is aangemeld. Oud; zet het uit
+
+= HTTP: web pages without encryption, also of printers and routers
+HTTP: webpagina's zonder versleuteling, ook van printers en routers
+
+= HTTP: a second web page, often of cameras
+HTTP: een tweede webpagina, vaak van camera's
+
+= Kerberos: sign-in for Windows domains
+Kerberos: aanmelden bij Windows-domeinen
+
+= ISO-TSAP: industrial controllers, such as Siemens S7
+ISO-TSAP: industriële besturingen, zoals Siemens S7
+
+= POP3: collecting mail, without encryption
+POP3: mail ophalen, zonder versleuteling
+
+= RPC bind: tells which port a Linux or Unix service uses, such as NFS
+RPC bind: zegt welke poort een Linux- of Unix-dienst zoals NFS gebruikt
+
+= Ident: tells which user made a connection. Old
+Ident: zegt welke gebruiker een verbinding maakte. Oud
+
+= NNTP: newsgroups
+NNTP: nieuwsgroepen
+
+= NTP: setting the clock
+NTP: de klok gelijkzetten
+
+= Windows RPC: Windows programs talking to each other
+Windows RPC: Windows-programma's praten met elkaar
+
+= NetBIOS names: how old Windows networks find computers by name
+NetBIOS-namen: zo vinden oude Windows-netwerken computers
+
+= NetBIOS messages: old Windows networks
+NetBIOS-berichten: oude Windows-netwerken
+
+= NetBIOS sessions: Windows file sharing, the old way
+NetBIOS-sessies: bestanden delen in Windows, op de oude manier
+
+= IMAP: reading mail on the server, without encryption
+IMAP: mail lezen op de server, zonder versleuteling
+
+= SNMP: reading the state of switches, printers and other devices
+SNMP: de toestand van switches, printers en andere apparaten lezen
+
+= SNMP alerts: where devices report trouble
+SNMP-meldingen: hier melden apparaten problemen
+
+= BGP: internet providers' routers exchanging routes
+BGP: routers van internetproviders wisselen routes uit
+
+= BGMP: some Check Point firewalls
+BGMP: sommige Check Point-firewalls
+
+= LDAP: a directory of users and computers, such as Active Directory
+LDAP: een lijst van gebruikers en computers, zoals Active Directory
+
+= SLP: finding services, such as on VMware hosts and old Macs
+SLP: diensten vinden, zoals op VMware-hosts en oude Macs
+
+= HTTPS: secure web pages; over UDP the newer QUIC
+HTTPS: veilige webpagina's; via UDP het nieuwere QUIC
+
+= SMB: Windows shared folders and printers. Never open to the internet
+SMB: gedeelde mappen en printers van Windows. Nooit openzetten naar internet
+
+= Kerberos passwords: changing a password in a Windows domain
+Kerberos-wachtwoorden: een wachtwoord wijzigen in een Windows-domein
+
+= SMTPS: sending mail, encrypted
+SMTPS: mail versturen, versleuteld
+
+= IKE: setting up an IPsec VPN
+IKE: een IPsec-VPN opzetten
+
+= Modbus: industrial controllers and meters. Has no password
+Modbus: industriële besturingen en meters. Zonder wachtwoord
+
+= rexec: running commands from afar. Old and unprotected
+rexec: opdrachten op afstand uitvoeren. Oud en onbeveiligd
+
+= rlogin: remote command line. Old and unprotected
+rlogin: opdrachtregel op afstand. Oud en onbeveiligd
+
+= rsh over TCP: old, unprotected. Syslog over UDP: collects logs
+rsh via TCP: oud, onbeveiligd. Syslog via UDP: verzamelt logboeken
+
+= LPD: printing, the old way
+LPD: printen op de oude manier
+
+= RIP: routers exchanging routes, the old way
+RIP: routers wisselen routes uit, op de oude manier
+
+= klogin: remote command line with Kerberos. Old
+klogin: opdrachtregel op afstand met Kerberos. Oud
+
+= AFP: file sharing of older Macs
+AFP: bestanden delen van oudere Macs
+
+= RTSP: live video, typically of cameras and recorders
+RTSP: live video, meestal van camera's en recorders
+
+= Mail submission: mail programs sending mail
+Mail indienen: mailprogramma's versturen mail
+
+= Windows RPC through the web, such as old Exchange servers
+Windows RPC via het web, zoals oude Exchange-servers
+
+= IPMI: managing a server even when it is off. Keep it private
+IPMI: een server beheren, ook als die uit staat. Houd het privé
+
+= IPP: printing, the modern way
+IPP: printen op de moderne manier
+
+= LDAPS: the directory of 389, encrypted
+LDAPS: de lijst van 389, versleuteld
+
+= LDP: providers' routers
+LDP: routers van providers
+
+= NETCONF: configuring routers and switches
+NETCONF: routers en switches instellen
+
+= DNS over TLS: name lookups, encrypted
+DNS via TLS: namen opzoeken, versleuteld
+
+= rsync: copying and backing up files, often without a password
+rsync: bestanden kopiëren en back-uppen, vaak zonder wachtwoord
+
+= VMware: managing virtual machines
+VMware: virtuele machines beheren
+
+= FTPS data: file copying, encrypted
+FTPS-gegevens: bestanden kopiëren, versleuteld
+
+= FTPS: file copying, encrypted
+FTPS: bestanden kopiëren, versleuteld
+
+= IMAPS: reading mail on the server, encrypted
+IMAPS: mail lezen op de server, versleuteld
+
+= POP3S: collecting mail, encrypted
+POP3S: mail ophalen, versleuteld
+
+= Windows RPC: often used by older Windows
+Windows RPC: vaak gebruikt door ouder Windows
+
+= SOCKS: a proxy that passes on connections of others
+SOCKS: een proxy die verbindingen van anderen doorgeeft
+
+= OpenVPN: a VPN
+OpenVPN: een VPN
+
+= Sonos: speakers
+Sonos: speakers
+
+= Microsoft SQL Server: a database
+Microsoft SQL Server: een database
+
+= Microsoft SQL Server: tells which databases there are
+Microsoft SQL Server: zegt welke databases er zijn
+
+= Oracle: a database
+Oracle: een database
+
+= L2TP: a VPN
+L2TP: een VPN
+
+= H.323: video meetings and internet phones
+H.323: videovergaderen en internettelefoons
+
+= PPTP: an old VPN that is no longer safe
+PPTP: een oude VPN die niet meer veilig is
+
+= RADIUS: sign-in for Wi-Fi and VPNs
+RADIUS: aanmelden bij wifi en VPN's
+
+= RADIUS accounting: keeps track of who was connected
+RADIUS-registratie: houdt bij wie verbonden was
+
+= MQTT: messages of smart home and other small devices
+MQTT: berichten van slimme en andere kleine apparaten
+
+= SSDP: how TVs, routers and media players find each other
+SSDP: zo vinden tv's, routers en mediaspelers elkaar
+
+= Cisco SCCP: Cisco desk phones
+Cisco SCCP: bureautelefoons van Cisco
+
+= NFS: file sharing of Linux and Unix
+NFS: bestanden delen van Linux en Unix
+
+= cPanel: managing a website, without encryption
+cPanel: een website beheren, zonder versleuteling
+
+= cPanel: managing a website, encrypted
+cPanel: een website beheren, versleuteld
+
+= FTP on another port
+FTP op een andere poort
+
+= SSH on another port
+SSH op een andere poort
+
+= Docker without protection: whoever reaches it owns the computer
+Docker zonder beveiliging: wie erbij kan, is de baas over de computer
+
+= Docker, encrypted
+Docker, versleuteld
+
+= etcd: the memory of a Kubernetes cluster
+etcd: het geheugen van een Kubernetes-cluster
+
+= Web pages of programs in development, and Grafana
+Webpagina's van programma's in ontwikkeling, en Grafana
+
+= Web proxy, such as Squid
+Webproxy, zoals Squid
+
+= iSCSI: disks over the network
+iSCSI: schijven via het netwerk
+
+= LDAP global catalog: the directory of a whole Windows forest
+Globale LDAP-catalogus: de lijst van een heel Windows-forest
+
+= LDAP global catalog, encrypted
+Globale LDAP-catalogus, versleuteld
+
+= MySQL and MariaDB: databases
+MySQL en MariaDB: databases
+
+= RDP: Windows Remote Desktop. Keep it off the internet
+RDP: Extern bureaublad van Windows. Houd het weg van internet
+
+= STUN: helps calls and video through a router
+STUN: helpt gesprekken en video door een router
+
+= Subversion: storing source code
+Subversion: broncode bewaren
+
+= WS-Discovery: how Windows finds printers and cameras
+WS-Discovery: zo vindt Windows printers en camera's
+
+= HTTPS on another port
+HTTPS op een andere poort
+
+= IPsec: a VPN through a router
+IPsec: een VPN door een router
+
+= Web pages, such as Synology storage and programs in development
+Webpagina's, zoals Synology-opslag en programma's in ontwikkeling
+
+= Synology storage, encrypted
+Synology-opslag, versleuteld
+
+= SIP: internet phones making calls
+SIP: bellen met internettelefoons
+
+= SIP, encrypted
+SIP, versleuteld
+
+= XMPP: chat
+XMPP: chat
+
+= mDNS: how Apple devices, printers and Chromecasts are found
+mDNS: zo worden Apple-apparaten, printers en Chromecasts gevonden
+
+= LLMNR: how Windows finds computers by name
+LLMNR: zo vindt Windows computers op naam
+
+= WSD: Windows talking to printers and scanners
+WSD: Windows praat met printers en scanners
+
+= PostgreSQL: a database
+PostgreSQL: een database
+
+= ADB: controlling an Android device. Should not be open
+ADB: een Android-apparaat besturen. Hoort niet open te staan
+
+= Kibana: web pages about data in Elasticsearch
+Kibana: webpagina's over gegevens in Elasticsearch
+
+= NRPE: Nagios watching over a server
+NRPE: Nagios houdt een server in de gaten
+
+= AMQP: messages between programs, such as RabbitMQ
+AMQP: berichten tussen programma's, zoals RabbitMQ
+
+= VNC in a web browser
+VNC in een webbrowser
+
+= VNC: seeing and controlling a screen, also Macs
+VNC: een scherm zien en besturen, ook bij Macs
+
+= VNC: the first extra screen
+VNC: het eerste extra scherm
+
+= VNC: the second extra screen
+VNC: het tweede extra scherm
+
+= VNC: the third extra screen
+VNC: het derde extra scherm
+
+= CouchDB: a database
+CouchDB: een database
+
+= WinRM: managing Windows with PowerShell
+WinRM: Windows beheren met PowerShell
+
+= WinRM, encrypted
+WinRM, versleuteld
+
+= X11: windows of Linux programs on another screen
+X11: vensters van Linux-programma's op een ander scherm
+
+= Redis: a fast database, often without a password
+Redis: een snelle database, vaak zonder wachtwoord
+
+= Kubernetes: managing a cluster of containers
+Kubernetes: een cluster van containers beheren
+
+= IRC: chat
+IRC: chat
+
+= Web pages, and AirPlay on Macs
+Webpagina's, en AirPlay op Macs
+
+= WebLogic: Oracle's web server for business programs
+WebLogic: de webserver van Oracle voor bedrijven
+
+= TR-069: your internet provider managing your router
+TR-069: je internetprovider beheert je router
+
+= Web pages, often cameras, recorders and programs in development
+Webpagina's, vaak camera's, recorders en programma's in ontwikkeling
+
+= Proxmox: managing virtual machines
+Proxmox: virtuele machines beheren
+
+= Web pages, such as Chromecast
+Webpagina's, zoals Chromecast
+
+= Chromecast, or a Tomcat web server
+Chromecast, of een Tomcat-webserver
+
+= Roku: media players
+Roku: mediaspelers
+
+= Web pages on the usual second port, and web proxies
+Webpagina's op de gebruikelijke tweede poort, en webproxy's
+
+= Web pages on another port
+Webpagina's op een andere poort
+
+= InfluxDB: a database for measurements
+InfluxDB: een database voor metingen
+
+= Home Assistant: smart home
+Home Assistant: slim huis
+
+= Winbox: managing MikroTik routers
+Winbox: MikroTik-routers beheren
+
+= Secure web pages on the usual second port
+Veilige webpagina's op de gebruikelijke tweede poort
+
+= RTSP on another port: live video of cameras
+RTSP op een andere poort: live video van camera's
+
+= MQTT, encrypted
+MQTT, versleuteld
+
+= Web pages on another port, such as Jupyter
+Webpagina's op een andere poort, zoals Jupyter
+
+= Web pages, such as Portainer and SonarQube
+Webpagina's, zoals Portainer en SonarQube
+
+= Cassandra: a database
+Cassandra: een database
+
+= Web pages, such as Prometheus and Linux Cockpit
+Webpagina's, zoals Prometheus en Linux Cockpit
+
+= Web pages, such as the Transmission download program
+Webpagina's, zoals het downloadprogramma Transmission
+
+= Printers: takes print jobs directly
+Printers: neemt printopdrachten direct aan
+
+= Elasticsearch: a search database, often without a password
+Elasticsearch: een zoekdatabase, vaak zonder wachtwoord
+
+= Active Directory: managing it with PowerShell
+Active Directory: beheren met PowerShell
+
+= Secure web pages on another port, such as Portainer
+Veilige webpagina's op een andere poort, zoals Portainer
+
+= Various programs, such as Abyss Web Server
+Diverse programma's, zoals Abyss Web Server
+
+= Webmin: managing a Linux server in the browser
+Webmin: een Linux-server beheren in de browser
+
+= Zabbix agent: lets Zabbix watch this computer
+Zabbix-agent: laat Zabbix deze computer in de gaten houden
+
+= Zabbix server: collects the reports
+Zabbix-server: verzamelt de meldingen
+
+= Kubernetes: managing the containers of one computer
+Kubernetes: de containers van één computer beheren
+
+= Memcached: a fast store without a password. Keep it private
+Memcached: snelle opslag zonder wachtwoord. Houd het privé
+
+= RabbitMQ: its web page
+RabbitMQ: zijn webpagina
+
+= MongoDB: a database
+MongoDB: een database
+
+= Plex: a media server
+Plex: een mediaserver
+
+= Dahua: cameras and recorders
+Dahua: camera's en recorders
+
+= WinRM: managing Windows
+WinRM: Windows beheren
+
+= Windows gives this one to any service that asks, up from here
+Windows geeft deze en de volgende aan diensten die erom vragen
+
+= As 49152
+Zoals 49152
+
+= BitTorrent: the Transmission download program
+BitTorrent: het downloadprogramma Transmission
+
+= WireGuard: a VPN
+WireGuard: een VPN

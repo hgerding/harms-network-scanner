@@ -51,7 +51,7 @@ footer { padding: 6px 18px; font-size: 12px; color: var(--muted); border-top: 1p
 details { margin-bottom: 10px; }
 summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 .note { padding: 7px 10px; border-radius: 5px; background: var(--warn-bg); color: var(--warn); margin-bottom: 8px; overflow-wrap: anywhere; }
-a.button:not(.primary) { color: inherit; }
+a.button:not(.primary) { color: inherit; border: 1px solid var(--line); }
 .note + .row { margin-bottom: 10px; }
 .lines { white-space: pre-line; }
 .error { background: var(--bad-bg); color: var(--bad); }
@@ -120,6 +120,15 @@ button.chosen, button.chosen:hover:not(:disabled) { background: var(--accent); b
 .topics button.current { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
 .small-text { font-size: 11px; }
 .maker { max-width: 190px; padding-right: 12px; }
+.language { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--accent); }
+.now + .language { margin-left: 0; }
+.language svg { width: 20px; height: 20px; flex: none; }
+.language select { width: auto; color: var(--ink); cursor: pointer; }
+.used td { padding: 2px 14px 2px 0; border: 0; }
+.used td:first-child { white-space: nowrap; }
+.used tr td:last-child { width: 100%; }
+.info { background: var(--hover); color: var(--ink); }
+.info p { margin: 0 0 4px; }
 
 /* Easy to see, because it takes back something the program did by itself. */
 .back { display: block; margin: 0 0 8px; border-color: currentColor; color: var(--accent); font-weight: 600; }

@@ -11,3 +11,5 @@ nobody but its owner writes code in `harms-network-scanner-learn/`.
 - Results go to stdout, everything else to stderr.
 - Entries in `MIGRATIONS` in `store.rs` are append-only.
 - Text inputs in the window use `initial_value`. Controlled inputs lose letters when typing fast.
+- Every text in the window goes through `t()` and stands in `languages/template.txt` and each language file
+  there. `cargo test` names what is missing. Language files can come from anybody: show them only as text.

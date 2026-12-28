@@ -4,9 +4,10 @@ use chrono::{DateTime, Local, Utc};
 use dioxus::prelude::*;
 use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::runner::blocking;
-use harms_network_scanner_core::{APP_NAME, Error, Liveness, PortState, ScanRecord, compare, report};
+use harms_network_scanner_core::{APP_NAME, Error, HostReport, Liveness, PortState, ScanRecord, compare, report};
 
 use super::device::Address;
+use super::language::t;
 use super::scan::{DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
@@ -35,7 +36,7 @@ const COLUMNS: [(Column, &str); 6] = [
     (Column::Site, "Site"),
     (Column::Status, "Status"),
     (Column::Alive, "Alive"),
-    (Column::Open, "Open"),
+    (Column::Open, "Open ports"),
 ];
 
 pub fn local(time: DateTime<Utc>) -> String {
@@ -48,7 +49,7 @@ pub fn Page() -> Element {
     let mut viewing = app.viewing;
     let Some(view) = viewing() else { return rsx! { List {} } };
     rsx! {
-        p { button { onclick: move |_| viewing.set(None), "← All scans" } }
+        p { button { onclick: move |_| viewing.set(None), {t("← All scans")} } }
         match view {
             View::Scan(id) => rsx! { Details { key: "{id}", id } },
             View::Changes { before, after } => rsx! { Changes { key: "{before}-{after}", before, after } },
@@ -85,16 +86,17 @@ fn List() -> Element {
     let mut sorted = use_signal(|| (Column::Started, true));
     let mut wanted = use_signal(String::new);
     let mut list = match &*scans.read() {
-        None => return rsx! { p { class: "muted", "Loading…" } },
-        Some(Err(error)) => return rsx! { p { class: "note error", "{error}" } },
+        None => return rsx! { p { class: "muted", {t("Loading…")} } },
+        Some(Err(error)) => return rsx! { p { class: "note error", {t(error)} } },
         Some(Ok(list)) => list.clone(),
     };
     if list.is_empty() {
-        return rsx! { section { class: "panel", p { class: "muted", "No scans are saved yet. Start one on the Scan tab." } } };
+        return rsx! { section { class: "panel", p { class: "muted", {t("No scans are saved yet. Start one on the Scan tab.")} } } };
     }
     let words = wanted.read().to_lowercase();
     list.retain(|s| {
-        let text = format!("{} {} {} {} {}", local(s.started_at), s.name, s.site, s.status, s.targets).to_lowercase();
+        let text = format!("{} {} {} {} {}", local(s.started_at), s.name, s.site, t(s.status.to_string()), s.targets)
+            .to_lowercase();
         words.split_whitespace().all(|word| text.contains(word))
     });
     let (column, down) = sorted();
@@ -113,12 +115,12 @@ fn List() -> Element {
     rsx! {
         section { class: "panel table",
             div { class: "row",
-                h2 { "Saved scans" }
+                h2 { {t("Saved scans")} }
                 input {
                     class: "search",
                     r#type: "search",
-                    aria_label: "Search the saved scans",
-                    placeholder: "Search name, site, target or date",
+                    aria_label: t("Search the saved scans"),
+                    placeholder: t("Search name, site, target or date"),
                     oninput: move |e| wanted.set(e.value()),
                 }
                 button {
@@ -129,7 +131,7 @@ fn List() -> Element {
                         pair.sort();
                         viewing.set(Some(View::Changes { before: pair[0], after: pair[1] }));
                     },
-                    if chosen.read().len() == 2 { "Compare the two" } else { "Tick two scans to compare" }
+                    if chosen.read().len() == 2 { {t("Compare the two")} } else { {t("Tick two scans to compare")} }
                 }
             }
             table {
@@ -144,7 +146,7 @@ fn List() -> Element {
                                     let first = !matches!(which, Column::Name | Column::Site | Column::Status);
                                     sorted.set((which, if column == which { !down } else { first }));
                                 },
-                                "{label}"
+                                {t(label)}
                                 if column == which { if down { " ▼" } else { " ▲" } }
                             }
                         }
@@ -157,7 +159,7 @@ fn List() -> Element {
                             td {
                                 input {
                                     r#type: "checkbox",
-                                    aria_label: "Compare scan {scan.id}",
+                                    aria_label: t(format!("Compare scan {}", scan.id)),
                                     checked: chosen.read().contains(&scan.id),
                                     onchange: move |e| {
                                         let mut chosen = chosen.write();
@@ -173,17 +175,17 @@ fn List() -> Element {
                             td { {local(scan.started_at)} }
                             td { class: "wrap", "{scan.name}" }
                             td { "{scan.site}" }
-                            td { class: "{scan.status}", "{scan.status}" }
+                            td { class: "{scan.status}", {t(scan.status.to_string())} }
                             td { "{scan.alive}" }
                             td { "{scan.open}" }
                             td {
                                 div { class: "row",
-                                    button { onclick: move |_| viewing.set(Some(View::Scan(scan.id))), "Open" }
+                                    button { onclick: move |_| viewing.set(Some(View::Scan(scan.id))), {t("Open")} }
                                     if deleting() == Some(scan.id) {
-                                        button { class: "danger", onclick: { let delete = delete.clone(); move |_| delete(scan.id) }, "Really delete" }
-                                        button { onclick: move |_| deleting.set(None), "Keep" }
+                                        button { class: "danger", onclick: { let delete = delete.clone(); move |_| delete(scan.id) }, {t("Really delete")} }
+                                        button { onclick: move |_| deleting.set(None), {t("Keep")} }
                                     } else {
-                                        button { onclick: move |_| deleting.set(Some(scan.id)), "Delete" }
+                                        button { onclick: move |_| deleting.set(Some(scan.id)), {t("Delete")} }
                                     }
                                 }
                             }
@@ -225,8 +227,8 @@ fn Details(id: i64) -> Element {
     let (mut viewing, mut tab) = (app.viewing, app.tab);
     let guard = record.read();
     let (scan, previous) = match &*guard {
-        None => return rsx! { p { class: "muted", "Loading…" } },
-        Some(Err(error)) => return rsx! { p { class: "note error", "{error}" } },
+        None => return rsx! { p { class: "muted", {t("Loading…")} } },
+        Some(Err(error)) => return rsx! { p { class: "note error", {t(error)} } },
         Some(Ok(pair)) => (&pair.0, pair.1),
     };
     let save = move |extension: &'static str| {
@@ -257,7 +259,7 @@ fn Details(id: i64) -> Element {
                 format!("{} {} {}", p.label(), p.service.as_deref().unwrap_or(""), p.banner.as_deref().unwrap_or(""))
             })
             .collect();
-        let others = format!("{} closed, {} silent", h.count(PortState::Closed), h.count(PortState::Timeout));
+        let others = others(h);
         let mut cells =
             vec![h.ip.to_string(), h.hostname.clone().unwrap_or_default(), kind_text(Some(h), &app.makers.read())];
         if !hide {
@@ -270,68 +272,64 @@ fn Details(id: i64) -> Element {
     rsx! {
         section { class: "panel",
             div { class: "row",
-                h2 { "Scan {s.id}: {s.name}" }
+                h2 { {t(format!("Scan {}: {}", s.id, s.name))} }
                 if let Some(before) = previous {
-                    button { class: "push", onclick: move |_| viewing.set(Some(View::Changes { before, after: id })), "What changed?" }
+                    button { class: "push", onclick: move |_| viewing.set(Some(View::Changes { before, after: id })), {t("What changed?")} }
                 }
-                button { class: if previous.is_none() { "push" }, onclick: { let mut save = save; move |_| save("csv") }, "Export CSV" }
-                button { onclick: { let mut save = save; move |_| save("json") }, "Export JSON" }
+                button { class: if previous.is_none() { "push" }, onclick: { let mut save = save; move |_| save("csv") }, {t("Export CSV")} }
+                button { onclick: { let mut save = save; move |_| save("json") }, {t("Export JSON")} }
                 button {
                     onclick: { let (settings, name) = (options.clone(), s.name.clone()); move |_| {
                         let known = app.config.read().profiles.contains_key(&name);
                         app.load(if known { &name } else { "" }, settings.clone());
                         tab.set(Tab::Scan);
                     } },
-                    "Scan again…"
+                    {t("Scan again…")}
                 }
             }
             if let Some(text) = saved() {
-                p { class: "wrap", "{text}" }
+                p { class: "wrap", {t(text)} }
             }
             div { class: "counts",
-                span { class: "{s.status}", "{s.status}" }
+                span { class: "{s.status}", {t(s.status.to_string())} }
                 span { {local(s.started_at)} }
-                if !s.site.is_empty() { span { "Site: {s.site}" } }
-                span { b { "{alive.len()}" } " alive" }
-                span { b { "{unknown}" } " silent" }
-                span { b { "{down}" } " down" }
+                if !s.site.is_empty() { span { {t(format!("Site: {}", s.site))} } }
+                span { b { "{alive.len()}" } " " {t("alive")} }
+                span { b { "{unknown}" } " " {t("silent")} }
+                span { b { "{down}" } " " {t("down")} }
             }
             details {
-                summary { "Settings used" }
-                pre { class: "muted",
-                    "targets      {s.targets}\n"
-                    "tcp ports    {scan.snapshot.tcp_ports}\n"
-                    "udp ports    {scan.snapshot.udp_ports}\n"
-                    "method       {options.technique}, discovery {options.discovery}\n"
-                    "timing       {options.timeout_ms} ms, {options.retries} retries, {options.concurrency} at once\n"
-                    if !options.exclude.is_empty() { "left out     {options.exclude}\n" }
-                    "interface    {scan.snapshot.outbound.clone().unwrap_or_default()}\n"
-                    "started by   {s.trigger}, elevated: {scan.snapshot.elevated}, version {scan.snapshot.version}"
+                summary { {t("Settings used")} }
+                table { class: "used",
+                    tbody {
+                        for (what, value) in used(scan) {
+                            tr { td { class: "muted", {t(what)} } td { class: "mono wrap", "{value}" } }
+                        }
+                    }
                 }
             }
         }
         section { class: "panel table",
             if alive.is_empty() {
-                p { class: "muted", "No host answered." }
+                p { class: "muted", {t("No host answered.")} }
             } else {
                 div { class: "row",
                     OnlyOpen { hidden: not_shown }
                     ShowMacs {}
-                    Search { sorting, hint: "Search these devices" }
+                    Search { sorting, hint: t("Search these devices") }
                 }
                 table {
                     Heads { sorting, names: if hide { &["Address", "Name", "Kind of device", "Open ports", "Other ports"] } else { &["Address", "Name", "Kind of device", "MAC address", "Open ports", "Other ports"] } }
                     tbody {
                         for host in shown.iter().take(MOST_ROWS) {
                             tr { key: "{host.ip}",
-                                td { class: "mono", title: "{host.reason}", Address { ip: host.ip } SameDevice { first: report::device_key(host.ip, &same).0, ip: host.ip } }
+                                td { class: "mono", title: t(&host.reason), Address { ip: host.ip } SameDevice { first: report::device_key(host.ip, &same).0, ip: host.ip } }
                                 td { class: "wrap", {host.hostname.clone().unwrap_or_default()} }
                                 DeviceKind { host: Some((**host).clone()) }
                                 if !hide { Mac { mac: host.mac.clone(), reason: host.reason.clone() } }
                                 td { Ports { ip: host.ip, open: host.open().cloned().collect::<Vec<_>>() } }
                                 td { class: "muted",
-                                    "{host.count(PortState::Closed)} closed, {host.count(PortState::Timeout)} silent"
-                                    if !host.complete { ", stopped early" }
+                                    {others(host)}
                                 }
                             }
                         }
@@ -339,10 +337,51 @@ fn Details(id: i64) -> Element {
                 }
             }
             if hidden > 0 {
-                p { class: "muted", "{hidden} more hosts are not shown. The exports contain all of them." }
+                p { class: "muted", {t(format!("{hidden} more hosts are not shown. The exports contain all of them."))} }
             }
         }
     }
+}
+
+/// The settings of a scan, as a name and a value each.
+fn used(scan: &ScanRecord) -> Vec<(&'static str, String)> {
+    let (snapshot, options) = (&scan.snapshot, &scan.snapshot.settings);
+    let mut used = vec![
+        ("Targets", scan.summary.targets.clone()),
+        ("TCP ports", t(&snapshot.tcp_ports)),
+        ("UDP ports", t(&snapshot.udp_ports)),
+        ("TCP method", options.technique.to_string()),
+        ("Find hosts", options.discovery.to_string()),
+        ("Timeout (ms)", options.timeout_ms.to_string()),
+        ("Retries", options.retries.to_string()),
+        ("Probes at once", options.concurrency.to_string()),
+        ("Leave out", options.exclude.clone()),
+        ("Adapter", snapshot.outbound.clone().unwrap_or_default()),
+        ("Started by", t(&scan.summary.trigger)),
+        ("Administrator rights", t(if snapshot.elevated { "yes" } else { "no" })),
+        ("Version of the program", snapshot.version.clone()),
+    ];
+    used.retain(|(_, value)| !value.is_empty());
+    used
+}
+
+fn others(host: &HostReport) -> String {
+    let early = if host.complete { "" } else { ", stopped early" };
+    let (closed, silent) = (host.count(PortState::Closed), host.count(PortState::Timeout));
+    t(format!("{closed} closed, {silent} silent{early}"))
+}
+
+/// A line of the comparison, whose parts stand two spaces apart. Names and greetings stay as they are.
+fn compared(line: &str) -> String {
+    let part = |(index, part): (usize, &str)| match part.split_once(" -> ") {
+        Some((old, new)) => match old.split_once(": ") {
+            Some((what, old)) => format!("{}: {} -> {}", t(what), t(old), t(new)),
+            None => format!("{} -> {}", t(old), t(new)),
+        },
+        None if index < 2 || part.starts_with("open: ") => t(part),
+        None => part.to_string(),
+    };
+    line.split("  ").enumerate().map(part).collect::<Vec<_>>().join("  ")
 }
 
 #[component]
@@ -363,9 +402,9 @@ fn Changes(before: i64, after: i64) -> Element {
     rsx! {
         section { class: "panel",
             match &*text.read() {
-                None => rsx! { p { class: "muted", "Comparing…" } },
-                Some(Ok(text)) => rsx! { pre { "{text}" } },
-                Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
+                None => rsx! { p { class: "muted", {t("Comparing…")} } },
+                Some(Ok(text)) => rsx! { pre { {text.lines().map(compared).collect::<Vec<_>>().join("\n")} } },
+                Some(Err(error)) => rsx! { p { class: "note error", {t(error)} } },
             }
         }
     }

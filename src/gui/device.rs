@@ -10,6 +10,7 @@ use harms_network_scanner_core::Proto;
 use harms_network_scanner_core::ways::{Action, way_to};
 
 use super::App;
+use super::language::t;
 use crate::cli::purpose;
 
 /// A device, or one of its TCP ports.
@@ -89,7 +90,7 @@ pub fn Address(
     let app: App = use_context();
     let mut asked = app.place;
     let place = Place { ip, port, banner };
-    let title = format!("Click to open or copy {place}, or drag over it to select");
+    let title = t(format!("Click to open or copy {place}, or drag over it to select"));
     let same = place.clone();
     let text = match (port, proto) {
         (Some(port), Some(proto)) => format!("{port}/{proto}"),
@@ -140,11 +141,11 @@ pub fn Dialog(place: Place) -> Element {
                 onclick: move |e| e.stop_propagation(),
                 h2 { id: "place-title", class: "mono", "{place}" }
                 for text in way.text.split("\n\n") {
-                    p { "{text}" }
+                    p { {t(text)} }
                 }
                 match way.main {
                     Some((button, Action::Page(address))) => rsx! {
-                        a { class: "button primary", href: "{address}", onmounted: focus, "{button}" }
+                        a { class: "button primary", href: "{address}", onmounted: focus, {t(button)} }
                     },
                     Some((button, Action::Program { path, arguments })) => rsx! {
                         button {
@@ -156,23 +157,23 @@ pub fn Dialog(place: Place) -> Element {
                                     app.report(format!("{} could not be started: {error}", path.display()));
                                 }
                             },
-                            "{button}"
+                            {t(&button)}
                         }
                     },
                     None => rsx! {},
                 }
                 div { class: "row spaced",
                     if let Some(address) = way.maybe {
-                        a { class: "button", href: "{address}", "Try in browser" }
+                        a { class: "button", href: "{address}", {t("Try in browser")} }
                     }
-                    button { onclick: move |_| copy_text(ip.to_string()), "Copy address" }
+                    button { onclick: move |_| copy_text(ip.to_string()), {t("Copy address")} }
                     if port.is_some() {
-                        button { onclick: move |_| copy_text(whole.clone()), "Copy address and port" }
+                        button { onclick: move |_| copy_text(whole.clone()), {t("Copy address and port")} }
                     }
-                    button { class: "push", onclick: move |_| asked.set(None), "Close" }
+                    button { class: "push", onclick: move |_| asked.set(None), {t("Close")} }
                 }
                 if let Some(text) = copied() {
-                    p { class: "muted", role: "status", "Copied {text}" }
+                    p { class: "muted", role: "status", {t(format!("Copied {text}"))} }
                 }
             }
         }

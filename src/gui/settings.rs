@@ -9,6 +9,7 @@ use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{AUTHOR, COMPANY, DISPLAY_NAME, DONATE, Error, Proto, TERMS, report, services};
 
 use super::history::downloads;
+use super::language::{self, FEEDBACK, LANGUAGE_PAGE, t};
 use super::scan::{Check, Text};
 use super::table::{Heads, use_sorting};
 use super::{App, Services};
@@ -21,9 +22,9 @@ pub fn Page() -> Element {
     let config = app.config.read();
     rsx! {
         section { class: "panel",
-            h2 { "When the program opens" }
+            h2 { {t("When the program opens")} }
             Check {
-                label: "Start with the defaults, not with the last setup",
+                label: t("Start with the defaults, not with the last setup"),
                 checked: config.start_fresh,
                 onchange: move |on| {
                     app.update_config(|c| {
@@ -33,7 +34,7 @@ pub fn Page() -> Element {
                 },
             }
             Check {
-                label: "Show the box \"Before you scan\"",
+                label: t("Show the box \"Before you scan\""),
                 checked: !config.notice_dismissed,
                 onchange: move |on: bool| {
                     app.update_config(|c| {
@@ -42,12 +43,12 @@ pub fn Page() -> Element {
                     });
                 },
             }
-            p { class: "muted", "Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once." }
+            p { class: "muted", {t("Without the first check mark, the Scan page opens the way you left it. Reset on the Scan page goes back to the defaults once.")} }
         }
         section { class: "panel",
-            h2 { "Your router or firewall" }
+            h2 { {t("Your router or firewall")} }
             Check {
-                label: "Leave out the gateway in new scans",
+                label: t("Leave out the gateway in new scans"),
                 checked: !config.include_gateway,
                 onchange: move |on: bool| {
                     if app.update_config(|c| {
@@ -58,29 +59,71 @@ pub fn Page() -> Element {
                     }
                 },
             }
-            p { class: "muted", "Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under \"Leave out\" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with." }
+            p { class: "muted", {t("Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under \"Leave out\" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with.")} }
         }
+        Languages {}
         Adapters {}
         StartOver {}
         section { class: "panel",
-            h2 { "Files" }
-            p { "Settings, profiles and port lists: " span { class: "mono wrap", "{paths.config.display()}" } }
-            p { "Saved scans: " span { class: "mono wrap", "{paths.database.display()}" } }
+            h2 { {t("Files")} }
+            p { {t("Settings, profiles and port lists")} ": " span { class: "mono wrap", "{paths.config.display()}" } }
+            p { {t("Saved scans")} ": " span { class: "mono wrap", "{paths.database.display()}" } }
         }
         section { class: "panel",
-            h2 { "About" }
+            h2 { {t("About")} }
             p { "{DISPLAY_NAME} " {env!("CARGO_PKG_VERSION")} }
-            p { "By {AUTHOR}, {COMPANY}" }
+            p { "{AUTHOR}, {COMPANY}" }
             if let Some(link) = DONATE {
-                p { a { class: "button", href: link, "Donate" } }
+                p { a { class: "button", href: link, {t("Donate")} } }
             }
-            p { class: "muted", "{TERMS}" }
+            p { class: "muted", {t(TERMS)} }
             div { class: "row",
-                button { onclick: move |_| app.open_guide(ABOUT_PAGE), "About this program" }
-                button { onclick: move |_| app.open_guide(USE_PAGE), "Responsible use" }
+                button { onclick: move |_| app.open_guide(ABOUT_PAGE), {t("About this program")} }
+                button { onclick: move |_| app.open_guide(USE_PAGE), {t("Responsible use")} }
             }
         }
         PortLists {}
+    }
+}
+
+/// How to add a language, or to better the words of one.
+#[component]
+fn Languages() -> Element {
+    let app: App = use_context();
+    let folder = language::folder(use_context::<Services>().paths.data_folder());
+    let mut told = use_signal(|| None::<String>);
+    let shown = folder.display().to_string();
+    // Reading the menu's list makes this look again together with it.
+    let files = if app.languages.read().is_empty() { Vec::new() } else { language::examine(&folder) };
+    let save = {
+        let folder = folder.clone();
+        move |_| match language::save_templates(&folder) {
+            Ok(()) => told.set(Some(format!("Saved to {}", folder.display()))),
+            Err(error) => app.report(error),
+        }
+    };
+    rsx! {
+        section { class: "panel",
+            h2 { {t("Languages")} }
+            p { {t("Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.")} }
+            p { {t("Press \"Save the templates\" and follow the steps at the top of the file template.txt. Your own files belong in this folder:")} " " span { class: "mono wrap", "{shown}" } }
+            p { class: "muted", {t("A text that is missing or broken shows in English, and one that is too long for its place is cut off.")} }
+            div { class: "row",
+                button { onclick: save, {t("Save the templates")} }
+                button { onclick: move |_| app.read_languages(), {t("Look for new files")} }
+                button { onclick: move |_| app.open_guide(LANGUAGE_PAGE), {t("Open the guide")} }
+                a { class: "button", href: FEEDBACK, {t("Suggest better words")} }
+            }
+            if let Some(text) = told() {
+                p { class: "wrap spaced", {t(text)} }
+            }
+            for file in files {
+                p { class: "wrap spaced", b { "{file.name}: " } {t(format!("{} of {} texts are translated.", file.done, file.all))} }
+                for line in file.wrong {
+                    p { class: "note", {t(line)} }
+                }
+            }
+        }
     }
 }
 
@@ -128,10 +171,10 @@ fn Adapters() -> Element {
     let (date, count) = (makers.read().date.clone(), makers.read().count());
     rsx! {
         section { class: "panel",
-            h2 { "Makers of network adapters" }
-            p { "The list from IEEE of {date}, with {count} blocks of MAC addresses. It names who made the adapter of each device." }
+            h2 { {t("Makers of network adapters")} }
+            p { {t(format!("The list from IEEE of {date}, with {count} blocks of MAC addresses. It names who made the adapter of each device."))} }
             div { class: "field",
-                label { r#for: "maker-addresses", "Fetched from these addresses, one on each line" }
+                label { r#for: "maker-addresses", {t("Fetched from these addresses, one on each line")} }
                 for number in [filled()] {
                     textarea {
                         key: "{number}",
@@ -144,26 +187,26 @@ fn Adapters() -> Element {
                 }
             }
             if let Err(error) = &wanted {
-                p { class: "note error", "{error}" }
+                p { class: "note error", {t(error.to_string())} }
             }
             div { class: "row spaced",
-                button { disabled: !changed || wanted.is_err(), onclick: save, "Save addresses" }
-                button { disabled: !changed && used == SOURCES, onclick: default, "Back to the default addresses" }
+                button { disabled: !changed || wanted.is_err(), onclick: save, {t("Save addresses")} }
+                button { disabled: !changed && used == SOURCES, onclick: default, {t("Back to the default addresses")} }
             }
-            p { class: "muted", "Change them only if IEEE moves its list. Any address with a file in the same form works." }
+            p { class: "muted", {t("Change them only if IEEE moves its list. Any address with a file in the same form works.")} }
             if asking() {
                 div { class: "ask",
-                    p { "Fetch the newest list from the addresses above?" }
-                    p { "The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere." }
+                    p { {t("Fetch the newest list from the addresses above?")} }
+                    p { {t("The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere.")} }
                     div { class: "row",
-                        button { class: "primary", onclick: update, "Fetch it" }
-                        button { onclick: move |_| asking.set(false), "Cancel" }
+                        button { class: "primary", onclick: update, {t("Fetch it")} }
+                        button { onclick: move |_| asking.set(false), {t("Cancel")} }
                     }
                 }
             } else {
                 div { class: "row",
-                    button { disabled: busy() || changed, title: if changed { "Save the addresses first" }, onclick: move |_| asking.set(true), if busy() { "Fetching…" } else { "Update list…" } }
-                    button { onclick: move |_| app.open_guide("MAC ADDRESSES AND MAKERS"), "Open the guide" }
+                    button { disabled: busy() || changed, title: if changed { t("Save the addresses first") }, onclick: move |_| asking.set(true), if busy() { {t("Fetching…")} } else { {t("Update list…")} } }
+                    button { onclick: move |_| app.open_guide("MAC ADDRESSES AND MAKERS"), {t("Open the guide")} }
                 }
             }
         }
@@ -272,36 +315,36 @@ fn StartOver() -> Element {
     let cancel = move |_: MouseEvent| asking.set(None);
     rsx! {
         section { class: "panel",
-            h2 { "Start over" }
-            p { class: "muted", "Both ask first and make a backup, which you can restore or delete here." }
+            h2 { {t("Start over")} }
+            p { class: "muted", {t("Both ask first and make a backup, which you can restore or delete here.")} }
             div { class: "row",
                 button {
                     onclick: move |_| {
                         told.set(None);
                         asking.set(Some(Question::Settings));
                     },
-                    "Clear settings…"
+                    {t("Clear settings…")}
                 }
-                button { onclick: ask_scans, "Erase all scans…" }
+                button { onclick: ask_scans, {t("Erase all scans…")} }
             }
             if let Some(text) = told() {
-                p { class: "wrap spaced", "{text}" }
+                p { class: "wrap spaced", {t(text)} }
             }
             if !found.is_empty() {
-                h3 { "Backups" }
+                h3 { {t("Backups")} }
                 table {
                     Heads { sorting, names: &["Made", "Holds", "Size", "File", ""] }
                     tbody {
-                        for backup in sorting.apply(found, |b| vec![made(b), b.kind.title().into(), b.bytes.to_string(), b.path.display().to_string()]) {
+                        for backup in sorting.apply(found, |b| vec![made(b), t(b.kind.title()), b.bytes.to_string(), b.path.display().to_string()]) {
                             tr { key: "{backup.path.display()}",
                                 td { {made(&backup)} }
-                                td { {backup.kind.title()} }
+                                td { {t(backup.kind.title())} }
                                 td { {backup.size()} }
                                 td { class: "wrap", "{backup.path.display()}" }
                                 td {
                                     div { class: "row",
-                                        button { onclick: { let backup = backup.clone(); move |_| asking.set(Some(Question::Restore(backup.clone()))) }, "Restore…" }
-                                        button { class: "danger", onclick: move |_| asking.set(Some(Question::Delete(backup.clone()))), "Delete…" }
+                                        button { onclick: { let backup = backup.clone(); move |_| asking.set(Some(Question::Restore(backup.clone()))) }, {t("Restore…")} }
+                                        button { class: "danger", onclick: move |_| asking.set(Some(Question::Delete(backup.clone()))), {t("Delete…")} }
                                     }
                                 }
                             }
@@ -319,38 +362,38 @@ fn StartOver() -> Element {
                     onkeydown: move |e| if e.key() == Key::Escape { asking.set(None) },
                     match question {
                         Question::Settings => rsx! {
-                            h2 { "Clear all settings?" }
-                            p { "This removes {lost}. The program will look the way it did the first time you opened it. Schedules stop working, because they need their profiles." }
-                            p { "Your saved scans stay. If you are not sure, keep everything." }
+                            h2 { {t("Clear all settings?")} }
+                            p { {t(format!("This removes {lost}. The program will look the way it did the first time you opened it. Schedules stop working, because they need their profiles."))} }
+                            p { {t("Your saved scans stay. If you are not sure, keep everything.")} }
                             div { class: "row",
-                                button { class: "primary", onmounted: focus, onclick: cancel, "No, keep everything" }
-                                button { class: "danger", onclick: clear, "Yes, clear the settings" }
+                                button { class: "primary", onmounted: focus, onclick: cancel, {t("No, keep everything")} }
+                                button { class: "danger", onclick: clear, {t("Yes, clear the settings")} }
                             }
                         },
                         Question::Scans(lost) => rsx! {
-                            h2 { "Erase all saved scans?" }
-                            p { "This erases {lost}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with." }
-                            p { "Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything." }
+                            h2 { {t("Erase all saved scans?")} }
+                            p { {t(format!("This erases {lost}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with."))} }
+                            p { {t("Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything.")} }
                             div { class: "row",
-                                button { class: "primary", onmounted: focus, onclick: cancel, "No, keep everything" }
-                                button { class: "danger", onclick: erase, "Yes, erase them all" }
+                                button { class: "primary", onmounted: focus, onclick: cancel, {t("No, keep everything")} }
+                                button { class: "danger", onclick: erase, {t("Yes, erase them all")} }
                             }
                         },
                         Question::Restore(backup) => rsx! {
-                            h2 { "Restore this backup?" }
-                            p { "All your {backup.kind.title()} go back to how they were in {backup.name()}. The {backup.kind.title()} that you have now are replaced, and saved as another backup first." }
+                            h2 { {t("Restore this backup?")} }
+                            p { {t(format!("All your {0} go back to how they were in {1}. The {0} that you have now are replaced, and saved as another backup first.", backup.kind.title(), backup.name()))} }
                             div { class: "row",
-                                button { class: "primary", onmounted: focus, onclick: cancel, "No, change nothing" }
-                                button { class: "danger", onclick: move |_| restore(backup.clone()), "Yes, restore it" }
+                                button { class: "primary", onmounted: focus, onclick: cancel, {t("No, change nothing")} }
+                                button { class: "danger", onclick: move |_| restore(backup.clone()), {t("Yes, restore it")} }
                             }
                         },
                         Question::Delete(backup) => rsx! {
-                            h2 { "Delete this backup for good?" }
+                            h2 { {t("Delete this backup for good?")} }
                             p { class: "wrap", "{backup.path.display()}" }
-                            p { "It holds {backup.kind.title()}. Nobody can bring it back after this, and no other copy is made. What you see in the program now stays." }
+                            p { {t(format!("It holds {}. Nobody can bring it back after this, and no other copy is made. What you see in the program now stays.", backup.kind.title()))} }
                             div { class: "row",
-                                button { class: "primary", onmounted: focus, onclick: cancel, "No, keep it" }
-                                button { class: "danger", onclick: move |_| delete(backup.clone()), "Yes, delete it" }
+                                button { class: "primary", onmounted: focus, onclick: cancel, {t("No, keep it")} }
+                                button { class: "danger", onclick: move |_| delete(backup.clone()), {t("Yes, delete it")} }
                             }
                         },
                     }
@@ -411,13 +454,13 @@ fn PortLists() -> Element {
     };
     rsx! {
         section { id: "port-lists", class: "panel table",
-            h2 { "My port lists" }
-            p { class: "muted", "A list works for both TCP and UDP. Your lists come first under \"Ports to look for\" on the Scan page. The {LISTS.len()} lists that come with the program stay as they are." }
+            h2 { {t("My port lists")} }
+            p { class: "muted", {t(format!("A list works for both TCP and UDP. Your lists come first under \"Ports to look for\" on the Scan page. The {} lists that come with the program stay as they are.", LISTS.len()))} }
             if own.is_empty() {
-                p { "No lists of your own yet. Make one below." }
+                p { {t("No lists of your own yet. Make one below.")} }
             } else {
                 table {
-                    thead { tr { th { "Name" } th { "Ports" } th { "Other ports for UDP" } th { "" } } }
+                    thead { tr { th { {t("Name")} } th { {t("Ports")} } th { {t("Other ports for UDP")} } th { "" } } }
                     tbody {
                         for (list, ports) in own.clone() {
                             tr { key: "{list}",
@@ -426,8 +469,8 @@ fn PortLists() -> Element {
                                 td { class: "mono wrap", {shown(&ports.udp)} }
                                 td {
                                     div { class: "row",
-                                        button { onclick: { let list = list.clone(); move |_| fill((&list, typed(&ports.tcp), typed(&ports.udp))) }, "Change" }
-                                        button { class: "danger", onclick: move |_| { app.update_config(|c| c.remove_port_list(&list)); }, "Remove" }
+                                        button { onclick: { let list = list.clone(); move |_| fill((&list, typed(&ports.tcp), typed(&ports.udp))) }, {t("Change")} }
+                                        button { class: "danger", onclick: move |_| { app.update_config(|c| c.remove_port_list(&list)); }, {t("Remove")} }
                                     }
                                 }
                             }
@@ -436,8 +479,8 @@ fn PortLists() -> Element {
                 }
             }
             div { class: "row spaced",
-                button { disabled: own.is_empty(), onclick: export, "Export to a file" }
-                label { class: "file", "Import from a file: "
+                button { disabled: own.is_empty(), onclick: export, {t("Export to a file")} }
+                label { class: "file", {t("Import from a file")} ": "
                     input {
                         r#type: "file",
                         accept: ".json",
@@ -461,25 +504,25 @@ fn PortLists() -> Element {
             }
             if let Some((text, known)) = waiting() {
                 div { class: "ask",
-                    p { "You already have {known.join(\", \")}. Replace with the lists from the file?" }
+                    p { {t(format!("You already have {}. Replace with the lists from the file?", known.join(", ")))} }
                     div { class: "row",
-                        button { class: "danger", onclick: move |_| import(&text), "Replace" }
-                        button { onclick: move |_| waiting.set(None), "Cancel" }
+                        button { class: "danger", onclick: move |_| import(&text), {t("Replace")} }
+                        button { onclick: move |_| waiting.set(None), {t("Cancel")} }
                     }
                 }
             }
             if let Some(text) = told() {
-                p { class: "wrap", "{text}" }
+                p { class: "wrap", {t(text)} }
             }
         }
         section { class: "panel",
-            h2 { if exists { "Change a list" } else { "New list" } }
+            h2 { if exists { {t("Change a list")} } else { {t("New list")} } }
             for number in [filled()] {
                 div { key: "{number}",
-                    Text { label: "Name", value: name.peek().clone(), hint: "Such as: door cameras", oninput: move |v| name.set(v) }
+                    Text { label: t("Name"), value: name.peek().clone(), hint: t("Such as: door cameras"), oninput: move |v| name.set(v) }
                     div { class: "pair",
-                        Text { label: "Ports", value: tcp.peek().clone(), hint: "80,554,8000-8010", oninput: move |v| tcp.set(v) }
-                        Text { label: "Other ports for UDP (optional)", value: udp.peek().clone(), hint: "the same", oninput: move |v| udp.set(v) }
+                        Text { label: t("Ports"), value: tcp.peek().clone(), hint: "80,554,8000-8010", oninput: move |v| tcp.set(v) }
+                        Text { label: t("Other ports for UDP (optional)"), value: udp.peek().clone(), hint: t("the same"), oninput: move |v| udp.set(v) }
                     }
                 }
             }
@@ -493,11 +536,11 @@ fn PortLists() -> Element {
                             told.set(Some(format!("Saved \"{wanted}\".")));
                         }
                     },
-                    if exists { "Save changes" } else { "Save list" }
+                    if exists { {t("Save changes")} } else { {t("Save list")} }
                 }
-                button { onclick: move |_| fill(("", "", "")), "Empty the fields" }
+                button { onclick: move |_| fill(("", "", "")), {t("Empty the fields")} }
                 select {
-                    aria_label: "Start from a list that comes with the program",
+                    aria_label: t("Start from a list that comes with the program"),
                     onchange: move |e| if let Some(list) = LISTS.iter().find(|l| l.word == e.value()) {
                         // As numbers, so that single ports can be taken out.
                         let ports = |text, proto| PortSet::parse(text, proto).unwrap_or_default().to_string();
@@ -505,18 +548,18 @@ fn PortLists() -> Element {
                         let (tcp, udp) = (ports(list.ports(Proto::Tcp), Proto::Tcp), ports(list.ports(Proto::Udp), Proto::Udp));
                         fill((&kept, &tcp, if tcp == udp { "" } else { &udp }));
                     },
-                    option { value: "", selected: true, "Start from a ready-made list…" }
+                    option { value: "", selected: true, {t("Start from a ready-made list…")} }
                     for list in LISTS.iter().filter(|l| l.word != "none") {
-                        option { value: "{list.word}", "{list.title}" }
+                        option { value: "{list.word}", {t(list.title)} }
                     }
                 }
             }
             if let Some(error) = &wrong {
-                p { class: "note error spaced", "{error}" }
+                p { class: "note error spaced", {t(error.to_string())} }
             }
-            p { class: "muted spaced", "Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields." }
-            Pick { title: "TCP services", proto: Proto::Tcp, ports: tcp(), onchange: move |text| { tcp.set(text); filled += 1; } }
-            Pick { title: "UDP services, for \"Other ports for UDP\"", proto: Proto::Udp, ports: udp(), onchange: move |text| { udp.set(text); filled += 1; } }
+            p { class: "muted spaced", {t("Click a port to add it to the list, or to take it out again. Point at one to see what it is for. You can also type any other number in the fields.")} }
+            Pick { title: t("TCP services"), proto: Proto::Tcp, ports: tcp(), onchange: move |text| { tcp.set(text); filled += 1; } }
+            Pick { title: t("UDP services, for \"Other ports for UDP\""), proto: Proto::Udp, ports: udp(), onchange: move |text| { udp.set(text); filled += 1; } }
         }
     }
 }
@@ -526,8 +569,8 @@ fn typed(ports: &str) -> &str {
     if ports == "none" { "" } else { ports }
 }
 
-fn shown(ports: &str) -> &str {
-    if ports == "none" { "the same" } else { ports }
+fn shown(ports: &str) -> String {
+    if ports == "none" { t("the same") } else { ports.to_string() }
 }
 
 /// Every port the program knows a name for, to switch on and off.
@@ -549,7 +592,7 @@ fn Pick(title: String, proto: Proto, ports: String, onchange: EventHandler<Strin
                     key: "{port}",
                     class: if chosen { "small chosen" } else { "small" },
                     aria_pressed: "{chosen}",
-                    title: purpose(proto, port),
+                    title: purpose(proto, port).map(t),
                     disabled: set.is_none(),
                     onclick: {
                         let set = set.clone();

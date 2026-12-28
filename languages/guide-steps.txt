@@ -1,0 +1,20 @@
+HOW TO TRANSLATE THE GUIDE
+
+ 1. Make a copy of this file in the same folder, and name it after the code of your
+    language: pl.guide.txt for Polish. The words of the window are in another file,
+    pl.txt, made from template.txt.
+ 2. A line that begins with === starts a page of the guide. Leave that line as it is.
+ 3. The line below it is the title. Write the title in your language there.
+ 4. Then translate the text of the page. It can be as long as you want.
+ 5. Delete the pages that you do not translate, from the line with === to the next
+    one. The program shows those in English. An empty page shows in English too.
+ 6. Save the file as UTF-8, and press "Look for new files" under Settings.
+
+Good to know
+ - Commands, file names and everything after "harms-network-scanner" stay as they
+   are, because the command line only knows English.
+ - {ports} stands for the table of ports. The program fills it in with the words from
+   the other file.
+ - Everything is shown as plain text. Links and web code do nothing.
+ - Lines of up to 80 letters read best.
+ - What stands above the first === is not shown.
