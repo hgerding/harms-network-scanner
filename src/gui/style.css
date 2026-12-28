@@ -78,8 +78,11 @@ pre { font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere
 .veil { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 20px; }
 .dialog { background: var(--panel); border-radius: 9px; padding: 22px; max-width: 440px; }
 .dialog p { margin: 0 0 16px; }
-.dialog .name { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 14px; }
-.dialog .logo { width: 220px; margin: 20px auto; }
+.dialog .name { text-align: center; font-size: 22px; font-weight: 700; }
+.dialog .version { text-align: center; font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+.dialog .by { text-align: center; font-size: 11px; line-height: 1.5; color: var(--muted); margin-bottom: 18px; }
+.dialog .by a { color: var(--accent); }
+.dialog .logo { width: 220px; margin: 20px auto 12px; }
 .dialog .ends { display: flex; align-items: center; justify-content: space-between; }
 .dialog .ends .check { margin: 0; }
 .dialog .logo svg { display: block; width: 100%; }

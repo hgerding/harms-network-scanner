@@ -19,11 +19,11 @@ use harms_network_scanner_core::config::{Config, Paths};
 use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
-use harms_network_scanner_core::{DISPLAY_NAME, NOTICE, ScanSettings, net};
+use harms_network_scanner_core::{AUTHOR, COMPANY, COMPANY_SITE, DISPLAY_NAME, NOTICE, ScanSettings, VERSION, net};
 use tokio_util::sync::CancellationToken;
 use worker::{Live, Request};
 
-use crate::cli::USE_PAGE;
+use crate::cli::{ABOUT_PAGE, USE_PAGE};
 
 const REMEMBER_AFTER: Duration = Duration::from_millis(400);
 
@@ -342,6 +342,8 @@ fn Root() -> Element {
             footer {
                 "{NOTICE} "
                 button { class: "link", onclick: move |_| app.open_guide(USE_PAGE), "Responsible use" }
+                " · "
+                button { class: "link", onclick: move |_| app.open_guide(ABOUT_PAGE), "About" }
             }
         }
         if let Some(place) = (app.place)() {
@@ -410,12 +412,19 @@ fn Notice() -> Element {
         div { class: "veil",
             div { class: "dialog", role: "dialog", aria_modal: "true", aria_labelledby: "notice-title",
                 div { class: "name", "{DISPLAY_NAME}" }
+                div { class: "version", "Version {VERSION}" }
                 h2 { id: "notice-title", "Before you scan" }
                 p { "{NOTICE}" }
                 div {
                     class: "logo",
                     aria_hidden: "true",
                     dangerous_inner_html: include_str!("../../logo/logo.svg"),
+                }
+                div { class: "by",
+                    div { "{AUTHOR}" }
+                    div { "{COMPANY}" }
+                    div { "Managed IT services provider (MSP)" }
+                    a { href: COMPANY_SITE, "www.hstone.com" }
                 }
                 div { class: "ends",
                     // Not a label: a click on the words, such as to copy them, must not tick the box.

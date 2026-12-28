@@ -1,11 +1,11 @@
 use dioxus::prelude::*;
 use harms_network_scanner_core::runner::blocking;
-use harms_network_scanner_core::{net, report};
+use harms_network_scanner_core::{COMPANY_SITE, DISPLAY_NAME, VERSION, net, report};
 
 use super::history::local;
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
-use crate::cli::{PORT_PAGE, PORT_REGISTRY, SYN_PAGE};
+use crate::cli::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE};
 
 /// Names the profiles and port lists with a mistake in the settings file.
 #[component]
@@ -274,9 +274,15 @@ pub fn Guide() -> Element {
                     if *title == PORT_PAGE {
                         a { class: "button primary push", href: PORT_REGISTRY, "Open the official list" }
                     }
+                    if *title == ABOUT_PAGE {
+                        a { class: "button primary push", href: COMPANY_SITE, "www.hstone.com" }
+                    }
                     if *title == SYN_PAGE {
                         a { class: "button primary push", href: net::NPCAP_SITE, "Get Npcap" }
                     }
+                }
+                if *title == ABOUT_PAGE {
+                    p { "{DISPLAY_NAME} {VERSION}" }
                 }
                 pre { {text.trim_matches('\n')} }
             }

@@ -767,10 +767,29 @@ the same license. The full terms are in the file LICENSE.
 
 ABOUT THIS PROGRAM
 
-Every feature is included for everyone. Nothing is locked behind a payment, and
-nothing ever will be. If the program saves you time and you would like to say
-thanks, donations are welcome, but you never have to. A link for them will
-follow here.
+By Harm Gerding, Hearthstone Consulting and Development Ltd., a managed IT
+services provider (MSP) in Edmonton, Alberta, Canada.
+
+Why this program exists
+I have used open source software for many years and I promote it whenever I can,
+but I never had the chance to contribute the way I wanted to. This program is my
+contribution to the community.
+
+At our company we work with Windows, Linux, OpenBSD and occasionally Mac.
+
+The company
+We look after computers and networks for businesses: networking, VPN, mail and web
+servers, desktop support, data backup, protection against viruses and spam,
+security alarms and video surveillance. We work mainly in the Edmonton area, and
+give remote and on-site support across Canada.
+
+Support and work
+The program is free. Every feature is included for everyone, nothing is locked
+behind a payment, and nothing ever will be. Donations are welcome but never
+expected; a link for them will follow here. If you need help with your network or
+IT, we are also available for work:
+
+  https://www.hstone.com/
 
 
 LIMITS

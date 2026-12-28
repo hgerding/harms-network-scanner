@@ -974,6 +974,8 @@ pub const PORT_PAGE: &str = "WELL-KNOWN PORTS";
 pub const SYN_PAGE: &str = "SYN SCAN";
 #[cfg(feature = "gui")]
 pub const USE_PAGE: &str = "RESPONSIBLE USE";
+#[cfg(feature = "gui")]
+pub const ABOUT_PAGE: &str = "ABOUT THIS PROGRAM";
 
 /// What a port is for in plain words, from the table in the guide.
 #[cfg(any(feature = "gui", test))]
