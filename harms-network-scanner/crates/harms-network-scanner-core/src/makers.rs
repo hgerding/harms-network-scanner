@@ -12,13 +12,12 @@ use crate::{Error, Result, invalid};
 const BUILT_IN: &str = include_str!("../data/makers.txt");
 const FILE: &str = "makers.txt";
 /// The registries for large, medium and small blocks, and an older one for small blocks.
-const SOURCES: [&str; 4] = [
+pub const SOURCES: [&str; 4] = [
     "https://standards-oui.ieee.org/oui/oui.csv",
     "https://standards-oui.ieee.org/oui28/mam.csv",
     "https://standards-oui.ieee.org/oui36/oui36.csv",
     "https://standards-oui.ieee.org/iab/iab.csv",
 ];
-pub const SOURCE_NAME: &str = "standards-oui.ieee.org";
 /// A list with fewer blocks than this is cut off or something else altogether.
 const FEWEST: usize = 40_000;
 /// IEEE itself appears as the owner of blocks that it shares out in smaller parts.
@@ -92,11 +91,13 @@ impl Makers {
         }
     }
 
-    /// Fetches the newest list from IEEE and keeps it in the folder.
-    pub fn update(folder: &Path, today: &str) -> Result<Self> {
+    /// Fetches the newest list from these addresses and keeps it in the folder.
+    pub fn update(folder: &Path, today: &str, from: &[String]) -> Result<Self> {
         let mut blocks = BTreeMap::new();
-        for source in SOURCES {
-            read_csv(&download(source)?, &mut blocks)?;
+        for address in from {
+            read_csv(&download(address)?, &mut blocks).map_err(|_| {
+                invalid(format!("{address} is not a list like those from IEEE, so the old one stays in use"))
+            })?;
         }
         Self { date: today.to_string(), blocks }.keep(folder)
     }
@@ -119,6 +120,16 @@ impl Makers {
         std::fs::rename(&draft, folder.join(FILE))?;
         Ok(new)
     }
+}
+
+/// Where to fetch the list: what the person typed, with spaces or line ends between the addresses, or
+/// IEEE's own addresses when nothing is typed.
+pub fn addresses(typed: &str) -> Result<Vec<String>> {
+    let found: Vec<String> = typed.split_whitespace().map(String::from).collect();
+    if let Some(wrong) = found.iter().find(|a| a.strip_prefix("https://").is_none_or(|rest| !rest.contains('.'))) {
+        return Err(invalid(format!("\"{wrong}\" is not an address that begins with https://")));
+    }
+    Ok(if found.is_empty() { SOURCES.map(String::from).to_vec() } else { found })
 }
 
 fn is_digit(c: char) -> bool {
@@ -168,9 +179,12 @@ fn download(address: &str) -> Result<String> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         curl.creation_flags(CREATE_NO_WINDOW);
     }
-    let options = ["--disable", "--fail", "--silent", "--show-error", "--proto", "=https", "--max-time", "120"];
+    let options = ["--disable", "--globoff", "--fail", "--silent", "--show-error", "--max-time", "120"];
+    // Follows an address that has moved, but never to an unencrypted one.
+    let moved = ["--proto", "=https", "--proto-redir", "=https", "--location", "--max-redirs", "5"];
     let output = curl
         .args(options)
+        .args(moved)
         .args(["--max-filesize", "30000000", address])
         .stdin(Stdio::null())
         .output()
@@ -209,6 +223,16 @@ mod tests {
         assert_eq!(makers.of("00:50:c2:ff:ff:ff"), "unknown maker");
         assert_eq!(makers.of("12"), "not a MAC address");
         assert_eq!(Makers::read(&makers.write()).unwrap().blocks, makers.blocks);
+    }
+
+    #[test]
+    fn addresses_are_the_ones_of_ieee_until_somebody_types_others() {
+        assert_eq!(addresses(" \n").unwrap(), SOURCES);
+        let own = "https://example.org/a.csv\n  https://example.org/b.csv?x=[1]\n";
+        assert_eq!(addresses(own).unwrap(), ["https://example.org/a.csv", "https://example.org/b.csv?x=[1]"]);
+        for wrong in ["http://example.org/a.csv", "--output", "https://", "https://example.org file"] {
+            assert!(addresses(wrong).is_err(), "{wrong}");
+        }
     }
 
     #[test]

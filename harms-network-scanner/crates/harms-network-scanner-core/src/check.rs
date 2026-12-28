@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use crate::makers;
 use crate::ports::PortSet;
 use crate::target::TargetSpec;
 use crate::{Error, Proto, Result, ScanSettings};
@@ -405,6 +406,7 @@ const OWN: &[&str] = &[
     "notice_dismissed",
     "only_open",
     "hide_makers",
+    "maker_addresses",
     "start_fresh",
     "include_gateway",
     "last_profile",
@@ -438,6 +440,9 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
             "notice_dismissed" => yes_no(value, &mut s.notice_dismissed),
             "only_open" => yes_no(value, &mut s.only_open),
             "hide_makers" => yes_no(value, &mut s.hide_makers),
+            "maker_addresses" => meaning(value, &mut s.maker_addresses, "addresses that begin with https://", |text| {
+                makers::addresses(text).map(|_| ())
+            }),
             "start_fresh" => yes_no(value, &mut s.start_fresh),
             "include_gateway" => yes_no(value, &mut s.include_gateway),
             "last_profile" => text(value, &mut s.last_profile),

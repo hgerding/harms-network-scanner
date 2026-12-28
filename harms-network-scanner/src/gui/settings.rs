@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use harms_network_scanner_core::backups::{self, Backup, Kind};
 use harms_network_scanner_core::config::Config;
-use harms_network_scanner_core::makers::{Makers, SOURCE_NAME};
+use harms_network_scanner_core::makers::{Makers, SOURCES, addresses};
 use harms_network_scanner_core::ports::{LISTS, PortSet};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::{DISPLAY_NAME, DONATE, Error, Proto, TERMS, report, services};
@@ -79,13 +79,33 @@ fn Adapters() -> Element {
     let mut makers = app.makers;
     let mut asking = use_signal(|| false);
     let mut busy = use_signal(|| false);
+    let now = |config: &Config| addresses(&config.maker_addresses).unwrap_or_default().join("\n");
+    let mut typed = use_signal(|| now(&app.config.peek()));
+    // Goes up when the field is filled in rather than typed in, which makes a new one.
+    let mut filled = use_signal(|| 0u32);
+    let used = addresses(&app.config.read().maker_addresses).unwrap_or_default();
+    let wanted = addresses(&typed.read());
+    let changed = wanted.as_ref().map_or(true, |wanted| *wanted != used);
+    let save = move |_| {
+        if app.update_config(|c| c.set_maker_addresses(&typed.peek())) {
+            typed.set(now(&app.config.peek()));
+            filled += 1;
+        }
+    };
+    let default = move |_| {
+        if app.update_config(|c| c.set_maker_addresses("")) {
+            typed.set(SOURCES.join("\n"));
+            filled += 1;
+        }
+    };
+    let from = used.clone();
     let update = move |_| {
-        let folder = services.paths.data_folder().to_path_buf();
+        let (folder, from) = (services.paths.data_folder().to_path_buf(), from.clone());
         async move {
             asking.set(false);
             busy.set(true);
             let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-            match blocking(move || Makers::update(&folder, &today)).await {
+            match blocking(move || Makers::update(&folder, &today, &from)).await {
                 Ok(new) => makers.set(new),
                 Err(error) => app.report(error),
             }
@@ -97,9 +117,31 @@ fn Adapters() -> Element {
         section { class: "panel",
             h2 { "Makers of network adapters" }
             p { "The list from IEEE of {date}, with {count} blocks of MAC addresses. It names who made the adapter of each device." }
+            div { class: "field",
+                label { r#for: "maker-addresses", "Fetched from these addresses, one on each line" }
+                for number in [filled()] {
+                    textarea {
+                        key: "{number}",
+                        id: "maker-addresses",
+                        rows: "5",
+                        initial_value: "{typed.peek()}",
+                        spellcheck: "false",
+                        oninput: move |e| typed.set(e.value()),
+                    }
+                }
+            }
+            if let Err(error) = &wanted {
+                p { class: "note error", "{error}" }
+            }
+            div { class: "row spaced",
+                button { disabled: !changed || wanted.is_err(), onclick: save, "Save addresses" }
+                button { disabled: !changed && used == SOURCES, onclick: default, "Back to the default addresses" }
+            }
+            p { class: "muted", "Change them only if IEEE moves its list. Any address with a file in the same form works." }
             if asking() {
                 div { class: "ask",
-                    p { "Fetch the newest list from {SOURCE_NAME}? It is about 5 MB. Your own addresses are not sent anywhere." }
+                    p { "Fetch the newest list from the addresses above?" }
+                    p { "The files from IEEE are about 5 MB together. The MAC addresses of your devices are not sent anywhere." }
                     div { class: "row",
                         button { class: "primary", onclick: update, "Fetch it" }
                         button { onclick: move |_| asking.set(false), "Cancel" }
@@ -107,7 +149,7 @@ fn Adapters() -> Element {
                 }
             } else {
                 div { class: "row",
-                    button { disabled: busy(), onclick: move |_| asking.set(true), if busy() { "Fetching…" } else { "Update list…" } }
+                    button { disabled: busy() || changed, title: if changed { "Save the addresses first" }, onclick: move |_| asking.set(true), if busy() { "Fetching…" } else { "Update list…" } }
                     button { onclick: move |_| app.open_guide("MAC ADDRESSES AND MAKERS"), "Open the guide" }
                 }
             }

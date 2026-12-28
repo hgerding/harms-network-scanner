@@ -10,7 +10,7 @@ use toml::de::{DeTable, DeValue};
 use crate::check::{self, Aside, Broken, Document, Entry, PORT_LISTS, PROFILES, Raw, Report, VERSION, VERSION_FIELD};
 use crate::ports::{LISTS, PortSet};
 use crate::report::count;
-use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, invalid};
+use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, invalid, makers};
 
 /// Overrides both folders below, for portable use and for tests.
 pub const FOLDER_VARIABLE: &str = "HARMS_NETWORK_SCANNER_DIR";
@@ -74,6 +74,9 @@ pub struct Config {
     pub only_open: bool,
     /// Leave out the MAC addresses and who made the adapter.
     pub hide_makers: bool,
+    /// Where the list of adapter makers is fetched, or nothing for the addresses of IEEE.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub maker_addresses: String,
     /// Open the window with the defaults instead of the last setup.
     pub start_fresh: bool,
     /// Leave the "Leave out" field empty in a new setup, instead of filling in the gateway.
@@ -196,6 +199,13 @@ impl Config {
             count(self.profiles.len(), "profile", "profiles"),
             count(self.port_lists.len(), "port list of your own", "port lists of your own")
         )
+    }
+
+    /// Nothing, or the addresses of IEEE, goes back to the default.
+    pub fn set_maker_addresses(&mut self, typed: &str) -> Result<()> {
+        let addresses = makers::addresses(typed)?;
+        self.maker_addresses = if addresses == makers::SOURCES { String::new() } else { addresses.join(" ") };
+        Ok(())
     }
 
     pub fn profile(&self, name: &str) -> Result<&ScanSettings> {
@@ -422,6 +432,20 @@ mod tests {
         let list = backups::list(&Paths::find(Some(&folder)).unwrap()).unwrap();
         assert_eq!(list.len(), 2, "{list:?}");
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn own_addresses_for_the_makers_are_kept_until_the_default_is_back() {
+        let mut config = Config::default();
+        config.set_maker_addresses("https://example.org/a.csv\nhttps://example.org/b.csv").unwrap();
+        assert!(config.set_maker_addresses("ftp://example.org").is_err());
+        let (read, report) = check::settings_from(&document(&config.to_text().unwrap()));
+        assert!(report.is_clean() && read == config, "{report:?}");
+        assert_eq!(makers::addresses(&read.maker_addresses).unwrap().len(), 2);
+        config.set_maker_addresses(&makers::SOURCES.join("\n")).unwrap();
+        assert!(config == Config::default() && !config.to_text().unwrap().contains("maker_addresses"));
+        let (read, report) = check::settings_from(&document("maker_addresses = \"example\""));
+        assert!(read.maker_addresses.is_empty() && report.lines()[0].contains("https://"), "{report:?}");
     }
 
     #[test]

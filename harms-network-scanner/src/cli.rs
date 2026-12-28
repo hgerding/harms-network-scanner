@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Args as ClapArgs, CommandFactory, Parser, Subcommand, ValueEnum};
 use harms_network_scanner_core::backups::{self, Kind};
 use harms_network_scanner_core::config::{Config, Paths};
-use harms_network_scanner_core::makers::Makers;
+use harms_network_scanner_core::makers::{Makers, addresses};
 use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
 use harms_network_scanner_core::store::Store;
@@ -19,7 +19,6 @@ use harms_network_scanner_core::{
 };
 use tokio_util::sync::CancellationToken;
 
-#[cfg(any(feature = "gui", test))]
 use harms_network_scanner_core::Proto;
 
 pub const GUIDE: &str = include_str!("../GUIDE.md");
@@ -179,7 +178,7 @@ pub enum PortsCommand {
 pub enum MakersCommand {
     /// Who made the adapter with this MAC address, or the age of the list
     Show { mac: Option<String> },
-    /// Fetch the newest list from IEEE
+    /// Fetch the newest list from IEEE, or from the addresses in the settings
     Update,
     /// Read the list from CSV files that you downloaded from IEEE
     Import {
@@ -516,7 +515,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         Command::Clear(command) => clear(command, paths, store)?,
         Command::Backup(command) => backup(command, paths, store)?,
         Command::Ports(command) => port_lists(command, paths)?,
-        Command::Makers(command) => makers(command, paths.data_folder())?,
+        Command::Makers(command) => makers(command, paths)?,
         Command::Schedule(command) => return schedule(command, paths, &store()?).await,
         Command::Guide { topic } => print(&guide(&topic.join(" "))?)?,
         Command::Gui => unreachable!("handled before the command line starts"),
@@ -590,12 +589,13 @@ fn progress(quiet: bool) -> impl FnMut(&ScanEvent) {
     }
 }
 
-fn makers(command: MakersCommand, folder: &Path) -> Result<()> {
+fn makers(command: MakersCommand, paths: &Paths) -> Result<()> {
+    let folder = paths.data_folder();
     let today = chrono::Local::now().format("%Y-%m-%d").to_string();
     let new = match command {
         MakersCommand::Show { mac: Some(mac) } => return print(&format!("{}\n", Makers::load(folder).of(&mac))),
         MakersCommand::Show { mac: None } => Makers::load(folder),
-        MakersCommand::Update => Makers::update(folder, &today)?,
+        MakersCommand::Update => Makers::update(folder, &today, &addresses(&saved(paths)?.maker_addresses)?)?,
         MakersCommand::Import { files } => Makers::import(folder, &today, &files)?,
     };
     print(&format!("List of {} from IEEE with {} blocks of addresses\n", new.date, new.count()))
@@ -970,7 +970,7 @@ pub const PORT_PAGE: &str = "WELL-KNOWN PORTS";
 /// The topic of the guide that is about SYN scans.
 #[cfg(feature = "gui")]
 pub const SYN_PAGE: &str = "SYN SCAN";
-#[cfg(any(feature = "gui", test))]
+#[cfg(feature = "gui")]
 pub const USE_PAGE: &str = "RESPONSIBLE USE";
 
 /// What a port is for in plain words, from the table in the guide.

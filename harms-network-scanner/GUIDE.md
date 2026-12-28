@@ -118,8 +118,13 @@ your addresses are not sent anywhere.
 
 Updating the list
 On the Settings page, press "Update list". The program asks first, and then
-downloads the newest list from standards-oui.ieee.org. It never does so by
-itself. The new list is checked before it replaces the old one.
+downloads the newest list. It never does so by itself. The new list is checked
+before it replaces the old one.
+
+The box above the button shows the addresses it downloads from. If IEEE ever
+moves its files, change the addresses there, one on each line, and press "Save
+addresses". "Back to the default addresses" undoes that. They have to begin with
+https://, and "makers update" on the command line uses them too.
 
 Without internet, download these files on another computer and read them
 with "makers import". What a file does not mention stays as it was.
@@ -127,13 +132,14 @@ with "makers import". What a file does not mention stays as it was.
   https://standards-oui.ieee.org/oui/oui.csv
   https://standards-oui.ieee.org/oui28/mam.csv
   https://standards-oui.ieee.org/oui36/oui36.csv
+  https://standards-oui.ieee.org/iab/iab.csv
 
 On the command line:
 
   harms-network-scanner makers show
   harms-network-scanner makers show b8:27:eb:12:34:56
   harms-network-scanner makers update
-  harms-network-scanner makers import oui.csv mam.csv oui36.csv
+  harms-network-scanner makers import oui.csv mam.csv oui36.csv iab.csv
 
 
 KIND OF DEVICE
