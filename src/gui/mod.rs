@@ -359,6 +359,7 @@ fn Notice() -> Element {
     rsx! {
         div { class: "veil",
             div { class: "dialog", role: "dialog", aria_modal: "true", aria_labelledby: "notice-title",
+                div { class: "name", "{DISPLAY_NAME}" }
                 h2 { id: "notice-title", "Before you scan" }
                 p { "{NOTICE}" }
                 label { class: "check",
@@ -381,6 +382,11 @@ fn Notice() -> Element {
                         }
                     },
                     "OK"
+                }
+                div {
+                    class: "logo",
+                    aria_hidden: "true",
+                    dangerous_inner_html: include_str!("../../logo/logo.svg"),
                 }
             }
         }
