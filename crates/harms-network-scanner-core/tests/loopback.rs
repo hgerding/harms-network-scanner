@@ -89,7 +89,8 @@ async fn stopping_is_quick_and_keeps_what_was_found() {
     let stopped_at = Arc::new(Mutex::new(None));
     let (token, when) = (cancel.clone(), stopped_at.clone());
     let finished = runner::run(&store, &wanted, None, "test", cancel, move |event| {
-        if matches!(event, ScanEvent::Open { .. }) {
+        // Another test's port can be open too, right next to this one, and be found first.
+        if matches!(event, ScanEvent::Open { port, .. } if port.start == open) {
             when.lock().unwrap().get_or_insert_with(Instant::now);
             token.cancel();
         }
