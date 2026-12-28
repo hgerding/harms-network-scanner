@@ -1,0 +1,59 @@
+name: Scanner on Linux
+
+# Only for the separate project in harms-network-scanner/. Runs when the Linux package changes, or by hand.
+on:
+  push:
+    paths:
+      - ".github/workflows/scanner-linux.yml"
+      - "harms-network-scanner/linux/**"
+      - "harms-network-scanner/src/main.rs"
+      - "harms-network-scanner/src/window.rs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scanner-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    # An older system, so that the package also starts on Linux systems that are not the newest.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: harms-network-scanner
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev xvfb xdotool
+      - run: cargo test --release --no-default-features --locked
+      - run: sh linux/make-package.sh
+      - name: Without WebKit, typed commands work and the window says what is missing
+        run: |
+          package="$PWD/target/harms-network-scanner-linux"
+          for system in debian:12 fedora:latest; do
+            docker run --rm -v "$package:/scanner:ro" "$system" /scanner/harms-network-scanner --data-dir /tmp/d scan 127.0.0.1 -p 1 -q
+            if docker run --rm -v "$package:/scanner:ro" "$system" /scanner/harms-network-scanner 2> said.txt; then exit 1; fi
+            cat said.txt
+            grep "needs WebKit" said.txt
+            grep -E "sudo (apt|dnf) install" said.txt
+          done
+      - name: The command it shows is enough for the window
+        run: |
+          package="$PWD/target/harms-network-scanner-linux"
+          docker run --rm -v "$package:/scanner:ro" debian:12 sh -c \
+            'apt-get update -qq && apt-get install -y -qq libwebkit2gtk-4.1-0 libxdo3 > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
+          docker run --rm -v "$package:/scanner:ro" fedora:latest sh -c \
+            'dnf install -y -q webkit2gtk4.1 libxdo > /dev/null 2>&1 && /scanner/harms-network-scanner-window --version'
+      - name: The small program opens the window
+        run: |
+          xvfb-run -a sh -c 'target/harms-network-scanner-linux/harms-network-scanner --data-dir /tmp/w & sleep 12; xdotool search --name "Harms Network Scanner"'
+          pkill -f harms-network-scanner-window || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harms-network-scanner-linux
+          path: harms-network-scanner/target/harms-network-scanner-linux-*.tar.gz
+          retention-days: 30

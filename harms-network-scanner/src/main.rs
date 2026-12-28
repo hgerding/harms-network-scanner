@@ -3,6 +3,8 @@
 mod cli;
 #[cfg(feature = "gui")]
 mod gui;
+#[cfg(all(target_os = "linux", not(feature = "gui")))]
+mod window;
 
 use std::process::ExitCode;
 
@@ -14,7 +16,7 @@ fn main() -> ExitCode {
         Some(cli::Command::Gui) => true,
         // A double-click passes no arguments. `--cli` says a terminal is meant, instead of guessing
         // from whether one is attached.
-        None => cfg!(feature = "gui") && !args.cli,
+        None => has_window() && !args.cli,
         Some(_) => false,
     };
     if window_wanted {
@@ -52,6 +54,17 @@ fn open_window(args: cli::Args) -> ExitCode {
 
 #[cfg(not(feature = "gui"))]
 fn open_window(_: cli::Args) -> ExitCode {
+    #[cfg(target_os = "linux")]
+    if let Some(program) = window::program() {
+        return window::open(&program);
+    }
     eprintln!("error: this build has no window; build with the gui feature, or see --help");
     ExitCode::from(2)
+}
+
+fn has_window() -> bool {
+    #[cfg(all(target_os = "linux", not(feature = "gui")))]
+    return window::program().is_some();
+    #[cfg(not(all(target_os = "linux", not(feature = "gui"))))]
+    cfg!(feature = "gui")
 }

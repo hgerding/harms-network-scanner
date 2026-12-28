@@ -52,9 +52,26 @@ For Debian and Ubuntu; other systems have the same packages under similar names.
    cargo build --release
    ```
 
-The finished program is `target/release/harms-network-scanner`. The window works on Linux too, with
-the three libraries on the second line. For a server without a screen leave them out and compile only
-the command line: `cargo build --release --no-default-features`.
+The finished program is `target/release/harms-network-scanner`. It contains the window, and Linux starts
+it only where WebKit is installed, also for typed commands.
+
+For a server without a screen, compile only the command line. It needs none of the three libraries on the
+second line, neither to compile nor to run:
+
+```
+cargo build --release --no-default-features
+```
+
+To give the program to other Linux computers, make a package instead:
+
+```
+sh linux/make-package.sh
+```
+
+The package is `target/harms-network-scanner-linux-x86_64.tar.gz`, or with the name of another processor.
+Unpack it anywhere and start `harms-network-scanner` in it. Keep the two programs in it together. Typed
+commands work without WebKit. Where WebKit is missing for the window, the program says so and shows the
+command that installs it. The other computer needs a Linux that is about as new as yours, or newer.
 
 ## Compile it on a Mac
 
