@@ -23,6 +23,27 @@ An open port is not a fault by itself, and a scan without findings does not
 mean that a network is safe.
 
 
+IF YOU FIND SOMETHING STRANGE
+
+Stay calm. A result is not necessarily dangerous, and there is usually an
+ordinary explanation: a new phone, a television, a printer with its own web
+page, a program that updates itself, or a guess of this program that is wrong.
+
+Take the time to find out what it is before you act. Do not wipe a computer or
+delete data because of a scan. That can destroy something you need, and also
+what would have explained the finding.
+
+  - Look at the name, the maker and the kind of device. Then go through what you
+    own: televisions, cameras, speakers and lamps are on the network too.
+  - Look up the port number and the name of the program that uses it.
+  - Compare with an earlier scan to see what changed, and when.
+  - Ask the people who use the network, or whoever looks after it.
+
+If you still cannot explain it and it worries you, disconnect the device from
+the network and leave it as it is. Then ask somebody who knows about it. At
+work, tell the IT or security department first and leave the device to them.
+
+
 START
 
 Run the program without arguments, or double-click it, to open the window.
@@ -712,6 +733,11 @@ scan. Written permission is best.
 Like most network tools it can also be misused. What makes it useful, finding
 every device and every open port, cannot be separated from that. The program
 therefore leaves the choice, and the responsibility, to you.
+
+At work, scanning is usually allowed only for the people whose job it is. In
+most company networks everybody else must not do it, even with good intentions.
+If it is not your job, ask the IT or security department first, and get the
+permission in writing.
 
 Scanning without permission may be against the law, or against the rules of
 your employer or your internet provider. A scan can also set off alarms, get
