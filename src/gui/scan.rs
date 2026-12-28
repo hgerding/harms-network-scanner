@@ -216,7 +216,7 @@ fn Profile(ready: bool) -> Element {
 #[component]
 fn Targets() -> Element {
     let app: App = use_context();
-    let mut form = app.form;
+    let (mut form, mut refilled) = (app.form, app.refilled);
     let mut help = use_signal(|| false);
     // The field belongs to the person typing, so emptying it means making a new one.
     let mut emptied = use_signal(|| 0u32);
@@ -224,6 +224,9 @@ fn Targets() -> Element {
     let empty = form.read().targets.is_empty();
     let mut looking = use_signal(|| false);
     let mut outcome = use_signal(|| None::<String>);
+    // The setup that the found devices changed: targets, adapter and what to leave out.
+    let mut before = use_signal(|| None::<(String, String, String)>);
+    let mut filled_in = use_signal(String::new);
     let find_ipv6 = move |_| async move {
         looking.set(true);
         outcome.set(None);
@@ -238,21 +241,19 @@ fn Targets() -> Element {
                 outcome.set(Some(format!("No IPv6 device answered on \"{adapter}\".")));
             }
             Ok((adapter, devices)) => {
-                let old = form.peek().targets.clone();
-                let mut lines: Vec<String> = old.lines().map(|l| l.trim().to_string()).collect();
-                lines.retain(|line| !line.is_empty());
-                let there: Vec<IpAddr> = old
-                    .split([',', ';'])
-                    .flat_map(str::split_whitespace)
-                    .filter_map(|word| word.parse().ok())
-                    .collect();
-                lines.extend(devices.iter().filter(|ip| !there.contains(&IpAddr::V6(**ip))).map(ToString::to_string));
-                form.write().targets = lines.join("\n");
+                let list: Vec<String> = devices.iter().map(ToString::to_string).collect();
+                let old = std::mem::replace(&mut form.write().targets, list.join("\n"));
+                // Asked twice in a row, the ones to put back are still those from before.
+                if !old.trim().is_empty() && old != *filled_in.peek() {
+                    let now = form.peek();
+                    before.set(Some((old, now.interface.clone(), now.exclude.clone())));
+                }
+                filled_in.set(form.peek().targets.clone());
                 emptied += 1;
                 // Addresses of the local network only mean something together with their adapter.
                 app.choose_adapter(&adapter);
                 let devices = report::count(devices.len(), "IPv6 device", "IPv6 devices");
-                outcome.set(Some(format!("Found {devices} on \"{adapter}\". They are in the list above.")));
+                outcome.set(Some(format!("Found {devices} on \"{adapter}\". Only these will be scanned.")));
             }
             Err(error) => app.report(error),
         }
@@ -275,6 +276,8 @@ fn Targets() -> Element {
                 onclick: move |_| {
                     form.write().targets.clear();
                     emptied += 1;
+                    before.set(None);
+                    outcome.set(None);
                 },
                 "Clear"
             }
@@ -287,7 +290,7 @@ fn Targets() -> Element {
                 p { code { "192.168.1.10-20" } "a part of it, from .10 to .20" }
                 p { code { "192.168.1.10" } "one device" }
                 p { code { "printer.local" } "one device by name" }
-                p { "The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. \"Find IPv6 devices\" adds the devices nearby that have an IPv6 address." }
+                p { "The number after the slash is the size of the network. Most home and office networks use /24. The Adapters page can fill in your own network. \"Find IPv6 devices\" fills in the devices nearby that have an IPv6 address, in place of what is there." }
                 button { class: "small", onclick: move |_| app.open_guide("TARGETS"), "Open the guide" }
             }
         }
@@ -306,12 +309,30 @@ fn Targets() -> Element {
                 button {
                     class: "small",
                     disabled: looking(),
-                    title: "Asks the devices on your own network to show themselves over IPv6 and adds them here",
+                    title: "Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there",
                     onclick: find_ipv6,
                     if looking() { "Looking…" } else { "Find IPv6 devices" }
                 }
                 if let Some(text) = outcome() {
                     span { class: "muted", role: "status", "{text}" }
+                }
+                if let Some((targets, adapter, exclude)) = before() {
+                    button {
+                        class: "small",
+                        title: "{targets}",
+                        onclick: move |_| {
+                            form.with_mut(|form| {
+                                form.targets.clone_from(&targets);
+                                form.interface.clone_from(&adapter);
+                                form.exclude.clone_from(&exclude);
+                            });
+                            emptied += 1;
+                            refilled += 1;
+                            before.set(None);
+                            outcome.set(None);
+                        },
+                        "Put the earlier targets back"
+                    }
                 }
             }
         }

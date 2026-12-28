@@ -105,9 +105,10 @@ IPV6
 Besides an address such as 192.168.1.20 most devices also have IPv6 addresses.
 An IPv6 network is far too big to try every address: that would take longer than
 a lifetime. "Find IPv6 devices" on the Scan page asks everybody on your own
-network at once instead, and adds one address of each device that answers to
-what will be scanned. It takes a few seconds. The adapter it used is chosen
-under "Send from", because these addresses need that.
+network at once instead, and fills in one address of each device that answers.
+They take the place of the targets that were there, so only these devices are
+scanned; "Put the earlier targets back" undoes that. It takes a few seconds. The
+adapter it used is chosen under "Send from", because these addresses need that.
 
   harms-network-scanner find-ipv6
   harms-network-scanner find-ipv6 -i Wi-Fi
@@ -116,7 +117,7 @@ lists all their IPv6 addresses, with the MAC address of each.
 
 It may miss devices. Windows computers, for example, ignore a question that is
 sent to everybody unless they have a service that answers it, and some Wi-Fi
-networks do not pass it on. Scan the normal range as well to be complete.
+networks do not pass it on. Do a second scan of the normal range to be complete.
 
 You can also type an IPv6 address that you know. On your own network the program
 asks for it by Neighbor Discovery, which is to IPv6 what ARP is to IPv4: a
