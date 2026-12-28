@@ -1,9 +1,9 @@
 name: Scanner on Windows
 
-# Only for the separate project in harms-network-scanner/.
+# Not for the other two projects in this repository.
 on:
   push:
-    paths: ["harms-network-scanner/**", ".github/workflows/scanner-windows.yml"]
+    paths: ["**", "!harms-network-scanner-learn/**", "!harms-network-scanner-windows-gui-only/**", "!.github/**", ".github/workflows/scanner-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 40
     defaults:
       run:
-        working-directory: harms-network-scanner
         shell: bash
     steps:
       - uses: actions/checkout@v4
@@ -83,5 +82,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: harms-network-scanner-windows
-          path: harms-network-scanner/target/release/harms-network-scanner.exe
+          path: target/release/harms-network-scanner.exe
           retention-days: 30

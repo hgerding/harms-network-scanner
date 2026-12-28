@@ -1,13 +1,13 @@
 name: Scanner on Linux
 
-# Only for the separate project in harms-network-scanner/. Runs when the Linux package changes, or by hand.
+# Not for the other two projects in this repository. Runs when the Linux package changes, or by hand.
 on:
   push:
     paths:
       - ".github/workflows/scanner-linux.yml"
-      - "harms-network-scanner/linux/**"
-      - "harms-network-scanner/src/main.rs"
-      - "harms-network-scanner/src/window.rs"
+      - "linux/**"
+      - "src/main.rs"
+      - "src/window.rs"
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,6 @@ jobs:
     # An older system, so that the package also starts on Linux systems that are not the newest.
     runs-on: ubuntu-22.04
     timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: harms-network-scanner
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable --no-self-update && rustup default stable
@@ -55,5 +52,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: harms-network-scanner-linux
-          path: harms-network-scanner/target/harms-network-scanner-linux-*.tar.gz
+          path: target/harms-network-scanner-linux-*.tar.gz
           retention-days: 30

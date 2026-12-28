@@ -1,6 +1,6 @@
 name: Scanner on Mac and OpenBSD
 
-# Only for the separate project in harms-network-scanner/. Runs when this file changes or by hand, not at
+# Not for the other two projects in this repository. Runs when this file changes or by hand, not at
 # every push, because minutes on a Mac count ten times at GitHub.
 on:
   push:
@@ -18,9 +18,6 @@ jobs:
   mac:
     runs-on: macos-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: harms-network-scanner
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable --no-self-update && rustup default stable
@@ -65,8 +62,8 @@ jobs:
         with:
           name: harms-network-scanner-mac
           path: |
-            harms-network-scanner/harms-network-scanner-mac.zip
-            harms-network-scanner/pictures
+            harms-network-scanner-mac.zip
+            pictures
           retention-days: 30
 
   openbsd:
@@ -85,7 +82,7 @@ jobs:
           set -e
           df -h; sysctl hw.ncpu hw.physmem; rustc --version
           mkdir -p /home/target
-          cd "$GITHUB_WORKSPACE/harms-network-scanner"
+          cd "$GITHUB_WORKSPACE"
           ulimit -d "$(ulimit -H -d)"
           CARGO_TARGET_DIR=/home/target cargo build --release --locked
           cp /home/target/release/harms-network-scanner /usr/local/bin/
@@ -93,7 +90,7 @@ jobs:
         shell: openbsd {0}
         run: |
           set -e
-          cd "$GITHUB_WORKSPACE/harms-network-scanner"
+          cd "$GITHUB_WORKSPACE"
           ulimit -d "$(ulimit -H -d)"
           CARGO_TARGET_DIR=/home/target cargo test --release --workspace --locked
           useradd -m tester

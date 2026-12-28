@@ -1,6 +1,7 @@
 # Rules for this folder
 
-This folder is separate from the learning project around it.
+These rules are for the scanner in this folder. `harms-network-scanner-windows-gui-only/` has its own, and
+nobody but its owner writes code in `harms-network-scanner-learn/`.
 
 - Names: the package is `harms-network-scanner`, its library is
   `harms-network-scanner-core`.

@@ -1,6 +1,6 @@
 # Rules for this folder
 
-This folder is separate from the learning project around it.
+This folder is separate from the scanner around it.
 
 - At most ten crates in total, everything counted. There are two now. Do not add one without asking.
 - This is its own Cargo workspace. Run `cargo` from here.

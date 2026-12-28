@@ -1,24 +1,211 @@
-# Harms Network Scanner Learn
+<img src="logo/logo.svg" width="128" alt="A train track running into the distance, with yellow and black striped rails">
 
-A network and port scanner in Rust: Dioxus GUI, scriptable CLI, SQLite storage.
+# Harms Network Scanner
 
-This is the learning project. Two complete scanners sit beside it, each with its own README:
-[harms-network-scanner](harms-network-scanner/README.md) and
-[harms-network-scanner-windows-gui-only](harms-network-scanner-windows-gui-only/README.md).
-
-**Status:** in development. Nothing scans anything yet -- currently at phase 1 of the
-plan.
+A complete network and port scanner in Rust with a desktop window, a scriptable command line and a
+history that shows what changed.
 
 > Scan only networks you own or have written permission to test.
 
-## Layout
+## Run it
 
-This repo's root **is** the program folder, and that is the folder you build from. The GitHub
-repository is still called `harms-network-scanner`, so clone it with
-`git clone <url> harms-network-scanner-learn`. Paths below are relative to it.
+```
+cargo run --release                          # opens the window
+cargo run --release -- scan 192.168.1.0/24   # scans from the terminal
+```
+
+The first time takes several minutes. After that only what changed is compiled again.
+
+## Compile it on Windows
+
+1. Install Rust from <https://rustup.rs>: download `rustup-init.exe` and run it. If it says that the
+   Visual Studio C++ Build Tools are missing, let it install them. Rust needs their linker.
+2. Close the terminal and open a new PowerShell, so that it finds `cargo`.
+3. Go to this folder and compile:
+
+   ```
+   cd C:\Projects\harms-network-scanner
+   cargo build --release
+   ```
+
+The finished program is `target\release\harms-network-scanner.exe`. Double-click it, or copy
+it anywhere; it needs no other files. The window uses WebView2, which comes with Windows 11 and is on
+most Windows 10 computers.
+
+## Compile it on Linux
+
+For Debian and Ubuntu; other systems have the same packages under similar names.
+
+1. Install a C compiler and the libraries, then Rust:
+
+   ```
+   sudo apt install curl build-essential pkg-config libssl-dev \
+     libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   . "$HOME/.cargo/env"
+   ```
+
+2. Go to this folder and compile:
+
+   ```
+   cargo build --release
+   ```
+
+The finished program is `target/release/harms-network-scanner`. It contains the window, and Linux starts
+it only where WebKit is installed, also for typed commands.
+
+For a server without a screen, compile only the command line. It needs none of the three libraries on the
+second line, neither to compile nor to run:
+
+```
+cargo build --release --no-default-features
+```
+
+To give the program to other Linux computers, make a package instead:
+
+```
+sh linux/make-package.sh
+```
+
+The package is `target/harms-network-scanner-linux-x86_64.tar.gz`, or with the name of another processor.
+Unpack it anywhere and start `harms-network-scanner` in it. Keep the two programs in it together. Typed
+commands work without WebKit. Where WebKit is missing for the window, the program says so and shows the
+command that installs it. The other computer needs a Linux that is about as new as yours, or newer.
+
+## Compile it on a Mac
+
+1. Install Apple's compiler and then Rust, in Terminal:
+
+   ```
+   xcode-select --install
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   . "$HOME/.cargo/env"
+   ```
+
+2. Go to this folder, compile, and make the app:
+
+   ```
+   cargo build --release
+   sh mac/make-app.sh
+   ```
+
+The app is `target/Harms Network Scanner.app`; drag it to Applications. The window uses WebKit, which is
+part of macOS. When the first scan starts, macOS asks whether the app may find devices on your local
+network. Without that permission it finds nothing there. Started from Terminal it needs no permission.
+
+The app is not signed with a paid Apple account. On the Mac that made it, it just opens. On another Mac,
+macOS refuses it until you allow it under System Settings, Privacy & Security.
+
+## Compile it on OpenBSD
+
+As root, install the packages, then compile as yourself in this folder:
+
+```
+pkg_add rust webkitgtk41 gtk+3 xdotool
+cargo build --release
+```
+
+The program is `target/release/harms-network-scanner`. The window needs X, like every window there. For the
+command line alone, only the package `rust` is needed: `cargo build --release --no-default-features`.
+It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. If it runs out
+of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
+
+## If it does not compile
+
+- `error: linker link.exe not found` (Windows): the C++ Build Tools are missing. Run the Visual Studio
+  Installer and add "Desktop development with C++".
+- `failed to remove file ... Access is denied` (Windows): the program is still running. Close it first.
+- An older Rust complains about the edition or a version: `rustup update`.
+
+## Other builds
+
+| Build | Command |
+|---|---|
+| Everything | `cargo build --release` |
+| Terminal only, no graphics dependencies | `cargo build --release --no-default-features` |
+
+## What it does
+
+- Reads blocks, netmasks, ranges, wildcards, lists, files and names, and shows what they cover before sending anything
+- Finds hosts by ARP, ping and TCP, without administrator rights, and reports alive, down or unknown
+- Finds the IPv6 devices on the local network, and shows the IPv4 and IPv6 addresses of a device together
+- Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
+- Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
+- SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
+  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux, macOS and OpenBSD it requires root
+- Shows the MAC address of each device on your own network and who made its adapter, or why there is none
+- Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
+- Saves every scan in SQLite with the settings used, and keeps partial results when stopped
+- Compares two scans, only where both really looked
+- Profiles, site labels, schedules, JSON and CSV
+
+[GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
+
+## The crates, for an audit
+
+This version is built from 336 crates, most of them for the window (254). It asks for 17 by name, and
+`Cargo.toml` says above each of those what it is for. [CRATES.md](CRATES.md) lists all 336 with their
+purpose, publisher and license, grouped by the crate that brings them in, and marks the 79 that run code
+while compiling.
+
+Things to know before you start:
+
+- `cargo audit` reports `chrono` (dates and times) as unmaintained, RUSTSEC-2026-0543. That is no known
+  weakness, but nobody promises to fix one.
+- The SQLite database in `rusqlite` is written in C.
+- Code here that calls the system directly is in `src/main.rs` and, in the core, in `neighbours.rs`, `net.rs`, `plan.rs`,
+  `discover.rs`, `link.rs`, `bsd.rs` and `probe/connect.rs`. Search for `unsafe`.
+- The command line alone needs 82 crates: `cargo build --release --no-default-features`.
+- Version 2 (`harms-network-scanner-windows-gui-only`) does the same work with two.
+
+## Data that comes with it
+
+`crates/harms-network-scanner-core/data/makers.txt` says who made a network adapter. It is IEEE's
+public registry (MA-L, MA-M, MA-S) of 2026-12-25, taken from the npm package
+[oui-data](https://github.com/silverwind/oui-data) 2.1.89, Copyright (c) silverwind, BSD 2-Clause; the full
+text is in the file `LICENSE` beside it. `makers.rs` starts `curl` from the system to fetch a newer list, only
+when asked.
+
+## Also in this repository
+
+- [harms-network-scanner-windows-gui-only](harms-network-scanner-windows-gui-only/README.md) is a smaller
+  scanner for Windows with almost no libraries. Its window uses the controls of Windows itself.
+- [harms-network-scanner-learn](harms-network-scanner-learn/README.md) is a project for learning Rust.
+  It shares no code with the scanners.
+
+## Layout
 
 | Path | What it is |
 |---|---|
-| `Cargo.toml` | one manifest holding both `[package]` and `[workspace]` |
-| `src/`, `crates/` | the binary, and the logic crates (`harms-network-scanner-learn-core`) |
-| `harm - assets/` | non-code assets: icons, diagrams, captures |
+| `crates/harms-network-scanner-core/` | all scanning, storage and comparison; no user interface |
+| `src/cli.rs` | the command line |
+| `src/gui/` | the window (Dioxus) |
+
+`cargo test --workspace` runs the tests, including real scans of sockets opened on this computer.
+
+## Responsible use
+
+This is a tool for looking after networks that you own or have permission to scan. Like most network
+tools it can also be misused, and what makes it useful cannot be separated from that. Scanning without
+permission may be against the law or your provider's rules. You are responsible for how you use it.
+
+It is provided as is, without warranty of any kind.
+
+## Free, all of it
+
+This program is free, and every feature is included for everyone. Nothing is locked behind a payment, and
+nothing ever will be. If it saves you time and you would like to say thanks, donations are welcome, but
+you never have to. A link for them will follow here.
+
+## License
+
+Copyright (C) 2026 hgerding
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. The full text is in [LICENSE](LICENSE).
+
+In short: anyone may use, change and share it. Whoever passes it on, or lets others use a changed
+version over a network, must give them the source code under the same license.
+
+The crates it uses keep their own licenses, which are listed in [CRATES.md](CRATES.md).

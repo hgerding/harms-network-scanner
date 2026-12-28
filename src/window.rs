@@ -46,7 +46,7 @@ fn explain(reason: &str, system: &str) -> String {
             .into(),
     };
     format!(
-        "The window cannot open, because it needs WebKit and something of it is missing here: {library}\n\n\
+        "The window needs WebKit and libraries that belong to it, and this one is missing here: {library}\n\n\
          {install}\n\nThe typed commands work without it. --help lists them."
     )
 }
