@@ -161,9 +161,9 @@ A port is a numbered door of a device; web pages wait behind 80 and 443, for
 example. "Well-known ports" in this guide says what each number is for.
 
   -p 22,80,8000-8100     TCP ports
-  -p quick               the 18 ports most often found open (the default):
+  -p quick               20 ports that are often found open (the default):
                          21-23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587,
-                         993, 995, 3389, 8080, 9100
+                         993, 995, 3389, 8006 (Proxmox), 8008, 8080, 9100
   -p common              about 130 well-known services
   -p well-known          1 to 1023
   -p web                 usual web ports

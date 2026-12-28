@@ -132,7 +132,8 @@ const fn list(word: &'static str, title: &'static str, tcp: &'static str, udp: &
 }
 
 /// The ports most often found open, a few from each purpose.
-const QUICK: &[u16] = &[21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587, 993, 995, 3389, 8080, 9100];
+const QUICK: &[u16] =
+    &[21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 465, 587, 993, 995, 3389, 8006, 8008, 8080, 9100];
 /// The same for UDP, which has other services.
 const QUICK_UDP: &[u16] =
     &[53, 67, 69, 111, 123, 137, 138, 161, 389, 500, 514, 1194, 1434, 1900, 3702, 4500, 5060, 5353];
@@ -144,7 +145,7 @@ const EXPOSED: &str = "21,23,111,135,139,445,512-514,873,1433,1521,2049,2375,330
 
 pub const LISTS: &[PortList] = &[
     // By what people look for most. These are picked by hand and not a measured ranking.
-    list("quick", "Quick look: the 18 most common ports", "quick", "none"),
+    list("quick", "Quick look: 20 common ports", "quick", "none"),
     list("popular-50", "Popular: 50 ports", POPULAR_50, "none"),
     list("common", "Popular: common services", "common", "none"),
     list("exposed", "Popular: often left open by mistake", EXPOSED, "none"),
@@ -238,7 +239,7 @@ mod tests {
                 assert_eq!(typed, PortSet::parse(list.ports(proto), proto).unwrap(), "{}", list.word);
                 assert_eq!(typed.is_empty(), list.word == "none", "{}", list.word);
             }
-            assert_eq!(PortSet::parse("quick", proto).unwrap().count(), 18);
+            assert_eq!(PortSet::parse("quick", proto).unwrap().count(), if proto == Proto::Tcp { 20 } else { 18 });
         }
         for (word, _) in UDP_PORTS {
             assert!(LISTS.iter().any(|l| l.word == *word), "{word}");
@@ -254,7 +255,7 @@ mod tests {
                 let count = PortSet::parse(text, proto).unwrap().count();
                 assert_eq!(count == 0, text == "none", "{}", list.word);
             }
-            if let Some(count) = [("quick", 18), ("popular-50", 50)].iter().find(|c| c.0 == list.word) {
+            if let Some(count) = [("quick", 20), ("popular-50", 50)].iter().find(|c| c.0 == list.word) {
                 assert_eq!(PortSet::parse(list.tcp, Proto::Tcp).unwrap().count(), count.1);
             }
             assert_eq!(LISTS.iter().filter(|l| l.word == list.word || l.title == list.title).count(), 1);
