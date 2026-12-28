@@ -850,11 +850,13 @@ fn backup(command: BackupCommand, paths: &Paths, store: impl Fn() -> Result<Stor
 
 /// Keeps a table readable. JSON output has everything.
 fn short(text: &str) -> String {
-    if text.len() <= 60 {
+    let Some((most, _)) = text.char_indices().nth(57).filter(|_| text.chars().count() > 60) else {
         return text.to_string();
+    };
+    match text[..most].rfind(',') {
+        Some(end) => format!("{},...", &text[..end]),
+        None => format!("{}...", &text[..most]),
     }
-    let end = text[..57].rfind(',').unwrap_or(57);
-    format!("{},...", &text[..end])
 }
 
 async fn schedule(command: ScheduleCommand, paths: &Paths, store: &Store) -> Result<ExitCode> {
@@ -1039,6 +1041,16 @@ mod tests {
             let missing: Vec<u16> = all.filter(|port| purpose(proto, *port).is_none()).collect();
             assert!(missing.is_empty(), "{proto}: {missing:?}");
         }
+    }
+
+    #[test]
+    fn long_text_is_cut_between_characters() {
+        let name = "é".repeat(40);
+        assert_eq!(short(&name), name);
+        assert_eq!(short(&"é".repeat(61)), format!("{}...", "é".repeat(57)));
+        assert_eq!(short(&format!("x{}", "端".repeat(70))), format!("x{}...", "端".repeat(56)));
+        assert_eq!(short(&format!("büro,{}", "é".repeat(80))), "büro,...");
+        assert_eq!(short(&"8080,".repeat(20)), format!("{}...", "8080,".repeat(11)));
     }
 
     #[test]

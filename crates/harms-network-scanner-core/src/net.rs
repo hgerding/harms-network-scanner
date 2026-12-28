@@ -80,7 +80,7 @@ impl Interface {
         format!("{} ({range}{internet})", self.name)
     }
 
-    fn first(&self, v6: bool) -> Option<IpAddr> {
+    pub(crate) fn first(&self, v6: bool) -> Option<IpAddr> {
         let mut own = self.networks.iter().filter(|n| n.address.is_ipv6() == v6);
         own.clone().find(|n| !n.is_link_local()).or_else(|| own.next()).map(|n| n.address)
     }
@@ -150,16 +150,25 @@ fn convert(raw: netdev::Interface) -> Interface {
 
 /// Finds an adapter by name, by its descriptive label, or by index.
 pub fn find_interface(wanted: &str, list: &[Interface]) -> Result<Interface> {
-    let same = |text: &str| text.eq_ignore_ascii_case(wanted);
+    matching(wanted, list).cloned().ok_or_else(|| {
+        let names: Vec<_> = list.iter().map(|i| i.name.as_str()).collect();
+        invalid(format!("no interface called \"{wanted}\"; this computer has: {}", names.join(", ")))
+    })
+}
+
+/// The one place that decides which adapter is meant, so that a scan never leaves through one adapter while
+/// the gateway of another is left out.
+fn matching<'a>(wanted: &str, list: &'a [Interface]) -> Option<&'a Interface> {
+    let same = |text: &str| text.eq_ignore_ascii_case(wanted.trim());
     list.iter()
         .find(|i| same(&i.name))
         .or_else(|| list.iter().find(|i| same(&i.label)))
         .or_else(|| list.iter().find(|i| same(&i.index.to_string())))
-        .cloned()
-        .ok_or_else(|| {
-            let names: Vec<_> = list.iter().map(|i| i.name.as_str()).collect();
-            invalid(format!("no interface called \"{wanted}\"; this computer has: {}", names.join(", ")))
-        })
+}
+
+/// The adapter that is meant, or without a name the one that is used by default.
+pub fn chosen_or_default<'a>(wanted: &str, list: &'a [Interface]) -> Option<&'a Interface> {
+    if wanted.trim().is_empty() { list.iter().find(|i| i.default) } else { matching(wanted, list) }
 }
 
 /// How probes leave this computer.
@@ -173,7 +182,7 @@ impl Route {
         if name.trim().is_empty() {
             return Ok(Self::default());
         }
-        let interface = find_interface(name.trim(), list)?;
+        let interface = find_interface(name, list)?;
         if !interface.up {
             return Err(invalid(format!("interface \"{}\" is not up", interface.name)));
         }
@@ -189,8 +198,16 @@ impl Route {
         self.interface.as_ref().map_or(0, |i| i.index)
     }
 
-    /// Applies the chosen interface to a socket that has not been used yet.
+    /// Applies the chosen interface to a socket that has not been used yet. What goes wrong here is a problem
+    /// of this computer, so it must not look like the same error about the other side.
     pub(crate) fn apply(&self, socket: &socket2::Socket, v6: bool) -> std::io::Result<()> {
+        self.bind(socket, v6).map_err(|error| match error.kind() {
+            std::io::ErrorKind::AddrNotAvailable => std::io::Error::other(error.to_string()),
+            _ => error,
+        })
+    }
+
+    fn bind(&self, socket: &socket2::Socket, v6: bool) -> std::io::Result<()> {
         let Some(interface) = &self.interface else { return Ok(()) };
         #[cfg(target_os = "linux")]
         {
@@ -368,14 +385,14 @@ fn parse_proc_arp(text: &str) -> std::collections::HashMap<Ipv4Addr, Option<Stri
 /// Some firewalls block a computer that scans them, and then it has no internet or network at all.
 /// Looks at the named adapter, or without a name at the one that is used by default.
 pub fn gateway_to_leave_out(list: &[Interface], adapter: &str) -> String {
-    let chosen = list.iter().find(|i| if adapter.is_empty() { i.default } else { i.name == adapter });
+    let chosen = chosen_or_default(adapter, list);
     let own = |i: &Interface, ip: &IpAddr| ip.is_ipv4() && i.networks.iter().any(|n| n.contains(*ip));
     let gateways = chosen.iter().flat_map(|i| i.gateways.iter().filter(|ip| own(i, ip)));
     gateways.map(ToString::to_string).collect::<Vec<_>>().join(", ")
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -406,16 +423,53 @@ mod tests {
         assert!(find_interface("no such adapter", &list).is_err());
     }
 
+    /// Two adapters, each with a gateway of its own.
+    pub(crate) fn two_adapters() -> Vec<Interface> {
+        let adapter = |index, name: &str, label: &str, network: &str| Interface {
+            index,
+            name: name.into(),
+            label: label.into(),
+            up: true,
+            default: index == 7,
+            networks: vec![Network { address: format!("{network}.5").parse().unwrap(), prefix: 24 }],
+            gateways: [&format!("{network}.1"), "10.99.9.9", "fe80::1"].map(|g| g.parse().unwrap()).to_vec(),
+            ..Default::default()
+        };
+        vec![
+            adapter(7, "Ethernet 3", "Example PCIe Controller", "10.0.0"),
+            adapter(12, "Wi-Fi", "Example Wireless", "10.0.1"),
+        ]
+    }
+
     #[test]
     fn only_a_gateway_in_the_own_network_is_left_out() {
-        let mut list = interfaces();
-        list.truncate(1);
-        list[0].name = "lan".into();
-        list[0].default = true;
-        list[0].networks = vec![Network { address: "10.0.0.5".parse().unwrap(), prefix: 24 }];
-        list[0].gateways = ["10.0.0.1", "10.9.9.9", "fe80::1"].map(|g| g.parse().unwrap()).to_vec();
-        assert_eq!(gateway_to_leave_out(&list, ""), "10.0.0.1");
-        assert_eq!(gateway_to_leave_out(&list, "lan"), "10.0.0.1");
+        let list = two_adapters();
+        for name in ["", " ", "Ethernet 3"] {
+            assert_eq!(gateway_to_leave_out(&list, name), "10.0.0.1", "{name:?}");
+        }
         assert_eq!(gateway_to_leave_out(&list, "vpn"), "");
+    }
+
+    #[test]
+    fn the_gateway_belongs_to_the_adapter_the_scan_leaves_through() {
+        let list = two_adapters();
+        for name in ["Wi-Fi", "WI-FI", "wi-fi", " Wi-Fi ", "Example Wireless", "EXAMPLE wireless", "12"] {
+            let route = Route::new(name, &list).unwrap();
+            assert_eq!(route.interface.map(|i| i.index), Some(12), "{name:?}");
+            assert_eq!(gateway_to_leave_out(&list, name), "10.0.1.1", "{name:?}");
+        }
+    }
+
+    #[test]
+    fn a_problem_with_the_own_adapter_is_not_an_answer() {
+        let socket = || socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None).unwrap();
+        let mut adapter = two_adapters().remove(0);
+        // Nobody has this address, which is set aside for examples.
+        adapter.networks = vec![Network { address: "192.0.2.123".parse().unwrap(), prefix: 24 }];
+        let mut route = Route { interface: Some(adapter) };
+        assert!(crate::probe::classify(route.bind(&socket(), false).unwrap_err()).is_err() || cfg!(windows));
+        assert!(crate::probe::classify(route.apply(&socket(), false).unwrap_err()).is_err());
+        route.interface.as_mut().unwrap().networks.clear();
+        assert!(crate::probe::classify(route.apply(&socket(), false).unwrap_err()).is_err());
     }
 }

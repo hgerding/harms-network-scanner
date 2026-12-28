@@ -240,14 +240,16 @@ fn StartOver() -> Element {
                     Kind::Scans => store.restore(&backup.path, &backups::new_name(&paths.database)),
                     Kind::Settings => Config::restore(&paths.config, &backup.path).map(drop),
                 });
-                match done.await.and_then(|()| Config::load(&config)) {
-                    Ok(settings) => {
-                        match kind {
-                            Kind::Scans => app.forget_scans(),
-                            Kind::Settings => app.start_anew(settings),
-                        }
-                        told.set(Some(format!("Your {} are restored.", kind.title())));
+                // Scans have nothing to do with the settings file, whatever state it is in.
+                let shown = done.await.and_then(|()| match kind {
+                    Kind::Scans => {
+                        app.forget_scans();
+                        Ok(())
                     }
+                    Kind::Settings => Config::load(&config).map(|settings| app.start_anew(settings)),
+                });
+                match shown {
+                    Ok(()) => told.set(Some(format!("Your {} are restored.", kind.title()))),
                     Err(error) => app.report(error),
                 }
             }

@@ -252,6 +252,9 @@ you made before, with TCP and UDP ports, keep both.
 
 There is also --port-list NAME. It sets TCP, and UDP too when the list has UDP
 ports entered for it, as dns, network-services, phones, management and vpn do.
+The other lists add no UDP ports that way, even where "ports list" shows some
+for UDP. To scan those too, name the list with -u, as in -p printers -u printers,
+or choose it under "UDP list" in the window.
 
 Your lists stay when you install a newer version. To use them on another
 computer or in version 2, export them to a file and import that:

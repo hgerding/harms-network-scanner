@@ -169,6 +169,7 @@ mod tests {
     fn banners_are_made_safe() {
         assert_eq!(clean(b"SSH-2.0-x\r\n\x1b[31mred\0").as_deref(), Some("SSH-2.0-x [31mred"));
         assert_eq!(clean(b"\r\n \0"), None);
+        assert_eq!(clean("a\u{202e}b\u{200b}c é".as_bytes()).as_deref(), Some("abc é"));
         assert_eq!(clean(&[b'a'; 900]).unwrap().len(), 200);
     }
 

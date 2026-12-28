@@ -7,7 +7,7 @@ use std::net::{IpAddr, Ipv6Addr, SocketAddrV6, UdpSocket};
 use std::time::{Duration, Instant};
 
 use crate::neighbours::{self, mac_text};
-use crate::net::Interface;
+use crate::net::{Interface, chosen_or_default};
 use crate::{Result, invalid};
 
 /// All devices on this network.
@@ -25,10 +25,9 @@ pub struct Neighbour {
     pub mac: String,
 }
 
-/// The adapter to look on: the one with this name, or without a name the one that is used by default.
+/// The adapter to look on: the one that is meant, or without a name the one that is used by default.
 pub fn adapter<'a>(name: &str, list: &'a [Interface]) -> Result<&'a Interface> {
-    let chosen = list.iter().find(|i| if name.is_empty() { i.default } else { i.name == name });
-    let chosen = chosen.ok_or_else(|| {
+    let chosen = chosen_or_default(name, list).ok_or_else(|| {
         invalid(
             "choose the network adapter to look on: under \"Send from\" in the window, or with -i on the command line",
         )
@@ -152,7 +151,9 @@ mod tests {
         let mut one = Interface { name: "lan".into(), up: true, default: true, ..Default::default() };
         assert!(adapter("", std::slice::from_ref(&one)).unwrap_err().to_string().contains("no IPv6 address"));
         one.networks.push(crate::net::Network { address: "fe80::5".parse().unwrap(), prefix: 64 });
-        assert_eq!(adapter("lan", &[one]).unwrap().name, "lan");
+        for name in ["lan", "LAN", "0"] {
+            assert_eq!(adapter(name, std::slice::from_ref(&one)).unwrap().name, "lan");
+        }
         assert!(adapter("other", &[]).is_err());
     }
 }

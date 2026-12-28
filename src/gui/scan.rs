@@ -51,20 +51,31 @@ pub fn Text(label: String, value: String, #[props(default)] hint: String, oninpu
 #[component]
 fn Number(label: String, value: u64, oninput: EventHandler<u64>) -> Element {
     let mut wrong = use_signal(|| false);
+    // What is not a number goes away with the cursor, so the field never shows another value than is used.
+    let mut renewed = use_signal(|| 0u32);
     rsx! {
         label { class: "field",
             span { if wrong() { "{label}: enter a whole number" } else { "{label}" } }
-            input {
-                inputmode: "numeric",
-                initial_value: "{value}",
-                aria_invalid: "{wrong}",
-                oninput: move |e| {
-                    let number = e.value().trim().parse();
-                    wrong.set(number.is_err());
-                    if let Ok(number) = number {
-                        oninput.call(number);
-                    }
-                },
+            for time in [renewed()] {
+                input {
+                    key: "{time}",
+                    inputmode: "numeric",
+                    initial_value: "{value}",
+                    aria_invalid: "{wrong}",
+                    oninput: move |e| {
+                        let number = e.value().trim().parse();
+                        wrong.set(number.is_err());
+                        if let Ok(number) = number {
+                            oninput.call(number);
+                        }
+                    },
+                    onblur: move |_| {
+                        if wrong() {
+                            wrong.set(false);
+                            renewed += 1;
+                        }
+                    },
+                }
             }
         }
     }
@@ -230,7 +241,12 @@ fn Targets() -> Element {
                 let old = form.peek().targets.clone();
                 let mut lines: Vec<String> = old.lines().map(|l| l.trim().to_string()).collect();
                 lines.retain(|line| !line.is_empty());
-                lines.extend(devices.iter().map(|ip| ip.to_string()).filter(|ip| !old.contains(ip.as_str())));
+                let there: Vec<IpAddr> = old
+                    .split([',', ';'])
+                    .flat_map(str::split_whitespace)
+                    .filter_map(|word| word.parse().ok())
+                    .collect();
+                lines.extend(devices.iter().filter(|ip| !there.contains(&IpAddr::V6(**ip))).map(ToString::to_string));
                 form.write().targets = lines.join("\n");
                 emptied += 1;
                 // Addresses of the local network only mean something together with their adapter.
@@ -310,7 +326,8 @@ fn LeaveOut() -> Element {
     let mut emptied = use_signal(|| false);
     let gateway = net::gateway_to_leave_out(&app.adapters.read(), &form.read().interface);
     let now = form.read().exclude.trim().to_string();
-    let listed = gateway.is_empty() || now.split([',', ' ']).any(|word| word == gateway);
+    // There can be several, with commas between.
+    let listed = gateway.split(", ").all(|one| one.is_empty() || now.split([',', ' ']).any(|word| word == one));
     // Where the gateway is filled in by itself, an empty field is meant to be empty.
     let offered = !gateway.is_empty() && app.config.read().include_gateway && !emptied();
     let hint = if offered { format!("{gateway} (press Tab)") } else { "nothing".to_string() };

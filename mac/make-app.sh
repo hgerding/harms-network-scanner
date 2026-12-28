@@ -12,7 +12,9 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$program" "$app/Contents/MacOS/harms-network-scanner"
 cp LICENSE "$app/Contents/Resources/"
 
-icons=$(mktemp -d)/logo.iconset
+drafts=$(mktemp -d)
+trap 'rm -rf "$drafts"' EXIT
+icons="$drafts/logo.iconset"
 mkdir "$icons"
 for size in 16 32 128 256; do
   sips -z $size $size logo/logo.png --out "$icons/icon_${size}x$size.png" > /dev/null

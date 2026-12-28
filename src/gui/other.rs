@@ -58,47 +58,49 @@ pub fn Profiles() -> Element {
             }
         }
     };
-    if profiles.is_empty() {
-        return rsx! {
-            NotUsed {}
+    // A schedule outlives its profile, and then it has to be possible to remove it.
+    let scheduled = matches!(&*schedules.read(), Some(Ok(list)) if !list.is_empty());
+    // The profile may have been removed since it was picked.
+    let picked = profiles.contains_key(&*chosen.read());
+    rsx! {
+        NotUsed {}
+        if profiles.is_empty() {
             section { class: "panel",
                 h2 { "Profiles" }
                 p { class: "muted", "Set up a scan on the Scan tab and save it as a profile. You can then load it by name or repeat it on a schedule." }
             }
-        };
-    }
-    rsx! {
-        NotUsed {}
-        section { class: "panel table",
-            div { class: "row",
-                h2 { "Profiles" }
-                Search { sorting: by_profile, hint: "Search the profiles" }
-            }
-            table {
-                Heads { sorting: by_profile, names: &["Name", "Site", "Targets", "TCP", "UDP", ""] }
-                tbody {
-                    for (name, settings) in by_profile.apply(profiles.clone().into_iter().collect(), |(name, s)| {
-                        vec![name.clone(), s.site.clone(), s.targets.clone(), s.tcp.clone(), s.udp.clone()]
-                    }) {
-                        tr { key: "{name}",
-                            td { "{name}" }
-                            td { "{settings.site}" }
-                            td { class: "mono wrap", "{settings.targets}" }
-                            td { class: "mono wrap", "{settings.tcp}" }
-                            td { class: "mono wrap", "{settings.udp}" }
-                            td {
-                                div { class: "row",
-                                    button {
-                                        onclick: { let load_name = name.clone(); move |_| {
-                                            app.load(&load_name, settings.clone());
-                                            tab.set(Tab::Scan);
-                                        } },
-                                        "Load"
-                                    }
-                                    button {
-                                        class: "danger",
-                                        onclick: move |_| { app.update_config(|c| c.remove_profile(&name)); },
-                                        "Remove"
+        } else {
+            section { class: "panel table",
+                div { class: "row",
+                    h2 { "Profiles" }
+                    Search { sorting: by_profile, hint: "Search the profiles" }
+                }
+                table {
+                    Heads { sorting: by_profile, names: &["Name", "Site", "Targets", "TCP", "UDP", ""] }
+                    tbody {
+                        for (name, settings) in by_profile.apply(profiles.clone().into_iter().collect(), |(name, s)| {
+                            vec![name.clone(), s.site.clone(), s.targets.clone(), s.tcp.clone(), s.udp.clone()]
+                        }) {
+                            tr { key: "{name}",
+                                td { "{name}" }
+                                td { "{settings.site}" }
+                                td { class: "mono wrap", "{settings.targets}" }
+                                td { class: "mono wrap", "{settings.tcp}" }
+                                td { class: "mono wrap", "{settings.udp}" }
+                                td {
+                                    div { class: "row",
+                                        button {
+                                            onclick: { let load_name = name.clone(); move |_| {
+                                                app.load(&load_name, settings.clone());
+                                                tab.set(Tab::Scan);
+                                            } },
+                                            "Load"
+                                        }
+                                        button {
+                                            class: "danger",
+                                            onclick: move |_| { app.update_config(|c| c.remove_profile(&name)); },
+                                            "Remove"
+                                        }
                                     }
                                 }
                             }
@@ -107,73 +109,75 @@ pub fn Profiles() -> Element {
                 }
             }
         }
-        section { class: "panel table",
-            div { class: "row",
-                h2 { "Schedules" }
-                Search { sorting: by_schedule, hint: "Search the schedules" }
-            }
-            p { class: "muted", "Schedules run while this window is open, or while \"schedule run\" runs in a terminal." }
-            match &*schedules.read() {
-                Some(Ok(list)) if !list.is_empty() => rsx! {
-                    table {
-                        Heads { sorting: by_schedule, names: &["Profile", "Every", "Next", "Last result", ""] }
-                        tbody {
-                            for s in by_schedule.apply(list.clone(), |s| {
-                                let next = if s.enabled { local(s.next_due_at) } else { "paused".into() };
-                                let last = s.last_error.clone().or_else(|| s.last_scan_id.map(|id| format!("scan {id}")));
-                                vec![s.profile.clone(), s.every_minutes.to_string(), next, last.unwrap_or_default()]
-                            }) {
-                                tr { key: "{s.id}",
-                                    td { "{s.profile}" }
-                                    td { {report::duration(s.every_minutes as f64 * 60.0)} }
-                                    td { if s.enabled { {local(s.next_due_at)} } else { "paused" } }
-                                    td { class: "wrap",
-                                        if let Some(error) = &s.last_error {
-                                            span { class: "failed", "{error}" }
-                                        } else if let Some(id) = s.last_scan_id {
-                                            "scan {id}"
-                                        }
-                                    }
-                                    td {
-                                        div { class: "row",
-                                            button {
-                                                onclick: { let change = change.clone(); move |_| {
-                                                    if s.enabled {
-                                                        change(|store, id| store.enable_schedule(id, false), s.id)
-                                                    } else {
-                                                        change(|store, id| store.enable_schedule(id, true), s.id)
-                                                    }
-                                                } },
-                                                if s.enabled { "Pause" } else { "Resume" }
+        if scheduled || !profiles.is_empty() {
+            section { class: "panel table",
+                div { class: "row",
+                    h2 { "Schedules" }
+                    Search { sorting: by_schedule, hint: "Search the schedules" }
+                }
+                p { class: "muted", "Schedules run while this window is open, or while \"schedule run\" runs in a terminal." }
+                match &*schedules.read() {
+                    Some(Ok(list)) if !list.is_empty() => rsx! {
+                        table {
+                            Heads { sorting: by_schedule, names: &["Profile", "Every", "Next", "Last result", ""] }
+                            tbody {
+                                for s in by_schedule.apply(list.clone(), |s| {
+                                    let next = if s.enabled { local(s.next_due_at) } else { "paused".into() };
+                                    let last = s.last_error.clone().or_else(|| s.last_scan_id.map(|id| format!("scan {id}")));
+                                    vec![s.profile.clone(), s.every_minutes.to_string(), next, last.unwrap_or_default()]
+                                }) {
+                                    tr { key: "{s.id}",
+                                        td { "{s.profile}" }
+                                        td { {report::duration(s.every_minutes as f64 * 60.0)} }
+                                        td { if s.enabled { {local(s.next_due_at)} } else { "paused" } }
+                                        td { class: "wrap",
+                                            if let Some(error) = &s.last_error {
+                                                span { class: "failed", "{error}" }
+                                            } else if let Some(id) = s.last_scan_id {
+                                                "scan {id}"
                                             }
-                                            button {
-                                                class: "danger",
-                                                onclick: { let change = change.clone(); move |_| change(|store, id| store.remove_schedule(id), s.id) },
-                                                "Remove"
+                                        }
+                                        td {
+                                            div { class: "row",
+                                                button {
+                                                    onclick: { let change = change.clone(); move |_| {
+                                                        if s.enabled {
+                                                            change(|store, id| store.enable_schedule(id, false), s.id)
+                                                        } else {
+                                                            change(|store, id| store.enable_schedule(id, true), s.id)
+                                                        }
+                                                    } },
+                                                    if s.enabled { "Pause" } else { "Resume" }
+                                                }
+                                                button {
+                                                    class: "danger",
+                                                    onclick: { let change = change.clone(); move |_| change(|store, id| store.remove_schedule(id), s.id) },
+                                                    "Remove"
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                },
-                Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
-                _ => rsx! {},
-            }
-            div { class: "row",
-                select {
-                    aria_label: "Profile to repeat",
-                    onchange: move |e| chosen.set(e.value()),
-                    option { value: "", selected: chosen.read().is_empty(), "Choose a profile…" }
-                    for name in profiles.keys() {
-                        option { key: "{name}", value: "{name}", selected: *chosen.read() == *name, "{name}" }
-                    }
+                    },
+                    Some(Err(error)) => rsx! { p { class: "note error", "{error}" } },
+                    _ => rsx! {},
                 }
-                "every"
-                input { aria_label: "Hours between scans", initial_value: "24", oninput: move |e| every.set(e.value()) }
-                "hours"
-                button { disabled: chosen.read().is_empty(), onclick: add, "Add schedule" }
+                div { class: "row",
+                    select {
+                        aria_label: "Profile to repeat",
+                        onchange: move |e| chosen.set(e.value()),
+                        option { value: "", selected: !picked, "Choose a profile…" }
+                        for name in profiles.keys() {
+                            option { key: "{name}", value: "{name}", selected: *chosen.read() == *name, "{name}" }
+                        }
+                    }
+                    "every"
+                    input { aria_label: "Hours between scans", initial_value: "24", oninput: move |e| every.set(e.value()) }
+                    "hours"
+                    button { disabled: !picked, onclick: add, "Add schedule" }
+                }
             }
         }
     }

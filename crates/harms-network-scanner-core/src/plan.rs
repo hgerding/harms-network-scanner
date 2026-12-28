@@ -16,6 +16,7 @@ use crate::{Discovery, Error, Proto, Result, ScanSettings, Snapshot, Technique, 
 /// Results are kept per host, so a scan has to stay within what memory and patience allow.
 pub const MAX_TARGETS: u128 = 1 << 20;
 const LARGE: u128 = 4096;
+const NEEDS_ADAPTER: &str = "link-local IPv6 addresses (fe80::) need an interface to be chosen";
 const NOTHING_LEFT: &str = "nothing is left to scan, because every address is also in the ones to leave out";
 
 #[derive(Debug, Clone, Serialize)]
@@ -108,7 +109,21 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
         set.without(&block).count() < set.count()
     };
     if link_local(true) && route.interface.is_none() {
-        return Err(invalid("link-local IPv6 addresses (fe80::) need an interface to be chosen"));
+        return Err(invalid(NEEDS_ADAPTER));
+    }
+    if let Some(adapter) = &route.interface {
+        let mut kinds: Vec<bool> = set.spans().iter().map(|span| span.v6).collect();
+        kinds.sort();
+        kinds.dedup();
+        for v6 in kinds.iter().copied().filter(|v6| adapter.first(*v6).is_none()) {
+            let kind = if v6 { "IPv6" } else { "IPv4" };
+            let problem =
+                format!("the adapter \"{}\" has no {kind} address, so it cannot reach {kind} targets", adapter.name);
+            if kinds.len() == 1 {
+                return Err(invalid(format!("{problem}; choose another one to send from")));
+            }
+            warnings.push(problem);
+        }
     }
     if link_local(false) {
         warnings.push("169.254.x.x addresses are self-assigned and rarely lead to a real network".into());
@@ -165,11 +180,6 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
     let ports_per_host = tcp.count() + udp.count();
     let hosts = set.count() + hostnames.len() as u128;
     let probes = hosts * ports_per_host as u128;
-    let seconds_each = settings.timeout_ms as f64 / 1000.0 * (settings.retries + 1) as f64;
-    let mut worst_case = probes as f64 * seconds_each / settings.concurrency as f64;
-    if settings.rate > 0 {
-        worst_case = worst_case.max(probes as f64 * (settings.retries + 1) as f64 / settings.rate as f64);
-    }
 
     Ok(Plan {
         ranges: set.describe_spans(),
@@ -181,7 +191,7 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
         udp_ports: udp.to_string(),
         ports_per_host,
         probes,
-        worst_case_seconds: worst_case,
+        worst_case_seconds: worst_case(probes, settings),
         interface,
         warnings,
         items,
@@ -192,6 +202,13 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
         route,
         canonical: spec.canonical(),
     })
+}
+
+/// In seconds, when nothing ever answers.
+fn worst_case(probes: u128, settings: &ScanSettings) -> f64 {
+    let tries = probes as f64 * (settings.retries + 1) as f64;
+    let waiting = tries * settings.timeout_ms as f64 / 1000.0 / settings.concurrency as f64;
+    if settings.rate > 0 { waiting.max(tries / settings.rate as f64) } else { waiting }
 }
 
 /// The gateway to leave out of a scan of these targets. Nothing when it is not among them, and nothing
@@ -321,6 +338,9 @@ pub async fn prepare(settings: &ScanSettings) -> Result<Prepared> {
             .or(found.first())
             .copied()
             .ok_or_else(|| failed("it has no address".into()))?;
+        if matches!(ip, IpAddr::V6(ip) if ip.is_unicast_link_local()) && plan.route.interface.is_none() {
+            return Err(invalid(format!("\"{name}\" has the address {ip}, and {NEEDS_ADAPTER}")));
+        }
         names.insert(ip, name.clone());
     }
     let looked_up = TargetSet::from_ips(names.keys().copied()).without(&plan.excluded_set).without(&unscannable());
@@ -330,6 +350,7 @@ pub async fn prepare(settings: &ScanSettings) -> Result<Prepared> {
         return Err(invalid(NOTHING_LEFT));
     }
     plan.probes = plan.targets * plan.ports_per_host as u128;
+    plan.worst_case_seconds = worst_case(plan.probes, settings);
 
     let mut settings = settings.clone();
     clamp_to_open_files(&mut settings, &mut plan.warnings);
@@ -408,6 +429,29 @@ mod tests {
         for targets in ["10.0.0.1", "10.0.0.0/24, 10.0.0.1", "10.0.0.2-9", "10.7.0.0/24", "printer"] {
             assert_eq!(gateway_among(targets, "", &list), "", "{targets}");
         }
+    }
+
+    #[test]
+    fn the_gateway_is_left_out_however_the_adapter_is_named() {
+        let list = net::tests::two_adapters();
+        for name in ["Wi-Fi", "wi-fi", "WI-FI", "example wireless", "12"] {
+            assert_eq!(gateway_among("10.0.1.0/24", name, &list), "10.0.1.1", "{name}");
+            let mut wanted = settings("10.0.1.0/24");
+            wanted.interface = name.into();
+            wanted.exclude = gateway_among(&wanted.targets, name, &list);
+            let plan = describe_on(&wanted, &list).unwrap();
+            assert_eq!((plan.targets, plan.excluded), (255, 1), "{name}");
+        }
+    }
+
+    #[test]
+    fn an_adapter_that_cannot_reach_the_targets_is_refused() {
+        let list = net::tests::two_adapters();
+        let mut wanted = settings("2001:db8::1");
+        wanted.interface = "Wi-Fi".into();
+        assert!(describe_on(&wanted, &list).unwrap_err().to_string().contains("no IPv6 address"));
+        wanted.targets = "2001:db8::1, 10.0.1.9".into();
+        assert!(describe_on(&wanted, &list).unwrap().warnings.iter().any(|w| w.contains("no IPv6 address")));
     }
 
     #[test]

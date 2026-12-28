@@ -1,6 +1,7 @@
 //! Preferences and profiles, in a TOML file people can edit. Scan results live elsewhere.
 
 use std::collections::BTreeMap;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use directories::ProjectDirs;
@@ -129,6 +130,7 @@ impl Config {
     /// Reads the file again before changing it, so edits made elsewhere meanwhile survive. A file with
     /// mistakes in it is copied first, because writing it anew drops them.
     pub fn update(path: &Path, change: impl FnOnce(&mut Self) -> Result<()>) -> Result<Self> {
+        let _lock = lock(path);
         let (mut config, report) = Self::read(path)?;
         change(&mut config)?;
         if report.loses_something() {
@@ -151,6 +153,7 @@ impl Config {
 
     /// For what the program saves by itself: leaves a file alone that the person still has to look at.
     fn remember(path: &Path, change: impl FnOnce(&mut Self)) -> Result<()> {
+        let _lock = lock(path);
         let (mut settings, report) = Self::read(path)?;
         if report.can_correct() {
             return Ok(());
@@ -171,6 +174,7 @@ impl Config {
     /// Writes the file anew: with defaults for what is wrong or missing, and with the profiles and port
     /// lists that are set aside as they are. Returns the copy of the old file.
     pub fn correct(path: &Path) -> Result<Option<PathBuf>> {
+        let _lock = lock(path);
         let settings = Self::load(path)?;
         let copy = Self::back_up(path)?;
         settings.save(path)?;
@@ -179,6 +183,7 @@ impl Config {
 
     /// Back to an empty file, after making a backup, which is returned.
     pub fn clear(path: &Path) -> Result<Option<PathBuf>> {
+        let _lock = lock(path);
         let copy = Self::back_up(path)?;
         Self::default().save(path)?;
         Ok(copy)
@@ -187,6 +192,7 @@ impl Config {
     /// Puts a backup in the place of the settings, after making a backup of those too.
     pub fn restore(path: &Path, backup: &Path) -> Result<Option<PathBuf>> {
         Self::load(backup)?;
+        let _lock = lock(path);
         let copy = Self::back_up(path)?;
         swap_in(path, &std::fs::read(backup)?)?;
         Ok(copy)
@@ -288,6 +294,15 @@ impl Config {
 }
 
 /// Writes beside the old file and swaps, so a crash cannot leave half a file.
+/// Makes another copy of this program wait until the change is written, so that neither loses the change of
+/// the other. Where the system cannot lock files, everything works as without it.
+fn lock(path: &Path) -> Option<File> {
+    std::fs::create_dir_all(path.parent()?).ok()?;
+    let file = File::options().create(true).truncate(false).write(true).open(path.with_extension("toml.lock")).ok()?;
+    file.lock().ok()?;
+    Some(file)
+}
+
 fn swap_in(path: &Path, bytes: &[u8]) -> Result<()> {
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;
@@ -393,6 +408,25 @@ fn to_toml(value: &Raw) -> toml::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changes_made_at_the_same_time_all_stay() {
+        let folder = std::env::temp_dir().join(format!("harms-network-scanner-lock-{}", std::process::id()));
+        let path = folder.join("config.toml");
+        std::thread::scope(|scope| {
+            for part in 0..4 {
+                let path = &path;
+                scope.spawn(move || {
+                    for number in 0..10 {
+                        let name = format!("{part}-{number}");
+                        Config::update(path, |c| c.set_profile(&name, ScanSettings::default())).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(Config::load(&path).unwrap().profiles.len(), 40);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn profiles_survive_a_round_trip() {

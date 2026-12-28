@@ -26,7 +26,12 @@ mkdir -p "$folder"
 cp "$target/window/release/$name" "$folder/$name-window"
 cp "$target/terminal/release/$name" "$folder/$name"
 # This small library has another version number on each Linux, so the program with the window brings its own.
-cp -L "$(ldd "$folder/$name-window" | awk '/libxdo/ { print $3 }')" "$folder/"
+libxdo=$(ldd "$folder/$name-window" | awk '/libxdo/ && $3 ~ /^\// { print $3 }')
+if [ -z "$libxdo" ]; then
+  echo "The library libxdo is missing here. Install it and run this again." >&2
+  exit 1
+fi
+cp -L "$libxdo" "$folder/"
 cp /usr/share/doc/libxdo[0-9]*/copyright "$folder/libxdo-LICENSE.txt" 2> /dev/null ||
   echo "Add the license of libxdo (part of xdotool) to $folder before you share it." >&2
 if [ -n "${OPENSSL_STATIC:-}" ]; then

@@ -43,10 +43,18 @@ pub fn classify(error: io::Error) -> io::Result<PortState> {
     }
 }
 
+/// Characters that nobody sees, among them those that turn the direction of the text around them.
+fn invisible(c: char) -> bool {
+    matches!(c, '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+}
+
 /// Printable, single-line and short, whatever the other side sent.
 pub fn clean(raw: &[u8]) -> Option<String> {
-    let text: String =
-        String::from_utf8_lossy(raw).chars().map(|c| if c.is_control() || c == '\u{fffd}' { ' ' } else { c }).collect();
+    let text: String = String::from_utf8_lossy(raw)
+        .chars()
+        .filter(|c| !invisible(*c))
+        .map(|c| if c.is_control() || c == '\u{fffd}' { ' ' } else { c })
+        .collect();
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     (!text.is_empty()).then(|| text.chars().take(200).collect())
 }
