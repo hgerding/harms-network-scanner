@@ -1,7 +1,7 @@
 //! Scanning, storage and comparison logic. This crate knows nothing about any user interface.
 
 pub mod backups;
-#[cfg(any(target_os = "macos", target_os = "openbsd", test))]
+#[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd", test))]
 mod bsd;
 pub mod check;
 pub mod compare;

@@ -1,4 +1,4 @@
-//! What macOS and OpenBSD have in common: the table of neighbours, and whole Ethernet frames through the
+//! What macOS, OpenBSD and FreeBSD have in common: the table of neighbours, and whole Ethernet frames through the
 //! Berkeley Packet Filter. The layouts are those of `net/route.h` and `net/bpf.h`.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -6,7 +6,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 /// A neighbour, the number of the adapter it is behind, and its MAC when it answered.
 pub type Neighbour = (IpAddr, u32, Option<[u8; 6]>);
 
-/// Where the two systems differ in a message about one neighbour.
+/// Where the systems differ in a message about one neighbour.
 #[derive(Clone, Copy)]
 struct Layout {
     /// The length of the first part. OpenBSD writes it in each message.
@@ -26,6 +26,8 @@ const MACOS: Layout = Layout { header: Some(92), index: 4, addresses: 12, align:
 const MACOS_LONG: Layout = Layout { header: Some(136), index: 4, addresses: 16, align: 4, inet6: 30 };
 #[cfg(any(target_os = "openbsd", test))]
 const OPENBSD: Layout = Layout { header: None, index: 6, addresses: 12, align: 8, inet6: 24 };
+#[cfg(any(target_os = "freebsd", test))]
+const FREEBSD: Layout = Layout { header: Some(152), index: 4, addresses: 12, align: 8, inet6: 28 };
 
 fn read<const N: usize>(bytes: &[u8], at: usize) -> Option<[u8; N]> {
     bytes.get(at..at + N)?.try_into().ok()
@@ -88,23 +90,35 @@ fn one(message: &[u8], layout: Layout) -> Option<Neighbour> {
     (!group).then_some((ip, index, mac.filter(|mac| *mac != [0; 6])))
 }
 
+/// What stands before each frame starts with the time, which is longer on FreeBSD.
+#[derive(Clone, Copy)]
+struct Filter {
+    time: usize,
+    /// Each frame is filled up to a multiple of this.
+    align: usize,
+}
+
+#[cfg(any(target_os = "macos", target_os = "openbsd", test))]
+const SHORT_TIME: Filter = Filter { time: 8, align: 4 };
+#[cfg(any(target_os = "freebsd", test))]
+const LONG_TIME: Filter = Filter { time: 16, align: 8 };
+
 /// Takes the next frame out of what the packet filter delivered, and moves `at` behind it.
-fn next_frame<'a>(delivered: &'a [u8], at: &mut usize) -> Option<&'a [u8]> {
-    const ALIGN: usize = 4;
+fn next_frame<'a>(delivered: &'a [u8], at: &mut usize, filter: Filter) -> Option<&'a [u8]> {
     let rest = delivered.get(*at..)?;
-    let captured = u32::from_ne_bytes(read(rest, 8)?) as usize;
-    let header = u16::from_ne_bytes(read(rest, 16)?) as usize;
+    let captured = u32::from_ne_bytes(read(rest, filter.time)?) as usize;
+    let header = u16::from_ne_bytes(read(rest, filter.time + 8)?) as usize;
     let frame = rest.get(header..header.checked_add(captured)?);
-    *at += (header + captured).max(1).next_multiple_of(ALIGN);
+    *at += (header + captured).max(1).next_multiple_of(filter.align);
     frame
 }
 
 #[cfg(target_os = "macos")]
 pub use system::unanswered;
-#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+#[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
 pub use system::{Bpf, table};
 
-#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+#[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
 mod system {
     use std::ffi::{c_int, c_ulong};
     use std::fs::{File, OpenOptions};
@@ -118,6 +132,12 @@ mod system {
     const LAYOUT: Layout = MACOS;
     #[cfg(target_os = "openbsd")]
     const LAYOUT: Layout = OPENBSD;
+    #[cfg(target_os = "freebsd")]
+    const LAYOUT: Layout = FREEBSD;
+    #[cfg(not(target_os = "freebsd"))]
+    const FILTER: Filter = SHORT_TIME;
+    #[cfg(target_os = "freebsd")]
+    const FILTER: Filter = LONG_TIME;
 
     /// The neighbours the system knows by ARP, or with `v6` by Neighbor Discovery.
     pub fn table(v6: bool) -> Vec<Neighbour> {
@@ -226,7 +246,7 @@ mod system {
                     other => other?,
                 };
             }
-            let Some(frame) = next_frame(&all[..*length], at) else {
+            let Some(frame) = next_frame(&all[..*length], at, FILTER) else {
                 *at = *length;
                 return Ok(None);
             };
@@ -249,7 +269,7 @@ mod system {
 
     fn device() -> io::Result<File> {
         let open = |path: &str| OpenOptions::new().read(true).write(true).open(path);
-        if cfg!(target_os = "openbsd") {
+        if cfg!(any(target_os = "openbsd", target_os = "freebsd")) {
             return open("/dev/bpf");
         }
         // Each of these can be used by one program at a time.
@@ -293,9 +313,9 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_neighbours_of_macos_and_openbsd() {
+    fn reads_the_neighbours_of_each_system() {
         let ip = |text: &str| text.parse::<IpAddr>().unwrap();
-        for layout in [MACOS, OPENBSD] {
+        for layout in [MACOS, OPENBSD, FREEBSD] {
             let all = [
                 message(layout, ip("10.0.0.9"), Some(MAC)),
                 message(layout, ip("10.0.0.10"), None),
@@ -334,30 +354,33 @@ mod tests {
 
     #[test]
     fn takes_every_frame_out_of_one_delivery() {
-        let frame = |data: &[u8]| {
-            let mut f = vec![0u8; 18];
-            f[8..12].copy_from_slice(&(data.len() as u32).to_ne_bytes());
-            f[16..18].copy_from_slice(&18u16.to_ne_bytes());
-            f.extend(data);
-            f.resize(f.len().next_multiple_of(4), 0);
-            f
-        };
-        let all = [frame(b"first"), frame(b"second one")].concat();
-        let mut at = 0;
-        assert_eq!(next_frame(&all, &mut at), Some(&b"first"[..]));
-        assert_eq!(next_frame(&all, &mut at), Some(&b"second one"[..]));
-        assert_eq!(next_frame(&all, &mut at), None);
-        for start in 0..all.len() {
-            for value in 0..=255 {
-                let mut damaged = all.clone();
-                damaged[start] = value;
-                let mut at = 0;
-                while next_frame(&damaged, &mut at).is_some() {}
+        for filter in [SHORT_TIME, LONG_TIME] {
+            let frame = |data: &[u8]| {
+                let mut f = vec![0u8; filter.time + 10];
+                f[filter.time..][..4].copy_from_slice(&(data.len() as u32).to_ne_bytes());
+                let header = f.len() as u16;
+                f[filter.time + 8..].copy_from_slice(&header.to_ne_bytes());
+                f.extend(data);
+                f.resize(f.len().next_multiple_of(filter.align), 0);
+                f
+            };
+            let all = [frame(b"first"), frame(b"second one")].concat();
+            let mut at = 0;
+            assert_eq!(next_frame(&all, &mut at, filter), Some(&b"first"[..]));
+            assert_eq!(next_frame(&all, &mut at, filter), Some(&b"second one"[..]));
+            assert_eq!(next_frame(&all, &mut at, filter), None);
+            for start in 0..all.len() {
+                for value in 0..=255 {
+                    let mut damaged = all.clone();
+                    damaged[start] = value;
+                    let mut at = 0;
+                    while next_frame(&damaged, &mut at, filter).is_some() {}
+                }
             }
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "openbsd"))]
+    #[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
     #[test]
     fn asks_the_system() {
         // Which neighbours there are depends on the network, but asking has to work.

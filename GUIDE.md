@@ -80,8 +80,8 @@ Such a device shows as alive, with its MAC address. It is asked again in every
 scan, so a device that was just unplugged does not count as present.
 
 A Mac believes an answer for up to three minutes before it asks again, so a device that
-was unplugged just before the scan can still show as alive there. OpenBSD does
-not ask again for 20 minutes. A device that answered ARP before the scan and is
+was unplugged just before the scan can still show as alive there. OpenBSD and
+FreeBSD do not ask again for 20 minutes. A device that answered ARP before the scan and is
 silent now is therefore shown as unknown there, with its MAC address.
 
 macOS asks you whether the program may find devices on your local network. If
@@ -863,6 +863,7 @@ What it needs
   Linux     root rights: start the program with sudo. No Npcap
   Mac       root rights: start the program in Terminal with sudo. No Npcap
   OpenBSD   root rights: start the program with doas. No Npcap
+  FreeBSD   root rights: start the program as root. No Npcap
 
 Installing Npcap on Windows
   1  Read the license of Npcap (see below)
@@ -990,7 +991,7 @@ FILES
             history   %LOCALAPPDATA%\harms-network-scanner\data\scans.db
   Linux     settings  ~/.config/harms-network-scanner/config.toml
             history   ~/.local/share/harms-network-scanner/scans.db
-  OpenBSD   the same as Linux
+  OpenBSD   the same as Linux, also on FreeBSD
   Mac       both      ~/Library/Application Support/harms-network-scanner/
 
 --data-dir FOLDER keeps both in one folder instead.
@@ -1066,7 +1067,7 @@ LIMITS
   A scan holds at most 1,048,576 addresses.
   An IPv6 network cannot be tried address by address; see "IPv6".
   MAC addresses appear for hosts on your own segment, on Windows,
-  Linux, macOS and OpenBSD.
+  Linux, macOS, OpenBSD and FreeBSD.
 
 
 HOW SCANNING WORKS

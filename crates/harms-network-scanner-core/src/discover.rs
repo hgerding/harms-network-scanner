@@ -182,7 +182,7 @@ impl Discoverer {
             if matches!(entry, Some(Some(_))) && self.known_before.contains(&ip) {
                 // The entry may be left over from a host that has gone. The probes above make the
                 // system check it again, and by then it is either confirmed or marked as failed.
-                if cfg!(target_os = "openbsd") && ip.is_ipv4() {
+                if cfg!(any(target_os = "openbsd", target_os = "freebsd")) && ip.is_ipv4() {
                     // It keeps an entry for up to 20 minutes without checking it, so it proves nothing.
                     let reason = format!("no reply; it answered {asking} earlier and may be gone now");
                     return Found { liveness: Liveness::Unknown, reason, latency: None, mac: entry.flatten() };
@@ -263,22 +263,25 @@ fn alive(reply: Reply) -> Found {
 pub struct Pinger {
     v4: Option<surge_ping::Client>,
     v6: Option<surge_ping::Client>,
-    #[cfg(target_os = "openbsd")]
+    #[cfg(any(target_os = "openbsd", target_os = "freebsd"))]
     enabled: bool,
 }
 
-/// OpenBSD lets nobody but root send a ping, except through its own program.
-#[cfg(target_os = "openbsd")]
+/// OpenBSD and FreeBSD let nobody but root send a ping, except through their own program.
+#[cfg(any(target_os = "openbsd", target_os = "freebsd"))]
 async fn ping_program(ip: IpAddr, timeout: Duration, route: &Route) -> io::Result<Option<Duration>> {
     /// A user may not start many programs at once.
     static AT_ONCE: Semaphore = Semaphore::const_new(24);
     let _permit = AT_ONCE.acquire().await.map_err(io::Error::other)?;
     let link_local = matches!(ip, IpAddr::V6(ip) if ip.is_unicast_link_local());
     let target = if link_local { format!("{ip}%{}", route.scope()) } else { ip.to_string() };
-    let mut ping = std::process::Command::new(if ip.is_ipv6() { "/sbin/ping6" } else { "/sbin/ping" });
-    ping.args(["-n", "-q", "-c", "1", "-w", &timeout.as_secs_f64().ceil().max(1.0).to_string()]);
+    // FreeBSD has one program for both, and other letters for the limit and the source.
+    let openbsd = cfg!(target_os = "openbsd");
+    let (limit_is, source_is) = if openbsd { ("-w", "-I") } else { ("-t", "-S") };
+    let mut ping = std::process::Command::new(if openbsd && ip.is_ipv6() { "/sbin/ping6" } else { "/sbin/ping" });
+    ping.args(["-n", "-q", "-c", "1", limit_is, &timeout.as_secs_f64().ceil().max(1.0).to_string()]);
     if let Some(source) = route.source(ip.is_ipv6()).filter(|_| !link_local) {
-        ping.args(["-I", &source.to_string()]);
+        ping.args([source_is, &source.to_string()]);
     }
     ping.arg(target).stdin(std::process::Stdio::null());
     let started = Instant::now();
@@ -310,7 +313,7 @@ impl Pinger {
         Self {
             v4: client(surge_ping::ICMP::V4),
             v6: client(surge_ping::ICMP::V6),
-            #[cfg(target_os = "openbsd")]
+            #[cfg(any(target_os = "openbsd", target_os = "freebsd"))]
             enabled: true,
         }
     }
@@ -319,19 +322,19 @@ impl Pinger {
         Self {
             v4: None,
             v6: None,
-            #[cfg(target_os = "openbsd")]
+            #[cfg(any(target_os = "openbsd", target_os = "freebsd"))]
             enabled: false,
         }
     }
 
     pub fn available(&self) -> bool {
-        self.v4.is_some() || cfg!(target_os = "openbsd")
+        self.v4.is_some() || cfg!(any(target_os = "openbsd", target_os = "freebsd"))
     }
 
     async fn ping(&self, ip: IpAddr, timeout: Duration, route: &Route) -> io::Result<Option<Duration>> {
         use std::hash::{BuildHasher, RandomState};
         let Some(client) = (if ip.is_ipv6() { &self.v6 } else { &self.v4 }) else {
-            #[cfg(target_os = "openbsd")]
+            #[cfg(any(target_os = "openbsd", target_os = "freebsd"))]
             if self.enabled {
                 return ping_program(ip, timeout, route).await;
             }

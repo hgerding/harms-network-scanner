@@ -1,0 +1,67 @@
+name: Scanner on FreeBSD
+
+# Makes the package on FreeBSD 14.3 and uses it there and on 15.1, which OPNsense 26.7 is built on.
+on:
+  push:
+    paths:
+      - ".github/workflows/scanner-freebsd.yml"
+      - "freebsd/**"
+      - "tests/freebsd.sh"
+      - "crates/harms-network-scanner-core/src/bsd.rs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scanner-freebsd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45 # v1.6.2
+        with:
+          release: "14.3"
+          prepare: pkg install -y rust jq python3
+          run: |
+            set -e
+            rustc --version
+            export CARGO_TARGET_DIR=/root/target
+            cargo test --release --locked --workspace --no-default-features
+            sh freebsd/make-package.sh
+            tests=$PWD/tests
+            mkdir -p packages /root/scanner
+            cp /root/target/*.tar.gz* packages/
+            cp packages/* /root/scanner/
+            cd /root/scanner && sh "$tests/freebsd.sh" "$tests"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harms-network-scanner-freebsd
+          path: packages/*
+          retention-days: 30
+
+  newer:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: harms-network-scanner-freebsd
+          path: packages
+      - uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45 # v1.6.2
+        with:
+          release: "15.1"
+          copyback: false
+          prepare: pkg install -y jq python3
+          run: |
+            set -e
+            tests=$PWD/tests
+            mkdir -p /root/scanner
+            cp packages/* /root/scanner/
+            cd /root/scanner && sh "$tests/freebsd.sh" "$tests"

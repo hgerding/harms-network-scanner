@@ -89,9 +89,9 @@ question est posée à chaque scan : un appareil que l'on vient de débrancher n
 compte pas.
 
 Un Mac croit une réponse jusqu'à trois minutes avant de redemander. Un appareil
-débranché juste avant le scan peut donc encore y être actif. OpenBSD ne
-redemande pas pendant 20 minutes. Un appareil qui a répondu à ARP avant le scan
-et se tait maintenant y apparaît donc comme inconnu, avec son adresse MAC.
+débranché juste avant le scan peut donc encore y être actif. OpenBSD et FreeBSD
+ne redemande pas pendant 20 minutes. Un appareil qui a répondu à ARP avant le
+scan et se tait maintenant y apparaît donc comme inconnu, avec son adresse MAC.
 
 macOS vous demande si le programme peut trouver des appareils sur votre réseau
 local. Si vous refusez, tous les appareils y sont inconnus. Vous pouvez changer
@@ -773,6 +773,7 @@ Ce qu'il lui faut
   Linux     les droits root : lancez le programme avec sudo. Pas de Npcap
   Mac       les droits root : lancez-le dans le Terminal avec sudo. Pas de Npcap
   OpenBSD   les droits root : lancez le programme avec doas. Pas de Npcap
+  FreeBSD   les droits root : lancez le programme comme root. Pas de Npcap
 
 Installer Npcap sous Windows
   1  Lisez la licence de Npcap (voir plus bas)
@@ -910,7 +911,7 @@ Fichiers
             historique   %LOCALAPPDATA%\harms-network-scanner\data\scans.db
   Linux     réglages     ~/.config/harms-network-scanner/config.toml
             historique   ~/.local/share/harms-network-scanner/scans.db
-  OpenBSD   comme Linux
+  OpenBSD   comme Linux, FreeBSD aussi
   Mac       les deux     ~/Library/Application Support/harms-network-scanner/
 
 --data-dir DOSSIER garde plutôt les deux dans un seul dossier.
@@ -993,7 +994,7 @@ Limites
   Un scan contient au plus 1 048 576 adresses.
   Un réseau IPv6 ne peut pas être essayé adresse par adresse ; voir « IPv6 ».
   Les adresses MAC sont montrées pour les appareils de votre propre réseau, sous
-  Windows, Linux, macOS et OpenBSD.
+  Windows, Linux, macOS, OpenBSD et FreeBSD.
 
 
 === HOW SCANNING WORKS

@@ -224,7 +224,7 @@ mod system {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+#[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
 mod system {
     use super::*;
 
@@ -234,7 +234,7 @@ mod system {
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "openbsd", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "openbsd", target_os = "freebsd", windows)))]
 mod system {
     pub fn table() -> Vec<super::Entry> {
         Vec::new()
@@ -257,17 +257,18 @@ pub fn ping_all(source: IpAddr, group: SocketAddrV6, limit: Duration) -> crate::
 }
 
 /// Sends a ping to a group of devices. Who answers shows in the table.
-#[cfg(target_os = "openbsd")]
+#[cfg(any(target_os = "openbsd", target_os = "freebsd"))]
 pub fn ping_all(_: IpAddr, group: SocketAddrV6, limit: Duration) -> crate::Result<()> {
     // Only this program may ping without root rights. It waits for all answers.
-    let mut ping = std::process::Command::new("/sbin/ping6");
-    ping.args(["-n", "-q", "-c", "1", "-w", &limit.as_secs().max(1).to_string()]);
+    let (program, limit_is) = if cfg!(target_os = "openbsd") { ("/sbin/ping6", "-w") } else { ("/sbin/ping", "-t") };
+    let mut ping = std::process::Command::new(program);
+    ping.args(["-n", "-q", "-c", "1", limit_is, &limit.as_secs().max(1).to_string()]);
     ping.arg(format!("{}%{}", group.ip(), group.scope_id())).stdin(std::process::Stdio::null()).output()?;
     Ok(())
 }
 
 /// Sends a ping to a group of devices. Who answers shows in the table.
-#[cfg(not(any(windows, target_os = "openbsd")))]
+#[cfg(not(any(windows, target_os = "openbsd", target_os = "freebsd")))]
 pub fn ping_all(source: IpAddr, group: SocketAddrV6, _: Duration) -> crate::Result<()> {
     use socket2::{Domain, Protocol, Socket, Type};
     let IpAddr::V6(source) = source else { return Ok(()) };

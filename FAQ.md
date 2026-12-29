@@ -104,7 +104,7 @@ Nmap. It can save a scan as Nmap XML for other programs that read it.
 ## Do I need Npcap or administrator rights?
 
 No. Only "SYN", a special way of scanning under "More options", needs them: Npcap on Windows, and root rights on
-Linux, Mac and OpenBSD. The normal way finds the same open ports in nearly every case. See "SYN SCAN" in the guide.
+the other systems. The normal way finds the same open ports in nearly every case. See "SYN SCAN" in the guide.
 
 ## What can the AI connector do?
 

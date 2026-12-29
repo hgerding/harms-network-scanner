@@ -371,14 +371,14 @@ pub(crate) fn neighbours() -> std::collections::HashMap<Ipv4Addr, Option<String>
     parse_proc_arp(&std::fs::read_to_string("/proc/net/arp").unwrap_or_default())
 }
 
-#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+#[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
 pub(crate) fn neighbours() -> std::collections::HashMap<Ipv4Addr, Option<String>> {
     let v4 = |ip| if let IpAddr::V4(ip) = ip { Some(ip) } else { None };
     let known = crate::bsd::table(false).into_iter();
     known.filter_map(|(ip, _, mac)| Some((v4(ip)?, mac.map(crate::neighbours::mac_text)))).collect()
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "openbsd")))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "openbsd", target_os = "freebsd")))]
 pub(crate) fn neighbours() -> std::collections::HashMap<Ipv4Addr, Option<String>> {
     Default::default()
 }

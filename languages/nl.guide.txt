@@ -87,9 +87,9 @@ wordt opnieuw gevraagd, dus een apparaat dat net is losgehaald telt niet mee.
 
 Een Mac gelooft een antwoord tot drie minuten lang voordat hij het opnieuw
 vraagt. Een apparaat dat vlak voor de scan is losgehaald kan daar nog als actief
-staan. OpenBSD vraagt 20 minuten lang niet opnieuw. Een apparaat dat voor de
-scan op ARP antwoordde en nu stil is staat daar daarom als onbekend, met zijn
-MAC-adres.
+staan. OpenBSD en FreeBSD vragen 20 minuten lang niet opnieuw. Een apparaat dat
+voor de scan op ARP antwoordde en nu stil is staat daar daarom als onbekend, met
+zijn MAC-adres.
 
 macOS vraagt of het programma apparaten in je lokale netwerk mag vinden. Sta je
 dat niet toe, dan is elk apparaat daar onbekend. Je kunt dat wijzigen in
@@ -764,6 +764,7 @@ Wat hij nodig heeft
   Linux     rootrechten: start het programma met sudo. Geen Npcap
   Mac       rootrechten: start het programma in Terminal met sudo. Geen Npcap
   OpenBSD   rootrechten: start het programma met doas. Geen Npcap
+  FreeBSD   rootrechten: start het programma als root. Geen Npcap
 
 Npcap installeren op Windows
   1  Lees de licentie van Npcap (zie hieronder)
@@ -901,7 +902,7 @@ Bestanden
             historie      %LOCALAPPDATA%\harms-network-scanner\data\scans.db
   Linux     instellingen  ~/.config/harms-network-scanner/config.toml
             historie      ~/.local/share/harms-network-scanner/scans.db
-  OpenBSD   hetzelfde als Linux
+  OpenBSD   hetzelfde als Linux, FreeBSD ook
   Mac       beide         ~/Library/Application Support/harms-network-scanner/
 
 --data-dir MAP houdt beide in plaats daarvan in één map.
@@ -980,7 +981,7 @@ Grenzen
   Een scan bevat hoogstens 1.048.576 adressen.
   Een IPv6-netwerk is niet adres voor adres te proberen; zie "IPv6".
   MAC-adressen staan er voor apparaten in je eigen netwerk, op Windows, Linux,
-  macOS en OpenBSD.
+  macOS, OpenBSD en FreeBSD.
 
 
 === HOW SCANNING WORKS

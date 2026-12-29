@@ -71,8 +71,8 @@ ARP：找到隐藏的设备
 掉的设备不算在线。
 
 Mac 在重新询问之前，最多会相信一个回应三分钟。扫描前刚拔掉的设备在那里可能仍显示
-为在线。OpenBSD 在 20 分钟内不会重新询问。所以扫描前回应过 ARP、现在没有回应的设
-备，在那里显示为未知，并带有 MAC 地址。
+为在线。OpenBSD 和 FreeBSD 在 20 分钟内不会重新询问。所以扫描前回应过 ARP、现在
+没有回应的设备，在那里显示为未知，并带有 MAC 地址。
 
 macOS 会询问是否允许程序查找本地网络上的设备。如果不允许，那里的每台设备都是未
 知。你可以在“系统设置”的“隐私与安全性”、“本地网络”中更改。从“终端”启动时，程序不
@@ -645,6 +645,7 @@ SYN 扫描询问端口是否开放，但从不完成连接。在“扫描”页�
   Linux     root 权限：用 sudo 启动程序。不需要 Npcap
   Mac       root 权限：在“终端”中用 sudo 启动程序。不需要 Npcap
   OpenBSD   root 权限：用 doas 启动程序。不需要 Npcap
+  FreeBSD   root 权限：以 root 身份启动程序。不需要 Npcap
 
 在 Windows 上安装 Npcap
   1  阅读 Npcap 的许可证（见下文）
@@ -756,7 +757,7 @@ AI 的扫描和其他扫描一样在历史里。那里的“使用的设置”�
             历史    %LOCALAPPDATA%\harms-network-scanner\data\scans.db
   Linux     设置    ~/.config/harms-network-scanner/config.toml
             历史    ~/.local/share/harms-network-scanner/scans.db
-  OpenBSD   与 Linux 相同
+  OpenBSD   与 Linux 相同，FreeBSD 也一样
   Mac       两者    ~/Library/Application Support/harms-network-scanner/
 
 --data-dir 文件夹 把两者都放在一个文件夹里。
@@ -821,7 +822,8 @@ AI 的扫描和其他扫描一样在历史里。那里的“使用的设置”�
 
   一次扫描最多包含 1,048,576 个地址。
   IPv6 网络无法逐个地址尝试；见“IPv6”。
-  在 Windows、Linux、macOS 和 OpenBSD 上，你自己网络里的设备会显示 MAC 地址。
+  在 Windows、Linux、macOS、OpenBSD 和 FreeBSD 上，你自己网络里的设备会显示 MAC
+  地址。
 
 
 === HOW SCANNING WORKS

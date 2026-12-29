@@ -158,14 +158,16 @@ mod system {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "openbsd"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
 const ROOT_NEEDED: &str = if cfg!(target_os = "openbsd") {
     "a SYN scan needs root rights; start the program with doas, or use connect instead"
+} else if cfg!(target_os = "freebsd") {
+    "a SYN scan needs root rights; start the program as root, or use connect instead"
 } else {
     "a SYN scan needs root rights; start the program with sudo, or use connect instead"
 };
 
-#[cfg(any(target_os = "macos", target_os = "openbsd"))]
+#[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd"))]
 mod system {
     use std::io;
 
@@ -264,7 +266,7 @@ mod system {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux", target_os = "macos", target_os = "openbsd")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos", target_os = "openbsd", target_os = "freebsd")))]
 mod system {
     use std::io;
 

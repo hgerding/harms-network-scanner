@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A device for tests on a Mac, on the far end of a pair of feth adapters. Run as root:
+"""A device for tests on a Mac, on the far end of a pair of feth adapters, or on FreeBSD with epair. Run as root:
 
     ifconfig feth0 create; ifconfig feth1 create; ifconfig feth0 peer feth1
     ifconfig feth0 inet 10.77.0.1/24 up; ifconfig feth1 up
@@ -19,9 +19,13 @@ NUMBER = next((int(word) for word in sys.argv[2:] if word.isdigit()), 9)
 IP = bytes([10, 77, 0, NUMBER])
 MAC = bytes.fromhex("b827eb0000") + bytes([NUMBER])
 
+FREEBSD = sys.platform.startswith("freebsd")
+# The time before each frame is longer on FreeBSD.
+TIME, ALIGN = (16, 8) if FREEBSD else (8, 4)
+
 for number in range(256):
     try:
-        bpf = os.open(f"/dev/bpf{number}", os.O_RDWR)
+        bpf = os.open("/dev/bpf" if FREEBSD else f"/dev/bpf{number}", os.O_RDWR)
         break
     except OSError:
         continue
@@ -68,9 +72,9 @@ def answer(frame):
 print("ready", flush=True)
 while True:
     delivered, at = os.read(bpf, size), 0
-    while at + 18 <= len(delivered):
-        captured, _, header = struct.unpack("=IIH", delivered[at + 8 : at + 18])
+    while at + TIME + 10 <= len(delivered):
+        captured, _, header = struct.unpack("=IIH", delivered[at + TIME : at + TIME + 10])
         reply = answer(delivered[at + header : at + header + captured])
         if reply:
             os.write(bpf, reply)
-        at += (header + captured + 3) & ~3
+        at += (header + captured + ALIGN - 1) & -ALIGN

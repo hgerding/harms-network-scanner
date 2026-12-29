@@ -1,6 +1,6 @@
 [package]
 name = "harms-network-scanner-core"
-version = "0.11.99"
+version = "0.11.100"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Scanning, storage and comparison logic for harms-network-scanner. No user interface."
@@ -34,9 +34,9 @@ tokio-util = "0.7.20"
 toml = "1.2.3"
 
 [target."cfg(unix)".dependencies]
-# Direct calls to Linux, macOS and OpenBSD.
+# Direct calls to Linux, macOS, OpenBSD and FreeBSD.
 libc = "0.2.192"
-# Ping on Linux and macOS, and for root on OpenBSD.
+# Ping on Linux and macOS, and for root on OpenBSD and FreeBSD.
 surge-ping = "0.9.1"
 
 [target."cfg(target_os = \"macos\")".dependencies]
