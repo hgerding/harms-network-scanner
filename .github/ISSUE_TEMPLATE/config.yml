@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and answers
+    url: https://github.com/hgerding/harms-network-scanner/blob/main/FAQ.md
+    about: Why a device does not show up, what the warnings mean, and more

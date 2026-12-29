@@ -1,0 +1,44 @@
+name: Put the packages on a release
+
+# By hand only. Takes the packages that two finished runs made and tested, and adds them to a release that
+# exists. Never replaces a file that is there already.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release, such as v0.11.99
+        required: true
+      linux:
+        description: Number of the run of "Scanner on Linux"
+        required: true
+      mac:
+        description: Number of the run of "Scanner on Mac and OpenBSD"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      LINUX: ${{ inputs.linux }}
+      MAC: ${{ inputs.mac }}
+    steps:
+      - run: |
+          for run in "$LINUX" "$MAC"; do
+            test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
+          done
+          gh run download "$LINUX" --name harms-network-scanner-linux --dir packages
+          gh run download "$MAC" --name harms-network-scanner-mac-apple --dir packages
+          gh run download "$MAC" --name harms-network-scanner-mac-intel --dir packages
+          cd packages
+          ls -l
+          test "$(ls *.sha256 | wc -l)" = 3
+          sha256sum -c *.sha256
+          gh release upload "$TAG" *.tar.gz *.zip *.sha256

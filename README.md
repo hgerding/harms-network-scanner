@@ -7,6 +7,9 @@ history that shows what changed.
 
 > Scan only networks you own or have written permission to test.
 
+**New here?** [Questions and answers](FAQ.md) explains in plain words what it does, if it is safe, and why a
+device may not show up.
+
 ## The official source
 
 Only what you get from <https://github.com/hgerding/harms-network-scanner> comes from Harm Gerding. The
@@ -19,9 +22,34 @@ file is damaged or was changed. In the folder with both files, with the name of 
 - Windows, in PowerShell: `Get-FileHash harms-network-scanner-<version>-windows.zip`, and compare it with the
   text in the small file. Capital letters make no difference.
 - Linux: `sha256sum -c harms-network-scanner-linux-x86_64.tar.gz.sha256` answers OK.
-- Mac: `shasum -a 256 -c harms-network-scanner-<version>-mac-arm64.zip.sha256` answers OK.
+- Mac: `shasum -a 256 -c harms-network-scanner-<version>-mac-apple.zip.sha256` answers OK.
 
 Take the checksum from the official page, not from the place where you got a copy.
+
+## Download it
+
+Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). Nothing is
+installed; unpack the file and start the program in it. If there is none for your system yet, compile it as
+described below.
+
+| System | File | The first time |
+|---|---|---|
+| Windows 10 and 11 | `...-windows.zip` | Windows may say that it protected your PC. If the checksum is right, choose "More info", "Run anyway" |
+| Mac with an Apple chip (M1 or newer) | `...-mac-apple.zip` | See below |
+| Mac with an Intel processor | `...-mac-intel.zip` | See below |
+| Linux, 64-bit Intel or AMD | `...-linux-x86_64.tar.gz` | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
+| OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
+
+On a Mac, the menu with the apple, "About This Mac", shows which chip it has. The app is not signed with a paid Apple
+account, so macOS refuses it once:
+
+1. Drag the app to Applications and open it. Close the message with "Done", not "Move to Trash".
+2. Open System Settings, "Privacy & Security", and scroll down. Press "Open Anyway", and once more in the message
+   that follows. After that it opens like every other app.
+3. When you start the first scan, allow it to find devices on your local network. Without that it finds nothing.
+
+To compile it, first get the source: on [the official page](https://github.com/hgerding/harms-network-scanner) press
+"Code" and "Download ZIP", and unpack it. Or use `git clone https://github.com/hgerding/harms-network-scanner.git`.
 
 ## Run it
 
@@ -119,22 +147,31 @@ The app is `target/Harms Network Scanner.app`; drag it to Applications. The wind
 part of macOS. When the first scan starts, macOS asks whether the app may find devices on your local
 network. Without that permission it finds nothing there. Started from Terminal it needs no permission.
 
-The app is not signed with a paid Apple account. On the Mac that made it, it just opens. On another Mac,
-macOS refuses it until you allow it under System Settings, Privacy & Security.
+On the Mac that made it, the app just opens. For other Macs the script also makes a zip, and there people have to
+allow it once, as [described above](#download-it).
 
 ## Compile it on OpenBSD
 
-As root, install the packages, then compile as yourself in this folder:
+As root, install the packages:
 
 ```
-pkg_add rust webkitgtk41 gtk+3 xdotool
+pkg_add git rust webkitgtk41 gtk+3 xdotool
+```
+
+Then, as yourself:
+
+```
+git clone https://github.com/hgerding/harms-network-scanner.git
+cd harms-network-scanner
+ulimit -d $(ulimit -H -d)
 cargo build --release
+target/release/harms-network-scanner
 ```
 
 The program is `target/release/harms-network-scanner`. The window needs X, like every window there. For the
 command line alone, only the package `rust` is needed: `cargo build --release --no-default-features`.
-It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. If it runs out
-of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
+It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. The line
+with `ulimit` lets the compiler use enough memory.
 
 ## If it does not compile
 

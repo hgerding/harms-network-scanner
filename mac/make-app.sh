@@ -46,9 +46,36 @@ plutil -lint "$app/Contents/Info.plist" > /dev/null
 codesign --force --sign - "$app"
 echo "$app"
 # For others: a zip, and the checksum by which people can see that they got this very file. README.md says how.
+case $(uname -m) in
+  arm64) chip=apple ;;
+  *) chip=intel ;;
+esac
+folder="$drafts/Harms Network Scanner"
+mkdir "$folder"
+ditto "$app" "$folder/$(basename "$app")"
+cat > "$folder/READ ME FIRST.txt" <<TEXT
+Harm's Network Scanner $version
+
+1. Drag the app to your Applications folder and open it.
+2. macOS says that it cannot check the app, because it is not signed with a
+   paid Apple account. Close that message with "Done", not "Move to Trash".
+3. Open System Settings, Privacy & Security, and scroll down to Security. Press
+   "Open Anyway" there, and once more in the message that follows.
+   You do this only once.
+4. When you start the first scan, macOS asks if the app may find devices on
+   your local network. Allow it. Without that it finds nothing.
+
+Do this only if you got the app from the official page:
+https://github.com/hgerding/harms-network-scanner
+
+Scan only networks you own or have written permission to test.
+
+This is free software under the GNU Affero General Public License, version 3 or
+later, without any warranty. The source code is on the page above.
+TEXT
 cd "$(dirname "$app")"
-zip="harms-network-scanner-$version-mac-$(uname -m).zip"
-ditto -c -k --keepParent "$(basename "$app")" "$zip"
+zip="harms-network-scanner-$version-mac-$chip.zip"
+ditto -c -k --keepParent "$folder" "$zip"
 shasum -a 256 "$zip" > "$zip.sha256"
 echo "$(pwd)/$zip"
 echo "$(pwd)/$zip.sha256"

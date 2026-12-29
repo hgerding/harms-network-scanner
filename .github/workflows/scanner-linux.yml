@@ -64,5 +64,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: harms-network-scanner-linux
-          path: target/harms-network-scanner-linux-*.tar.gz
+          path: target/harms-network-scanner-linux-*.tar.gz*
           retention-days: 30

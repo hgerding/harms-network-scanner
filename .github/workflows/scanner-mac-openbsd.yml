@@ -16,8 +16,17 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    # One for Macs with an Apple chip, one for older Macs with an Intel processor.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, chip: apple }
+          - { runner: macos-15-intel, chip: intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable --no-self-update && rustup default stable
@@ -33,7 +42,18 @@ jobs:
           sleep 15
           pgrep -l harms-network
           screencapture -x pictures/mac.png
-          ditto -c -k --keepParent "target/Harms Network Scanner.app" harms-network-scanner-mac.zip
+      - name: The zip for others holds a program that works
+        run: |
+          cd target
+          shasum -a 256 -c harms-network-scanner-*-mac-${{ matrix.chip }}.zip.sha256
+          mkdir unpacked
+          ditto -x -k harms-network-scanner-*-mac-${{ matrix.chip }}.zip unpacked
+          find unpacked -maxdepth 2
+          app="unpacked/Harms Network Scanner/Harms Network Scanner.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/harms-network-scanner" --data-dir /tmp/zip scan 127.0.0.1 -p 1 -q
+          # Only libraries that are part of macOS.
+          if otool -L "$app/Contents/MacOS/harms-network-scanner" | tail -n +2 | grep -vE "^\s+(/usr/lib|/System)/"; then exit 1; fi
       - name: Find devices that answer, that hide, and that have just gone
         run: |
           app="sudo target/release/harms-network-scanner --data-dir /tmp/devices"
@@ -60,10 +80,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: harms-network-scanner-mac
-          path: |
-            harms-network-scanner-mac.zip
-            pictures
+          name: pictures-mac-${{ matrix.chip }}
+          path: pictures
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harms-network-scanner-mac-${{ matrix.chip }}
+          path: target/harms-network-scanner-*-mac-*.zip*
           retention-days: 30
 
   openbsd:
