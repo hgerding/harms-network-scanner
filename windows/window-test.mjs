@@ -73,13 +73,6 @@ try {
     }
     await wait(700);
   };
-  const codes = { Home: 36, ArrowDown: 40, Escape: 27 };
-  const press = async (key) => {
-    const about = { key, code: key, windowsVirtualKeyCode: codes[key] };
-    await send("Input.dispatchKeyEvent", { type: "keyDown", ...about });
-    await send("Input.dispatchKeyEvent", { type: "keyUp", ...about });
-    await wait(150);
-  };
   const button = (text) => `[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "${text}")`;
   const select = `document.getElementById("send-from")`;
   const targets = () => js(`document.getElementById("targets").value`);
@@ -87,16 +80,17 @@ try {
     const { data: image } = await send("Page.captureScreenshot");
     writeFileSync(join(folder, `${name}.png`), Buffer.from(image, "base64"));
   };
-  // The open list is a window of its own that takes no keys from here, so the keys go to the closed one.
-  const pick = async (index) => {
-    await js(`${select}.focus()`);
-    await press("Home");
-    for (let i = 0; i < index; i++) await press("ArrowDown");
+  // The open list belongs to Windows and takes nothing from here. So these tell the page what it hears
+  // when somebody presses on the list, and when somebody chooses from it.
+  const look = async () => {
+    await js(`${select}.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0, buttons: 1 }))`);
     await wait(900);
   };
-  const look = async () => {
-    await click(select);
-    await press("Escape");
+  const pick = async (index) => {
+    await look();
+    await js(`(() => { const s = ${select}; if (s.selectedIndex === ${index}) return;
+      s.selectedIndex = ${index}; s.dispatchEvent(new Event("input", { bubbles: true }));
+      s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
     await wait(900);
   };
   const type = async (text) => {
@@ -115,9 +109,6 @@ try {
     if (!ok) await picture(`bad-${failed}`);
   };
 
-  // Nobody sits at this computer, so the window may not be in front, and then it gets no keys.
-  await send("Page.bringToFront");
-  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await wait(2000);
   console.log(await js("navigator.userAgent"));
   if (!(await js(`!!${select}`))) await click(`[...document.querySelectorAll("summary")].find((s) => s.textContent.includes("More options"))`);
