@@ -94,3 +94,20 @@ jobs:
           name: harms-network-scanner-windows
           path: target/release/harms-network-scanner.exe
           retention-days: 30
+
+  window:
+    name: Use the window with the mouse
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+        shell: bash
+      - run: cargo build --locked
+      - run: node windows/window-test.mjs target/debug/harms-network-scanner.exe pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-pictures
+          path: pictures/*.png
+          retention-days: 7
