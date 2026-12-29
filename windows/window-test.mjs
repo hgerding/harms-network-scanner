@@ -73,9 +73,9 @@ try {
     }
     await wait(700);
   };
-  const codes = { Home: 36, ArrowDown: 40, Enter: 13 };
+  const codes = { Home: 36, ArrowDown: 40, Escape: 27 };
   const press = async (key) => {
-    const about = { key, code: key, windowsVirtualKeyCode: codes[key], ...(key === "Enter" && { text: "\r" }) };
+    const about = { key, code: key, windowsVirtualKeyCode: codes[key] };
     await send("Input.dispatchKeyEvent", { type: "keyDown", ...about });
     await send("Input.dispatchKeyEvent", { type: "keyUp", ...about });
     await wait(150);
@@ -87,11 +87,16 @@ try {
     const { data: image } = await send("Page.captureScreenshot");
     writeFileSync(join(folder, `${name}.png`), Buffer.from(image, "base64"));
   };
+  // The open list is a window of its own that takes no keys from here, so the keys go to the closed one.
   const pick = async (index) => {
-    await click(select);
+    await js(`${select}.focus()`);
     await press("Home");
     for (let i = 0; i < index; i++) await press("ArrowDown");
-    await press("Enter");
+    await wait(900);
+  };
+  const look = async () => {
+    await click(select);
+    await press("Escape");
     await wait(900);
   };
   const type = async (text) => {
@@ -128,8 +133,8 @@ try {
     await report(`picked ${index}`, (now) => now === wanted);
     await click(button("Clear"));
     await report("Clear", (now) => now === "");
-    await pick(index);
-    await report(`picked ${index} again`, (now) => now === wanted);
+    await look();
+    await report(`opened the list at ${index} again`, (now) => now === wanted);
     await type("192.0.2.7");
     await click(button("My network"));
     await report("My network", (now) => now === wanted);
