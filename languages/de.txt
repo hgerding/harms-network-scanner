@@ -1060,20 +1060,68 @@ Sprachen
 = Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
 Wählen Sie die Sprache oben rechts. Möchten Sie eine hinzufügen oder bessere Wörter? Dafür genügen zwei Textdateien, und Sie müssen nicht programmieren können.
 
-= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
-Drücken Sie „Vorlagen speichern“ und folgen Sie den Schritten oben in der Datei template.txt. Ihre eigenen Dateien gehören in diesen Ordner:
+= The guide shows every step, with Spanish as the example. Your own files belong in this folder:
+Die Anleitung zeigt jeden Schritt, mit Spanisch als Beispiel. Ihre eigenen Dateien gehören in diesen Ordner:
 
 = Save the templates
 Vorlagen speichern
 
-= Look for new files
-Nach neuen Dateien suchen
+= Open the folder
+Ordner öffnen
+
+= Check languages
+Sprachen prüfen
+
+= There are no language files of your own in this folder.
+In diesem Ordner sind keine eigenen Sprachdateien.
+
+= The folder could not be opened from here. Its name is above.
+Der Ordner ließ sich von hier nicht öffnen. Sein Name steht oben.
+
+= This file is not used.
+Diese Datei wird nicht verwendet.
+
+= Everything in it can be used.
+Alles darin ist verwendbar.
+
+= Lines that need another look: {count}
+Zeilen, die Sie noch einmal ansehen sollten: {count}
+
+= this guide also needs the words of the window, in the file {code}.txt.
+diese Anleitung braucht auch die Wörter des Fensters, in der Datei {code}.txt.
+
+= this name is not used. It has to be the code of a language and .txt, such as es.txt.
+dieser Name wird nicht verwendet. Er muss aus dem Code einer Sprache und .txt bestehen, zum Beispiel es.txt.
 
 = {done} of {all} texts are translated.
 {done} von {all} Texten sind übersetzt.
 
 = line {number}: the English text above it is not one of this program's.
 Zeile {number}: Der englische Text darüber gehört nicht zu diesem Programm.
+
+= line {number}: the English guide has no page with this name.
+Zeile {number}: Die englische Anleitung hat keine Seite mit diesem Namen.
+
+= line {number}: this was translated above already, so it is left out here.
+Zeile {number}: Das wurde weiter oben schon übersetzt und wird hier weggelassen.
+
+= line {number}: there is no English text above this line, so it is left out.
+Zeile {number}: Über dieser Zeile steht kein englischer Text, sie wird deshalb weggelassen.
+
+= line {number}: a control character or a hidden one ({code}) is in it, so it is left out.
+Zeile {number}: Enthält ein Steuerzeichen oder ein verstecktes Zeichen ({code}) und wird deshalb weggelassen.
+
+= line {number}: web code, or a link that is not in the English text, is in it, so it is left out.
+Zeile {number}: Enthält Webcode oder einen Link, der im englischen Text fehlt, und wird deshalb weggelassen.
+
+= line {number}: there are no words in it, so it is left out.
+Zeile {number}: Enthält keine Wörter und wird deshalb weggelassen.
+
+= Lines like these that are not listed here: {count}
+Ähnliche Zeilen, die hier nicht aufgeführt sind: {count}
+
+= {done} of {all} pages are translated.
+{done} von {all} Seiten sind übersetzt.
 
 = line {number}: the words in braces have to be the same as in English.
 Zeile {number}: Die Wörter in geschweiften Klammern müssen dieselben sein wie im Englischen.
@@ -1807,6 +1855,12 @@ vor Beginn des Scans gestoppt
 
 = this is not a complete list of makers, so the old one stays in use
 diese Herstellerliste ist unvollständig, deshalb bleibt die alte in Gebrauch
+
+= this backup is damaged, so nothing was changed
+diese Sicherung ist beschädigt, deshalb wurde nichts geändert
+
+= {file}: this file is too large for settings
+{file}: Diese Datei ist zu groß für Einstellungen
 
 = could not fetch {address}: {reason}
 {address} konnte nicht geholt werden: {reason}

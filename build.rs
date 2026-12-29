@@ -8,6 +8,9 @@ fn main() {
         let file = std::path::Path::new(&std::env::var("OUT_DIR").expect("cargo sets this")).join("logo.res");
         std::fs::write(&file, logo()).expect("cargo's own folder can be written");
         println!("cargo::rustc-link-arg-bins={}", file.display());
+        // Windows looks for its own libraries beside a program first. This makes it look only in its system
+        // folder, so that a file somebody put in the downloads folder is never loaded.
+        println!("cargo::rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
     }
 }
 

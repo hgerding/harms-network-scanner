@@ -2,66 +2,24 @@
 //! before it is shown. The words are in plain text files, so that anybody can add a language: see
 //! languages/README.md. The command line and saved files stay in English.
 
-use std::collections::{HashMap, HashSet};
-use std::io::Read;
-use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::collections::HashMap;
+use std::path::Path;
 
 use dioxus::prelude::*;
-use harms_network_scanner_core::check::text_of;
-use harms_network_scanner_core::{Error, Result};
+use harms_network_scanner_core::Result;
 
 use super::App;
 use crate::cli::topics;
+pub use crate::words::*;
 
 /// Where people can say how a translation can be better.
 pub const FEEDBACK: &str = "https://github.com/hgerding/harms-network-scanner/issues";
 /// The topic of the guide that is about languages.
 pub const LANGUAGE_PAGE: &str = "LANGUAGES";
-
-/// Every text of the window, without a translation.
-const TEMPLATE: &str = include_str!("../../languages/template.txt");
-/// The languages that come with the program: code, words and guide.
-const READY: &[(&str, &str, &str)] = &[
-    ("fr", include_str!("../../languages/fr.txt"), include_str!("../../languages/fr.guide.txt")),
-    ("de", include_str!("../../languages/de.txt"), include_str!("../../languages/de.guide.txt")),
-    ("nl", include_str!("../../languages/nl.txt"), include_str!("../../languages/nl.guide.txt")),
-    ("zh-Hans", include_str!("../../languages/zh-Hans.txt"), include_str!("../../languages/zh-Hans.guide.txt")),
-];
-const TEMPLATE_FILE: &str = "template.txt";
-const GUIDE_TEMPLATE_FILE: &str = "template.guide.txt";
 /// Stands in a translated guide for the table of ports, which is made from the words.
 const PORT_TABLE: &str = "{ports}";
-
-/// No file with a language comes near this, so a bigger one is a mistake or worse.
-const MOST_BYTES: u64 = 1_000_000;
-const MOST_LANGUAGES: usize = 50;
 /// The room for the name of a language in the menu.
 const NAME_ROOM: usize = 16;
-
-/// Every text of the window with the room that it has. Only these can be translated, whatever a file says.
-static ROOMS: LazyLock<HashMap<&'static str, Room>> = LazyLock::new(|| {
-    let mut rooms = HashMap::new();
-    let mut fixed = None;
-    for line in TEMPLATE.lines() {
-        if let Some(limit) = line.strip_prefix("# At most ").and_then(|rest| rest.strip_suffix(" letters.")) {
-            fixed = limit.parse().ok();
-        } else if let Some(text) = line.strip_prefix("= ").map(str::trim) {
-            let room = fixed.take().map_or(Room::Loose(width(text) * 3 + 40), Room::Fixed);
-            rooms.insert(text, room);
-        }
-    }
-    rooms
-});
-
-/// In letters, of which a Chinese one counts as two.
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Room {
-    /// A menu, a button or a heading. The rest is cut off.
-    Fixed(usize),
-    /// A sentence. It may wrap, and what is longer than this is no translation.
-    Loose(usize),
-}
 
 /// The words in use.
 pub static WORDS: GlobalSignal<Words> = Signal::global(Words::default);
@@ -78,23 +36,6 @@ pub struct Language {
     pub name: String,
 }
 
-/// A piece of a text with gaps, such as `{ip} is not up`.
-#[derive(Debug, Clone, PartialEq)]
-enum Piece {
-    Text(String),
-    Gap(String),
-}
-
-/// A file with words.
-#[derive(Default)]
-struct File<'a> {
-    name: &'a str,
-    /// Nobody who speaks the language has read it yet.
-    unchecked: bool,
-    /// The number of the line, the English text and its translation.
-    texts: Vec<(usize, &'a str, &'a str)>,
-}
-
 #[derive(Debug, Default)]
 pub struct Words {
     /// Such as "de", or nothing for English.
@@ -104,120 +45,7 @@ pub struct Words {
     /// The ones with gaps, the most telling ones first.
     gapped: Vec<(Vec<Piece>, Vec<Piece>)>,
     /// The guide: title in the English guide, title and text.
-    topics: HashMap<String, (String, String)>,
-}
-
-fn letter_width(letter: char) -> usize {
-    if letter > '\u{2e7f}' { 2 } else { 1 }
-}
-
-fn width(text: &str) -> usize {
-    text.chars().map(letter_width).sum()
-}
-
-/// Never cuts inside a letter.
-fn cut(text: &str, room: usize) -> String {
-    if width(text) <= room {
-        return text.to_string();
-    }
-    let mut left = room.saturating_sub(1);
-    let fits = text.chars().take_while(|c| {
-        let fits = letter_width(*c) <= left;
-        left = left.saturating_sub(letter_width(*c));
-        fits
-    });
-    fits.collect::<String>().trim_end().to_string() + "…"
-}
-
-/// Takes out what nobody can see and what turns the direction of other text around. The two that join
-/// letters or keep them apart stay, because Persian and Hindi need them.
-fn visible(text: &str) -> String {
-    let hidden = |c: char| {
-        c.is_control() && c != '\n'
-            || matches!(c, '\u{200b}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
-    };
-    text.chars().filter(|c| !hidden(*c)).collect()
-}
-
-/// What is wrong with a translation, or nothing.
-#[derive(Debug, PartialEq)]
-enum Wrong {
-    Unknown,
-    Gaps,
-    Cut(usize),
-    TooLong,
-}
-
-/// The translation as it is shown, or why the English text shows instead.
-fn judge(english: &str, own: &str) -> (Option<String>, Option<Wrong>) {
-    let Some(room) = ROOMS.get(english) else { return (None, Some(Wrong::Unknown)) };
-    let (wanted, found) = (gaps(english), gaps(own));
-    let same = wanted.iter().all(|gap| found.contains(gap)) && found.iter().all(|gap| wanted.contains(gap));
-    // More often than in English would let a few letters grow into a page.
-    if !same || found.len() > wanted.len() {
-        return (None, Some(Wrong::Gaps));
-    }
-    match *room {
-        Room::Fixed(room) if width(own) > room => (Some(cut(own, room)), Some(Wrong::Cut(room))),
-        Room::Loose(room) if width(own) > room => (None, Some(Wrong::TooLong)),
-        _ => (Some(own.to_string()), None),
-    }
-}
-
-/// A line that starts with = is English, the next one is its translation.
-fn read(text: &str) -> File<'_> {
-    let mut file = File::default();
-    let mut english = None;
-    for (index, line) in text.lines().enumerate() {
-        let line = line.trim();
-        if let Some(name) = line.strip_prefix("Language:") {
-            file.name = name.trim();
-        } else if let Some(answer) = line.strip_prefix("Checked by a person:") {
-            file.unchecked = answer.trim().eq_ignore_ascii_case("no");
-        } else if let Some(text) = line.strip_prefix("= ") {
-            english = Some(text.trim());
-        } else if !line.is_empty()
-            && !line.starts_with('#')
-            && let Some(english) = english.take()
-        {
-            file.texts.push((index + 1, english, line));
-        }
-    }
-    file
-}
-
-/// Topics start with "=== TITLE IN THE ENGLISH GUIDE". The first line after that is the new title.
-fn read_guide(text: &str) -> HashMap<String, (String, String)> {
-    let text = format!("\n{text}");
-    let parts = text.split("\n=== ").skip(1);
-    let topics = parts.filter_map(|part| {
-        let (english, rest) = part.split_once('\n')?;
-        let (title, text) = rest.trim_start().split_once('\n')?;
-        let (title, text) = (title.trim(), text.trim_matches(['\n', '\r']));
-        (!text.trim().is_empty()).then(|| (english.trim().to_string(), (title.to_string(), text.to_string())))
-    });
-    topics.collect()
-}
-
-fn pieces(text: &str) -> Vec<Piece> {
-    let mut found = Vec::new();
-    let mut rest = text;
-    while let Some((before, after)) = rest.split_once('{') {
-        let Some((name, after)) = after.split_once('}') else { break };
-        if !before.is_empty() {
-            found.push(Piece::Text(before.into()));
-        }
-        found.push(Piece::Gap(name.into()));
-        rest = after;
-    }
-    if !rest.is_empty() {
-        found.push(Piece::Text(rest.into()));
-    }
-    found
-}
-
-fn gaps(text: &str) -> Vec<String> {
-    pieces(text).into_iter().filter_map(|p| if let Piece::Gap(name) = p { Some(name) } else { None }).collect()
+    topics: Pages,
 }
 
 /// What stands in the gaps, when the text fits.
@@ -261,14 +89,14 @@ impl Words {
         let mut words = Self { code: code.to_string(), ..Self::default() };
         if let Some((_, texts, guide)) = READY.iter().find(|ready| ready.0 == code) {
             words.add(texts);
-            words.topics = read_guide(guide);
+            words.topics = read_guide(guide).0;
         }
         if is_code(code) {
             if let Some(texts) = read_file(&folder.join(format!("{code}.txt"))) {
                 words.add(&texts);
             }
             if let Some(guide) = read_file(&folder.join(format!("{code}.guide.txt"))) {
-                words.topics.extend(read_guide(&guide));
+                words.topics.extend(read_guide(&guide).0);
             }
         }
         words
@@ -356,88 +184,16 @@ fn port_row(line: &str) -> Option<(&str, &str)> {
     (port && !purpose.trim().is_empty()).then_some((start, purpose.trim()))
 }
 
-/// Codes become names of files and part of the page, so nothing else gets through.
-fn is_code(text: &str) -> bool {
-    (2..=20).contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') && text != "template"
-}
-
-/// A language file of the person, or nothing when it cannot be one. It may come from anybody, so it only ever
-/// gives plain text, and never more than fits.
-fn read_file(path: &Path) -> Option<String> {
-    // Reading something else than a file, such as a pipe, could wait forever.
-    if !std::fs::metadata(path).ok()?.is_file() {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    std::fs::File::open(path).ok()?.take(MOST_BYTES + 1).read_to_end(&mut bytes).ok()?;
-    if bytes.len() as u64 > MOST_BYTES {
-        return None;
-    }
-    Some(visible(&text_of(path, bytes).ok()?.replace("\r\n", "\n")))
-}
-
-/// Where the person's own language files are.
-pub fn folder(data: &Path) -> PathBuf {
-    data.join("languages")
-}
-
-/// The codes of the person's own files.
-fn own(folder: &Path) -> Vec<String> {
-    let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    let codes = files.filter_map(|file| file.file_name().to_str()?.strip_suffix(".txt").map(String::from));
-    let mut codes: Vec<String> = codes.filter(|code| is_code(code) && code != "en").collect();
-    codes.sort();
-    codes.truncate(MOST_LANGUAGES);
-    codes
-}
-
 /// English first, then the ones of the program, then what the person added.
 pub fn all(folder: &Path) -> Vec<Language> {
     let mut list = vec![Language { code: String::new(), name: "English".into() }];
     list.extend(READY.iter().map(|(code, words, _)| Language { code: (*code).into(), name: read(words).name.into() }));
     for code in own(folder).into_iter().filter(|code| READY.iter().all(|ready| ready.0 != code)) {
-        let words = read_file(&folder.join(format!("{code}.txt"))).unwrap_or_default();
+        let Some(words) = read_file(&folder.join(format!("{code}.txt"))) else { continue };
         let name = cut(read(&words).name, NAME_ROOM);
         list.push(Language { name: if name.is_empty() { code.clone() } else { name }, code });
     }
     list
-}
-
-/// What the Settings page says about a file of the person.
-pub struct Examined {
-    pub name: String,
-    pub done: usize,
-    pub all: usize,
-    pub wrong: Vec<String>,
-}
-
-pub fn examine(folder: &Path) -> Vec<Examined> {
-    own(folder).into_iter().map(|code| examine_one(folder, &format!("{code}.txt"))).collect()
-}
-
-fn examine_one(folder: &Path, name: &str) -> Examined {
-    const MOST_SHOWN: usize = 20;
-    let (mut done, mut wrong) = (HashSet::new(), Vec::new());
-    let Some(text) = read_file(&folder.join(name)) else {
-        let why = "This file cannot be used. It has to be plain text, saved as UTF-8, and smaller than 1 MB.";
-        return Examined { name: name.into(), done: 0, all: ROOMS.len(), wrong: vec![why.into()] };
-    };
-    for (line, english, own) in read(&text).texts {
-        let (shown, problem) = judge(english, own);
-        if shown.is_some() {
-            done.insert(english);
-        }
-        let problem = match problem {
-            None => continue,
-            Some(Wrong::Unknown) => "the English text above it is not one of this program's.".to_string(),
-            Some(Wrong::Gaps) => "the words in braces have to be the same as in English.".into(),
-            Some(Wrong::Cut(room)) => format!("only {room} letters fit here, so the end is cut off."),
-            Some(Wrong::TooLong) => "this is far longer than the English text, so the English one shows.".into(),
-        };
-        wrong.push(format!("line {line}: {problem}"));
-    }
-    wrong.truncate(MOST_SHOWN);
-    Examined { name: name.into(), done: done.len(), all: ROOMS.len(), wrong }
 }
 
 /// The English guide in the form that translations have.
@@ -459,8 +215,15 @@ fn guide_template() -> String {
 /// Puts both templates in the folder for language files.
 pub fn save_templates(folder: &Path) -> Result<()> {
     std::fs::create_dir_all(folder)?;
-    std::fs::write(folder.join(TEMPLATE_FILE), TEMPLATE)?;
-    std::fs::write(folder.join(GUIDE_TEMPLATE_FILE), guide_template()).map_err(Error::from)
+    for (name, text) in [(TEMPLATE_FILE, TEMPLATE), (GUIDE_TEMPLATE_FILE, &guide_template())] {
+        let path = folder.join(name);
+        // Somebody may have translated the template itself instead of a copy.
+        if std::fs::read(&path).is_ok_and(|kept| kept != text.as_bytes()) {
+            std::fs::rename(&path, folder.join(format!("{name}{OLD}")))?;
+        }
+        std::fs::write(path, text)?;
+    }
+    Ok(())
 }
 
 /// Stands in the same place on every page. The globe and the languages' own names can be found by
@@ -538,6 +301,8 @@ pub fn Note() -> Element {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     fn words(code: &str) -> Words {
@@ -546,7 +311,7 @@ mod tests {
 
     fn with(text: &str) -> Words {
         let mut words = Words { code: "xx".into(), ..Words::default() };
-        words.add(&visible(text));
+        words.add(text);
         words
     }
 
@@ -560,7 +325,8 @@ mod tests {
             }
             let there: HashSet<_> = file.texts.iter().map(|text| text.1).collect();
             assert_eq!(ROOMS.keys().find(|text| !there.contains(*text)), None, "{code}.txt");
-            let guide = read_guide(guide);
+            let (guide, wrong) = read_guide(guide);
+            assert_eq!(wrong, [], "{code}.guide.txt");
             for (title, _) in topics() {
                 assert!(guide.contains_key(title), "{code}.guide.txt lacks {title}");
             }
@@ -688,20 +454,78 @@ mod tests {
         ] {
             let words = with(bad);
             assert_eq!(words.say("Scan"), "Scan", "{bad}");
-            assert_eq!(read_guide(bad).len(), 0);
+            assert_eq!(read_guide(bad).0.len(), 0);
         }
         // Gaps that are missing, invented or repeated leave the English text.
         for own in ["weg", "{other}", "{file} {file} {file}", "{file} {name}", "{FILE}", "{0}", "{file:?}"] {
             assert_eq!(with(&format!("= Saved to {{file}}\n{own}")).say("Saved to a.txt"), "Saved to a.txt", "{own}");
         }
         // Nobody can turn a warning around or add texts of their own.
-        assert_eq!(with("= Scan\n\u{202e}Sc\u{200b}an\u{7}!").say("Scan"), "Scan!");
         assert_eq!(with("= evil\nEvil").say("evil"), "evil");
-        // It stays text: the window puts it on the page as words, never as page code.
-        assert_eq!(with("= Scan\n<b>x</b>").say("Scan"), "<b>x</b>");
         // Deep and long input ends.
         let deep = "; no MAC: ".repeat(2000);
         words("fr").say(&deep);
+    }
+
+    /// One bad thing leaves out that text and nothing else.
+    #[test]
+    fn anything_odd_is_left_out() {
+        let marks = format!("Ska{}n", "\u{301}".repeat(9));
+        for own in [
+            "Sk\u{202e}an",
+            "Sk\u{200b}an",
+            "Sk\u{7}an",
+            "Sk\u{0}an",
+            "Sk\u{1b}[31man",
+            "Sk\tan",
+            "Sk\u{85}an",
+            "Sk\u{200f}an",
+            "Sk\u{ad}an",
+            "Sk\u{200d}an",
+            "Sk\u{e001}an",
+            "Sk\u{fffd}an",
+            "Sk\u{e0041}an",
+            &marks,
+            "<b>x</b>",
+            "<script>",
+            "</p>",
+            "<!--",
+            "https://a.b",
+            "www.a.b",
+            "12",
+            "%%%",
+            "\u{1f600}",
+        ] {
+            let text = format!("= Scan\n{own}\n= History\nHistoria\n");
+            let words = with(&text);
+            assert_eq!((words.say("Scan").as_str(), words.say("History").as_str()), ("Scan", "Historia"), "{own:?}");
+            let wrong = examine_words(&text).1;
+            assert!(wrong.len() == 1 && wrong[0].0 == 2, "{own:?}");
+            let said = wrong[0].1.say();
+            assert!(!said.contains(own) && said.chars().all(|c| !hidden(c)));
+            // The same in the guide, where it costs the page.
+            let (pages, wrong) = read_guide(&format!("=== TARGETS\nCele\n\nx\n{own}\n\n=== PORTS\nPorty\n\nx\n"));
+            let harmless =
+                own.chars().all(|c| c.is_ascii() && !c.is_control() && !"</.".contains(c)) || own == "\u{1f600}";
+            assert_eq!((pages.contains_key("TARGETS"), pages.contains_key("PORTS")), (harmless, true), "{own:?}");
+            assert_eq!(wrong.len(), usize::from(!harmless));
+        }
+        // Persian, Hindi, Arabic, Hebrew, Vietnamese in loose letters, Thai, Ukrainian and Japanese.
+        for own in ["می\u{200c}خ", "क्\u{200d}ष", "فحص", "סריקה", "Que\u{302}\u{301}t", "สแกน", "Огляд", "スキャン"]
+        {
+            assert_eq!(with(&format!("= Scan\n{own}")).say("Scan"), own);
+        }
+        let twice = "hello\n= Scan\nSkan\nmore\n= Scan\nEvil\n= evil\nEvil\nLanguage: <b>x\n";
+        assert!(with(twice).say("Scan") == "Skan" && read(twice).name.is_empty());
+        let mut wrong = examine_words(twice).1;
+        wrong.sort_by_key(|(line, _)| *line);
+        assert_eq!(
+            wrong,
+            [(1, Wrong::Stray), (4, Wrong::Stray), (6, Wrong::Again), (8, Wrong::Unknown), (9, Wrong::Web)]
+        );
+        let (pages, wrong) = read_guide("=== TARGETS\nA\n\nx\n=== TARGETS\nB\n\ny\n=== EVIL\nC\n\nz\n");
+        assert_eq!((pages.len(), pages["TARGETS"].0.as_str()), (1, "A"));
+        assert_eq!(wrong, [(5, Wrong::Again), (9, Wrong::NoPage)]);
     }
 
     #[test]
@@ -720,10 +544,15 @@ mod tests {
         write("bad.txt", &[0xc3, 0x28, 0xff]);
         write("a'b.txt", b"= Scan\nx\n");
         std::fs::create_dir_all(folder.join("dir.txt")).unwrap();
+        write("es.txt.txt", b"= Scan\nx\n");
+        write("it.guide.txt", b"=== TARGETS\nx\n");
+        write(TEMPLATE_FILE, b"work");
         save_templates(&folder).unwrap();
+        save_templates(&folder).unwrap();
+        assert_eq!(std::fs::read(folder.join("template.txt.old")).unwrap(), b"work");
 
         let names: Vec<_> = all(&folder).into_iter().map(|l| l.name).collect();
-        assert_eq!(names, ["English", "Français", "Deutsch", "Nederlands", "中文", "bad", "big", "dir", "Polski"]);
+        assert_eq!(names, ["English", "Français", "Deutsch", "Nederlands", "中文", "Polski"]);
         let polish = Words::load("pl", &folder);
         assert!(polish.say("Scan") == "Skan" && !polish.unchecked && polish.say("History") == "History");
         assert_eq!(polish.topic("TARGETS").unwrap(), &("Cele".to_string(), "Tekst".to_string()));
@@ -737,8 +566,19 @@ mod tests {
         assert_eq!(Words { code: "x'; alert(1)//".into(), ..Words::default() }.tag(), "en");
         let report = examine(&folder);
         let polish = report.iter().find(|file| file.name == "pl.txt").unwrap();
-        assert!(polish.done == 1 && polish.wrong[0].starts_with("line 6: the words in braces"), "{:?}", polish.wrong);
+        assert!(
+            polish.done.as_ref().unwrap().starts_with("1 of ")
+                && polish.wrong[0].starts_with("line 6: the words in braces"),
+            "{:?}",
+            polish.wrong
+        );
         assert!(report.iter().find(|file| file.name == "bad.txt").unwrap().wrong[0].starts_with("This file"));
+        let unused: Vec<_> = report
+            .iter()
+            .filter(|file| file.wrong.first().is_some_and(|why| why.starts_with("this ")))
+            .map(|file| file.name.as_str())
+            .collect();
+        assert_eq!(unused, ["a'b.txt", "es.txt.txt", "it.guide.txt"]);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
@@ -751,7 +591,8 @@ mod tests {
             std::fs::write(&path, guide_template()).unwrap();
             panic!("the guide has changed. {} is written anew; run the tests again", path.display());
         }
-        let pages = read_guide(&kept);
+        let (pages, wrong) = read_guide(&kept);
+        assert_eq!(wrong, []);
         assert!(pages.len() == topics().len() && pages["WELL-KNOWN PORTS"].1.contains(PORT_TABLE));
     }
 }

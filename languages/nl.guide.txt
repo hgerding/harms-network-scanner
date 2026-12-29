@@ -486,12 +486,92 @@ blijft staan tot je het sluit.
 De opdrachtregel, de bestanden met resultaten en de namen van je eigen profielen
 en lijsten blijven zoals ze zijn.
 
-Een taal toevoegen, of betere woorden
-Je hebt een teksteditor nodig en hoeft geen programmeur te zijn. Onder
-Instellingen, "Talen", bewaart een knop twee sjablonen in een map: template.txt
-voor de woorden van het venster en template.guide.txt voor deze handleiding. De
-stappen staan bovenaan, in het Engels. Kopieer ze, vul ze in en druk op "Nieuwe
-bestanden zoeken". Er hoeft niets gecompileerd te worden.
+Een taal toevoegen, stap voor stap
+Je hebt een teksteditor nodig, zoals Kladblok, en hoeft geen programmeur te
+zijn. Het voorbeeld is Spaans. De code daarvan is es, dus de bestanden beginnen
+met es.
+
+  es.txt               de woorden van het venster: menu's, knoppen en meldingen
+  es.guide.txt         deze handleiding in het Spaans. Die kan wachten: zonder dit
+                       bestand staat de Engelse er
+  template.txt         de Engelse teksten, om te kopiëren voor es.txt
+  template.guide.txt   de Engelse handleiding, om te kopiëren voor es.guide.txt
+
+Het programma zoekt in één map naar tekstbestanden die naar een taal genoemd
+zijn, en elk daarvan wordt een taal in het menu. Er hoeft niets gecompileerd te
+worden.
+
+ 1. Open Instellingen en ga naar "Talen". Druk op "Sjablonen opslaan" en daarna
+    op "Map openen".
+ 2. Kopieer template.txt in die map: klik er één keer op en druk op Ctrl+C en
+    Ctrl+V (op een Mac Command+C en Command+V). Noem de kopie es.txt. Zie je bij
+    de andere namen geen ".txt" aan het eind, dan verbergt je computer dat: typ
+    dan alleen es.
+ 3. Open es.txt. Vul onder de uitleg bovenaan deze twee regels in:
+
+      Language: Español
+      Checked by a person: yes
+
+    De eerste is de naam in het menu. Zet op de tweede "no" als niemand die de
+    taal spreekt de woorden gelezen heeft. Het venster zegt dat dan.
+ 4. Vertaal. Onder elke tekst staat een lege regel, en daar komen jouw woorden.
+    Dit is wat je vindt:
+
+      # At most 12 letters.
+      = History
+
+    En dit maak je ervan:
+
+      # At most 12 letters.
+      = History
+      Historial
+
+    "At most 12 letters" betekent dat er hoogstens 12 letters passen. Laat de
+    regels met # en = zoals ze zijn. Woorden tussen accolades vult het programma
+    in. Neem ze precies over, maar je mag ze verplaatsen:
+
+      = {done} of {all} texts are translated.
+      {done} de {all} textos están traducidos.
+
+    Je kunt er nu een paar doen en de rest later. Wat er nog niet is, staat er
+    in het Engels.
+ 5. Sla het bestand op als platte tekst. Vraagt de editor om een codering, kies
+    dan UTF-8. Kladblok op Windows 10 en 11 doet dat vanzelf.
+ 6. Druk onder Instellingen op "Talen controleren" en kies Español in het menu
+    rechtsboven. Het programma hoeft niet opnieuw te starten. Instellingen zegt
+    hoeveel teksten vertaald zijn en welke regels je nog eens moet bekijken. Doe
+    deze stap opnieuw, elke keer dat je het bestand hebt opgeslagen.
+ 7. Kopieer voor de handleiding template.guide.txt en noem de kopie
+    es.guide.txt. Laat de regels die met === beginnen zoals ze zijn, en vertaal
+    de titel en de tekst eronder. Verwijder de pagina's die je niet vertaalt.
+ 8. Deel het, dan kan het met de volgende versie meekomen. Open de pagina
+    hieronder, druk op "New issue", schrijf "Spanish translation" als titel en
+    sleep beide bestanden in het tekstveld. Je hebt er een gratis GitHub-account
+    voor nodig.
+
+      https://github.com/hgerding/harms-network-scanner/issues
+
+Codes van andere talen: it is Italiaans, pl Pools, sv Zweeds, uk Oekraïens, ja
+Japans, en pt-BR het Portugees van Brazilië. Zoek je een andere, zoek dan op
+internet naar "ISO 639 language codes".
+
+Als je taal niet in het menu staat
+  - De naam moet de code zijn met .txt erachter. Niet es.txt.txt, es.docx of
+    alleen es.guide.txt. Instellingen toont namen die niet gebruikt worden.
+  - Het bestand moet in de map staan die Instellingen toont, niet in een map
+    daarin.
+  - Het moet platte tekst zijn en kleiner dan 1 MB, dus geen Word-document.
+  - Druk nog eens op "Talen controleren".
+
+De map
+  Windows   %LOCALAPPDATA%\harms-network-scanner\data\languages
+  Linux     ~/.local/share/harms-network-scanner/languages
+  Mac       ~/Library/Application Support/harms-network-scanner/languages
+
+Betere woorden voor een taal die er al is
+Maak een bestand met de code ervan, zoals de.txt voor Duits, met alleen de
+teksten die je wilt veranderen: de regel met = en jouw woorden eronder. Ze komen
+in de plaats van die in het programma. De codes zijn fr, de, nl en zh-Hans.
 
 Hoe lang een tekst kan zijn
 De handleiding mag zo lang zijn als je wilt. Menu's, knoppen en kopjes niet: die
@@ -499,13 +579,33 @@ hebben een vaste plek, zodat het venster er in elke taal hetzelfde uitziet. Het
 sjabloon zegt hoeveel letters er passen.
 
 Wat het programma met een fout doet
-  ontbreekt of kapot       de Engelse tekst staat er, en de rest werkt gewoon
-  te lang                  een menu of knop wordt afgekapt waar de plek ophoudt
-  pagina niet vertaald     deze handleiding toont de Engelse pagina
+Alleen wat zeker goed is wordt gebruikt. Eén slechte tekst wordt weggelaten en
+staat er in het Engels, en de rest van het bestand werkt gewoon. Dit wordt
+weggelaten:
 
-Instellingen noemt de regels die je nog eens moet bekijken. Een taalbestand
-wordt alleen als platte tekst getoond, wie het ook maakte: het kan niets
-uitvoeren en geen instelling wijzigen.
+  - Een tekst of pagina die dit programma niet heeft, of die er twee keer in
+    staat
+  - Een tekst met een stuurteken of een verborgen teken, of een teken dat de
+    richting van andere tekst omdraait. Perzisch, Hindi en Arabisch werken
+    gewoon
+  - Een tekst zonder woorden, met webcode, of met een link die het Engels niet
+    heeft
+  - Een tekst met andere woorden tussen accolades dan de Engelse
+  - In deze handleiding de hele pagina waar zoiets in staat
+
+Een menu of knop die te lang is, wordt afgekapt waar de plek ophoudt. Een
+bestand dat geen UTF-8-tekst is, of groter dan 1 MB, wordt helemaal niet
+gebruikt.
+
+"Talen controleren" onder Instellingen heeft één regel voor elk van je
+bestanden. Klik erop om te zien welke regels zijn weggelaten, en waarom. De
+opdrachtregel kan hetzelfde:
+
+  languages check             één regel voor elk bestand
+  languages check --details   ook elke regel die is weggelaten
+
+Een taalbestand wordt alleen als platte tekst getoond, wie het ook maakte: het
+kan niets uitvoeren en geen instelling wijzigen.
 
 Chinees op Linux en OpenBSD
 Windows en Mac kunnen het meteen tonen. Zie je elders lege vakjes, installeer

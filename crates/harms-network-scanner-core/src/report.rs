@@ -139,7 +139,7 @@ pub fn no_mac(reason: &str) -> &str {
 
 /// A spreadsheet runs cells that start like a formula, and banners come from strangers.
 fn safe(cell: &str) -> String {
-    if cell.starts_with(['=', '+', '-', '@']) { format!("'{cell}") } else { cell.to_string() }
+    if cell.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{cell}") } else { cell.to_string() }
 }
 
 /// One row per open port or run of ports, and one row for each host without any.
@@ -170,11 +170,11 @@ pub fn scan_csv(scan: &ScanRecord, makers: &Makers) -> Result<String> {
             scan.summary.id.to_string(),
             host.ip.to_string(),
             safe(host.hostname.as_deref().unwrap_or_default()),
-            host.mac.clone().unwrap_or_default(),
+            safe(host.mac.as_deref().unwrap_or_default()),
             host.mac.as_deref().map(|mac| safe(makers.of(mac))).unwrap_or_default(),
             kind_of(host, makers).map(|kind| kind.to_string()).unwrap_or_default(),
             host.liveness.to_string(),
-            host.reason.clone(),
+            safe(&host.reason),
             host.latency_ms.map(|l| l.to_string()).unwrap_or_default(),
         ];
         if host.ports.is_empty() {
@@ -186,7 +186,7 @@ pub fn scan_csv(scan: &ScanRecord, makers: &Makers) -> Result<String> {
                 run.start.to_string(),
                 run.end.to_string(),
                 run.state.to_string(),
-                run.service.clone().unwrap_or_default(),
+                safe(run.service.as_deref().unwrap_or_default()),
                 safe(run.banner.as_deref().unwrap_or_default()),
             ];
             writer.write_record(start.iter().chain(&end)).map_err(failed)?;

@@ -495,12 +495,92 @@ Il reste jusqu'à ce que vous le fermiez.
 La ligne de commande, les fichiers de résultats et les noms de vos propres
 profils et listes restent tels quels.
 
-Ajouter une langue, ou de meilleurs mots
-Il vous faut un éditeur de texte, sans savoir programmer. Dans les Réglages,
-« Langues », un bouton enregistre deux modèles dans un dossier : template.txt
-pour les mots de la fenêtre et template.guide.txt pour ce guide. Les étapes sont
-au début de chacun, en anglais. Copiez-les, remplissez-les et cliquez sur
-« Chercher les nouveaux fichiers ». Rien n'est à compiler.
+Ajouter une langue, étape par étape
+Il vous faut un éditeur de texte, comme le Bloc-notes, sans savoir programmer.
+L'exemple ici est l'espagnol. Son code est es, ses fichiers commencent donc par
+es.
+
+  es.txt               les mots de la fenêtre : menus, boutons et messages
+  es.guide.txt         ce guide en espagnol. Il peut attendre : sans lui, le guide
+                       anglais s'affiche
+  template.txt         les textes anglais, à copier pour es.txt
+  template.guide.txt   le guide anglais, à copier pour es.guide.txt
+
+Le programme cherche dans un seul dossier des fichiers texte qui portent le nom
+d'une langue, et chacun devient une langue du menu. Rien n'est à compiler.
+
+ 1. Ouvrez les Réglages et allez à « Langues ». Cliquez sur « Enregistrer les
+    modèles », puis sur « Ouvrir le dossier ».
+ 2. Copiez template.txt dans ce dossier : cliquez une fois dessus, puis tapez
+    Ctrl+C et Ctrl+V (sur un Mac, Commande+C et Commande+V). Renommez la copie
+    en es.txt. Si vous ne voyez pas « .txt » à la fin des autres noms, votre
+    ordinateur le cache : tapez alors seulement es.
+ 3. Ouvrez es.txt. Sous l'explication du début, remplissez ces deux lignes :
+
+      Language: Español
+      Checked by a person: yes
+
+    La première est le nom dans le menu. Mettez « no » à la seconde si personne
+    parlant la langue n'a lu les mots. La fenêtre le dit alors.
+ 4. Traduisez. Sous chaque texte se trouve une ligne vide, et vos mots vont là.
+    Voici ce que vous trouvez :
+
+      # At most 12 letters.
+      = History
+
+    Et voici ce que vous en faites :
+
+      # At most 12 letters.
+      = History
+      Historial
+
+    « At most 12 letters » veut dire que 12 lettres au plus tiennent. Laissez
+    les lignes avec # et = telles quelles. Le programme remplit les mots entre
+    accolades. Recopiez-les exactement, mais vous pouvez les déplacer :
+
+      = {done} of {all} texts are translated.
+      {done} de {all} textos están traducidos.
+
+    Vous pouvez en faire quelques-uns maintenant et le reste plus tard. Ce qui
+    manque encore s'affiche en anglais.
+ 5. Enregistrez le fichier en texte brut. Si l'éditeur demande un encodage,
+    choisissez UTF-8. Le Bloc-notes de Windows 10 et 11 le fait de lui-même.
+ 6. Cliquez sur « Vérifier les langues » dans les Réglages, et choisissez
+    Español dans le menu en haut à droite. Le programme n'a pas à redémarrer.
+    Les Réglages disent combien de textes sont traduits et quelles lignes sont à
+    revoir. Refaites cette étape chaque fois que vous avez enregistré le
+    fichier.
+ 7. Pour le guide, copiez template.guide.txt et nommez la copie es.guide.txt.
+    Laissez telles quelles les lignes qui commencent par ===, et traduisez le
+    titre et le texte en dessous. Supprimez les pages que vous ne traduisez pas.
+ 8. Partagez-le, pour qu'il puisse venir avec la prochaine version. Ouvrez la
+    page ci-dessous, cliquez sur « New issue », écrivez « Spanish translation »
+    comme titre et glissez les deux fichiers dans le champ de texte. Il vous
+    faut pour cela un compte GitHub gratuit.
+
+      https://github.com/hgerding/harms-network-scanner/issues
+
+Codes d'autres langues : it est l'italien, pl le polonais, sv le suédois, uk
+l'ukrainien, ja le japonais, et pt-BR le portugais du Brésil. Pour en trouver un
+autre, cherchez « ISO 639 language codes » sur internet.
+
+Si votre langue n'est pas dans le menu
+  - Le nom doit être le code suivi de .txt. Pas es.txt.txt, es.docx ni
+    es.guide.txt seul. Les Réglages montrent les noms qui ne sont pas utilisés.
+  - Le fichier doit être dans le dossier que montrent les Réglages, pas dans un
+    dossier à l'intérieur.
+  - Il doit être du texte brut de moins de 1 Mo, donc pas un document Word.
+  - Cliquez encore une fois sur « Vérifier les langues ».
+
+Le dossier
+  Windows   %LOCALAPPDATA%\harms-network-scanner\data\languages
+  Linux     ~/.local/share/harms-network-scanner/languages
+  Mac       ~/Library/Application Support/harms-network-scanner/languages
+
+De meilleurs mots pour une langue déjà présente
+Créez un fichier avec son code, par exemple de.txt pour l'allemand, avec
+seulement les textes que vous voulez changer : la ligne avec = et vos mots en
+dessous. Ils remplacent ceux du programme. Les codes sont fr, de, nl et zh-Hans.
 
 La longueur d'un texte
 Le guide peut être aussi long que vous voulez. Les menus, boutons et titres,
@@ -508,13 +588,29 @@ non : ils ont une place fixe, pour que la fenêtre soit la même dans chaque
 langue. Le modèle dit combien de lettres tiennent.
 
 Ce que le programme fait d'une erreur
-  absent ou abîmé       le texte anglais s'affiche, et le reste marche
-  trop long             un menu ou un bouton est coupé là où finit sa place
-  page non traduite     ce guide montre la page anglaise
+Seul ce qui est sûrement bon est utilisé. Un mauvais texte est laissé de côté et
+s'affiche en anglais, et le reste du fichier marche. Voici ce qui est laissé de
+côté :
 
-Les Réglages donnent les lignes à revoir. Un fichier de langue est seulement
-affiché comme du texte simple, quel que soit son auteur : il ne peut rien
-exécuter ni changer aucun réglage.
+  - Un texte ou une page que ce programme n'a pas, ou qui vient deux fois
+  - Un texte avec un caractère de contrôle ou caché, ou un caractère qui inverse
+    le sens d'autres textes. Le persan, l'hindi et l'arabe marchent normalement
+  - Un texte sans mots, avec du code web, ou avec un lien absent de l'anglais
+  - Un texte avec d'autres mots entre accolades que le texte anglais
+  - Dans ce guide, toute la page qui contient l'une de ces choses
+
+Un menu ou un bouton trop long est coupé là où finit sa place. Un fichier qui
+n'est pas du texte UTF-8, ou qui dépasse 1 Mo, n'est pas utilisé du tout.
+
+« Vérifier les langues » dans les Réglages donne une ligne pour chacun de vos
+fichiers. Cliquez dessus pour voir quelles lignes sont laissées de côté, et
+pourquoi. La ligne de commande peut faire de même :
+
+  languages check             une ligne pour chaque fichier
+  languages check --details   aussi chaque ligne laissée de côté
+
+Un fichier de langue est seulement affiché comme du texte simple, quel que soit
+son auteur : il ne peut rien exécuter ni changer aucun réglage.
 
 Le chinois sous Linux et OpenBSD
 Windows et Mac peuvent l'afficher d'emblée. Ailleurs, si vous voyez des carrés

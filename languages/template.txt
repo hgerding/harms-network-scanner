@@ -1,38 +1,48 @@
-# HOW TO ADD A LANGUAGE, OR BETTER WORDS
+# HOW TO ADD A LANGUAGE, STEP BY STEP
 #
-# You need a text editor, such as Notepad. You do not have to be a programmer.
+# You need a text editor, such as Notepad. You do not have to be a programmer. The
+# example here is Spanish. Its code is es.
 #
-#  1. Make a copy of this file in the same folder. Name it after the code of your
-#     language: pl.txt for Polish, es.txt for Spanish, pt-BR.txt for the Portuguese
-#     of Brazil.
-#  2. Fill in the two lines below: the name of the language in the language itself,
-#     and whether a person who speaks it has checked the words.
-#  3. A line that begins with = is an English text of the program. Write the text in
-#     your language on the empty line below it. Leave the line with = as it is.
-#  4. Save the file. If the editor asks for an encoding, choose UTF-8.
-#  5. In the program, open Settings and press "Look for new files". Your language is
-#     now in the menu at the top right. Settings also says what is still wrong.
+#  1. This file is the template. Copy it in the same folder and name the copy after
+#     the code of your language: es.txt for Spanish, pl.txt for Polish, pt-BR.txt for
+#     the Portuguese of Brazil. If your computer hides ".txt" at the end of names,
+#     type only es. The name es.txt.txt does not work.
+#  2. Open the copy, and fill in the two lines below this explanation. "Language" is
+#     the name in the menu, in the language itself: Español. Put "yes" on the other
+#     line if somebody who speaks the language has read the words.
+#  3. A line that begins with = is an English text of the program. Write yours on the
+#     empty line below it, and leave the lines with # and = as they are:
+#
+#       = History
+#       Historial
+#
+#  4. Save the file as plain text. If the editor asks for an encoding, choose UTF-8.
+#  5. In the program, open Settings and press "Check languages". Then choose your
+#     language in the menu at the top right. The program does not have to start again.
+#     Settings also says which lines need another look. Do this after every change.
+#
+# You can translate a few texts now and the rest later: what is missing is English.
 #
 # To better the words of a language that comes with the program, such as German, make
 # a file de.txt with only the texts you want to change. The codes are fr, de, nl and
 # zh-Hans.
 #
 # Good to know
-#  - Lines with # explain something. The program does not read them.
 #  - Words between { and } are filled in by the program, such as {name}. Copy them as
 #    they are. You may move them to another place in the sentence.
-#  - Is a text missing or broken, or are the words between { and } different? Then the
-#    English text shows, and the rest of your file still works.
+#  - Is a text broken, or are the words between { and } different? Then the English
+#    text shows, and the rest of your file still works.
 #  - Menus, buttons and headings have little room, and the program should look the same
 #    in every language. "At most 12 letters" says what fits; anything longer is cut
 #    off there. A Chinese, Japanese or Korean letter counts as two. Look for a shorter
 #    word rather than an abbreviation.
 #  - Other texts may be up to three times as long as the English one.
-#  - The guide is a file of its own, template.guide.txt, and it can be as long as you
-#    want.
+#  - The guide is a file of its own. Copy template.guide.txt to es.guide.txt for it. It
+#    can wait, and it can be as long as you want.
 #  - Only plain text is shown. Web code, pictures and links do nothing.
 #
-# Please share your file, so that others can use it too:
+# Please share your files, so that others can use them too. Press "New issue" on this
+# page and drag them into the text field:
 # https://github.com/hgerding/harms-network-scanner/issues
 
 Language: 
@@ -1373,21 +1383,70 @@ Checked by a person: no
 = Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
 
 
-= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
+= The guide shows every step, with Spanish as the example. Your own files belong in this folder:
 
 
 # At most 25 letters.
 = Save the templates
 
 
-# At most 32 letters.
-= Look for new files
+# At most 19 letters.
+= Open the folder
+
+
+# At most 22 letters.
+= Check languages
+
+
+= There are no language files of your own in this folder.
+
+
+= The folder could not be opened from here. Its name is above.
+
+
+= This file is not used.
+
+
+= Everything in it can be used.
+
+
+= Lines that need another look: {count}
+
+
+= this guide also needs the words of the window, in the file {code}.txt.
+
+
+= this name is not used. It has to be the code of a language and .txt, such as es.txt.
 
 
 = {done} of {all} texts are translated.
 
 
 = line {number}: the English text above it is not one of this program's.
+
+
+= line {number}: the English guide has no page with this name.
+
+
+= line {number}: this was translated above already, so it is left out here.
+
+
+= line {number}: there is no English text above this line, so it is left out.
+
+
+= line {number}: a control character or a hidden one ({code}) is in it, so it is left out.
+
+
+= line {number}: web code, or a link that is not in the English text, is in it, so it is left out.
+
+
+= line {number}: there are no words in it, so it is left out.
+
+
+= Lines like these that are not listed here: {count}
+
+
+= {done} of {all} pages are translated.
 
 
 = line {number}: the words in braces have to be the same as in English.
@@ -2175,6 +2234,12 @@ Checked by a person: no
 
 
 = this is not a complete list of makers, so the old one stays in use
+
+
+= this backup is damaged, so nothing was changed
+
+
+= {file}: this file is too large for settings
 
 
 = could not fetch {address}: {reason}

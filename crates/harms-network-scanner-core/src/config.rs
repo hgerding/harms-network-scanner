@@ -100,10 +100,16 @@ pub struct Config {
     pub aside: Vec<Aside>,
 }
 
+/// Thousands of profiles fit in this.
+const MOST_BYTES: usize = 10_000_000;
+
 impl Config {
     /// What can be used of the file, and what is wrong with it.
     pub fn read(path: &Path) -> Result<(Self, Report)> {
         match std::fs::read(path) {
+            Ok(bytes) if bytes.len() > MOST_BYTES => {
+                Err(Error::Config(format!("{}: this file is too large for settings", path.display())))
+            }
             Ok(bytes) => Ok(check::settings_from(&document(&check::text_of(path, bytes)?))),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok((Self::default(), Report::default())),
             Err(e) => Err(Error::Config(format!("{}: {e}", path.display()))),

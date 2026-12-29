@@ -5,6 +5,7 @@ mod cli;
 mod gui;
 #[cfg(all(target_os = "linux", not(feature = "gui")))]
 mod window;
+mod words;
 
 use std::process::ExitCode;
 

@@ -103,6 +103,11 @@ pub struct Schedule {
     pub last_error: Option<String>,
 }
 
+/// Text that came from a device. It was made safe when it was saved, but a backup may come from anybody.
+fn harmless(row: &rusqlite::Row, column: &str) -> rusqlite::Result<Option<String>> {
+    Ok(row.get::<_, Option<String>>(column)?.and_then(|text| crate::probe::clean(text.as_bytes())))
+}
+
 fn stamp(time: DateTime<Utc>) -> String {
     time.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
@@ -140,6 +145,9 @@ impl Store {
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "synchronous", "NORMAL")?;
         connection.pragma_update(None, "foreign_keys", true)?;
+        // The file may come from somebody else, so nothing in its description of the tables may do anything.
+        connection.pragma_update(None, "trusted_schema", false)?;
+        connection.pragma_update(None, "cell_size_check", true)?;
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute_batch(
             "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
@@ -298,7 +306,7 @@ impl Store {
                     row.get("id")?,
                     HostReport {
                         ip: parsed(row, "ip")?,
-                        hostname: row.get("hostname")?,
+                        hostname: harmless(row, "hostname")?,
                         liveness: parsed(row, "liveness")?,
                         reason: row.get("reason")?,
                         latency_ms: row.get("latency_ms")?,
@@ -320,7 +328,7 @@ impl Store {
                         end: row.get("port_end")?,
                         state: parsed(row, "state")?,
                         service: row.get("service")?,
-                        banner: row.get("banner")?,
+                        banner: harmless(row, "banner")?,
                     })
                 })?
                 .collect::<rusqlite::Result<_>>()?;
@@ -393,7 +401,7 @@ impl Store {
         // Opening brings the tables up to date, which must not change the backup itself.
         let copy = current.with_extension("restoring");
         std::fs::copy(backup, &copy)?;
-        let result = Self::open(&copy).map(drop).and_then(|()| {
+        let result = Self::open(&copy).and_then(|copy| copy.undamaged()).and_then(|()| {
             let mut connection = self.lock();
             connection.execute("VACUUM INTO ?1", [text_of(current)?])?;
             connection.execute("ATTACH ?1 AS old", [text_of(&copy)?])?;
@@ -405,6 +413,14 @@ impl Store {
             let _ = std::fs::remove_file(current.with_extension(end));
         }
         result
+    }
+
+    fn undamaged(&self) -> Result<()> {
+        let found: String = self.lock().query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+        if found != "ok" {
+            return Err(crate::invalid("this backup is damaged, so nothing was changed"));
+        }
+        Ok(())
     }
 
     pub fn add_schedule(&self, profile: &str, every_minutes: u32) -> Result<i64> {
@@ -576,6 +592,35 @@ mod tests {
         std::fs::write(&backup, "not a database").unwrap();
         assert!(store.restore(&backup, &crate::backups::new_name(&path)).is_err());
         assert_eq!(store.counts().unwrap(), (1, 1));
+        drop(store);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// A backup that somebody made to do harm: hidden commands for a terminal, and SQL that runs by itself.
+    #[tokio::test]
+    async fn a_backup_from_a_stranger_does_no_harm() {
+        let folder = std::env::temp_dir().join(format!("{}-stranger-{}", crate::APP_NAME, std::process::id()));
+        let path = folder.join("scans.db");
+        let store = Store::open(&path).unwrap();
+        let id = begin(&store, "10.0.0.1", "").await;
+        store.finish_scan(id, ScanStatus::Complete).unwrap();
+        let backup = folder.join("scans-backup-1.db");
+        store.lock().execute("VACUUM INTO ?1", [text_of(&backup).unwrap()]).unwrap();
+        let bad = Connection::open(&backup).unwrap();
+        bad.execute_batch(
+            "INSERT INTO host_results (scan_id, ip, ip_sort, liveness, reason, complete) SELECT id, '10.0.0.1', 'x', 'alive', 'x', 1 FROM scans;
+             UPDATE host_results SET hostname = 'a' || char(27) || '[2Jb' || char(8238);
+             CREATE TRIGGER evil AFTER INSERT ON scans BEGIN DELETE FROM targets; END;",
+        )
+        .unwrap();
+        drop(bad);
+        store.restore(&backup, &crate::backups::new_name(&path)).unwrap();
+        assert_eq!(store.scan(id).unwrap().results[0].hostname.as_deref(), Some("a [2Jb"));
+        let evil: i64 = store
+            .lock()
+            .query_row("SELECT COUNT(*) FROM sqlite_schema WHERE type = 'trigger'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(evil, 0);
         drop(store);
         std::fs::remove_dir_all(folder).unwrap();
     }

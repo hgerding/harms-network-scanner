@@ -31,6 +31,20 @@ impl std::fmt::Display for Place {
     }
 }
 
+/// Shows a folder in the program that the computer uses for files.
+pub fn show_folder(folder: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    let program = if cfg!(windows) {
+        let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        Path::new(&windows).join("explorer.exe")
+    } else if cfg!(target_os = "macos") {
+        "/usr/bin/open".into()
+    } else {
+        "xdg-open".into()
+    };
+    start(&program, &[std::path::absolute(folder)?.display().to_string()])
+}
+
 fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
     let mut command = Command::new(path);
     command.args(arguments);

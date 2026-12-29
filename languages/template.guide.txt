@@ -1,14 +1,15 @@
 HOW TO TRANSLATE THE GUIDE
 
- 1. Make a copy of this file in the same folder, and name it after the code of your
-    language: pl.guide.txt for Polish. The words of the window are in another file,
-    pl.txt, made from template.txt.
- 2. A line that begins with === starts a page of the guide. Leave that line as it is.
- 3. The line below it is the title. Write the title in your language there.
- 4. Then translate the text of the page. It can be as long as you want.
- 5. Delete the pages that you do not translate, from the line with === to the next
+ 1. Do the words of the window first, in a copy of template.txt such as es.txt for
+    Spanish. Without that file your language is not in the menu.
+ 2. Copy this file in the same folder, and name the copy after the same code:
+    es.guide.txt for Spanish.
+ 3. A line that begins with === starts a page of the guide. Leave that line as it is.
+ 4. The line below it is the title. Write the title in your language there.
+ 5. Then translate the text of the page. It can be as long as you want.
+ 6. Delete the pages that you do not translate, from the line with === to the next
     one. The program shows those in English. An empty page shows in English too.
- 6. Save the file as UTF-8, and press "Look for new files" under Settings.
+ 7. Save the file as UTF-8, and press "Check languages" under Settings.
 
 Good to know
  - Commands, file names and everything after "harms-network-scanner" stay as they
@@ -473,12 +474,86 @@ stays until you close it.
 The command line, the files with results and the names of your own profiles and
 lists stay as they are.
 
-Adding a language, or better words
-You need a text editor and do not have to be a programmer. Settings, "Languages",
-has a button that saves two templates in a folder: template.txt for the words of
-the window and template.guide.txt for this guide. The steps are at the top of
-each. Copy them, fill them in and press "Look for new files". Nothing has to be
-compiled.
+Adding a language, step by step
+You need a text editor, such as Notepad, and do not have to be a programmer. The
+example here is Spanish. Its code is es, so its files begin with es.
+
+  es.txt               the words of the window: menus, buttons and messages
+  es.guide.txt         this guide in Spanish. It can wait: without it, the
+                       English guide shows
+  template.txt         the English texts, to copy for es.txt
+  template.guide.txt   the English guide, to copy for es.guide.txt
+
+The program looks in one folder for text files that are named after a language,
+and each one becomes a language in the menu. Nothing has to be compiled.
+
+ 1. Open Settings and go to "Languages". Press "Save the templates", and then
+    "Open the folder".
+ 2. Copy template.txt in that folder: click it once and press Ctrl+C and Ctrl+V
+    (on a Mac Command+C and Command+V). Rename the copy to es.txt. If you do not
+    see ".txt" at the end of the other names, your computer hides it: then type
+    only es.
+ 3. Open es.txt. Below the explanation at the top, fill in these two lines:
+
+      Language: Español
+      Checked by a person: yes
+
+    The first is the name in the menu. Put "no" on the second if nobody who
+    speaks the language has read the words. The window then says so.
+ 4. Translate. Each text has an empty line below it, and your words go there.
+    This is what you find:
+
+      # At most 12 letters.
+      = History
+
+    And this is what you make of it:
+
+      # At most 12 letters.
+      = History
+      Historial
+
+    Leave the lines with # and = as they are. Words in braces are filled in by
+    the program. Copy them exactly, but you may move them:
+
+      = {done} of {all} texts are translated.
+      {done} de {all} textos están traducidos.
+
+    You can do a few now and the rest later. What is not there yet is English.
+ 5. Save the file as plain text. If the editor asks for an encoding, choose
+    UTF-8. Notepad on Windows 10 and 11 does that by itself.
+ 6. Press "Check languages" under Settings, and choose Español in the menu at
+    the top right. The program does not have to start again. Settings says how
+    many texts are translated and which lines need another look. Do this step
+    again each time you have saved the file.
+ 7. For the guide, copy template.guide.txt and name it es.guide.txt. Leave the
+    lines that begin with === as they are, and translate the title and the text
+    below them. Delete the pages that you do not translate.
+ 8. Share it, so that it can come with the next version. Open the page below,
+    press "New issue", write "Spanish translation" as the title, and drag both
+    files into the text field. You need a free GitHub account for it.
+
+      https://github.com/hgerding/harms-network-scanner/issues
+
+Codes of other languages: it is Italian, pl Polish, sv Swedish, uk Ukrainian,
+ja Japanese, and pt-BR the Portuguese of Brazil. To find another one, search the
+internet for "ISO 639 language codes".
+
+If your language is not in the menu
+  - The name must be the code and then .txt. Not es.txt.txt, es.docx or
+    es.guide.txt alone. Settings shows names that are not used.
+  - The file must be in the folder that Settings shows, not in one inside it.
+  - It must be plain text and smaller than 1 MB, so not a Word document.
+  - Press "Check languages" again.
+
+The folder
+  Windows   %LOCALAPPDATA%\harms-network-scanner\data\languages
+  Linux     ~/.local/share/harms-network-scanner/languages
+  Mac       ~/Library/Application Support/harms-network-scanner/languages
+
+Better words for a language that is already there
+Make a file with its code, such as de.txt for German, with only the texts that
+you want to change: the line with = and your words below it. They take the place
+of the ones in the program. The codes are fr, de, nl and zh-Hans.
 
 How long a text can be
 The guide can be as long as you want. Menus, buttons and headings can not: they
@@ -486,12 +561,27 @@ have a fixed place, so that the window looks the same in every language. The
 template says how many letters fit.
 
 What the program does with a mistake
-  missing or broken    the English text shows, and the rest still works
-  too long             a menu or button is cut off where its place ends
-  no translated page   this guide shows the English page
+Only what is known to be good is used. One bad text is left out and shows in
+English, and the rest of the file still works. This is left out:
 
-Settings names the lines that need another look. A language file is only shown as
-plain text, whoever made it: it cannot run anything or change a setting.
+  - A text or a page that this program does not have, or that comes twice
+  - A text with a control character or a hidden character, or one that turns the
+    direction of other text around. Persian, Hindi and Arabic work as usual
+  - A text without words, with web code, or with a link that English lacks
+  - A text with other words in braces than the English one
+  - In this guide, the whole page that one of these is in
+
+A menu or button that is too long is cut off where its place ends. A file that
+is not UTF-8 text, or is larger than 1 MB, is not used at all.
+
+"Check languages" under Settings has one line for each of your files. Click it
+to see which lines are left out, and why. The command line can do the same:
+
+  languages check             one line for each file
+  languages check --details   also each line that is left out
+
+A language file is only shown as plain text, whoever made it: it cannot run
+anything or change a setting.
 
 Chinese on Linux and OpenBSD
 Windows and Mac can show it from the start. If you see empty boxes elsewhere,

@@ -1,14 +1,15 @@
 HOW TO TRANSLATE THE GUIDE
 
- 1. Make a copy of this file in the same folder, and name it after the code of your
-    language: pl.guide.txt for Polish. The words of the window are in another file,
-    pl.txt, made from template.txt.
- 2. A line that begins with === starts a page of the guide. Leave that line as it is.
- 3. The line below it is the title. Write the title in your language there.
- 4. Then translate the text of the page. It can be as long as you want.
- 5. Delete the pages that you do not translate, from the line with === to the next
+ 1. Do the words of the window first, in a copy of template.txt such as es.txt for
+    Spanish. Without that file your language is not in the menu.
+ 2. Copy this file in the same folder, and name the copy after the same code:
+    es.guide.txt for Spanish.
+ 3. A line that begins with === starts a page of the guide. Leave that line as it is.
+ 4. The line below it is the title. Write the title in your language there.
+ 5. Then translate the text of the page. It can be as long as you want.
+ 6. Delete the pages that you do not translate, from the line with === to the next
     one. The program shows those in English. An empty page shows in English too.
- 6. Save the file as UTF-8, and press "Look for new files" under Settings.
+ 7. Save the file as UTF-8, and press "Check languages" under Settings.
 
 Good to know
  - Commands, file names and everything after "harms-network-scanner" stay as they

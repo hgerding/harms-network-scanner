@@ -370,6 +370,9 @@ fn Root() -> Element {
                 if app.running.read().is_some() {
                     span { class: "now", {t("Scanning")} " {progress.fraction() * 100.0:.0}%" }
                 }
+                nav { class: "aside",
+                    button { onclick: move |_| app.open_guide(ABOUT_PAGE), {t("About")} }
+                }
                 language::Menu {}
             }
             main {
@@ -392,8 +395,6 @@ fn Root() -> Element {
             footer {
                 {t(NOTICE)} " "
                 button { class: "link", onclick: move |_| app.open_guide(USE_PAGE), {t("Responsible use")} }
-                " · "
-                button { class: "link", onclick: move |_| app.open_guide(ABOUT_PAGE), {t("About")} }
             }
         }
         if let Some(place) = (app.place)() {

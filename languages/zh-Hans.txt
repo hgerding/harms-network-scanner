@@ -1060,20 +1060,68 @@ Npcap（尚未安装）
 = Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
 在右上角选择语言。想添加语言或改进译文吗？只需两个文本文件，不必会编程。
 
-= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
-点击“保存模板”，并按照 template.txt 文件开头的步骤操作。你自己的文件应放在此文件夹：
+= The guide shows every step, with Spanish as the example. Your own files belong in this folder:
+指南以西班牙语为例，说明每一个步骤。你自己的文件应放在此文件夹：
 
 = Save the templates
 保存模板
 
-= Look for new files
-查找新文件
+= Open the folder
+打开文件夹
+
+= Check languages
+检查语言
+
+= There are no language files of your own in this folder.
+这个文件夹里没有你自己的语言文件。
+
+= The folder could not be opened from here. Its name is above.
+无法从这里打开文件夹。它的名称在上面。
+
+= This file is not used.
+这个文件没有被使用。
+
+= Everything in it can be used.
+其中的内容全部可用。
+
+= Lines that need another look: {count}
+需要再看一看的行数：{count}
+
+= this guide also needs the words of the window, in the file {code}.txt.
+这份指南还需要窗口的文字，即文件 {code}.txt。
+
+= this name is not used. It has to be the code of a language and .txt, such as es.txt.
+这个文件名不会被使用。文件名必须是语言代码加 .txt，例如 es.txt。
 
 = {done} of {all} texts are translated.
 已翻译 {done} / {all} 条文字。
 
 = line {number}: the English text above it is not one of this program's.
 第 {number} 行：上面的英文不是本程序的文字。
+
+= line {number}: the English guide has no page with this name.
+第 {number} 行：英文指南没有这个名称的页面。
+
+= line {number}: this was translated above already, so it is left out here.
+第 {number} 行：上面已经翻译过，因此这里被忽略。
+
+= line {number}: there is no English text above this line, so it is left out.
+第 {number} 行：这一行上面没有英文文字，因此被忽略。
+
+= line {number}: a control character or a hidden one ({code}) is in it, so it is left out.
+第 {number} 行：含有控制字符或隐藏字符（{code}），因此被忽略。
+
+= line {number}: web code, or a link that is not in the English text, is in it, so it is left out.
+第 {number} 行：含有网页代码或英文中没有的链接，因此被忽略。
+
+= line {number}: there are no words in it, so it is left out.
+第 {number} 行：没有任何文字，因此被忽略。
+
+= Lines like these that are not listed here: {count}
+未在此列出的类似行数：{count}
+
+= {done} of {all} pages are translated.
+已翻译 {done} 页，共 {all} 页。
 
 = line {number}: the words in braces have to be the same as in English.
 第 {number} 行：大括号中的词必须与英文相同。
@@ -1807,6 +1855,12 @@ Npcap 无法打开“{name}”：{error}。如果 Npcap 仅供管理员使用，
 
 = this is not a complete list of makers, so the old one stays in use
 此制造商列表不完整，继续使用旧列表
+
+= this backup is damaged, so nothing was changed
+此备份已损坏，因此没有做任何更改
+
+= {file}: this file is too large for settings
+{file}：此文件太大，不可能是设置
 
 = could not fetch {address}: {reason}
 无法下载 {address}：{reason}

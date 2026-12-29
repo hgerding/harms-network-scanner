@@ -494,13 +494,97 @@ Englisch. Sie bleibt, bis Sie sie schließen.
 Die Befehlszeile, die Dateien mit Ergebnissen und die Namen Ihrer eigenen
 Profile und Listen bleiben, wie sie sind.
 
-Eine Sprache hinzufügen, oder bessere Wörter
-Sie brauchen einen Texteditor und müssen nicht programmieren können. Unter
-Einstellungen, „Sprachen“, speichert ein Knopf zwei Vorlagen in einem Ordner:
-template.txt für die Wörter des Fensters und template.guide.txt für diese
-Anleitung. Die Schritte stehen jeweils oben, auf Englisch. Kopieren Sie sie,
-füllen Sie sie aus und drücken Sie „Nach neuen Dateien suchen“. Nichts muss
-kompiliert werden.
+Eine Sprache hinzufügen, Schritt für Schritt
+Sie brauchen einen Texteditor, zum Beispiel den Editor von Windows, und müssen
+nicht programmieren können. Das Beispiel hier ist Spanisch. Der Code dafür ist
+es, also beginnen die Dateien mit es.
+
+  es.txt               die Wörter des Fensters: Menüs, Knöpfe und Meldungen
+  es.guide.txt         diese Anleitung auf Spanisch. Sie kann warten: Ohne sie
+                       erscheint die englische
+  template.txt         die englischen Texte, zum Kopieren für es.txt
+  template.guide.txt   die englische Anleitung, zum Kopieren für es.guide.txt
+
+Das Programm sucht in einem Ordner nach Textdateien, die nach einer Sprache
+benannt sind, und jede davon wird eine Sprache im Menü. Nichts muss kompiliert
+werden.
+
+ 1. Öffnen Sie Einstellungen und gehen Sie zu „Sprachen“. Drücken Sie „Vorlagen
+    speichern“ und danach „Ordner öffnen“.
+ 2. Kopieren Sie template.txt in diesem Ordner: Klicken Sie die Datei einmal an
+    und drücken Sie Strg+C und Strg+V (auf einem Mac Command+C und Command+V).
+    Nennen Sie die Kopie es.txt. Sehen Sie bei den anderen Namen kein „.txt“ am
+    Ende, dann blendet Ihr Computer es aus: Geben Sie in dem Fall nur es ein.
+ 3. Öffnen Sie es.txt. Füllen Sie unter der Erklärung am Anfang diese zwei
+    Zeilen aus:
+
+      Language: Español
+      Checked by a person: yes
+
+    Die erste ist der Name im Menü. Schreiben Sie in die zweite „no“, wenn
+    niemand, der die Sprache spricht, die Wörter gelesen hat. Das Fenster sagt
+    das dann.
+ 4. Übersetzen Sie. Unter jedem Text ist eine leere Zeile, und dorthin kommen
+    Ihre Wörter. Das finden Sie vor:
+
+      # At most 12 letters.
+      = History
+
+    Und das machen Sie daraus:
+
+      # At most 12 letters.
+      = History
+      Historial
+
+    „At most 12 letters“ heißt, dass höchstens 12 Buchstaben passen. Lassen Sie
+    die Zeilen mit # und =, wie sie sind. Wörter in geschweiften Klammern füllt
+    das Programm aus. Übernehmen Sie sie genau, aber Sie dürfen sie verschieben:
+
+      = {done} of {all} texts are translated.
+      {done} de {all} textos están traducidos.
+
+    Sie können jetzt ein paar übersetzen und den Rest später. Was noch fehlt,
+    erscheint auf Englisch.
+ 5. Speichern Sie die Datei als reinen Text. Fragt der Editor nach einer
+    Codierung, wählen Sie UTF-8. Der Editor von Windows 10 und 11 macht das von
+    selbst.
+ 6. Drücken Sie unter Einstellungen „Sprachen prüfen“ und wählen Sie Español im
+    Menü oben rechts. Das Programm muss nicht neu starten. Einstellungen sagt,
+    wie viele Texte übersetzt sind und welche Zeilen Sie noch einmal ansehen
+    sollten. Wiederholen Sie diesen Schritt jedes Mal, wenn Sie die Datei
+    gespeichert haben.
+ 7. Kopieren Sie für die Anleitung template.guide.txt und nennen Sie die Kopie
+    es.guide.txt. Lassen Sie die Zeilen, die mit === beginnen, wie sie sind, und
+    übersetzen Sie den Titel und den Text darunter. Löschen Sie die Seiten, die
+    Sie nicht übersetzen.
+ 8. Teilen Sie es, damit es mit der nächsten Version kommen kann. Öffnen Sie die
+    Seite unten, drücken Sie „New issue“, schreiben Sie „Spanish translation“
+    als Titel und ziehen Sie beide Dateien in das Textfeld. Sie brauchen dafür
+    ein kostenloses GitHub-Konto.
+
+      https://github.com/hgerding/harms-network-scanner/issues
+
+Codes anderer Sprachen: it ist Italienisch, pl Polnisch, sv Schwedisch, uk
+Ukrainisch, ja Japanisch und pt-BR das Portugiesisch von Brasilien. Für eine
+andere suchen Sie im Internet nach „ISO 639 language codes“.
+
+Wenn Ihre Sprache nicht im Menü steht
+  - Der Name muss der Code und dann .txt sein. Nicht es.txt.txt, es.docx oder
+    nur es.guide.txt. Einstellungen zeigt Namen, die nicht verwendet werden.
+  - Die Datei muss in dem Ordner liegen, den Einstellungen zeigt, nicht in einem
+    darin.
+  - Sie muss reiner Text und kleiner als 1 MB sein, also kein Word-Dokument.
+  - Drücken Sie noch einmal „Sprachen prüfen“.
+
+Der Ordner
+  Windows   %LOCALAPPDATA%\harms-network-scanner\data\languages
+  Linux     ~/.local/share/harms-network-scanner/languages
+  Mac       ~/Library/Application Support/harms-network-scanner/languages
+
+Bessere Wörter für eine Sprache, die es schon gibt
+Legen Sie eine Datei mit ihrem Code an, zum Beispiel de.txt für Deutsch, mit nur
+den Texten, die Sie ändern möchten: die Zeile mit = und darunter Ihre Wörter.
+Sie ersetzen die im Programm. Die Codes sind fr, de, nl und zh-Hans.
 
 Wie lang ein Text sein darf
 Die Anleitung kann so lang sein, wie Sie wollen. Menüs, Knöpfe und Überschriften
@@ -508,13 +592,33 @@ nicht: Sie haben einen festen Platz, damit das Fenster in jeder Sprache gleich
 aussieht. Die Vorlage sagt, wie viele Buchstaben passen.
 
 Was das Programm mit einem Fehler macht
-  fehlt oder kaputt      der englische Text erscheint, der Rest geht weiter
-  zu lang                ein Menü oder Knopf wird am Ende seines Platzes abgeschnitten
-  Seite nicht übersetzt  diese Anleitung zeigt die englische Seite
+Verwendet wird nur, was sicher in Ordnung ist. Ein schlechter Text wird
+weggelassen und erscheint auf Englisch, und der Rest der Datei funktioniert
+weiter. Das wird weggelassen:
 
-Einstellungen nennt die Zeilen, die Sie noch einmal ansehen sollten. Eine
-Sprachdatei wird nur als reiner Text gezeigt, von wem sie auch kommt: Sie kann
-nichts ausführen und keine Einstellung ändern.
+  - Ein Text oder eine Seite, die dieses Programm nicht hat oder die doppelt
+    vorkommt
+  - Ein Text mit einem Steuerzeichen oder einem versteckten Zeichen, oder einem,
+    das die Richtung von anderem Text umdreht. Persisch, Hindi und Arabisch
+    funktionieren wie gewohnt
+  - Ein Text ohne Wörter, mit Webcode oder mit einem Link, der im Englischen
+    fehlt
+  - Ein Text mit anderen Wörtern in geschweiften Klammern als der englische
+  - In dieser Anleitung die ganze Seite, in der so etwas steht
+
+Ein Menü oder Knopf, der zu lang ist, wird am Ende seines Platzes abgeschnitten.
+Eine Datei, die kein UTF-8-Text oder größer als 1 MB ist, wird gar nicht
+verwendet.
+
+„Sprachen prüfen“ unter Einstellungen hat eine Zeile für jede Ihrer Dateien.
+Klicken Sie darauf, um zu sehen, welche Zeilen weggelassen wurden und warum. Die
+Befehlszeile kann dasselbe:
+
+  languages check             eine Zeile für jede Datei
+  languages check --details   auch jede weggelassene Zeile
+
+Eine Sprachdatei wird nur als reiner Text gezeigt, von wem sie auch kommt: Sie
+kann nichts ausführen und keine Einstellung ändern.
 
 Chinesisch unter Linux und OpenBSD
 Windows und Mac zeigen es von Anfang an. Sehen Sie anderswo leere Kästchen,

@@ -120,8 +120,14 @@ button.chosen, button.chosen:hover:not(:disabled) { background: var(--accent); b
 .topics button.current { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
 .small-text { font-size: 11px; }
 .maker { max-width: 190px; padding-right: 12px; }
-.language { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--accent); }
-.now + .language { margin-left: 0; }
+.language { display: flex; align-items: center; gap: 6px; color: var(--accent); }
+.aside { margin-left: auto; }
+.now + .aside { margin-left: 0; }
+/* The menu gets a line of its own, so that nothing falls off the right side. */
+@media (max-width: 1080px) {
+  header { flex-wrap: wrap; gap: 0 14px; }
+  nav:not(.aside) { order: 1; flex-basis: 100%; margin-left: -12px; }
+}
 .language svg { width: 20px; height: 20px; flex: none; }
 .language select { width: auto; color: var(--ink); cursor: pointer; }
 .used td { padding: 2px 14px 2px 0; border: 0; }

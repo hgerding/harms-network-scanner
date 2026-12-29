@@ -92,6 +92,7 @@ fn Languages() -> Element {
     let app: App = use_context();
     let folder = language::folder(use_context::<Services>().paths.data_folder());
     let mut told = use_signal(|| None::<String>);
+    let mut checked = use_signal(|| false);
     let shown = folder.display().to_string();
     // Reading the menu's list makes this look again together with it.
     let files = if app.languages.read().is_empty() { Vec::new() } else { language::examine(&folder) };
@@ -102,25 +103,45 @@ fn Languages() -> Element {
             Err(error) => app.report(error),
         }
     };
+    let open = move |_| {
+        let opened = super::device::show_folder(&folder);
+        told.set(opened.is_err().then(|| "The folder could not be opened from here. Its name is above.".into()));
+    };
     rsx! {
         section { class: "panel",
             h2 { {t("Languages")} }
             p { {t("Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.")} }
-            p { {t("Press \"Save the templates\" and follow the steps at the top of the file template.txt. Your own files belong in this folder:")} " " span { class: "mono wrap", "{shown}" } }
+            p { {t("The guide shows every step, with Spanish as the example. Your own files belong in this folder:")} " " span { class: "mono wrap", "{shown}" } }
             p { class: "muted", {t("A text that is missing or broken shows in English, and one that is too long for its place is cut off.")} }
             div { class: "row",
                 button { onclick: save, {t("Save the templates")} }
-                button { onclick: move |_| app.read_languages(), {t("Look for new files")} }
+                button { onclick: open, {t("Open the folder")} }
+                button {
+                    onclick: move |_| {
+                        app.read_languages();
+                        checked.set(true);
+                    },
+                    {t("Check languages")}
+                }
                 button { onclick: move |_| app.open_guide(LANGUAGE_PAGE), {t("Open the guide")} }
                 a { class: "button", href: FEEDBACK, {t("Suggest better words")} }
             }
             if let Some(text) = told() {
                 p { class: "wrap spaced", {t(text)} }
             }
+            if checked() && files.is_empty() {
+                p { class: "spaced", {t("There are no language files of your own in this folder.")} }
+            }
             for file in files {
-                p { class: "wrap spaced", b { "{file.name}: " } {t(format!("{} of {} texts are translated.", file.done, file.all))} }
-                for line in file.wrong {
-                    p { class: "note", {t(line)} }
+                if file.wrong.is_empty() {
+                    p { class: "wrap spaced", b { "{file.name}: " } {t(file.done.as_deref().unwrap_or_default())} " " {t(file.verdict())} }
+                } else {
+                    details { key: "{file.name}",
+                        summary { b { "{file.name}: " } {t(file.done.as_deref().unwrap_or_default())} " " {t(file.verdict())} }
+                        for line in file.wrong {
+                            p { class: "note", {t(line)} }
+                        }
+                    }
                 }
             }
         }

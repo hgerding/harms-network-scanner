@@ -1060,20 +1060,68 @@ Talen
 = Choose the language at the top right. Would you like to add one, or better words? Two text files are all it takes, and you do not have to be a programmer.
 Kies de taal rechtsboven. Wil je er een toevoegen, of betere woorden? Twee tekstbestanden zijn genoeg, en je hoeft geen programmeur te zijn.
 
-= Press "Save the templates" and follow the steps at the top of the file template.txt. Your own files belong in this folder:
-Druk op "Sjablonen opslaan" en volg de stappen boven in het bestand template.txt. Je eigen bestanden horen in deze map:
+= The guide shows every step, with Spanish as the example. Your own files belong in this folder:
+De handleiding laat elke stap zien, met Spaans als voorbeeld. Je eigen bestanden horen in deze map:
 
 = Save the templates
 Sjablonen opslaan
 
-= Look for new files
-Nieuwe bestanden zoeken
+= Open the folder
+Map openen
+
+= Check languages
+Talen controleren
+
+= There are no language files of your own in this folder.
+Er staan geen eigen taalbestanden in deze map.
+
+= The folder could not be opened from here. Its name is above.
+De map kon hier niet worden geopend. De naam staat hierboven.
+
+= This file is not used.
+Dit bestand wordt niet gebruikt.
+
+= Everything in it can be used.
+Alles erin is bruikbaar.
+
+= Lines that need another look: {count}
+Regels om nog eens te bekijken: {count}
+
+= this guide also needs the words of the window, in the file {code}.txt.
+deze handleiding heeft ook de woorden van het venster nodig, in het bestand {code}.txt.
+
+= this name is not used. It has to be the code of a language and .txt, such as es.txt.
+deze naam wordt niet gebruikt. Het moet de code van een taal zijn met .txt erachter, bijvoorbeeld es.txt.
 
 = {done} of {all} texts are translated.
 {done} van {all} teksten zijn vertaald.
 
 = line {number}: the English text above it is not one of this program's.
 regel {number}: de Engelse tekst erboven is niet van dit programma.
+
+= line {number}: the English guide has no page with this name.
+regel {number}: de Engelse handleiding heeft geen pagina met deze naam.
+
+= line {number}: this was translated above already, so it is left out here.
+regel {number}: dit is hierboven al vertaald en wordt hier weggelaten.
+
+= line {number}: there is no English text above this line, so it is left out.
+regel {number}: boven deze regel staat geen Engelse tekst, dus hij wordt weggelaten.
+
+= line {number}: a control character or a hidden one ({code}) is in it, so it is left out.
+regel {number}: er staat een stuurteken of verborgen teken ({code}) in, dus die wordt weggelaten.
+
+= line {number}: web code, or a link that is not in the English text, is in it, so it is left out.
+regel {number}: er staat webcode in, of een link die niet in de Engelse tekst staat, dus die wordt weggelaten.
+
+= line {number}: there are no words in it, so it is left out.
+regel {number}: er staan geen woorden in, dus die wordt weggelaten.
+
+= Lines like these that are not listed here: {count}
+Zulke regels die hier niet genoemd worden: {count}
+
+= {done} of {all} pages are translated.
+{done} van {all} pagina's zijn vertaald.
 
 = line {number}: the words in braces have to be the same as in English.
 regel {number}: de woorden tussen accolades moeten dezelfde zijn als in het Engels.
@@ -1807,6 +1855,12 @@ gestopt voordat de scan begon
 
 = this is not a complete list of makers, so the old one stays in use
 deze lijst met makers is niet volledig, dus de oude blijft in gebruik
+
+= this backup is damaged, so nothing was changed
+deze back-up is beschadigd, dus er is niets veranderd
+
+= {file}: this file is too large for settings
+{file}: dit bestand is te groot voor instellingen
 
 = could not fetch {address}: {reason}
 kon {address} niet ophalen: {reason}

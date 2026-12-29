@@ -21,6 +21,8 @@ use tokio_util::sync::CancellationToken;
 
 use harms_network_scanner_core::Proto;
 
+use crate::words;
+
 pub const GUIDE: &str = include_str!("../GUIDE.md");
 
 #[derive(Parser)]
@@ -114,6 +116,9 @@ pub enum Command {
     /// Look for mistakes in the settings file, for example after changing it by hand
     #[command(subcommand)]
     Settings(SettingsCommand),
+    /// Files with other languages for the window, which anybody can write
+    #[command(subcommand)]
+    Languages(LanguagesCommand),
     /// Start over: forget the settings, or erase the saved scans. Both keep a backup
     #[command(subcommand)]
     Clear(ClearCommand),
@@ -194,6 +199,16 @@ pub enum SettingsCommand {
         /// Put in the defaults without asking; a copy of the file is kept
         #[arg(long)]
         yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum LanguagesCommand {
+    /// Say for each of your language files whether it can be used, in one line
+    Check {
+        /// Also name the lines that are left out, and why
+        #[arg(long)]
+        details: bool,
     },
 }
 
@@ -399,6 +414,8 @@ fn minutes(text: &str) -> Result<u32, String> {
 
 /// Ends quietly when the reader has gone, as in `history | head`.
 fn print(text: &str) -> Result<()> {
+    // A terminal obeys some characters, and the file with the scans may have come from somebody else.
+    let text: String = text.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\r' | '\t')).collect();
     let mut out = std::io::stdout().lock();
     match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
@@ -512,6 +529,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         }
         Command::Profile(command) => profile(command, paths)?,
         Command::Settings(SettingsCommand::Check { yes }) => return check_settings(&paths.config, yes),
+        Command::Languages(LanguagesCommand::Check { details }) => return check_languages(paths, details),
         Command::Clear(command) => clear(command, paths, store)?,
         Command::Backup(command) => backup(command, paths, store)?,
         Command::Ports(command) => port_lists(command, paths)?,
@@ -783,6 +801,30 @@ fn check_settings(path: &Path, yes: bool) -> Result<ExitCode> {
         eprintln!("The {} \"{}\" stays as you typed it. Correct it in {}.", aside.title(), aside.name, path.display());
     }
     Ok(ExitCode::from(u8::from(left || !settings.aside.is_empty())))
+}
+
+fn check_languages(paths: &Paths, details: bool) -> Result<ExitCode> {
+    let folder = words::folder(paths.data_folder());
+    let files = words::examine(&folder);
+    if files.is_empty() {
+        eprintln!("There are no language files in {}", folder.display());
+    }
+    for file in &files {
+        eprintln!(
+            "{}: {}{}",
+            file.name,
+            file.done.as_ref().map_or(String::new(), |done| format!("{done} ")),
+            file.verdict()
+        );
+        for line in file.wrong.iter().filter(|_| details) {
+            eprintln!("  {line}");
+        }
+    }
+    let wrong = files.iter().any(|file| file.count > 0);
+    if wrong && !details {
+        eprintln!("To see what is wrong, add --details");
+    }
+    Ok(ExitCode::from(u8::from(wrong)))
 }
 
 fn clear(command: ClearCommand, paths: &Paths, store: impl Fn() -> Result<Store>) -> Result<()> {
