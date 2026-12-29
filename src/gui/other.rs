@@ -5,8 +5,9 @@ use harms_network_scanner_core::{COMPANY_SITE, DISPLAY_NAME, VERSION, net, repor
 use super::history::local;
 use super::language::{FEEDBACK, LANGUAGE_PAGE, WORDS, t};
 use super::table::{Heads, Search, use_sorting};
-use super::{App, Services, Tab};
+use super::{App, Services, Tab, device, own_folder};
 use crate::cli::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE};
+use crate::outside;
 
 /// Names the profiles and port lists with a mistake in the settings file.
 #[component]
@@ -16,6 +17,94 @@ fn NotUsed() -> Element {
         for aside in app.config.read().aside.iter() {
             p { class: "note",
                 {t(format!("The {} \"{}\" is not used until it is corrected in the settings file: {}. You can also save it again under the same name.", aside.title(), aside.name, aside.reason))}
+            }
+        }
+    }
+}
+
+/// A command line to copy, or why there is none.
+#[component]
+fn Line(title: String, line: Result<String, &'static str>) -> Element {
+    let mut copied = use_signal(|| None::<bool>);
+    rsx! {
+        h3 { {t(title)} }
+        match line {
+            Ok(line) => rsx! {
+                pre { class: "command", "{line}" }
+                div { class: "row spaced",
+                    button {
+                        onclick: move |_| {
+                            let line = line.clone();
+                            async move { copied.set(Some(device::copy(line).await)) }
+                        },
+                        {t("Copy")}
+                    }
+                    if let Some(done) = copied() {
+                        span { role: "status", if done { {t("Copied.")} } else { {t("Copying did not work here.")} } }
+                    }
+                }
+            },
+            Err(why) => rsx! { p { class: "note", {t(why)} } },
+        }
+    }
+}
+
+/// The command lines for a profile, or for a schedule with its minutes.
+#[component]
+fn CommandLines(profile: String, every: Option<u32>, onclose: EventHandler) -> Element {
+    let app: App = use_context();
+    let paths = use_context::<Services>().paths;
+    let config = app.config.read();
+    let folder = own_folder(&paths);
+    let program = std::env::current_exe().unwrap_or_else(|_| harms_network_scanner_core::APP_NAME.into());
+    let there = config.profiles.get(&profile).and_then(|settings| outside::elsewhere(&config, settings));
+    let there = there.ok_or(outside::NAME_MISREAD);
+    let here = match every {
+        None => outside::scan_command(&program, folder.as_deref(), &profile).ok_or(outside::NAME_MISREAD),
+        Some(minutes) => outside::repeat_command(&program, folder.as_deref(), &profile, minutes),
+    };
+    let there = match every {
+        None => there,
+        Some(minutes) => there.and_then(|line| outside::cron(&line, minutes)),
+    };
+    let title = match every {
+        None if cfg!(windows) => "On this computer, in PowerShell",
+        None => "On this computer, in a terminal",
+        Some(_) if cfg!(windows) => "On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it",
+        Some(_) => "On this computer: a line for cron",
+    };
+    let other = match every {
+        None => "On another computer with Linux, BSD or macOS",
+        Some(_) => "On another computer with Linux, BSD or macOS: a line for cron",
+    };
+    rsx! {
+        div {
+            class: "veil",
+            onclick: move |_| onclose.call(()),
+            onkeydown: move |e| if e.key() == Key::Escape { onclose.call(()) },
+            div {
+                class: "dialog wide", role: "dialog", aria_modal: "true", aria_labelledby: "command-title",
+                onclick: move |e| e.stop_propagation(),
+                h2 { id: "command-title", {t(format!("Command line for \"{profile}\""))} }
+                p { class: "muted",
+                    if every.is_some() {
+                        {t("This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.")}
+                    } else {
+                        {t("The result shows in the terminal and in the History. Under Schedules, \"Command line\" shows how to repeat it without this window.")}
+                    }
+                }
+                Line { title, line: here }
+                Line { title: other, line: there }
+                p { class: "muted", {t("The other computer needs the program in /usr/local/bin. It does not need the profile, because everything is written out.")} }
+                div { class: "row",
+                    button {
+                        class: "push primary",
+                        // Without focus the box still works with the mouse.
+                        onmounted: move |e| async move { let _ = e.set_focus(true).await; },
+                        onclick: move |_| onclose.call(()),
+                        {t("Close")}
+                    }
+                }
             }
         }
     }
@@ -34,6 +123,7 @@ pub fn Profiles() -> Element {
     let mut tab = app.tab;
     let mut chosen = use_signal(String::new);
     let mut every = use_signal(|| "24".to_string());
+    let mut commands = use_signal(|| None::<(String, Option<u32>)>);
     let profiles = app.config.read().profiles.clone();
     let (by_profile, by_schedule) = (use_sorting(), use_sorting());
     let change = {
@@ -65,6 +155,9 @@ pub fn Profiles() -> Element {
     let picked = profiles.contains_key(&*chosen.read());
     rsx! {
         NotUsed {}
+        if let Some((profile, every)) = commands() {
+            CommandLines { profile, every, onclose: move |()| commands.set(None) }
+        }
         if profiles.is_empty() {
             section { class: "panel",
                 h2 { {t("Profiles")} }
@@ -96,6 +189,10 @@ pub fn Profiles() -> Element {
                                                 tab.set(Tab::Scan);
                                             } },
                                             {t("Load")}
+                                        }
+                                        button {
+                                            onclick: { let name = name.clone(); move |_| commands.set(Some((name.clone(), None))) },
+                                            {t("Command line")}
                                         }
                                         button {
                                             class: "danger",
@@ -149,6 +246,13 @@ pub fn Profiles() -> Element {
                                                         }
                                                     } },
                                                     if s.enabled { {t("Pause")} } else { {t("Resume")} }
+                                                }
+                                                // The profile may be gone.
+                                                if profiles.contains_key(&s.profile) {
+                                                    button {
+                                                        onclick: { let name = s.profile.clone(); move |_| commands.set(Some((name.clone(), Some(s.every_minutes)))) },
+                                                        {t("Command line")}
+                                                    }
                                                 }
                                                 button {
                                                     class: "danger",

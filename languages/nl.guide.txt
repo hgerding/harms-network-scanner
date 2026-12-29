@@ -678,6 +678,29 @@ Ctrl-C stopt een scan en bewaart wat er is gevonden. Een tweede Ctrl-C stopt
 meteen. Exitcodes: 0 klaar, 1 mislukt, 2 verkeerd gebruikt, 130 gestopt.
 
 
+=== COMMAND LINE OF A PROFILE
+Opdrachtregel van een profiel
+
+"Opdrachtregel" naast een profiel, op de pagina "Profielen en planning", laat
+zien wat je typt om het zonder het venster te scannen, met een knop om het te
+kopiëren. Dezelfde knop naast een planning laat zien hoe je de scan herhaalt
+terwijl het venster dicht is:
+
+  - Op Windows: open PowerShell, plak de regel en druk op Enter. Dat maakt een
+    taak met de naam "Harms Network Scanner" en daarachter de naam van het
+    profiel. Tijdens het scannen zie je een zwart venster. Om te stoppen open je
+    Taakplanner van Windows en verwijder je de taak.
+  - Elders: typ "crontab -e" in een terminal en voeg de regel toe.
+  - Op een andere computer: in de laatste regel staan alle instellingen
+    uitgeschreven, dus het profiel is daar niet nodig. De netwerkadapter staat
+    er niet in, omdat die daar anders heet. De resultaten blijven op die
+    computer.
+
+Pauzeer de planning in het venster zodra iets anders haar herhaalt, anders loopt
+ze dubbel. Kopieer de regel opnieuw als je het programma verplaatst of het
+profiel een andere naam geeft.
+
+
 === EXPORTING A SCAN
 Een scan exporteren
 

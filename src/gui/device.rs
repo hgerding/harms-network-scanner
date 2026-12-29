@@ -60,6 +60,10 @@ fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
 /// The window's own clipboard needs a secure page, which it is not on Windows.
 #[cfg(windows)]
 pub async fn copy(text: String) -> bool {
+    // clip.exe garbles other letters.
+    if !text.is_ascii() {
+        return copy_in_page(text).await;
+    }
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
@@ -76,7 +80,10 @@ pub async fn copy(text: String) -> bool {
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-pub async fn copy(text: String) -> bool {
+pub use copy_in_page as copy;
+
+#[cfg(not(target_os = "macos"))]
+pub async fn copy_in_page(text: String) -> bool {
     let script = "const area = document.createElement('textarea'); area.value = await dioxus.recv(); \
                   document.body.append(area); area.select(); const done = document.execCommand('copy'); \
                   area.remove(); return done;";

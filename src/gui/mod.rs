@@ -507,3 +507,12 @@ fn Notice() -> Element {
         }
     }
 }
+
+/// The folder with the settings and scans, when this window does not use the usual one.
+fn own_folder(paths: &Paths) -> Option<String> {
+    let usual = Paths::find(None).ok()?;
+    (usual.config != paths.config).then_some(())?;
+    let folder = paths.config.parent()?;
+    // A command has to work from any folder.
+    Some(std::path::absolute(folder).unwrap_or_else(|_| folder.into()).display().to_string())
+}

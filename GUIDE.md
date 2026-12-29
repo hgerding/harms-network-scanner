@@ -785,6 +785,27 @@ Ctrl-C stops a scan and keeps what it found. A second Ctrl-C quits at once.
 Exit codes: 0 done, 1 failed, 2 wrong usage, 130 stopped.
 
 
+COMMAND LINE OF A PROFILE
+
+"Command line" beside a profile, on the page "Profiles and schedules", shows
+what to type to scan it without the window, with a button to copy it. The same
+button beside a schedule shows how to repeat the scan while the window is
+closed:
+
+  - On Windows: open PowerShell, paste the line and press Enter. That makes a
+    task with the name "Harms Network Scanner" and the name of the profile. A
+    black window shows while it scans. To stop it, open Task Scheduler in
+    Windows and delete the task.
+  - Elsewhere: type "crontab -e" in a terminal and add the line.
+  - On another computer: the last line has all settings written out, so the
+    profile is not needed there. The adapter is left out, because adapters have
+    other names there. The results stay on that computer.
+
+Pause the schedule in the window once something else repeats it, or it runs
+twice. If you move the program or give the profile another name, copy the line
+again.
+
+
 EXPORTING A SCAN
 
 Open a scan in History and choose "Export as…". The file goes to your Downloads

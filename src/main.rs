@@ -3,6 +3,8 @@
 mod cli;
 #[cfg(feature = "gui")]
 mod gui;
+#[cfg(feature = "gui")]
+mod outside;
 #[cfg(all(target_os = "linux", not(feature = "gui")))]
 mod window;
 mod words;

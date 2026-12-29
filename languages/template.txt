@@ -1363,6 +1363,50 @@ Checked by a person: no
 = Enter the hours between scans as a number, such as 24 or 0.5.
 
 
+# At most 19 letters.
+= Command line
+
+
+= Command line for "{name}"
+
+
+= The result shows in the terminal and in the History. Under Schedules, "Command line" shows how to repeat it without this window.
+
+
+= This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.
+
+
+# At most 37 letters.
+= On this computer, in PowerShell
+
+
+# At most 40 letters.
+= On this computer, in a terminal
+
+
+= On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it
+
+
+# At most 42 letters.
+= On this computer: a line for cron
+
+
+# At most 54 letters.
+= On another computer with Linux, BSD or macOS
+
+
+= On another computer with Linux, BSD or macOS: a line for cron
+
+
+= The other computer needs the program in /usr/local/bin. It does not need the profile, because everything is written out.
+
+
+= cron cannot keep this pace. Use one such as 6, 12 or 24 hours.
+
+
+= A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.
+
+
 = The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
 
 

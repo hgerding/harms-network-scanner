@@ -53,12 +53,7 @@ pub fn Connector() -> Element {
             emptied += 1;
         }
     };
-    // Only when this window does not use the usual folder.
-    let folder = harms_network_scanner_core::config::Paths::find(None)
-        .ok()
-        .filter(|usual| usual.config != paths.config)
-        .and_then(|_| Some(paths.config.parent()?.display().to_string()));
-    let entry = entry(folder);
+    let entry = entry(super::own_folder(&paths));
     let own = app.own_target().filter(|target| networks(target).is_ok());
     rsx! {
         section { class: "panel",

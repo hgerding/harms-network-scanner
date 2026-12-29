@@ -694,6 +694,31 @@ sofort. Rückgabewerte: 0 fertig, 1 fehlgeschlagen, 2 falsch benutzt, 130
 gestoppt.
 
 
+=== COMMAND LINE OF A PROFILE
+Befehlszeile eines Profils
+
+„Befehlszeile“ neben einem Profil, auf der Seite „Profile und Zeitpläne“, zeigt,
+was Sie eingeben, um es ohne das Fenster zu scannen, mit einer Schaltfläche zum
+Kopieren. Dieselbe Schaltfläche neben einem Zeitplan zeigt, wie Sie den Scan bei
+geschlossenem Fenster wiederholen:
+
+  - Unter Windows: Öffnen Sie PowerShell, fügen Sie die Zeile ein und drücken
+    Sie die Eingabetaste. Das legt eine Aufgabe an, die „Harms Network Scanner“
+    und dahinter wie das Profil heißt. Während des Scans ist ein schwarzes
+    Fenster zu sehen. Zum Beenden öffnen Sie die Aufgabenplanung von Windows und
+    löschen die Aufgabe.
+  - Sonst: Geben Sie „crontab -e“ in einem Terminal ein und fügen Sie die Zeile
+    hinzu.
+  - Auf einem anderen Computer: In der letzten Zeile sind alle Einstellungen
+    ausgeschrieben, das Profil ist dort also nicht nötig. Der Netzwerkadapter
+    fehlt darin, weil er dort anders heißt. Die Ergebnisse bleiben auf jenem
+    Computer.
+
+Halten Sie den Zeitplan im Fenster an, sobald etwas anderes ihn wiederholt,
+sonst läuft er doppelt. Wenn Sie das Programm verschieben oder das Profil
+umbenennen, kopieren Sie die Zeile neu.
+
+
 === EXPORTING A SCAN
 Einen Scan exportieren
 

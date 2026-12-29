@@ -685,6 +685,29 @@ Ctrl-C arrête un scan et garde ce qui a été trouvé. Un second Ctrl-C quitte
 aussitôt. Codes de sortie : 0 fini, 1 échec, 2 mauvais usage, 130 arrêté.
 
 
+=== COMMAND LINE OF A PROFILE
+Ligne de commande d'un profil
+
+« Ligne de commande » à côté d'un profil, sur la page « Profils et planning »,
+montre ce qu'il faut taper pour le scanner sans la fenêtre, avec un bouton pour
+le copier. Le même bouton à côté d'une planification montre comment répéter le
+scan quand la fenêtre est fermée :
+
+  - Sous Windows : ouvrez PowerShell, collez la ligne et appuyez sur Entrée.
+    Cela crée une tâche nommée « Harms Network Scanner » suivi du nom du profil.
+    Une fenêtre noire s'affiche pendant le scan. Pour l'arrêter, ouvrez le
+    Planificateur de tâches de Windows et supprimez la tâche.
+  - Ailleurs : tapez « crontab -e » dans un terminal et ajoutez la ligne.
+  - Sur un autre ordinateur : la dernière ligne contient tous les réglages en
+    entier, le profil n'y est donc pas nécessaire. L'adaptateur est omis, car
+    les adaptateurs y ont d'autres noms. Les résultats restent sur cet
+    ordinateur-là.
+
+Mettez la planification en pause dans la fenêtre dès qu'autre chose la répète,
+sinon elle s'exécute deux fois. Si vous déplacez le programme ou renommez le
+profil, copiez la ligne à nouveau.
+
+
 === EXPORTING A SCAN
 Exporter un scan
 

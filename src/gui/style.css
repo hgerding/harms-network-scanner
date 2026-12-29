@@ -78,6 +78,8 @@ td button { padding: 2px 9px; }
 .unknown, .timeout, .cancelled, .interrupted { color: var(--warn); }
 .down, .failed { color: var(--bad); }
 pre { font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.command + .row { margin-bottom: 12px; }
+.command { padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; margin-bottom: 8px; user-select: text; -webkit-user-select: text; }
 .veil { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 20px; }
 .dialog { background: var(--panel); border-radius: 9px; padding: 22px; max-width: 440px; }
 .dialog p { margin: 0 0 16px; }

@@ -1045,6 +1045,45 @@ Ajouter au planning
 = Enter the hours between scans as a number, such as 24 or 0.5.
 Indiquez les heures entre les scans par un nombre, comme 24 ou 0.5.
 
+= Command line
+Ligne de commande
+
+= Command line for "{name}"
+Ligne de commande pour « {name} »
+
+= The result shows in the terminal and in the History. Under Schedules, "Command line" shows how to repeat it without this window.
+Le résultat s'affiche dans le terminal et dans l'historique. Sous Planning, « Ligne de commande » montre comment le répéter sans cette fenêtre.
+
+= This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.
+Le scan se répète alors aussi quand cette fenêtre est fermée. Mettez le planning en pause ici, sinon il s'exécute deux fois.
+
+= On this computer, in PowerShell
+Sur cet ordinateur, dans PowerShell
+
+= On this computer, in a terminal
+Sur cet ordinateur, dans un terminal
+
+= On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it
+Sur cet ordinateur : collez ceci dans PowerShell, et le Planificateur de tâches de Windows le répète
+
+= On this computer: a line for cron
+Sur cet ordinateur : une ligne pour cron
+
+= On another computer with Linux, BSD or macOS
+Sur un autre ordinateur avec Linux, BSD ou macOS
+
+= On another computer with Linux, BSD or macOS: a line for cron
+Sur un autre ordinateur avec Linux, BSD ou macOS : une ligne pour cron
+
+= The other computer needs the program in /usr/local/bin. It does not need the profile, because everything is written out.
+L'autre ordinateur a besoin du programme dans /usr/local/bin. Il n'a pas besoin du profil, car tout est écrit en entier.
+
+= cron cannot keep this pace. Use one such as 6, 12 or 24 hours.
+cron ne peut pas suivre ce rythme. Choisissez par exemple 6, 12 ou 24 heures.
+
+= A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.
+Un terminal lirait mal le nom de ce profil. Enregistrez-le sous un nom avec seulement des lettres, des chiffres et des espaces.
+
 = The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
 « {name} » ({KIND}) n'est pas utilisé tant qu'il n'est pas corrigé dans le fichier de réglages : {REASON}. Vous pouvez aussi l'enregistrer à nouveau sous le même nom.
 

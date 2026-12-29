@@ -41,6 +41,12 @@ jobs:
           $app scan 127.0.0.1 -p 130-140,445,1 --diff -q
           $app show -o csv
           $app makers show b8:27:eb:12:34:56 | grep "Raspberry Pi"
+      - name: PowerShell and Task Scheduler take the command lines of the Profiles page
+        run: |
+          mkdir "$RUNNER_TEMP/My Tools"
+          cp target/release/harms-network-scanner.exe "$RUNNER_TEMP/My Tools/"
+          export SCANNER="$(cygpath -w "$RUNNER_TEMP/My Tools/harms-network-scanner.exe")"
+          cargo test --locked --bin harms-network-scanner windows_takes_the_lines -- --ignored --nocapture
       - name: An ordinary scan shows the MAC address of a neighbour and of this computer
         run: |
           app="target/release/harms-network-scanner.exe --data-dir $RUNNER_TEMP/scanner"
