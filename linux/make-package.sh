@@ -40,4 +40,9 @@ if [ -n "${OPENSSL_STATIC:-}" ]; then
 fi
 cp LICENSE README.md GUIDE.md logo/logo.svg "$folder/"
 tar czf "$folder-$(uname -m).tar.gz" -C "$target" "$name-linux"
-echo "$folder-$(uname -m).tar.gz"
+# The checksum, by which people can see that they got this very file. README.md says how.
+cd "$target"
+package="$name-linux-$(uname -m).tar.gz"
+sha256sum "$package" > "$package.sha256"
+echo "$target/$package"
+echo "$target/$package.sha256"

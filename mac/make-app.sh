@@ -45,3 +45,10 @@ plutil -lint "$app/Contents/Info.plist" > /dev/null
 # Signed only for this computer. Without a paid Apple account it cannot be more.
 codesign --force --sign - "$app"
 echo "$app"
+# For others: a zip, and the checksum by which people can see that they got this very file. README.md says how.
+cd "$(dirname "$app")"
+zip="harms-network-scanner-$version-mac-$(uname -m).zip"
+ditto -c -k --keepParent "$(basename "$app")" "$zip"
+shasum -a 256 "$zip" > "$zip.sha256"
+echo "$(pwd)/$zip"
+echo "$(pwd)/$zip.sha256"

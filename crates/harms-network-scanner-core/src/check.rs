@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use crate::connector;
 use crate::makers;
 use crate::ports::PortSet;
 use crate::target::TargetSpec;
@@ -411,6 +412,9 @@ const OWN: &[&str] = &[
     "maker_addresses",
     "start_fresh",
     "include_gateway",
+    "ai_connector",
+    "ai_any_network",
+    "ai_networks",
     "last_profile",
     "last",
     PORT_LISTS,
@@ -449,6 +453,11 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
             }),
             "start_fresh" => yes_no(value, &mut s.start_fresh),
             "include_gateway" => yes_no(value, &mut s.include_gateway),
+            "ai_connector" => yes_no(value, &mut s.ai_connector),
+            "ai_any_network" => yes_no(value, &mut s.ai_any_network),
+            "ai_networks" => meaning(value, &mut s.ai_networks, "networks such as 192.168.1.0/24", |text| {
+                connector::networks(text).map(|_| ())
+            }),
             "last_profile" => text(value, &mut s.last_profile),
             "last" => {
                 read_last(&mut s, entry, &inside(&["last"]), &mut report);

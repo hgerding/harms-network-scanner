@@ -710,11 +710,113 @@ Scan {number} : {name}
 = What changed?
 Quoi de neuf ?
 
-= Export CSV
-Exporter CSV
+= Export as…
+Exporter en…
 
-= Export JSON
-Exporter JSON
+= Excel (.xlsx)
+Excel (.xlsx)
+
+= Web page (HTML)
+Page web (HTML)
+
+= List of addresses
+Liste d'adresses
+
+= NetBox IP addresses (4.7)
+Adresses IP NetBox (4.7)
+
+= NetBox devices (4.7)
+Appareils NetBox (4.7)
+
+= NetBox services (4.7)
+Services NetBox (4.7)
+
+= Zabbix hosts (8.0)
+Hôtes Zabbix (8.0)
+
+= Ansible inventory (core 2.22)
+Inventaire Ansible (core 2.22)
+
+= Every port in a row of its own, for spreadsheets and scripts
+Une ligne par port, pour tableurs et scripts
+
+= Everything the scan knows, for scripts
+Tout ce que sait le scan, pour les scripts
+
+= Devices and open ports on pages of their own, with filters
+Appareils et ports ouverts sur des feuilles séparées, avec filtres
+
+= A report to print or send
+Un rapport à imprimer ou à envoyer
+
+= The same report for the browser, in one file
+Le même rapport pour le navigateur, en un fichier
+
+= The same report for notes and wikis
+Le même rapport pour les notes et les wikis
+
+= One address on each line, for any program
+Une adresse par ligne, pour tout programme
+
+= For programs that read the results of Nmap
+Pour les programmes qui lisent les résultats de Nmap
+
+= The addresses with their names
+Les adresses avec leurs noms
+
+= Asks for the site, role and type, because a scan cannot know them
+Demande le site, le rôle et le type, qu'un scan ne peut pas connaître
+
+= The open ports. Import the devices first.
+Les ports ouverts. Importez d'abord les appareils.
+
+= The devices as hosts, ready for your templates
+Les appareils comme hôtes, prêts pour vos modèles
+
+= The devices as hosts, with groups for SSH, WinRM and web
+Les appareils comme hôtes, avec des groupes SSH, WinRM et web
+
+= NetBox wants these names for every device. Each has to exist in your NetBox already, spelled the same. You can change them there afterwards.
+NetBox exige ces noms pour chaque appareil. Chacun doit déjà exister dans votre NetBox, écrit de la même façon. Vous pourrez les y modifier ensuite.
+
+= Device role
+Rôle de l'appareil
+
+= Manufacturer
+Fabricant
+
+= Device type
+Type d'appareil
+
+= Save the file
+Enregistrer le fichier
+
+= NetBox needs more than a scan can know. Still missing: {missing}
+NetBox demande plus qu'un scan ne peut savoir. Il manque encore : {missing}
+
+= Port
+Port
+
+= Protocol
+Protocole
+
+= Service
+Service
+
+= Greeting
+Message d'accueil
+
+= Devices
+Appareils
+
+= About this scan
+À propos de ce scan
+
+= An address that gave no answer can still have a device.
+Une adresse sans réponse peut quand même avoir un appareil.
+
+= The kind of device is a guess. Check the results before you rely on them.
+Le type d'appareil est une supposition. Vérifiez les résultats avant de vous y fier.
 
 = Scan again…
 Rescanner…
@@ -1608,6 +1710,73 @@ adresse aléatoire ou virtuelle
 
 = unknown maker
 fabricant inconnu
+
+
+# ----------------------------------------------------------------------
+# AI connector, on the Settings page
+
+= AI connector (MCP)
+Connecteur IA (MCP)
+
+= Lets an AI program on this computer start scans and read the results. You can then ask it, for example, what is new on your network.
+Permet à un programme d'IA sur cet ordinateur de lancer des scans et de lire les résultats. Vous pouvez alors lui demander, par exemple, ce qui est nouveau sur votre réseau.
+
+= This can be badly abused if it is used improperly. An AI can make mistakes, or be tricked by what a device says about itself. That is why it is off until you turn it on.
+Mal utilisé, ceci peut donner lieu à de graves abus. Une IA peut se tromper, ou être trompée par ce qu'un appareil dit de lui-même. C'est pourquoi ceci reste désactivé tant que vous ne l'activez pas.
+
+= Let an AI program use the scanner
+Laisser un programme d'IA utiliser le scanner
+
+= I understand the risk. Turn it on
+Je comprends le risque. Activer
+
+= Leave it off
+Laisser désactivé
+
+= Only networks that I approve
+Seulement les réseaux que j'approuve
+
+= The AI may now scan every address that this computer reaches, also on the internet, and read all your saved scans. You answer for what it does.
+L'IA peut maintenant scanner toute adresse que cet ordinateur atteint, aussi sur internet, et lire tous vos scans enregistrés. Vous répondez de ce qu'elle fait.
+
+= No network is approved yet, so the AI cannot scan anything.
+Aucun réseau n'est encore approuvé, l'IA ne peut donc rien scanner.
+
+= Network to approve
+Réseau à approuver
+
+= Approve
+Approuver
+
+= Approve the network of my adapter
+Approuver le réseau de mon adaptateur
+
+= The AI cannot change any of these settings, approve a network or delete a scan, and the gateway is always left out. If the AI runs at a company, the results of the scans go to that company.
+L'IA ne peut modifier aucun de ces réglages, ni approuver un réseau, ni supprimer un scan, et la passerelle est toujours exclue. Si l'IA tourne chez une entreprise, les résultats des scans vont à cette entreprise.
+
+= Connect an AI program
+Connecter un programme d'IA
+
+= Put this into the MCP settings of the AI program. The guide says where.
+Mettez ceci dans les réglages MCP du programme d'IA. Le guide dit où.
+
+= Copy
+Copier
+
+= Copied.
+Copié.
+
+= Copying did not work here.
+La copie n'a pas fonctionné ici.
+
+= AI program
+programme d'IA
+
+= "{name}" is a name; approve its address or network instead
+« {name} » est un nom ; approuvez plutôt son adresse ou son réseau
+
+= this is too large for one approved network; the largest are /8 and, for IPv6, /32
+c'est trop grand pour un réseau approuvé ; les plus grands sont /8 et, pour IPv6, /32
 
 
 # ----------------------------------------------------------------------

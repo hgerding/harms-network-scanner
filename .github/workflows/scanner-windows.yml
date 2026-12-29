@@ -84,6 +84,9 @@ jobs:
         run: |
           powershell -ExecutionPolicy Bypass -File windows\make-zip.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          $zip = Get-Item target\*-windows.zip
+          $sum = (Get-Content "$zip.sha256").Split(' ')[0]
+          if ((Get-FileHash $zip).Hash -ne $sum) { throw 'The checksum is not the one of the zip.' }
           Expand-Archive (Get-Item target\*-windows.zip) $env:RUNNER_TEMP\zip
           Get-ChildItem $env:RUNNER_TEMP\zip -Recurse | Select-Object Length, FullName
           Get-Content $env:RUNNER_TEMP\zip\harms-network-scanner\README.txt

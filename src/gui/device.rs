@@ -59,7 +59,7 @@ fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
 
 /// The window's own clipboard needs a secure page, which it is not on Windows.
 #[cfg(windows)]
-async fn copy(text: String) -> bool {
+pub async fn copy(text: String) -> bool {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
@@ -71,12 +71,12 @@ async fn copy(text: String) -> bool {
 
 /// The page may only copy right after a click, and macOS counts that strictly.
 #[cfg(target_os = "macos")]
-async fn copy(text: String) -> bool {
+pub async fn copy(text: String) -> bool {
     pipe(Command::new("/usr/bin/pbcopy"), &text).is_ok_and(|done| done)
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-async fn copy(text: String) -> bool {
+pub async fn copy(text: String) -> bool {
     let script = "const area = document.createElement('textarea'); area.value = await dioxus.recv(); \
                   document.body.append(area); area.select(); const done = document.execCommand('copy'); \
                   area.remove(); return done;";

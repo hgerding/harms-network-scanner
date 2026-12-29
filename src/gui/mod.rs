@@ -1,5 +1,6 @@
 //! The desktop window. It only calls what the command line calls; no scan logic lives here.
 
+mod ai;
 mod device;
 mod history;
 mod language;

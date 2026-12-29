@@ -680,17 +680,62 @@ Befehle
   schedule add NAME --every 6h
   schedule run          Zeitpläne ausführen, wenn sie fällig sind
   schedule run --once   Fälliges ausführen und enden, für die Windows-Aufgabenplanung
+  connector status      was ein KI-Programm darf (auch: on, off, approve, remove)
   guide [THEMA]         diese Anleitung auf Englisch, oder ein Thema: guide arp
 
--o json und -o csv ändern die Ausgabe von scan und show; die meisten Listen
-bieten json. Ergebnisse gehen nach stdout und Meldungen nach stderr, das hier
-geht also:
+-o ändert die Ausgabe von scan und show, zum Beispiel in json, csv oder pdf;
+siehe „Einen Scan exportieren“. Die meisten Listen bieten json. Ergebnisse gehen
+nach stdout und Meldungen nach stderr, das hier geht also:
 
   harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
 
 Strg-C stoppt einen Scan und behält das Gefundene. Ein zweites Strg-C beendet
 sofort. Rückgabewerte: 0 fertig, 1 fehlgeschlagen, 2 falsch benutzt, 130
 gestoppt.
+
+
+=== EXPORTING A SCAN
+Einen Scan exportieren
+
+Öffnen Sie einen Scan unter „Verlauf“ und wählen Sie „Exportieren als…“. Die
+Datei kommt in Ihren Ordner Downloads. Ein früherer Export desselben Scans wird
+nie ersetzt; die neue Datei bekommt eine Nummer. Die Zahl in Klammern ist die
+Version des anderen Programms, für die die Datei gemacht ist.
+
+  - Excel: Geräte, offene Ports und die Einstellungen auf drei Blättern, mit
+    Filtern. Auch LibreOffice und andere Programme öffnen sie.
+  - PDF und Webseite: ein Bericht zum Drucken oder Verschicken. Die Webseite ist
+    eine einzige Datei, die nichts von anderswo lädt.
+  - Markdown: derselbe Bericht als Tabelle für Notizen und Wikis.
+  - CSV und JSON: für Tabellen und Skripte. JSON enthält alles.
+  - Liste der Adressen: eine Adresse pro Zeile.
+  - Nmap XML: für die vielen Programme, die Ergebnisse von Nmap lesen.
+  - NetBox: drei Dateien, in dieser Reihenfolge zu importieren. „IP addresses
+    “und „devices“ gehören auf die Seiten mit diesen Namen, „services“ unter
+    IPAM, Application Services. NetBox verlangt für jedes Gerät Standort, Rolle,
+    Hersteller und Gerätetyp. Ein Scan kann das nicht wissen, darum fragt das
+    Programm danach, und sie müssen in Ihrem NetBox bestehen. War der Scan von
+    einem Block wie 192.168.1.0/24, bekommen die Adressen dessen /24, sonst /32.
+  - Zabbix: unter „Data collection“, „Hosts“ importieren. Die Hosts kommen in
+    eine eigene Gruppe, ohne Vorlagen; die fügen Sie danach hinzu. Für Geräte,
+    die auf SNMP antworten, benutzt die Datei das Makro {$SNMP_COMMUNITY}, das
+    Sie in Zabbix setzen.
+  - Ansible: ein Inventar mit den Gruppen with_ssh, with_winrm und with_web für
+    die Geräte, bei denen diese Ports offen sind.
+
+Sehen Sie eine Datei an, bevor Sie sie importieren. Die Art des Geräts ist eine
+Vermutung, und in den letzten drei steht ein Gerät mit ungewöhnlichem Namen
+unter seiner Adresse. Namen und Begrüßungen kommen von den Geräten selbst, darum
+verhindert jedes Format, dass sie als Formel, Skript oder Vorlage ausgeführt
+werden.
+
+Auf der Befehlszeile wählt -o das Format und --save die Datei. „show --help
+“nennt die Wörter für alle Formate:
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
 
 
 === SITES
@@ -757,6 +802,89 @@ Gut zu wissen
   Er geht für IPv4 über Ethernet oder WLAN. Andere Adressen und dieser Computer
   selbst werden mit Connect geprüft. Er stellt nie eine Verbindung fertig her
   und liest deshalb keine Begrüßungen.
+
+
+=== AI CONNECTOR
+KI-Anschluss
+
+Damit kann ein KI-Programm auf Ihrem Computer Scans starten und die Ergebnisse
+lesen. Sie können zum Beispiel sagen: „Scanne mein Netzwerk und sag mir, was neu
+ist.“ Es benutzt das Model Context Protocol (MCP) über die Standardein- und
+-ausgabe. Nichts lauscht im Netzwerk.
+
+WARNUNG: Falsch benutzt, kann dies schlimm missbraucht werden. Eine KI kann
+Fehler machen. Sie lässt sich auch täuschen: Ein Gerät in Ihrem Netzwerk kann
+einen Namen oder eine Begrüßung haben, die eine KI in die Irre führen soll.
+Wegen dieses Risikos ist der Anschluss aus, und er arbeitet erst, wenn Sie ihn
+selbst in den Einstellungen einschalten. Ein Update oder eine zurückgeholte
+Sicherung schaltet ihn nie ein.
+
+Was die KI kann
+  - Die Netzwerke scannen, die Sie genehmigt haben, bis zu 65.536 Adressen auf
+    einmal.
+  - Ihren eigenen Scan verfolgen und stoppen.
+  - Gespeicherte Scans auflisten, lesen und vergleichen, aber nur die von
+    genehmigten Netzwerken.
+
+Was die KI über den Anschluss nie kann
+  - Ein Netzwerk hinzufügen. Das ist Absicht und wird sich nicht ändern, weil es
+    zu schlimm missbraucht werden könnte. Nur Sie können Netzwerke genehmigen.
+  - Irgendeine andere Einstellung ändern, etwa diesen Schalter oder „Nur
+    Netzwerke, die ich genehmige“.
+  - Einen Scan löschen.
+  - Das Gateway scannen, oder nach Namen scannen. Sie muss Adressen angeben.
+
+Diese Grenzen stecken im Scanner und nicht in der KI, darum kann auch eine
+getäuschte KI sie nicht umgehen. Wenn Sie den Anschluss ausschalten oder ein
+Netzwerk wegnehmen, stoppt ein laufender Scan der KI innerhalb von Sekunden.
+
+Sie gelten nur für den Anschluss. Ein KI-Programm, das auf Ihrem Computer auch
+Befehle ausführen oder Dateien ändern darf, könnte dieses Programm selbst
+starten oder seine Einstellungsdatei ändern. Überlegen Sie es sich gut, bevor
+Sie einem KI-Programm das erlauben.
+
+„Nur Netzwerke, die ich genehmige“ ist von Anfang an eingeschaltet. Nehmen Sie
+das Häkchen weg, kann die KI jede Adresse scannen, die Ihr Computer erreicht,
+auch im Internet, und alle Ihre gespeicherten Scans lesen. Dafür haften Sie.
+Scannen ohne Erlaubnis kann gegen das Gesetz sein.
+
+Läuft die KI bei einer Firma und nicht auf Ihrem eigenen Computer, gehen die
+Ergebnisse an diese Firma: Adressen, Namen, Hersteller und offene Ports.
+Genehmigen Sie das Netzwerk eines Kunden erst, wenn er dem zugestimmt hat.
+
+Einrichten
+  1. Genehmigen Sie in den Einstellungen unter „KI-Anschluss (MCP)“ Ihr Netzwerk.
+     Für das Netzwerk Ihres Adapters gibt es einen Knopf.
+  2. Schalten Sie „Ein KI-Programm den Scanner benutzen lassen“ ein.
+  3. Öffnen Sie dort „Ein KI-Programm verbinden“ und kopieren Sie den Text. Er
+     sieht so aus:
+
+  {
+    "mcpServers": {
+      "harms-network-scanner": {
+        "command": "C:\\Tools\\harms-network-scanner.exe",
+        "args": ["connector", "run"]
+      }
+    }
+  }
+
+  4. Setzen Sie ihn in die MCP-Einstellungen des KI-Programms. Viele haben eine
+     Seite oder eine Datei für MCP-Server; ihre Hilfe sagt, wo. Stehen dort schon
+     andere Einträge, fügen Sie nur den Teil mit dem Namen dieses Programms hinzu.
+  5. Starten Sie das KI-Programm neu und fragen Sie es, welche Netzwerke es
+     scannen darf.
+
+Scans der KI stehen im Verlauf wie alle anderen. „Verwendete Einstellungen“ sagt
+dort, dass ein KI-Programm sie gestartet hat. Auf der Befehlszeile:
+
+  harms-network-scanner connector status
+  harms-network-scanner connector on
+  harms-network-scanner connector approve 192.168.1.0/24
+  harms-network-scanner connector remove 192.168.1.0/24
+  harms-network-scanner connector off
+
+„on“ und „approve“ fragen zuerst und gehen nur, wenn Sie sie selbst in einem
+Terminal eingeben.
 
 
 === CHANGING THE SETTINGS FILE BY HAND
@@ -854,6 +982,15 @@ werden aber nie erwartet; ein Link dafür folgt hier. Wenn Sie Hilfe mit Ihrem
 Netzwerk oder Ihrer IT brauchen, können Sie uns auch beauftragen:
 
   https://www.hstone.com/
+
+Das offizielle Programm Nur was Sie von dieser Seite bekommen, kommt von mir:
+
+  https://github.com/hgerding/harms-network-scanner
+
+Jeder darf das Programm ändern und weitergeben. Die Lizenz verlangt, dass eine
+geänderte Kopie deutlich sagt, dass und wann sie geändert wurde. Haben Sie das
+Programm von anderswo, holen Sie es zur Sicherheit von dieser Seite. Die Datei
+README dort sagt, wie man einen Download mit seiner Prüfsumme prüft.
 
 
 === LIMITS

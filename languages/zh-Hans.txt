@@ -710,11 +710,113 @@ Windows 带有 Telnet 程序，但默认关闭。要启用，请打开“Windows
 = What changed?
 有何变化？
 
-= Export CSV
-导出 CSV
+= Export as…
+导出为…
 
-= Export JSON
-导出 JSON
+= Excel (.xlsx)
+Excel (.xlsx)
+
+= Web page (HTML)
+网页 (HTML)
+
+= List of addresses
+地址列表
+
+= NetBox IP addresses (4.7)
+NetBox IP 地址 (4.7)
+
+= NetBox devices (4.7)
+NetBox 设备 (4.7)
+
+= NetBox services (4.7)
+NetBox 服务 (4.7)
+
+= Zabbix hosts (8.0)
+Zabbix 主机 (8.0)
+
+= Ansible inventory (core 2.22)
+Ansible 清单 (core 2.22)
+
+= Every port in a row of its own, for spreadsheets and scripts
+每个端口一行，用于表格和脚本
+
+= Everything the scan knows, for scripts
+扫描的全部信息，用于脚本
+
+= Devices and open ports on pages of their own, with filters
+设备和开放端口分在不同工作表，带筛选
+
+= A report to print or send
+可打印或发送的报告
+
+= The same report for the browser, in one file
+同样的报告，用浏览器打开，单个文件
+
+= The same report for notes and wikis
+同样的报告，用于笔记和维基
+
+= One address on each line, for any program
+每行一个地址，适用于任何程序
+
+= For programs that read the results of Nmap
+用于能读取 Nmap 结果的程序
+
+= The addresses with their names
+地址及其名称
+
+= Asks for the site, role and type, because a scan cannot know them
+会询问站点、角色和类型，因为扫描无法得知
+
+= The open ports. Import the devices first.
+开放端口。请先导入设备。
+
+= The devices as hosts, ready for your templates
+设备作为主机，可套用你的模板
+
+= The devices as hosts, with groups for SSH, WinRM and web
+设备作为主机，按 SSH、WinRM 和网页分组
+
+= NetBox wants these names for every device. Each has to exist in your NetBox already, spelled the same. You can change them there afterwards.
+NetBox 要求每台设备都有这些名称。每个名称必须已存在于你的 NetBox 中，且写法相同。之后可以在那里修改。
+
+= Device role
+设备角色
+
+= Manufacturer
+制造商
+
+= Device type
+设备类型
+
+= Save the file
+保存文件
+
+= NetBox needs more than a scan can know. Still missing: {missing}
+NetBox 需要扫描无法得知的信息。还缺少：{missing}
+
+= Port
+端口
+
+= Protocol
+协议
+
+= Service
+服务
+
+= Greeting
+问候信息
+
+= Devices
+设备
+
+= About this scan
+关于此次扫描
+
+= An address that gave no answer can still have a device.
+没有回应的地址仍可能有设备。
+
+= The kind of device is a guess. Check the results before you rely on them.
+设备种类是猜测。依赖结果之前请先核实。
 
 = Scan again…
 再次扫描…
@@ -957,7 +1059,7 @@ UDP 端口
 # Adapters page
 
 = Network adapters
-网络适配器
+网络网卡
 
 = Search the adapters
 搜索网卡
@@ -1608,6 +1710,73 @@ Linux 电脑或网络设备
 
 = unknown maker
 未知制造商
+
+
+# ----------------------------------------------------------------------
+# AI connector, on the Settings page
+
+= AI connector (MCP)
+AI 连接器 (MCP)
+
+= Lets an AI program on this computer start scans and read the results. You can then ask it, for example, what is new on your network.
+让本机上的 AI 程序启动扫描并读取结果。例如，你可以问它网络上有什么新变化。
+
+= This can be badly abused if it is used improperly. An AI can make mistakes, or be tricked by what a device says about itself. That is why it is off until you turn it on.
+如果使用不当，此功能可能被严重滥用。AI 可能出错，也可能被设备对自身的描述所误导。因此在你开启之前，它始终关闭。
+
+= Let an AI program use the scanner
+允许 AI 程序使用扫描器
+
+= I understand the risk. Turn it on
+我了解风险，开启
+
+= Leave it off
+保持关闭
+
+= Only networks that I approve
+仅限我批准的网络
+
+= The AI may now scan every address that this computer reaches, also on the internet, and read all your saved scans. You answer for what it does.
+AI 现在可以扫描本机能到达的任何地址，包括互联网上的地址，并读取你保存的所有扫描。它的行为由你负责。
+
+= No network is approved yet, so the AI cannot scan anything.
+尚未批准任何网络，因此 AI 无法扫描。
+
+= Network to approve
+要批准的网络
+
+= Approve
+批准
+
+= Approve the network of my adapter
+批准我的网卡所在网络
+
+= The AI cannot change any of these settings, approve a network or delete a scan, and the gateway is always left out. If the AI runs at a company, the results of the scans go to that company.
+AI 不能更改这些设置，不能批准网络，也不能删除扫描，网关始终排除在外。如果 AI 在某公司的服务器上运行，扫描结果会发送给该公司。
+
+= Connect an AI program
+连接 AI 程序
+
+= Put this into the MCP settings of the AI program. The guide says where.
+将此内容放入 AI 程序的 MCP 设置中。指南说明了位置。
+
+= Copy
+复制
+
+= Copied.
+已复制。
+
+= Copying did not work here.
+此处无法复制。
+
+= AI program
+AI 程序
+
+= "{name}" is a name; approve its address or network instead
+“{name}”是名称；请改为批准其地址或网络
+
+= this is too large for one approved network; the largest are /8 and, for IPv6, /32
+对于一个批准的网络来说太大；最大为 /8，IPv6 为 /32
 
 
 # ----------------------------------------------------------------------

@@ -11,7 +11,7 @@ use toml::de::{DeTable, DeValue};
 use crate::check::{self, Aside, Broken, Document, Entry, PORT_LISTS, PROFILES, Raw, Report, VERSION, VERSION_FIELD};
 use crate::ports::{LISTS, PortSet};
 use crate::report::count;
-use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, invalid, makers};
+use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, connector, invalid, makers};
 
 /// Overrides both folders below, for portable use and for tests.
 pub const FOLDER_VARIABLE: &str = "HARMS_NETWORK_SCANNER_DIR";
@@ -88,6 +88,15 @@ pub struct Config {
     pub start_fresh: bool,
     /// Leave the "Leave out" field empty in a new setup, instead of filling in the gateway.
     pub include_gateway: bool,
+    /// Lets an AI program use the scanner. Only a person turns it on, and a restored backup never does.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ai_connector: bool,
+    /// Lets it scan every network instead of only the approved ones.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ai_any_network: bool,
+    /// The approved networks, with commas between.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub ai_networks: String,
     /// The profile that was chosen when the window was last used, or nothing.
     pub last_profile: String,
     /// The setup when the window was last used.
@@ -201,13 +210,44 @@ impl Config {
         Ok(copy)
     }
 
-    /// Puts a backup in the place of the settings, after making a backup of those too.
+    /// Puts a backup in the place of the settings, after making a backup of those too. What an AI may do
+    /// stays as it is now, because an old file must not turn that on.
     pub fn restore(path: &Path, backup: &Path) -> Result<Option<PathBuf>> {
-        Self::load(backup)?;
+        let mut settings = Self::load(backup)?;
         let _lock = lock(path);
+        let now = Self::load(path).unwrap_or_default();
         let copy = Self::back_up(path)?;
-        swap_in(path, &std::fs::read(backup)?)?;
+        let for_ai = |c: &Self| (c.ai_connector, c.ai_any_network, c.ai_networks.clone());
+        if for_ai(&settings) == for_ai(&now) {
+            swap_in(path, &std::fs::read(backup)?)?;
+        } else {
+            (settings.ai_connector, settings.ai_any_network, settings.ai_networks) = for_ai(&now);
+            settings.save(path)?;
+        }
         Ok(copy)
+    }
+
+    /// Adds networks to those that an AI program may scan.
+    pub fn approve(&mut self, typed: &str) -> Result<()> {
+        let new = connector::networks(typed)?;
+        if new.spans().is_empty() {
+            return Err(invalid("type a network, such as 192.168.1.0/24"));
+        }
+        let all = connector::networks(&self.ai_networks).unwrap_or_default().union(&new);
+        self.ai_networks = all.describe_spans().join(", ");
+        Ok(())
+    }
+
+    /// Takes one of the approved networks away, as it stands in the list.
+    pub fn disapprove(&mut self, network: &str) -> Result<()> {
+        let gone = connector::networks(network)?;
+        let all = connector::networks(&self.ai_networks)?;
+        let left = all.without(&gone);
+        if left == all {
+            return Err(Error::NotFound(format!("approved network \"{network}\"")));
+        }
+        self.ai_networks = left.describe_spans().join(", ");
+        Ok(())
     }
 
     /// Names what clearing takes away.

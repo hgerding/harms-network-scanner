@@ -665,15 +665,60 @@ Opdrachten
   schedule add NAAM --every 6h
   schedule run          de planning uitvoeren als het tijd is
   schedule run --once   uitvoeren wat aan de beurt is en stoppen, voor Taakplanner
+  connector status      wat een AI-programma mag (ook: on, off, approve, remove)
   guide [ONDERWERP]     deze handleiding in het Engels, of een onderwerp: guide arp
 
--o json en -o csv wijzigen de uitvoer van scan en show; de meeste lijsten bieden
-json. Resultaten gaan naar stdout en berichten naar stderr, dus dit werkt:
+-o wijzigt de uitvoer van scan en show, bijvoorbeeld in json, csv of pdf; zie
+"Een scan exporteren". De meeste lijsten bieden json. Resultaten gaan naar
+stdout en berichten naar stderr, dus dit werkt:
 
   harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
 
 Ctrl-C stopt een scan en bewaart wat er is gevonden. Een tweede Ctrl-C stopt
 meteen. Exitcodes: 0 klaar, 1 mislukt, 2 verkeerd gebruikt, 130 gestopt.
+
+
+=== EXPORTING A SCAN
+Een scan exporteren
+
+Open een scan onder "Historie" en kies "Exporteren als…". Het bestand komt in je
+map Downloads. Een eerdere export van dezelfde scan wordt nooit vervangen; het
+nieuwe bestand krijgt een nummer. Het getal tussen haakjes is de versie van het
+andere programma waarvoor het bestand is gemaakt.
+
+  - Excel: apparaten, open poorten en de instellingen op drie bladen, met
+    filters. LibreOffice en andere programma's openen het ook.
+  - PDF en webpagina: een rapport om af te drukken of te versturen. De webpagina
+    is één bestand dat niets van elders laadt.
+  - Markdown: hetzelfde rapport als tabel voor notities en wiki's.
+  - CSV en JSON: voor rekenbladen en scripts. In JSON staat alles.
+  - Lijst met adressen: één adres per regel.
+  - Nmap XML: voor de vele programma's die resultaten van Nmap lezen.
+  - NetBox: drie bestanden, te importeren in deze volgorde. "IP addresses" en
+    "devices" horen op de pagina's met die namen, en "services" onder IPAM,
+    Application Services. NetBox wil voor elk apparaat een locatie, rol,
+    fabrikant en type. Die kan een scan niet weten, dus het programma vraagt
+    ernaar, en ze moeten in je NetBox bestaan. Was de scan van een blok zoals
+    192.168.1.0/24, dan krijgen de adressen die /24, anders /32.
+  - Zabbix: importeer het onder "Data collection", "Hosts". De hosts komen in
+    een eigen groep, zonder sjablonen; die voeg je daarna toe. Voor apparaten
+    die op SNMP antwoorden gebruikt het bestand de macro {$SNMP_COMMUNITY}, die
+    je in Zabbix instelt.
+  - Ansible: een inventaris met de groepen with_ssh, with_winrm en with_web voor
+    de apparaten waar die poorten open zijn.
+
+Bekijk een bestand voordat je het importeert. Het soort apparaat is een gok, en
+in de laatste drie staat een apparaat met een ongewone naam onder zijn adres.
+Namen en begroetingen komen van de apparaten zelf, dus elk formaat voorkomt dat
+ze als formule, script of sjabloon worden uitgevoerd.
+
+Op de opdrachtregel kiest -o het formaat en --save het bestand. "show --help"
+geeft de woorden voor alle formaten:
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
 
 
 === SITES
@@ -739,6 +784,87 @@ Goed om te weten
   Hij werkt voor IPv4 via Ethernet of wifi. Andere adressen, en deze computer zelf,
   worden met Connect bekeken.
   Hij maakt nooit een verbinding af en leest dus geen begroetingen van open poorten.
+
+
+=== AI CONNECTOR
+AI-koppeling
+
+Hiermee kan een AI-programma op je computer scans starten en de resultaten
+lezen. Je kunt bijvoorbeeld vragen: "scan mijn netwerk en zeg wat er nieuw is".
+Het gebruikt het Model Context Protocol (MCP), via de standaardinvoer en
+-uitvoer. Er luistert niets op het netwerk.
+
+WAARSCHUWING: dit kan ernstig worden misbruikt als het verkeerd wordt gebruikt.
+Een AI kan fouten maken. Ze kan ook worden misleid: een apparaat op je netwerk
+kan een naam of begroeting hebben die is geschreven om een AI op het verkeerde
+been te zetten. Vanwege dat risico staat de koppeling uit, en ze werkt pas als
+je haar zelf aanzet in de instellingen. Een update of een teruggezette back-up
+zet haar nooit aan.
+
+Wat de AI kan
+  - De netwerken scannen die jij hebt goedgekeurd, tot 65.536 adressen tegelijk.
+  - Haar eigen scan volgen en stoppen.
+  - Bewaarde scans opsommen, lezen en vergelijken, maar alleen die van
+    goedgekeurde netwerken.
+
+Wat de AI via de koppeling nooit kan
+  - Een netwerk toevoegen. Dat is met opzet zo en verandert niet, omdat het te
+    ernstig misbruikt zou kunnen worden. Alleen jij kunt netwerken goedkeuren.
+  - Een andere instelling wijzigen, zoals deze schakelaar of "Alleen netwerken
+    die ik goedkeur".
+  - Een scan verwijderen.
+  - De gateway scannen, of op naam scannen. Ze moet adressen geven.
+
+Deze grenzen zitten in de scanner en niet in de AI, dus ook een misleide AI kan
+er niet omheen. Zet je de koppeling uit of haal je een netwerk weg, dan stopt
+een lopende scan van de AI binnen enkele seconden.
+
+Ze gelten alleen voor de koppeling. Een AI-programma dat op je computer ook
+opdrachten mag uitvoeren of bestanden mag wijzigen, kan dit programma zelf
+starten of het instellingenbestand wijzigen. Denk goed na voordat je een
+AI-programma die toegang geeft.
+
+"Alleen netwerken die ik goedkeur" staat standaard aan. Haal je het vinkje weg,
+dan kan de AI elk adres scannen dat je computer bereikt, ook op internet, en al
+je bewaarde scans lezen. Daar ben jij verantwoordelijk voor. Scannen zonder
+toestemming kan tegen de wet zijn.
+
+Draait de AI bij een bedrijf en niet op je eigen computer, dan gaan de
+resultaten naar dat bedrijf: adressen, namen, fabrikanten en open poorten. Keur
+het netwerk van een klant pas goed als die daarmee instemt.
+
+Instellen
+  1. Keur in de instellingen onder "AI-koppeling (MCP)" je netwerk goed. Voor het
+     netwerk van je adapter is er een knop.
+  2. Zet "Een AI-programma de scanner laten gebruiken" aan.
+  3. Open daar "Een AI-programma koppelen" en kopieer de tekst. Die ziet er zo
+     uit:
+
+  {
+    "mcpServers": {
+      "harms-network-scanner": {
+        "command": "C:\\Tools\\harms-network-scanner.exe",
+        "args": ["connector", "run"]
+      }
+    }
+  }
+
+  4. Zet die in de MCP-instellingen van het AI-programma. Veel programma's hebben
+     een pagina of een bestand voor MCP-servers; hun hulp zegt waar. Staan er al
+     andere, voeg dan alleen het deel met de naam van dit programma toe.
+  5. Start het AI-programma opnieuw en vraag welke netwerken het mag scannen.
+
+Scans van de AI staan in de historie, net als alle andere. "Gebruikte
+instellingen" zegt daar dat een AI-programma ze startte. Op de opdrachtregel:
+
+  harms-network-scanner connector status
+  harms-network-scanner connector on
+  harms-network-scanner connector approve 192.168.1.0/24
+  harms-network-scanner connector remove 192.168.1.0/24
+  harms-network-scanner connector off
+
+"on" en "approve" vragen het eerst, en werken alleen als je ze zelf in een
+terminal typt.
 
 
 === CHANGING THE SETTINGS FILE BY HAND
@@ -837,6 +963,15 @@ verwacht; een link daarvoor volgt hier. Heb je hulp nodig met je netwerk of IT,
 dan kun je ons ook inhuren:
 
   https://www.hstone.com/
+
+Het officiële programma Alleen wat je van deze pagina haalt, komt van mij:
+
+  https://github.com/hgerding/harms-network-scanner
+
+Iedereen mag het programma wijzigen en delen. De licentie vraagt dat een
+gewijzigde kopie duidelijk zegt dat ze is gewijzigd, en wanneer. Heb je het
+programma ergens anders vandaan, haal het dan voor de zekerheid van deze pagina.
+Het bestand README daar zegt hoe je een download controleert met de controlesom.
 
 
 === LIMITS

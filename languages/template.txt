@@ -934,12 +934,141 @@ Checked by a person: no
 = What changed?
 
 
-# At most 17 letters.
-= Export CSV
+# At most 18 letters.
+= Export as…
+
+
+# At most 15 letters.
+= Excel (.xlsx)
 
 
 # At most 18 letters.
-= Export JSON
+= Web page (HTML)
+
+
+# At most 20 letters.
+= List of addresses
+
+
+# The number is the version of NetBox
+# At most 27 letters.
+= NetBox IP addresses (4.7)
+
+
+# At most 24 letters.
+= NetBox devices (4.7)
+
+
+# At most 23 letters.
+= NetBox services (4.7)
+
+
+# At most 20 letters.
+= Zabbix hosts (8.0)
+
+
+# At most 32 letters.
+= Ansible inventory (core 2.22)
+
+
+= Every port in a row of its own, for spreadsheets and scripts
+
+
+# At most 44 letters.
+= Everything the scan knows, for scripts
+
+
+= Devices and open ports on pages of their own, with filters
+
+
+# At most 46 letters.
+= A report to print or send
+
+
+# At most 51 letters.
+= The same report for the browser, in one file
+
+
+# At most 45 letters.
+= The same report for notes and wikis
+
+
+# At most 44 letters.
+= One address on each line, for any program
+
+
+# At most 54 letters.
+= For programs that read the results of Nmap
+
+
+# At most 32 letters.
+= The addresses with their names
+
+
+= Asks for the site, role and type, because a scan cannot know them
+
+
+= The open ports. Import the devices first.
+
+
+= The devices as hosts, ready for your templates
+
+
+= The devices as hosts, with groups for SSH, WinRM and web
+
+
+= NetBox wants these names for every device. Each has to exist in your NetBox already, spelled the same. You can change them there afterwards.
+
+
+# At most 22 letters.
+= Device role
+
+
+# At most 14 letters.
+= Manufacturer
+
+
+# At most 17 letters.
+= Device type
+
+
+# At most 24 letters.
+= Save the file
+
+
+# {missing} is one or more of: site, device role, manufacturer, device type. They stay in English
+= NetBox needs more than a scan can know. Still missing: {missing}
+
+
+# At most 8 letters.
+= Port
+
+
+# At most 11 letters.
+= Protocol
+
+
+# At most 9 letters.
+= Service
+
+
+# The first words that a device sends on an open port
+# At most 19 letters.
+= Greeting
+
+
+# At most 11 letters.
+= Devices
+
+
+# At most 21 letters.
+= About this scan
+
+
+= An address that gave no answer can still have a device.
+
+
+= The kind of device is a guess. Check the results before you rely on them.
 
 
 # At most 18 letters.
@@ -1985,6 +2114,85 @@ Checked by a person: no
 
 
 = unknown maker
+
+
+
+# ----------------------------------------------------------------------
+# AI connector, on the Settings page
+
+# At most 21 letters.
+= AI connector (MCP)
+
+
+= Lets an AI program on this computer start scans and read the results. You can then ask it, for example, what is new on your network.
+
+
+= This can be badly abused if it is used improperly. An AI can make mistakes, or be tricked by what a device says about itself. That is why it is off until you turn it on.
+
+
+# At most 47 letters.
+= Let an AI program use the scanner
+
+
+# At most 38 letters.
+= I understand the risk. Turn it on
+
+
+# At most 22 letters.
+= Leave it off
+
+
+# At most 38 letters.
+= Only networks that I approve
+
+
+= The AI may now scan every address that this computer reaches, also on the internet, and read all your saved scans. You answer for what it does.
+
+
+= No network is approved yet, so the AI cannot scan anything.
+
+
+# At most 27 letters.
+= Network to approve
+
+
+# At most 12 letters.
+= Approve
+
+
+# At most 41 letters.
+= Approve the network of my adapter
+
+
+= The AI cannot change any of these settings, approve a network or delete a scan, and the gateway is always left out. If the AI runs at a company, the results of the scans go to that company.
+
+
+# At most 29 letters.
+= Connect an AI program
+
+
+= Put this into the MCP settings of the AI program. The guide says where.
+
+
+# At most 10 letters.
+= Copy
+
+
+= Copied.
+
+
+= Copying did not work here.
+
+
+# Who started a scan
+# At most 16 letters.
+= AI program
+
+
+= "{name}" is a name; approve its address or network instead
+
+
+= this is too large for one approved network; the largest are /8 and, for IPv6, /32
 
 
 

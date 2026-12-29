@@ -7,9 +7,12 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use clap::{Args as ClapArgs, CommandFactory, Parser, Subcommand, ValueEnum};
 use harms_network_scanner_core::backups::{self, Kind};
 use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::connector::Connector;
+use harms_network_scanner_core::export::{Format, Netbox, export};
 use harms_network_scanner_core::makers::{Makers, addresses};
 use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
@@ -56,8 +59,8 @@ pub enum Command {
         /// No progress on stderr
         #[arg(short, long)]
         quiet: bool,
-        #[arg(short, long, value_enum, default_value_t)]
-        output: Output,
+        #[command(flatten)]
+        result: ResultOptions,
     },
     /// Show what a scan would touch, without sending anything
     Describe {
@@ -89,8 +92,8 @@ pub enum Command {
     /// Show one saved scan (the latest if no number is given)
     Show {
         id: Option<i64>,
-        #[arg(short, long, value_enum, default_value_t)]
-        output: Output,
+        #[command(flatten)]
+        result: ResultOptions,
     },
     /// Show what changed between two scans of the same target
     Diff {
@@ -116,6 +119,9 @@ pub enum Command {
     /// Look for mistakes in the settings file, for example after changing it by hand
     #[command(subcommand)]
     Settings(SettingsCommand),
+    /// Lets an AI program use the scanner (MCP). Off until you turn it on, because it can be abused
+    #[command(subcommand)]
+    Connector(ConnectorCommand),
     /// Files with other languages for the window, which anybody can write
     #[command(subcommand)]
     Languages(LanguagesCommand),
@@ -203,6 +209,22 @@ pub enum SettingsCommand {
 }
 
 #[derive(Subcommand)]
+pub enum ConnectorCommand {
+    /// Answer an AI program over standard input and output; the AI program starts this itself
+    Run,
+    /// Say what is allowed now
+    Status,
+    /// Turn it on, after a question
+    On,
+    /// Turn it off, also for a scan that is running
+    Off,
+    /// Approve a network for scans by the AI, after a question
+    Approve { network: String },
+    /// Take an approved network away, as "connector status" shows it
+    Remove { network: String },
+}
+
+#[derive(Subcommand)]
 pub enum LanguagesCommand {
     /// Say for each of your language files whether it can be used, in one line
     Check {
@@ -283,7 +305,88 @@ pub enum Output {
     #[default]
     Table,
     Json,
-    Csv,
+}
+
+/// The form of a scan that is shown, and where it goes.
+#[derive(ClapArgs)]
+pub struct ResultOptions {
+    /// Table for reading, or a file for another program
+    #[arg(short, long, default_value = "table", value_parser = shape())]
+    output: Shape,
+    /// Write to this file instead of the screen; needed for xlsx and pdf
+    #[arg(long, value_name = "FILE")]
+    save: Option<PathBuf>,
+    /// netbox-devices: the site, by its name in NetBox (left out: the label of the scan)
+    #[arg(long, value_name = "NAME", default_value = "", hide_default_value = true)]
+    netbox_site: String,
+    /// netbox-devices: the role of all devices, by its name in NetBox
+    #[arg(long, value_name = "NAME", default_value = "", hide_default_value = true)]
+    netbox_role: String,
+    /// netbox-devices: the manufacturer, by its name in NetBox
+    #[arg(long, value_name = "NAME", default_value = "", hide_default_value = true)]
+    netbox_manufacturer: String,
+    /// netbox-devices: the device type, by its model name in NetBox
+    #[arg(long, value_name = "NAME", default_value = "", hide_default_value = true)]
+    netbox_type: String,
+}
+
+/// A table for reading, or one of the formats.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Shape {
+    Table,
+    File(Format),
+}
+
+fn shape() -> impl TypedValueParser<Value = Shape> {
+    let formats = Format::ALL.map(|format| PossibleValue::new(format.word()).help(format.name()));
+    let all = std::iter::once(PossibleValue::new("table").help("For reading here")).chain(formats);
+    PossibleValuesParser::new(all).map(|word| Format::of(&word).map_or(Shape::Table, Shape::File))
+}
+
+impl ResultOptions {
+    /// Finds what is missing before a scan starts, not after it.
+    fn check(&self, site: &str) -> Result<()> {
+        let Shape::File(format) = self.output else {
+            if self.save.is_some() {
+                bail!("--save needs a format; choose one with --output");
+            }
+            return Ok(());
+        };
+        if format.binary() && self.save.is_none() {
+            bail!("{} is not for the screen; add --save FILE", format.name());
+        }
+        if format == Format::NetboxDevices {
+            self.netbox(site)
+                .complete()
+                .context("use --netbox-site, --netbox-role, --netbox-manufacturer and --netbox-type")?;
+        }
+        Ok(())
+    }
+
+    fn netbox(&self, site: &str) -> Netbox {
+        let site = if self.netbox_site.is_empty() { site } else { &self.netbox_site };
+        Netbox {
+            site: site.into(),
+            role: self.netbox_role.clone(),
+            manufacturer: self.netbox_manufacturer.clone(),
+            device_type: self.netbox_type.clone(),
+        }
+    }
+
+    fn show(&self, store: &Store, folder: &Path, id: i64) -> Result<()> {
+        let (scan, makers) = (store.scan(id)?, Makers::load(folder));
+        self.check(&scan.summary.site)?;
+        let Shape::File(format) = self.output else { return print(&report::scan_text(&scan, &makers)) };
+        let content = export(format, &scan, &makers, &self.netbox(&scan.summary.site), &str::to_string)?;
+        match &self.save {
+            Some(path) => {
+                std::fs::write(path, content).with_context(|| format!("could not write {}", path.display()))?;
+                eprintln!("Saved to {}", path.display());
+                Ok(())
+            }
+            None => print(&String::from_utf8(content)?),
+        }
+    }
 }
 
 /// Every option is optional, so a profile can supply what the command line leaves out.
@@ -423,13 +526,6 @@ fn print(text: &str) -> Result<()> {
     }
 }
 
-fn no_csv(output: Output) -> Result<()> {
-    if output == Output::Csv {
-        bail!("this command has no CSV form; use table or json");
-    }
-    Ok(())
-}
-
 pub fn run(args: Args) -> Result<ExitCode> {
     let Some(command) = args.command else {
         let mut help = Args::command();
@@ -448,21 +544,26 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
     let config = || saved(paths);
     let store = || Store::open(&paths.database).with_context(|| format!("could not open {}", paths.database.display()));
     match command {
-        Command::Scan { options, describe: true, output, .. } | Command::Describe { options, output } => {
-            no_csv(output)?;
-            let plan = plan::describe(&options.settings(&config()?)?)?;
-            print(&if output == Output::Json { report::json(&plan)? } else { report::plan_text(&plan) })?;
+        Command::Scan { options, describe: true, result, .. } => {
+            let json = match result.output {
+                Shape::Table => false,
+                Shape::File(Format::Json) => true,
+                Shape::File(_) => bail!("--describe has only the forms table and json"),
+            };
+            describe(&options.settings(&config()?)?, json)?;
         }
-        Command::Scan { options, name, diff, quiet, output, .. } => {
-            if diff && output != Output::Table {
-                bail!("--diff adds text to the table; for json or csv, run the diff command afterwards");
+        Command::Describe { options, output } => describe(&options.settings(&config()?)?, output == Output::Json)?,
+        Command::Scan { options, name, diff, quiet, result, .. } => {
+            if diff && result.output != Shape::Table {
+                bail!("--diff adds text to the table; for other forms, run the diff command afterwards");
             }
             let settings = options.settings(&config()?)?;
+            result.check(&settings.site)?;
             let name = name.or_else(|| options.profile.clone());
             let store = store()?;
             let cancel = stop_on_ctrl_c();
             let finished = runner::run(&store, &settings, name, "command line", cancel, progress(quiet)).await?;
-            print_scan(&store, paths.data_folder(), finished.id, output)?;
+            result.show(&store, paths.data_folder(), finished.id)?;
             if diff {
                 match store.previous_scan(finished.id)? {
                     Some(before) => print(&report::comparison_text(&compare::compare(
@@ -475,15 +576,12 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             return Ok(exit_code(finished));
         }
         Command::Interfaces { output } => {
-            no_csv(output)?;
             interfaces(output).await?;
         }
         Command::FindIpv6 { interface, output } => {
-            no_csv(output)?;
             find_ipv6(interface, paths.data_folder(), output).await?;
         }
         Command::History { limit, output } => {
-            no_csv(output)?;
             let scans = store()?.scans(limit)?;
             if output == Output::Json {
                 print(&report::json(&scans)?)?;
@@ -505,13 +603,12 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
                 print(&report::table(&["ID", "STARTED", "STATUS", "ALIVE", "OPEN", "SITE", "NAME"], &rows))?;
             }
         }
-        Command::Show { id, output } => {
+        Command::Show { id, result } => {
             let store = store()?;
             let id = id.map_or_else(|| latest(&store), Ok)?;
-            print_scan(&store, paths.data_folder(), id, output)?;
+            result.show(&store, paths.data_folder(), id)?;
         }
         Command::Diff { id, since, output } => {
-            no_csv(output)?;
             let store = store()?;
             let after = id.map_or_else(|| latest(&store), Ok)?;
             let before = match since {
@@ -530,6 +627,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         Command::Profile(command) => profile(command, paths)?,
         Command::Settings(SettingsCommand::Check { yes }) => return check_settings(&paths.config, yes),
         Command::Languages(LanguagesCommand::Check { details }) => return check_languages(paths, details),
+        Command::Connector(command) => connector(command, paths).await?,
         Command::Clear(command) => clear(command, paths, store)?,
         Command::Backup(command) => backup(command, paths, store)?,
         Command::Ports(command) => port_lists(command, paths)?,
@@ -546,22 +644,88 @@ fn exit_code(finished: Finished) -> ExitCode {
     if finished.status == ScanStatus::Cancelled { ExitCode::from(130) } else { ExitCode::SUCCESS }
 }
 
+fn describe(settings: &ScanSettings, json: bool) -> Result<()> {
+    let plan = plan::describe(settings)?;
+    print(&if json { report::json(&plan)? } else { report::plan_text(&plan) })
+}
+
+async fn connector(command: ConnectorCommand, paths: &Paths) -> Result<()> {
+    match command {
+        ConnectorCommand::Run => return answer_ai(paths).await,
+        ConnectorCommand::Status => {}
+        ConnectorCommand::On => {
+            sure(&format!("{AI_WARNING}\nTurn it on?"))?;
+            Config::update(&paths.config, |c| {
+                c.ai_connector = true;
+                Ok(())
+            })?;
+        }
+        ConnectorCommand::Off => {
+            Config::update(&paths.config, |c| {
+                c.ai_connector = false;
+                Ok(())
+            })?;
+        }
+        ConnectorCommand::Approve { network } => {
+            sure(&format!("{NOTICE}\nMay an AI program scan {network} from now on?"))?;
+            Config::update(&paths.config, |c| c.approve(&network))?;
+        }
+        ConnectorCommand::Remove { network } => {
+            Config::update(&paths.config, |c| c.disapprove(&network))?;
+        }
+    }
+    let now = saved(paths)?;
+    let networks = if now.ai_networks.is_empty() { "none" } else { &now.ai_networks };
+    print(&format!(
+        "AI connector: {}\nApproved networks: {networks}\n{}",
+        if now.ai_connector { "on" } else { "off" },
+        if now.ai_any_network { "Warning: the AI may scan every network, not only the approved ones.\n" } else { "" }
+    ))
+}
+
+pub const AI_WARNING: &str = "This can be badly abused if it is used improperly. An AI can make mistakes, or be \
+    tricked by what a device says about itself. That is why it is off until you turn it on.";
+
+/// Only a person at a terminal can say yes to this.
+fn sure(question: &str) -> Result<()> {
+    if !std::io::stdin().is_terminal() {
+        bail!("only a person can decide this; run it in a terminal, or use the settings in the window");
+    }
+    eprint!("{question} Type yes: ");
+    let mut answer = String::new();
+    std::io::stdin().read_line(&mut answer)?;
+    if answer.trim().eq_ignore_ascii_case("yes") { Ok(()) } else { bail!("nothing was changed") }
+}
+
+/// Until the AI program closes the line.
+async fn answer_ai(paths: &Paths) -> Result<()> {
+    let connector = Connector::new(paths.clone())?;
+    let (sender, mut lines) = tokio::sync::mpsc::channel(16);
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines() {
+            let Ok(line) = line else { break };
+            if sender.blocking_send(line).is_err() {
+                break;
+            }
+        }
+    });
+    while let Some(line) = lines.recv().await {
+        connector.take(&line, |answer| {
+            let mut out = std::io::stdout().lock();
+            // When nobody reads any more, the end of the input follows by itself.
+            let _ = out.write_all((answer + "\n").as_bytes()).and_then(|()| out.flush());
+        });
+    }
+    connector.close().await;
+    Ok(())
+}
+
 fn latest(store: &Store) -> Result<i64> {
     Ok(store.scans(1)?.first().context("no scans are saved yet")?.id)
 }
 
 fn local(time: chrono::DateTime<chrono::Utc>) -> String {
     time.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string()
-}
-
-fn print_scan(store: &Store, folder: &Path, id: i64, output: Output) -> Result<()> {
-    let scan = store.scan(id)?;
-    let makers = Makers::load(folder);
-    print(&match output {
-        Output::Table => report::scan_text(&scan, &makers),
-        Output::Json => report::json(&scan)?,
-        Output::Csv => report::scan_csv(&scan, &makers)?,
-    })
 }
 
 /// The first Ctrl-C stops the scan and keeps its results. The second ends the program at once.
@@ -684,7 +848,6 @@ fn yes(value: bool) -> &'static str {
 fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
     match command {
         ProfileCommand::List { output } => {
-            no_csv(output)?;
             let config = saved(paths)?;
             if output == Output::Json {
                 return print(&report::json(&config.profiles)?);
@@ -716,7 +879,6 @@ fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
 fn port_lists(command: PortsCommand, paths: &Paths) -> Result<()> {
     match command {
         PortsCommand::List { output } => {
-            no_csv(output)?;
             let config = saved(paths)?;
             let own = config.port_lists.iter().map(|(name, p)| [name, p.of(Proto::Tcp), p.of(Proto::Udp), "your own"]);
             let rows = own.chain(LISTS.iter().map(|l| [l.word, l.tcp, l.ports(Proto::Udp), l.title]));
@@ -904,7 +1066,6 @@ fn short(text: &str) -> String {
 async fn schedule(command: ScheduleCommand, paths: &Paths, store: &Store) -> Result<ExitCode> {
     match command {
         ScheduleCommand::List { output } => {
-            no_csv(output)?;
             let list = store.schedules()?;
             if output == Output::Json {
                 print(&report::json(&list)?)?;
@@ -1016,6 +1177,9 @@ pub const PORT_PAGE: &str = "WELL-KNOWN PORTS";
 pub const SYN_PAGE: &str = "SYN SCAN";
 #[cfg(feature = "gui")]
 pub const USE_PAGE: &str = "RESPONSIBLE USE";
+/// The page of the guide about AI programs.
+#[cfg(feature = "gui")]
+pub const AI_PAGE: &str = "AI CONNECTOR";
 #[cfg(feature = "gui")]
 pub const ABOUT_PAGE: &str = "ABOUT THIS PROGRAM";
 

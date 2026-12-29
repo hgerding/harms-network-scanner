@@ -138,7 +138,7 @@ pub fn no_mac(reason: &str) -> &str {
 }
 
 /// A spreadsheet runs cells that start like a formula, and banners come from strangers.
-fn safe(cell: &str) -> String {
+pub(crate) fn safe(cell: &str) -> String {
     if cell.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{cell}") } else { cell.to_string() }
 }
 

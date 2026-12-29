@@ -2022,7 +2022,7 @@ dependencies = [
 
 [[package]]
 name = "harms-network-scanner"
-version = "0.11.98"
+version = "0.11.99"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2039,7 +2039,7 @@ dependencies = [
 
 [[package]]
 name = "harms-network-scanner-core"
-version = "0.11.98"
+version = "0.11.99"
 dependencies = [
  "chrono",
  "csv",

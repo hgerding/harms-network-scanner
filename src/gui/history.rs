@@ -1,10 +1,12 @@
+use std::io::Write;
 use std::path::PathBuf;
 
 use chrono::{DateTime, Local, Utc};
 use dioxus::prelude::*;
+use harms_network_scanner_core::export::{Format, Netbox, export};
 use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::runner::blocking;
-use harms_network_scanner_core::{APP_NAME, Error, HostReport, Liveness, PortState, ScanRecord, compare, report};
+use harms_network_scanner_core::{Error, HostReport, Liveness, PortState, ScanRecord, compare, report};
 
 use super::device::Address;
 use super::language::t;
@@ -206,11 +208,103 @@ pub fn downloads() -> Result<PathBuf, Error> {
     Ok(folder)
 }
 
-fn export(scan: &ScanRecord, makers: &Makers, extension: &str) -> Result<PathBuf, Error> {
-    let text = if extension == "csv" { report::scan_csv(scan, makers)? } else { report::json(scan)? };
-    let path = downloads()?.join(format!("{APP_NAME}-scan-{}.{extension}", scan.summary.id));
-    std::fs::write(&path, text)?;
-    Ok(path)
+/// What each file is good for.
+fn purpose(format: Format) -> String {
+    match format {
+        Format::Csv => t("Every port in a row of its own, for spreadsheets and scripts"),
+        Format::Json => t("Everything the scan knows, for scripts"),
+        Format::Excel => t("Devices and open ports on pages of their own, with filters"),
+        Format::Pdf => t("A report to print or send"),
+        Format::Html => t("The same report for the browser, in one file"),
+        Format::Markdown => t("The same report for notes and wikis"),
+        Format::Addresses => t("One address on each line, for any program"),
+        Format::Nmap => t("For programs that read the results of Nmap"),
+        Format::NetboxAddresses => t("The addresses with their names"),
+        Format::NetboxDevices => t("Asks for the site, role and type, because a scan cannot know them"),
+        Format::NetboxServices => t("The open ports. Import the devices first."),
+        Format::Zabbix => t("The devices as hosts, ready for your templates"),
+        Format::Ansible => t("The devices as hosts, with groups for SSH, WinRM and web"),
+    }
+}
+
+/// Writes the file without replacing an earlier one, which may have been worked on since.
+fn save(format: Format, scan: &ScanRecord, makers: &Makers, netbox: &Netbox) -> Result<PathBuf, Error> {
+    let content = export(format, scan, makers, netbox, &|text| t(text))?;
+    let (folder, name) = (downloads()?, format.file_name(scan.summary.id));
+    let (start, end) = name.rsplit_once('.').unwrap_or((&name, ""));
+    for number in 1..1000 {
+        let name = if number == 1 { name.clone() } else { format!("{start} ({number}).{end}") };
+        let path = folder.join(name);
+        match std::fs::File::create_new(&path) {
+            Ok(mut file) => {
+                file.write_all(&content)?;
+                return Ok(path);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Err(Error::Config("there are too many exports of this scan in your Downloads folder".into()))
+}
+
+/// The list behind "Export as…".
+#[component]
+fn Exports(id: i64, site: String) -> Element {
+    let app: App = use_context();
+    let store = use_context::<Services>().store;
+    let mut saved = use_signal(|| None::<PathBuf>);
+    let mut asking = use_signal(|| false);
+    let mut netbox = use_signal(|| Netbox { site, ..Netbox::default() });
+    let mut write = move |format| {
+        let done = store.scan(id).and_then(|scan| save(format, &scan, &app.makers.peek(), &netbox.peek()));
+        match done {
+            Ok(path) => saved.set(Some(path)),
+            Err(error) => app.report(error),
+        }
+    };
+    let open = move |_| {
+        let folder = saved.peek().as_ref().and_then(|path| path.parent().map(PathBuf::from));
+        if let Some(Err(error)) = folder.map(|folder| super::device::show_folder(&folder)) {
+            app.report(error);
+        }
+    };
+    rsx! {
+        div { class: "exports",
+            for format in Format::ALL {
+                button {
+                    key: "{format.word()}",
+                    onclick: {
+                        let mut write = write.clone();
+                        move |_| {
+                            saved.set(None);
+                            asking.set(format == Format::NetboxDevices);
+                            if format != Format::NetboxDevices {
+                                write(format);
+                            }
+                        }
+                    },
+                    b { {t(format.name())} }
+                    span { class: "muted small-text", {purpose(format)} }
+                }
+            }
+        }
+        if asking() {
+            p { {t("NetBox wants these names for every device. Each has to exist in your NetBox already, spelled the same. You can change them there afterwards.")} }
+            div { class: "row",
+                input { aria_label: t("Site"), placeholder: t("Site"), initial_value: "{netbox.peek().site}", oninput: move |e| netbox.write().site = e.value() }
+                input { aria_label: t("Device role"), placeholder: t("Device role"), initial_value: "{netbox.peek().role}", oninput: move |e| netbox.write().role = e.value() }
+                input { aria_label: t("Manufacturer"), placeholder: t("Manufacturer"), initial_value: "{netbox.peek().manufacturer}", oninput: move |e| netbox.write().manufacturer = e.value() }
+                input { aria_label: t("Device type"), placeholder: t("Device type"), initial_value: "{netbox.peek().device_type}", oninput: move |e| netbox.write().device_type = e.value() }
+                button { class: "primary", onclick: move |_| write(Format::NetboxDevices), {t("Save the file")} }
+            }
+        }
+        if let Some(path) = saved() {
+            div { class: "row spaced",
+                span { class: "wrap", {t(format!("Saved to {}", path.display()))} }
+                button { onclick: open, {t("Open the folder")} }
+            }
+        }
+    }
 }
 
 #[component]
@@ -222,7 +316,7 @@ fn Details(id: i64) -> Element {
         let store = store.clone();
         async move { blocking(move || Ok((store.scan(id)?, store.previous_scan(id)?))).await.map_err(|e| e.to_string()) }
     });
-    let mut saved = use_signal(|| None::<String>);
+    let mut exporting = use_signal(|| false);
     let sorting = use_sorting();
     let (mut viewing, mut tab) = (app.viewing, app.tab);
     let guard = record.read();
@@ -230,14 +324,6 @@ fn Details(id: i64) -> Element {
         None => return rsx! { p { class: "muted", {t("Loading…")} } },
         Some(Err(error)) => return rsx! { p { class: "note error", {t(error)} } },
         Some(Ok(pair)) => (&pair.0, pair.1),
-    };
-    let save = move |extension: &'static str| {
-        if let Some(Ok((scan, _))) = &*record.read() {
-            match export(scan, &app.makers.peek(), extension) {
-                Ok(path) => saved.set(Some(format!("Saved to {}", path.display()))),
-                Err(error) => app.report(error),
-            }
-        }
     };
     let s = &scan.summary;
     let options = &scan.snapshot.settings;
@@ -276,8 +362,12 @@ fn Details(id: i64) -> Element {
                 if let Some(before) = previous {
                     button { class: "push", onclick: move |_| viewing.set(Some(View::Changes { before, after: id })), {t("What changed?")} }
                 }
-                button { class: if previous.is_none() { "push" }, onclick: { let mut save = save; move |_| save("csv") }, {t("Export CSV")} }
-                button { onclick: { let mut save = save; move |_| save("json") }, {t("Export JSON")} }
+                button {
+                    class: if previous.is_none() { "push" },
+                    aria_expanded: exporting(),
+                    onclick: move |_| exporting.toggle(),
+                    {t("Export as…")}
+                }
                 button {
                     onclick: { let (settings, name) = (options.clone(), s.name.clone()); move |_| {
                         let known = app.config.read().profiles.contains_key(&name);
@@ -287,8 +377,8 @@ fn Details(id: i64) -> Element {
                     {t("Scan again…")}
                 }
             }
-            if let Some(text) = saved() {
-                p { class: "wrap", {t(text)} }
+            if exporting() {
+                Exports { id, site: s.site.clone() }
             }
             div { class: "counts",
                 span { class: "{s.status}", {t(s.status.to_string())} }

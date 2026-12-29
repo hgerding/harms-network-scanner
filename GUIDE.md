@@ -772,15 +772,58 @@ COMMANDS
   schedule add NAME --every 6h
   schedule run          run schedules as they come due
   schedule run --once   run what is due and stop, for Windows Task Scheduler
+  connector status      what an AI program may do (also: on, off, approve, remove)
   guide [TOPIC]         this guide, or one topic of it, such as: guide arp
 
--o json and -o csv change the output of scan and show; most lists offer json.
+-o changes the output of scan and show, for example to json, csv or pdf; see
+"Exporting a scan". Most lists offer json.
 Results go to stdout and messages to stderr, so this works:
 
   harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
 
 Ctrl-C stops a scan and keeps what it found. A second Ctrl-C quits at once.
 Exit codes: 0 done, 1 failed, 2 wrong usage, 130 stopped.
+
+
+EXPORTING A SCAN
+
+Open a scan in History and choose "Export as…". The file goes to your Downloads
+folder. An earlier export of the same scan is never replaced; the new file gets
+a number. The number in brackets is the version of the other program that the
+file was made for.
+
+  - Excel: devices, open ports and the settings on three pages, with filters.
+    LibreOffice and other programs open it too.
+  - PDF and Web page: a report to print or send. The web page is one file that
+    loads nothing from elsewhere.
+  - Markdown: the same report as a table for notes and wikis.
+  - CSV and JSON: for spreadsheets and scripts. JSON has everything.
+  - List of addresses: one address on each line.
+  - Nmap XML: for the many programs that read the results of Nmap.
+  - NetBox: three files, to import in this order. "IP addresses" and "devices"
+    go to the pages with those names, and "services" to IPAM, Application
+    Services. NetBox wants a site, role, manufacturer and device type for each
+    device. A scan cannot know those, so the program asks for them, and they
+    have to exist in your NetBox. If your scan was of a block such as
+    192.168.1.0/24, the addresses get its /24, otherwise /32.
+  - Zabbix: import it under Data collection, Hosts. The hosts come in a group of
+    their own, without templates; add those afterwards. For devices that answer
+    to SNMP it uses the macro {$SNMP_COMMUNITY}, which you set in Zabbix.
+  - Ansible: an inventory, with the groups with_ssh, with_winrm and with_web for
+    the devices where those ports are open.
+
+Look at a file before you import it. The kind of device is a guess, and a device
+with an unusual name goes by its address in the last three. Names and greetings
+come from the devices themselves, so every format keeps them from running as a
+formula, a script or a template.
+
+On the command line, -o chooses the format and --save the file. "show --help"
+has the words for all formats:
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
 
 
 SITES
@@ -840,6 +883,82 @@ Good to know
   It works for IPv4 over Ethernet or Wi-Fi. Other addresses, and this computer
   itself, are checked with Connect.
   It never completes a connection, so it reads no greetings from open ports.
+
+
+AI CONNECTOR
+
+With this, an AI program on your computer can start scans and read the results.
+You can ask it, for example, "scan my network and tell me what is new". It uses
+the Model Context Protocol (MCP), over standard input and output. Nothing
+listens on the network.
+
+WARNING: this can be badly abused if it is used improperly. An AI can make
+mistakes. It can also be tricked: a device on your network can have a name or a
+greeting that was written to mislead an AI. Because of that risk the connector
+is off, and it only works once you turn it on yourself in Settings. An update or
+a restored backup never turns it on.
+
+What the AI can do
+  - Scan the networks that you approved, up to 65,536 addresses at once.
+  - Follow and stop its own scan.
+  - List, read and compare saved scans, but only those of approved networks.
+
+What the AI can never do through the connector
+  - Add a network. This is on purpose and will not change, because it could be
+    abused too badly. Only you can approve networks.
+  - Change any other setting, such as this switch or "Only networks that I
+    approve".
+  - Delete a scan.
+  - Scan the gateway, or scan by name. It has to give addresses.
+
+These limits are in the scanner, not in the AI, so an AI that is tricked cannot
+talk its way around them. If you turn the connector off, or take a network away,
+a running scan of the AI stops within seconds.
+
+They hold for the connector only. An AI program that may also run commands or
+change files on your computer could start this program by itself or change its
+settings file. Think twice before you give an AI program that access.
+
+"Only networks that I approve" is on by default. If you take the check mark
+away, the AI can scan every address that your computer reaches, also on the
+internet, and read all your saved scans. You answer for that. Scanning without
+permission can be against the law.
+
+If the AI runs at a company and not on your own computer, the results go to that
+company: addresses, names, makers and open ports. Do not approve the network of
+a client before they agree to that.
+
+Set it up
+  1. In Settings, under "AI connector (MCP)", approve your network. There is a
+     button for the network of your adapter.
+  2. Turn on "Let an AI program use the scanner".
+  3. Open "Connect an AI program" there and copy the text. It looks like this:
+
+  {
+    "mcpServers": {
+      "harms-network-scanner": {
+        "command": "C:\\Tools\\harms-network-scanner.exe",
+        "args": ["connector", "run"]
+      }
+    }
+  }
+
+  4. Put it into the MCP settings of the AI program. Many have a page or a file
+     for MCP servers; its own help says where. If other entries are there
+     already, add only the part with the name of this program.
+  5. Start the AI program again, and ask it which networks it may scan.
+
+Scans of the AI are in History like all others. "Settings used" says there that
+an AI program started them. On the command line:
+
+  harms-network-scanner connector status
+  harms-network-scanner connector on
+  harms-network-scanner connector approve 192.168.1.0/24
+  harms-network-scanner connector remove 192.168.1.0/24
+  harms-network-scanner connector off
+
+"on" and "approve" ask you first, and only work when you type them yourself in a
+terminal.
 
 
 CHANGING THE SETTINGS FILE BY HAND
@@ -930,6 +1049,16 @@ expected; a link for them will follow here. If you need help with your network o
 IT, we are also available for work:
 
   https://www.hstone.com/
+
+The official program
+Only what you get from this page comes from me:
+
+  https://github.com/hgerding/harms-network-scanner
+
+Everybody may change the program and share it. The license asks that a changed
+copy says clearly that it was changed, and when. If you got the program from
+somewhere else, get it from this page to be sure. The file README there says how
+to check a download with its checksum.
 
 
 LIMITS

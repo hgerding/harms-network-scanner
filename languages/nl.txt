@@ -710,11 +710,113 @@ Scan {number}: {name}
 = What changed?
 Wat is er anders?
 
-= Export CSV
-CSV exporteren
+= Export as…
+Exporteren als…
 
-= Export JSON
-JSON exporteren
+= Excel (.xlsx)
+Excel (.xlsx)
+
+= Web page (HTML)
+Webpagina (HTML)
+
+= List of addresses
+Lijst met adressen
+
+= NetBox IP addresses (4.7)
+NetBox IP-adressen (4.7)
+
+= NetBox devices (4.7)
+NetBox-apparaten (4.7)
+
+= NetBox services (4.7)
+NetBox-services (4.7)
+
+= Zabbix hosts (8.0)
+Zabbix-hosts (8.0)
+
+= Ansible inventory (core 2.22)
+Ansible-inventaris (core 2.22)
+
+= Every port in a row of its own, for spreadsheets and scripts
+Elke poort op een eigen regel, voor rekenbladen en scripts
+
+= Everything the scan knows, for scripts
+Alles wat de scan weet, voor scripts
+
+= Devices and open ports on pages of their own, with filters
+Apparaten en open poorten op eigen bladen, met filters
+
+= A report to print or send
+Een rapport om af te drukken of te versturen
+
+= The same report for the browser, in one file
+Hetzelfde rapport voor de browser, in één bestand
+
+= The same report for notes and wikis
+Hetzelfde rapport voor notities en wiki's
+
+= One address on each line, for any program
+Eén adres per regel, voor elk programma
+
+= For programs that read the results of Nmap
+Voor programma's die resultaten van Nmap lezen
+
+= The addresses with their names
+De adressen met hun namen
+
+= Asks for the site, role and type, because a scan cannot know them
+Vraagt naar locatie, rol en type, want die kan een scan niet weten
+
+= The open ports. Import the devices first.
+De open poorten. Importeer eerst de apparaten.
+
+= The devices as hosts, ready for your templates
+De apparaten als hosts, klaar voor je sjablonen
+
+= The devices as hosts, with groups for SSH, WinRM and web
+De apparaten als hosts, met groepen voor SSH, WinRM en web
+
+= NetBox wants these names for every device. Each has to exist in your NetBox already, spelled the same. You can change them there afterwards.
+NetBox wil deze namen voor elk apparaat. Elke naam moet al in je NetBox bestaan, precies zo geschreven. Daarna kun je ze daar wijzigen.
+
+= Device role
+Rol van het apparaat
+
+= Manufacturer
+Fabrikant
+
+= Device type
+Type apparaat
+
+= Save the file
+Bestand opslaan
+
+= NetBox needs more than a scan can know. Still missing: {missing}
+NetBox heeft meer nodig dan een scan kan weten. Nog niet ingevuld: {missing}
+
+= Port
+Poort
+
+= Protocol
+Protocol
+
+= Service
+Dienst
+
+= Greeting
+Begroeting
+
+= Devices
+Apparaten
+
+= About this scan
+Over deze scan
+
+= An address that gave no answer can still have a device.
+Ook op een adres zonder antwoord kan een apparaat zitten.
+
+= The kind of device is a guess. Check the results before you rely on them.
+Het soort apparaat is een gok. Controleer de resultaten voordat je erop vertrouwt.
 
 = Scan again…
 Opnieuw scannen…
@@ -1608,6 +1710,73 @@ willekeurig of virtueel adres
 
 = unknown maker
 onbekende maker
+
+
+# ----------------------------------------------------------------------
+# AI connector, on the Settings page
+
+= AI connector (MCP)
+AI-koppeling (MCP)
+
+= Lets an AI program on this computer start scans and read the results. You can then ask it, for example, what is new on your network.
+Laat een AI-programma op deze computer scans starten en de resultaten lezen. Je kunt het dan bijvoorbeeld vragen wat er nieuw is op je netwerk.
+
+= This can be badly abused if it is used improperly. An AI can make mistakes, or be tricked by what a device says about itself. That is why it is off until you turn it on.
+Dit kan ernstig worden misbruikt als het verkeerd wordt gebruikt. Een AI kan fouten maken, of misleid worden door wat een apparaat over zichzelf zegt. Daarom staat het uit tot jij het aanzet.
+
+= Let an AI program use the scanner
+Een AI-programma de scanner laten gebruiken
+
+= I understand the risk. Turn it on
+Ik begrijp het risico. Zet aan
+
+= Leave it off
+Uit laten staan
+
+= Only networks that I approve
+Alleen netwerken die ik goedkeur
+
+= The AI may now scan every address that this computer reaches, also on the internet, and read all your saved scans. You answer for what it does.
+De AI mag nu elk adres scannen dat deze computer bereikt, ook op internet, en al je bewaarde scans lezen. Jij bent verantwoordelijk voor wat ze doet.
+
+= No network is approved yet, so the AI cannot scan anything.
+Er is nog geen netwerk goedgekeurd, dus de AI kan niets scannen.
+
+= Network to approve
+Netwerk om goed te keuren
+
+= Approve
+Goedkeuren
+
+= Approve the network of my adapter
+Netwerk van mijn adapter goedkeuren
+
+= The AI cannot change any of these settings, approve a network or delete a scan, and the gateway is always left out. If the AI runs at a company, the results of the scans go to that company.
+De AI kan geen van deze instellingen wijzigen, geen netwerk goedkeuren en geen scan verwijderen, en de gateway wordt altijd overgeslagen. Draait de AI bij een bedrijf, dan gaan de resultaten van de scans naar dat bedrijf.
+
+= Connect an AI program
+Een AI-programma koppelen
+
+= Put this into the MCP settings of the AI program. The guide says where.
+Zet dit in de MCP-instellingen van het AI-programma. De handleiding zegt waar.
+
+= Copy
+Kopiëren
+
+= Copied.
+Gekopieerd.
+
+= Copying did not work here.
+Kopiëren werkte hier niet.
+
+= AI program
+AI-programma
+
+= "{name}" is a name; approve its address or network instead
+"{name}" is een naam; keur in plaats daarvan het adres of netwerk goed
+
+= this is too large for one approved network; the largest are /8 and, for IPv6, /32
+dit is te groot voor één goedgekeurd netwerk; de grootste zijn /8 en, voor IPv6, /32
 
 
 # ----------------------------------------------------------------------

@@ -559,15 +559,51 @@ scans-backup- 或 config-backup- 开头。
   schedule add 名称 --every 6h
   schedule run          到时间时执行计划
   schedule run --once   执行到期的计划后结束，用于任务计划程序
+  connector status      AI 程序可以做什么（还有：on、off、approve、remove）
   guide [主题]          本指南的英文版，或一个主题：guide arp
 
--o json 和 -o csv 改变 scan 和 show 的输出；大多数列表提供 json。结果写到
-stdout，消息写到 stderr，所以可以这样用：
+-o 改变 scan 和 show 的输出，例如 json、csv 或 pdf；见“导出扫描”。大多数列表提供
+json。结果写到 stdout，消息写到 stderr，所以可以这样用：
 
   harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
 
 Ctrl-C 停止扫描并保留已找到的内容。再按一次 Ctrl-C 立即退出。退出代码：0 完成，1
 失败，2 用法错误，130 已停止。
+
+
+=== EXPORTING A SCAN
+导出扫描
+
+在“历史”中打开一次扫描，选择“导出为…”。文件会放进你的下载文件夹。同一次扫描以前
+导出的文件不会被替换，新文件会加上编号。括号里的数字是该文件所针对的其他程序的版
+本。
+
+  - Excel：设备、开放端口和设置分在三个工作表，带筛选。LibreOffice 等程序也能打
+    开。
+  - PDF 和网页：可以打印或发送的报告。网页是单个文件，不从别处加载任何内容。
+  - Markdown：同样的报告，以表格形式用于笔记和维基。
+  - CSV 和 JSON：用于表格和脚本。JSON 包含全部信息。
+  - 地址列表：每行一个地址。
+  - Nmap XML：用于许多能读取 Nmap 结果的程序。
+  - NetBox：三个文件，按此顺序导入。“IP addresses”和“devices”导入到同名页面，
+    “services”导入到 IPAM、Application Services。NetBox 要求每台设备都有站点、角
+    色、制造商和设备类型。扫描无法得知这些，所以程序会询问，而且它们必须已存在于
+    你的 NetBox 中。如果扫描的是 192.168.1.0/24 这样的地址块，地址会带上它的
+    /24，否则为 /32。
+  - Zabbix：在“Data collection”、“Hosts”中导入。主机会放进单独的组，不带模板；请
+    之后再添加。对于回应 SNMP 的设备，文件使用宏 {$SNMP_COMMUNITY}，由你在
+    Zabbix 中设置。
+  - Ansible：一份清单，按开放的端口分为 with_ssh、with_winrm 和 with_web 组。
+
+导入之前请先查看文件。设备种类是猜测；在最后三种里，名称不寻常的设备以地址显示。
+名称和问候信息来自设备本身，所以每种格式都会防止它们作为公式、脚本或模板运行。
+
+在命令行中，-o 选择格式，--save 指定文件。“show --help”列出所有格式的名称：
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
 
 
 === SITES
@@ -625,6 +661,72 @@ Npcap 有自己的许可证。请确认你可以使用它，尤其是在工作�
 请注意
   它适用于以太网或 Wi-Fi 上的 IPv4。其他地址和这台电脑本身用 Connect 检查。
   它从不完成连接，所以不会读取开放端口的问候语。
+
+
+=== AI CONNECTOR
+AI 连接器
+
+有了它，你电脑上的 AI 程序可以启动扫描并读取结果。例如，你可以说：“扫描我的网
+络，告诉我有什么新变化。”它使用 Model Context Protocol (MCP)，通过标准输入和输出
+工作。网络上没有任何监听。
+
+警告：如果使用不当，此功能可能被严重滥用。AI 可能出错，也可能被欺骗：你网络上的
+设备可能带有专门用来误导 AI 的名称或问候信息。由于这种风险，连接器默认关闭，只有
+你自己在设置中开启后才会工作。更新程序或恢复备份绝不会开启它。
+
+AI 能做什么
+  - 扫描你批准的网络，一次最多 65,536 个地址。
+  - 查看并停止它自己的扫描。
+  - 列出、读取和比较保存的扫描，但仅限已批准网络的扫描。
+
+AI 通过连接器永远不能做什么
+  - 添加网络。这是有意的，以后也不会改变，因为它可能被严重滥用。只有你能批准网
+    络。
+  - 更改任何其他设置，例如这个开关或“仅限我批准的网络”。
+  - 删除扫描。
+  - 扫描网关，或按名称扫描。它必须给出地址。
+
+这些限制在扫描器里，而不在 AI 里，所以被欺骗的 AI 也无法绕过。如果你关闭连接器或
+移除某个网络，AI 正在进行的扫描会在几秒内停止。
+
+它们只对连接器有效。如果 AI 程序还可以在你的电脑上运行命令或修改文件，它就可能自
+己启动本程序或修改设置文件。给 AI 程序这种权限之前请三思。
+
+“仅限我批准的网络”默认开启。如果取消勾选，AI 就可以扫描你的电脑能到达的任何地
+址，包括互联网上的地址，并读取你保存的所有扫描。后果由你负责。未经许可的扫描可能
+违法。
+
+如果 AI 在某公司的服务器上而不是在你自己的电脑上运行，结果会发送给该公司：地址、
+名称、制造商和开放端口。在客户同意之前，请不要批准客户的网络。
+
+设置步骤
+  1. 在设置的“AI 连接器 (MCP)”中批准你的网络。你的网卡所在网络有一个按钮。
+  2. 开启“允许 AI 程序使用扫描器”。
+  3. 在那里打开“连接 AI 程序”并复制文字。它看起来像这样：
+
+  {
+    "mcpServers": {
+      "harms-network-scanner": {
+        "command": "C:\\Tools\\harms-network-scanner.exe",
+        "args": ["connector", "run"]
+      }
+    }
+  }
+
+  4. 把它放进 AI 程序的 MCP 设置。许多程序有用于 MCP 服务器的页面或文件，其帮助会
+     说明位置。如果那里已有其他条目，只添加带有本程序名称的部分。
+  5. 重新启动 AI 程序，问它可以扫描哪些网络。
+
+AI 的扫描和其他扫描一样在历史里。那里的“使用的设置”会说明是 AI 程序启动的。在命
+令行中：
+
+  harms-network-scanner connector status
+  harms-network-scanner connector on
+  harms-network-scanner connector approve 192.168.1.0/24
+  harms-network-scanner connector remove 192.168.1.0/24
+  harms-network-scanner connector off
+
+“on”和“approve”会先询问，而且只有你自己在终端里输入时才有效。
 
 
 === CHANGING THE SETTINGS FILE BY HAND
@@ -704,6 +806,14 @@ Npcap 有自己的许可证。请确认你可以使用它，尤其是在工作�
 我们：
 
   https://www.hstone.com/
+
+官方程序只有从这个页面得到的才来自我：
+
+  https://github.com/hgerding/harms-network-scanner
+
+任何人都可以修改和分享本程序。许可证要求修改过的副本清楚说明它被修改过，以及何时
+修改。如果你从别处得到本程序，为保险起见，请从这个页面获取。那里的 README 文件说
+明如何用校验和检查下载的文件。
 
 
 === LIMITS

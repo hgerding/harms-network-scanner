@@ -672,16 +672,61 @@ Commandes
   schedule add NOM --every 6h
   schedule run          lancer les planifications quand c'est l'heure
   schedule run --once   lancer ce qui est dû et finir, pour le Planificateur de tâches
+  connector status      ce qu'un programme d'IA peut faire (aussi : on, off, approve, remove)
   guide [SUJET]         ce guide en anglais, ou un sujet : guide arp
 
--o json et -o csv changent la sortie de scan et show ; la plupart des listes
-offrent json. Les résultats vont sur stdout et les messages sur stderr, ceci
-marche donc :
+-o change la sortie de scan et show, par exemple en json, csv ou pdf ; voir
+« Exporter un scan ». La plupart des listes offrent json. Les résultats vont sur
+stdout et les messages sur stderr, ceci marche donc :
 
   harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
 
 Ctrl-C arrête un scan et garde ce qui a été trouvé. Un second Ctrl-C quitte
 aussitôt. Codes de sortie : 0 fini, 1 échec, 2 mauvais usage, 130 arrêté.
+
+
+=== EXPORTING A SCAN
+Exporter un scan
+
+Ouvrez un scan dans « Historique » et choisissez « Exporter en… ». Le fichier va
+dans votre dossier Téléchargements. Un export plus ancien du même scan n'est
+jamais remplacé ; le nouveau fichier reçoit un numéro. Le nombre entre
+parenthèses est la version de l'autre programme pour laquelle le fichier est
+fait.
+
+  - Excel : appareils, ports ouverts et réglages sur trois feuilles, avec
+    filtres. LibreOffice et d'autres programmes l'ouvrent aussi.
+  - PDF et page web : un rapport à imprimer ou à envoyer. La page web est un
+    seul fichier qui ne charge rien d'ailleurs.
+  - Markdown : le même rapport en tableau, pour les notes et les wikis.
+  - CSV et JSON : pour les tableurs et les scripts. JSON contient tout.
+  - Liste d'adresses : une adresse par ligne.
+  - Nmap XML : pour les nombreux programmes qui lisent les résultats de Nmap.
+  - NetBox : trois fichiers, à importer dans cet ordre. « IP addresses » et
+    « devices » vont sur les pages de ce nom, et « services » dans IPAM,
+    Application Services. NetBox exige pour chaque appareil un site, un rôle, un
+    fabricant et un type. Un scan ne peut pas les connaître, le programme les
+    demande donc, et ils doivent exister dans votre NetBox. Si le scan portait
+    sur un bloc comme 192.168.1.0/24, les adresses reçoivent son /24, sinon /32.
+  - Zabbix : à importer dans « Data collection », « Hosts ». Les hôtes arrivent
+    dans un groupe à eux, sans modèles ; ajoutez-les ensuite. Pour les appareils
+    qui répondent en SNMP, le fichier utilise la macro {$SNMP_COMMUNITY}, que
+    vous réglez dans Zabbix.
+  - Ansible : un inventaire, avec les groupes with_ssh, with_winrm et with_web
+    pour les appareils dont ces ports sont ouverts.
+
+Regardez un fichier avant de l'importer. Le type d'appareil est une supposition,
+et dans les trois derniers, un appareil au nom inhabituel figure sous son
+adresse. Les noms et les messages d'accueil viennent des appareils eux-mêmes ;
+chaque format empêche donc qu'ils s'exécutent comme formule, script ou modèle.
+
+En ligne de commande, -o choisit le format et --save le fichier. « show --help »
+donne les mots pour tous les formats :
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
 
 
 === SITES
@@ -747,6 +792,88 @@ Bon à savoir
   Il marche en IPv4 sur Ethernet ou Wi-Fi. Les autres adresses, et cet ordinateur
   lui-même, sont vérifiés avec Connect.
   Il ne finit jamais une connexion, donc il ne lit pas les messages d'accueil.
+
+
+=== AI CONNECTOR
+Connecteur IA
+
+Avec lui, un programme d'IA sur votre ordinateur peut lancer des scans et lire
+les résultats. Vous pouvez lui dire, par exemple : « scanne mon réseau et
+dis-moi ce qui est nouveau ». Il utilise le Model Context Protocol (MCP), par
+l'entrée et la sortie standard. Rien n'écoute sur le réseau.
+
+ATTENTION : mal utilisé, ceci peut donner lieu à de graves abus. Une IA peut se
+tromper. Elle peut aussi être trompée : un appareil de votre réseau peut avoir
+un nom ou un message d'accueil écrit pour égarer une IA. À cause de ce risque,
+le connecteur est désactivé, et il ne marche que si vous l'activez vous-même
+dans les réglages. Une mise à jour ou une sauvegarde restaurée ne l'active
+jamais.
+
+Ce que l'IA peut faire
+  - Scanner les réseaux que vous avez approuvés, jusqu'à 65 536 adresses à la
+    fois.
+  - Suivre et arrêter son propre scan.
+  - Lister, lire et comparer des scans enregistrés, mais seulement ceux de
+    réseaux approuvés.
+
+Ce que l'IA ne peut jamais faire par le connecteur
+  - Ajouter un réseau. C'est voulu et cela ne changera pas, car les abus
+    pourraient être trop graves. Vous seul pouvez approuver des réseaux.
+  - Changer un autre réglage, comme cet interrupteur ou « Seulement les réseaux
+    que j'approuve ».
+  - Supprimer un scan.
+  - Scanner la passerelle, ou scanner par nom. Elle doit donner des adresses.
+
+Ces limites sont dans le scanner et non dans l'IA ; même une IA trompée ne peut
+donc pas les contourner. Si vous désactivez le connecteur ou retirez un réseau,
+un scan de l'IA en cours s'arrête en quelques secondes.
+
+Elles ne valent que pour le connecteur. Un programme d'IA qui peut aussi
+exécuter des commandes ou modifier des fichiers sur votre ordinateur pourrait
+lancer ce programme lui-même ou modifier son fichier de réglages. Réfléchissez
+bien avant de lui donner cet accès.
+
+« Seulement les réseaux que j'approuve » est activé d'office. Si vous retirez la
+coche, l'IA peut scanner toute adresse que votre ordinateur atteint, aussi sur
+internet, et lire tous vos scans enregistrés. Vous en répondez. Scanner sans
+permission peut être contraire à la loi.
+
+Si l'IA tourne chez une entreprise et non sur votre propre ordinateur, les
+résultats vont à cette entreprise : adresses, noms, fabricants et ports ouverts.
+N'approuvez pas le réseau d'un client avant qu'il soit d'accord.
+
+Mise en place
+  1. Dans les réglages, sous « Connecteur IA (MCP) », approuvez votre réseau. Il y
+     a un bouton pour le réseau de votre adaptateur.
+  2. Activez « Laisser un programme d'IA utiliser le scanner ».
+  3. Ouvrez-y « Connecter un programme d'IA » et copiez le texte. Il ressemble à
+     ceci :
+
+  {
+    "mcpServers": {
+      "harms-network-scanner": {
+        "command": "C:\\Tools\\harms-network-scanner.exe",
+        "args": ["connector", "run"]
+      }
+    }
+  }
+
+  4. Mettez-le dans les réglages MCP du programme d'IA. Beaucoup ont une page ou un
+     fichier pour les serveurs MCP ; leur aide dit où. S'il y a déjà d'autres
+     entrées, ajoutez seulement la partie avec le nom de ce programme.
+  5. Relancez le programme d'IA et demandez-lui quels réseaux il peut scanner.
+
+Les scans de l'IA sont dans l'historique comme tous les autres. « Réglages
+utilisés » y dit qu'un programme d'IA les a lancés. En ligne de commande :
+
+  harms-network-scanner connector status
+  harms-network-scanner connector on
+  harms-network-scanner connector approve 192.168.1.0/24
+  harms-network-scanner connector remove 192.168.1.0/24
+  harms-network-scanner connector off
+
+« on » et « approve » demandent d'abord, et ne marchent que si vous les tapez
+vous-même dans un terminal.
 
 
 === CHANGING THE SETTINGS FILE BY HAND
@@ -849,6 +976,15 @@ besoin d'aide pour votre réseau ou votre informatique, nous sommes aussi
 disponibles :
 
   https://www.hstone.com/
+
+Le programme officiel Seul ce que vous obtenez sur cette page vient de moi :
+
+  https://github.com/hgerding/harms-network-scanner
+
+Chacun peut modifier le programme et le partager. La licence demande qu'une
+copie modifiée dise clairement qu'elle a été modifiée, et quand. Si vous avez
+obtenu le programme ailleurs, prenez-le sur cette page pour être sûr. Le fichier
+README y dit comment vérifier un téléchargement avec sa somme de contrôle.
 
 
 === LIMITS

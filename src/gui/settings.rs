@@ -63,6 +63,7 @@ pub fn Page() -> Element {
         }
         Languages {}
         Adapters {}
+        super::ai::Connector {}
         StartOver {}
         section { class: "panel",
             h2 { {t("Files")} }

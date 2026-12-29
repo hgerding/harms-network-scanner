@@ -7,6 +7,22 @@ history that shows what changed.
 
 > Scan only networks you own or have written permission to test.
 
+## The official source
+
+Only what you get from <https://github.com/hgerding/harms-network-scanner> comes from Harm Gerding. The
+license allows everybody to change the program and to share it, and it asks that a changed copy says
+clearly that it was changed, and when. If you got the program elsewhere, compare it with the one here.
+
+A package comes with a small file that ends in `.sha256` and holds its checksum. If yours is another one, the
+file is damaged or was changed. In the folder with both files, with the name of your package:
+
+- Windows, in PowerShell: `Get-FileHash harms-network-scanner-<version>-windows.zip`, and compare it with the
+  text in the small file. Capital letters make no difference.
+- Linux: `sha256sum -c harms-network-scanner-linux-x86_64.tar.gz.sha256` answers OK.
+- Mac: `shasum -a 256 -c harms-network-scanner-<version>-mac-arm64.zip.sha256` answers OK.
+
+Take the checksum from the official page, not from the place where you got a copy.
+
 ## Run it
 
 ```
@@ -147,7 +163,10 @@ of memory, raise the limit first with `ulimit -d $(ulimit -H -d)`.
 - Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped
 - Compares two scans, only where both really looked
-- Profiles, site labels, schedules, JSON and CSV
+- Exports a scan as Excel, PDF, HTML, Markdown, CSV and JSON, and for Nmap, NetBox, Zabbix and Ansible
+- Has a connector (MCP) for AI programs. It is off until you turn it on, and an AI can only scan networks that you
+  approved, unless you change that. It can never add networks or change settings
+- Profiles, site labels, schedules
 - The window and guide in English, French, German, Dutch and Chinese. Most translations were made by AI, so
   [help with the words is welcome](languages/README.md), and adding a language takes no programming
 

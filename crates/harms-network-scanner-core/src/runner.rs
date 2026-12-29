@@ -8,6 +8,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::config::Config;
 use crate::store::{Schedule, Store};
+use crate::target::TargetSet;
 use crate::{HostReport, Result, ScanEvent, ScanSettings, ScanStatus, engine, invalid, plan};
 
 const SAVE_EVERY: Duration = Duration::from_millis(500);
@@ -23,8 +24,38 @@ pub async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send
     tokio::task::spawn_blocking(work).await.map_err(|e| invalid(format!("internal task failed: {e}")))?
 }
 
+/// Looks at a scan before anything is sent, when every address is known, and hears its number.
+pub trait Gate: Send + Sync {
+    fn allow(&self, addresses: &TargetSet) -> Result<()>;
+    fn begun(&self, scan: i64);
+}
+
+/// For scans that a person starts.
+pub struct Open;
+
+impl Gate for Open {
+    fn allow(&self, _: &TargetSet) -> Result<()> {
+        Ok(())
+    }
+
+    fn begun(&self, _: i64) {}
+}
+
 /// Runs a scan to its end or until `cancel`, saving hosts as they finish. `watch` sees every event.
 pub async fn run(
+    store: &Store,
+    settings: &ScanSettings,
+    name: Option<String>,
+    started_by: &'static str,
+    cancel: CancellationToken,
+    watch: impl FnMut(&ScanEvent),
+) -> Result<Finished> {
+    run_through(&Open, store, settings, name, started_by, cancel, watch).await
+}
+
+/// The same, for a scan that has to pass the gate first.
+pub async fn run_through(
+    gate: &dyn Gate,
     store: &Store,
     settings: &ScanSettings,
     name: Option<String>,
@@ -38,8 +69,10 @@ pub async fn run(
         prepared = plan::prepare(settings) => prepared?,
         _ = cancel.cancelled() => return Err(invalid("stopped before the scan began")),
     };
+    gate.allow(&prepared.plan.set)?;
     let (begin_store, begin_plan) = (store.clone(), prepared.clone());
     let id = blocking(move || begin_store.begin_scan(&begin_plan, name.as_deref(), started_by)).await?;
+    gate.begun(id);
 
     let (sender, mut events) = mpsc::channel(1024);
     // Ends the engine even when saving fails and this function returns early.

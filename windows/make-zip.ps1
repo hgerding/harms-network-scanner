@@ -53,4 +53,7 @@ https://github.com/hgerding/$name
 $zip = "$here\target\$name-$version-windows.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive $folder $zip
-Write-Output $zip
+# The checksum, by which people can see that they got this very file. README.md says how.
+$sum = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+[IO.File]::WriteAllText("$zip.sha256", "$sum  $(Split-Path $zip -Leaf)`n")
+Write-Output $zip "$zip.sha256"
