@@ -1,10 +1,11 @@
 // Uses the real window on Windows the way a person does: opens the list of adapters with the mouse,
 // picks one, and looks at what is in the target field. WebView2 can be driven from outside through its
 // debugging port, which is only open when it is asked for, as here.
+// Only for a computer that is thrown away afterwards: it opens that port for the program from then on.
 // node windows/window-test.mjs PROGRAM FOLDER
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 const program = resolve(process.argv[2]);
 const folder = resolve(process.argv[3]);
@@ -16,10 +17,12 @@ writeFileSync(join(data, "config.toml"), 'notice_dismissed = true\n');
 console.log(execFileSync(program, ["--data-dir", data, "interfaces"], { encoding: "utf8" }));
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const app = spawn(program, ["--data-dir", data], {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
-  stdio: "inherit",
-});
+// A program with administrator rights, as on GitHub, does not listen to WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS.
+for (const root of ["HKLM", "HKCU"]) {
+  execFileSync("reg", ["add", `${root}\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments`,
+    "/v", basename(program), "/t", "REG_SZ", "/d", `--remote-debugging-port=${port} --remote-allow-origins=*`, "/f"]);
+}
+const app = spawn(program, ["--data-dir", data], { stdio: "inherit" });
 let failed = 0;
 try {
   let page;
