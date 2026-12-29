@@ -1,7 +1,7 @@
 name: Put the packages on a release
 
 # By hand only. Takes the packages that finished runs made and tested, and adds them to a release that
-# exists. Never replaces a file that is there already.
+# exists. Never replaces a file that is there already. A run uploads its package only after its tests passed.
 on:
   workflow_dispatch:
     inputs:
@@ -29,8 +29,7 @@ jobs:
       - run: |
           mkdir packages
           for run in $RUNS; do
-            test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
-            for system in linux mac-apple mac-intel freebsd; do
+            for system in windows-zip linux mac-apple mac-intel freebsd; do
               gh run download "$run" --name "harms-network-scanner-$system" --dir packages 2> /dev/null || true
             done
           done

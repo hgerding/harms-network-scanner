@@ -115,6 +115,9 @@ try {
     if (!ok) await picture(`bad-${failed}`);
   };
 
+  // Nobody sits at this computer, so the window may not be in front, and then it gets no keys.
+  await send("Page.bringToFront");
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await wait(2000);
   console.log(await js("navigator.userAgent"));
   if (!(await js(`!!${select}`))) await click(`[...document.querySelectorAll("summary")].find((s) => s.textContent.includes("More options"))`);

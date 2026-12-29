@@ -22,7 +22,7 @@ device may not show up.
 - Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
 - Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
 - SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
-  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux, macOS and OpenBSD it requires root
+  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on the other systems it requires root
 - Shows the MAC address of each device on your own network and who made its adapter, or why there is none
 - Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped
@@ -47,6 +47,7 @@ installed; unpack the file and start the program in it. If there is none for you
 | Mac with an Apple chip (M1 or newer) | `...-mac-apple.zip` | See below |
 | Mac with an Intel processor | `...-mac-intel.zip` | See below |
 | Linux, 64-bit Intel or AMD | `...-linux-x86_64.tar.gz` | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
+| FreeBSD and OPNsense, 64-bit Intel or AMD | `...-freebsd-x86_64.tar.gz` | For the terminal. [How to install it on OPNsense](freebsd/OPNSENSE.md) |
 | OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
 
 On a Mac, the menu with the apple, "About This Mac", shows which chip it has. The app is not signed with a paid Apple
@@ -232,6 +233,15 @@ The program is `target/release/harms-network-scanner`. The window needs X, like 
 command line alone, only the package `rust` is needed: `cargo build --release --no-default-features`.
 It was tried on OpenBSD 8.0, where compiling took 20 minutes on a small virtual computer. The line
 with `ulimit` lets the compiler use enough memory.
+
+## On FreeBSD and OPNsense
+
+The FreeBSD version is for the terminal only. [freebsd/OPNSENSE.md](freebsd/OPNSENSE.md) shows how to install it on an OPNsense
+firewall, make a first scan and remove it again. It is an extra program there, not an official plugin. On FreeBSD
+itself the same steps work.
+
+To compile it, on FreeBSD 14.3 or newer: `pkg install rust git`, get the source, and run `sh freebsd/make-package.sh` in
+its folder.
 
 ## If it does not compile
 
