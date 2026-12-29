@@ -28,7 +28,18 @@ try {
     const list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => []);
     page = list.find((one) => one.type === "page");
   }
-  if (!page) throw new Error("the window did not open");
+  if (!page) {
+    console.log("exit code of the program:", app.exitCode);
+    const list = `Get-CimInstance Win32_Process | Where-Object Name -match 'webview2|harms' | Select-Object -ExpandProperty CommandLine`;
+    console.log(execFileSync("powershell", ["-Command", list], { encoding: "utf8" }));
+    const all = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.text()).catch(String);
+    console.log("pages:", all);
+    const picture = `Add-Type -AssemblyName System.Windows.Forms, System.Drawing;
+      $b = New-Object Drawing.Bitmap 1400, 1000;
+      [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save('${join(folder, "desktop.png")}')`;
+    execFileSync("powershell", ["-Command", picture]);
+    throw new Error("the window did not open");
+  }
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((done, bad) => { socket.onopen = done; socket.onerror = bad; });
   const answers = new Map();
