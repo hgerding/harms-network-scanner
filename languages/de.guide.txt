@@ -699,12 +699,14 @@ Befehlszeile eines Profils
 
 „Befehlszeile“ neben einem Profil, auf der Seite „Profile und Zeitpläne“, zeigt,
 was Sie eingeben, um es ohne das Fenster zu scannen, mit einer Schaltfläche zum
-Kopieren. Dieselbe Schaltfläche neben einem Zeitplan zeigt, wie Sie den Scan bei
-geschlossenem Fenster wiederholen:
+Kopieren. In der ersten Zeile sind alle Einstellungen ausgeschrieben, Sie können
+also jede ändern. Die zweite benutzt das Profil mit seinem Namen und übernimmt
+so spätere Änderungen am Profil. Dieselbe Schaltfläche neben einem Zeitplan
+zeigt, wie Sie den Scan bei geschlossenem Fenster wiederholen:
 
   - Unter Windows: Öffnen Sie PowerShell, fügen Sie die Zeile ein und drücken
-    Sie die Eingabetaste. Das legt eine Aufgabe an, die „Harms Network Scanner“
-    und dahinter wie das Profil heißt. Während des Scans ist ein schwarzes
+    Sie die Eingabetaste. Das legt eine Aufgabe an, die „Harms Network Scanner
+    “und dahinter wie das Profil heißt. Während des Scans ist ein schwarzes
     Fenster zu sehen. Zum Beenden öffnen Sie die Aufgabenplanung von Windows und
     löschen die Aufgabe.
   - Sonst: Geben Sie „crontab -e“ in einem Terminal ein und fügen Sie die Zeile

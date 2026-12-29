@@ -57,7 +57,11 @@ fn CommandLines(profile: String, every: Option<u32>, onclose: EventHandler) -> E
     let config = app.config.read();
     let folder = own_folder(&paths);
     let program = std::env::current_exe().unwrap_or_else(|_| harms_network_scanner_core::APP_NAME.into());
-    let there = config.profiles.get(&profile).and_then(|settings| outside::elsewhere(&config, settings));
+    let there =
+        config.profiles.get(&profile).and_then(|settings| outside::elsewhere(&config, settings, every.is_some()));
+    let full = config.profiles.get(&profile).filter(|_| every.is_none()).map(|settings| {
+        outside::full_command(&program, folder.as_deref(), &config, settings).ok_or(outside::NAME_MISREAD)
+    });
     let there = there.ok_or(outside::NAME_MISREAD);
     let here = match every {
         None => outside::scan_command(&program, folder.as_deref(), &profile).ok_or(outside::NAME_MISREAD),
@@ -68,8 +72,7 @@ fn CommandLines(profile: String, every: Option<u32>, onclose: EventHandler) -> E
         Some(minutes) => there.and_then(|line| outside::cron(&line, minutes)),
     };
     let title = match every {
-        None if cfg!(windows) => "On this computer, in PowerShell",
-        None => "On this computer, in a terminal",
+        None => "The same with the profile, which follows what you change in it later",
         Some(_) if cfg!(windows) => "On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it",
         Some(_) => "On this computer: a line for cron",
     };
@@ -91,6 +94,12 @@ fn CommandLines(profile: String, every: Option<u32>, onclose: EventHandler) -> E
                         {t("This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.")}
                     } else {
                         {t("The result shows in the terminal and in the History. Under Schedules, \"Command line\" shows how to repeat it without this window.")}
+                    }
+                }
+                if let Some(full) = full {
+                    Line {
+                        title: if cfg!(windows) { "In PowerShell, with every setting written out" } else { "In a terminal, with every setting written out" },
+                        line: full,
                     }
                 }
                 Line { title, line: here }

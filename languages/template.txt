@@ -1376,12 +1376,15 @@ Checked by a person: no
 = This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.
 
 
-# At most 37 letters.
-= On this computer, in PowerShell
+# At most 58 letters.
+= In PowerShell, with every setting written out
 
 
-# At most 40 letters.
-= On this computer, in a terminal
+# At most 59 letters.
+= In a terminal, with every setting written out
+
+
+= The same with the profile, which follows what you change in it later
 
 
 = On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it
@@ -1404,7 +1407,7 @@ Checked by a person: no
 = cron cannot keep this pace. Use one such as 6, 12 or 24 hours.
 
 
-= A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.
+= A terminal would misread this profile. Use only letters, digits and spaces in its name and site.
 
 
 = The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.

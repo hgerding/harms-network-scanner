@@ -1057,11 +1057,14 @@ UDP 端口
 = This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.
 这样即使关闭此窗口，扫描也会重复。请在这里暂停该计划，否则会执行两次。
 
-= On this computer, in PowerShell
-在这台电脑上，使用 PowerShell
+= In PowerShell, with every setting written out
+在 PowerShell 中，写出所有设置
 
-= On this computer, in a terminal
-在这台电脑上，使用终端
+= In a terminal, with every setting written out
+在终端中，写出所有设置
+
+= The same with the profile, which follows what you change in it later
+使用配置的相同命令，会采用你以后对配置所做的更改
 
 = On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it
 在这台电脑上：粘贴到 PowerShell 中，Windows 任务计划程序就会重复执行
@@ -1081,8 +1084,8 @@ UDP 端口
 = cron cannot keep this pace. Use one such as 6, 12 or 24 hours.
 cron 无法使用这个间隔。请使用 6、12 或 24 小时等间隔。
 
-= A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.
-终端会误读此配置的名称。请用只含字母、数字和空格的名称保存。
+= A terminal would misread this profile. Use only letters, digits and spaces in its name and site.
+终端会误读此配置。名称和地点中请只使用字母、数字和空格。
 
 = The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
 “{name}”（{KIND}）在设置文件中更正之前不会使用：{REASON}。也可以用同一名称重新保存。

@@ -683,8 +683,10 @@ Opdrachtregel van een profiel
 
 "Opdrachtregel" naast een profiel, op de pagina "Profielen en planning", laat
 zien wat je typt om het zonder het venster te scannen, met een knop om het te
-kopiëren. Dezelfde knop naast een planning laat zien hoe je de scan herhaalt
-terwijl het venster dicht is:
+kopiëren. In de eerste regel staan alle instellingen uitgeschreven, dus je kunt
+ze allemaal veranderen. De tweede gebruikt het profiel bij naam en volgt zo
+latere wijzigingen in het profiel. Dezelfde knop naast een planning laat zien
+hoe je de scan herhaalt terwijl het venster dicht is:
 
   - Op Windows: open PowerShell, plak de regel en druk op Enter. Dat maakt een
     taak met de naam "Harms Network Scanner" en daarachter de naam van het

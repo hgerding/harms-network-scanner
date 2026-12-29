@@ -690,8 +690,10 @@ Ligne de commande d'un profil
 
 « Ligne de commande » à côté d'un profil, sur la page « Profils et planning »,
 montre ce qu'il faut taper pour le scanner sans la fenêtre, avec un bouton pour
-le copier. Le même bouton à côté d'une planification montre comment répéter le
-scan quand la fenêtre est fermée :
+le copier. La première ligne contient tous les réglages en entier, vous pouvez
+donc changer chacun d'eux. La deuxième utilise le profil par son nom et suit
+donc vos changements ultérieurs du profil. Le même bouton à côté d'une
+planification montre comment répéter le scan quand la fenêtre est fermée :
 
   - Sous Windows : ouvrez PowerShell, collez la ligne et appuyez sur Entrée.
     Cela crée une tâche nommée « Harms Network Scanner » suivi du nom du profil.

@@ -13,29 +13,45 @@ use harms_network_scanner_core::types::ScanSettings;
 /// Where the program is on another computer. cron needs the full path.
 const PROGRAM: &str = "/usr/local/bin/harms-network-scanner";
 
-/// The words after the program. `None` if a terminal here could misread the name.
+/// The words after the program that scan the profile. `None` if a terminal here could misread them.
 fn words(folder: Option<&str>, profile: &str, quiet: bool) -> Option<Vec<String>> {
-    // Windows PowerShell passes these on in a way that ends the word too early.
-    let misread = cfg!(windows) && (profile.contains('"') || profile.ends_with('\\'));
-    if misread || profile.chars().any(char::is_control) {
-        return None;
-    }
-    let mut words = Vec::new();
-    if let Some(folder) = folder {
-        words.extend(["--data-dir".to_string(), folder.to_string()]);
-    }
-    words.push("scan".into());
+    let mut words = start(folder);
     if quiet {
         words.push("--quiet".into());
     }
     words.push(format!("--profile={profile}"));
-    Some(words)
+    readable(words, cfg!(windows))
+}
+
+fn start(folder: Option<&str>) -> Vec<String> {
+    let folder = folder.map(|folder| ["--data-dir".to_string(), folder.to_string()]);
+    folder.into_iter().flatten().chain(["scan".to_string()]).collect()
+}
+
+fn readable(words: Vec<String>, windows: bool) -> Option<Vec<String>> {
+    // Windows PowerShell passes these on in a way that ends the word too early.
+    let misread = |word: &String| {
+        word.contains(char::is_control) || windows && !plain(word, SAFE) && (word.contains('"') || word.ends_with('\\'))
+    };
+    (!words.iter().any(misread)).then_some(words)
 }
 
 /// Scans the profile once, from any folder: for PowerShell on Windows, for any shell elsewhere.
 pub fn scan_command(program: &Path, folder: Option<&str>, profile: &str) -> Option<String> {
     let program = program.display().to_string();
     let words = words(folder, profile, false)?;
+    Some(if cfg!(windows) { powershell(&program, &words) } else { shell(&program, &words) })
+}
+
+/// The same scan as the profile, with every setting written out, for this computer.
+pub fn full_command(program: &Path, folder: Option<&str>, config: &Config, settings: &ScanSettings) -> Option<String> {
+    let program = program.display().to_string();
+    let mut words = start(folder);
+    words.extend(options(config, settings)?);
+    if !settings.interface.is_empty() {
+        words.push(format!("--interface={}", settings.interface));
+    }
+    let words = readable(words, cfg!(windows))?;
     Some(if cfg!(windows) { powershell(&program, &words) } else { shell(&program, &words) })
 }
 
@@ -53,46 +69,54 @@ pub fn repeat_command(
 }
 
 pub const NAME_MISREAD: &str =
-    "A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.";
+    "A terminal would misread this profile. Use only letters, digits and spaces in its name and site.";
 const PACE: &str = "cron cannot keep this pace. Use one such as 6, 12 or 24 hours.";
 
 /// The same scan on a computer that has neither the profile nor the adapter nor the person's port lists.
-pub fn elsewhere(config: &Config, settings: &ScanSettings) -> Option<String> {
-    let usual = ScanSettings::default();
+pub fn elsewhere(config: &Config, settings: &ScanSettings, quiet: bool) -> Option<String> {
+    let mut words = start(None);
+    if quiet {
+        words.push("--quiet".into());
+    }
+    words.extend(options(config, settings)?);
+    Some(shell(PROGRAM, &readable(words, false)?))
+}
+
+/// The targets and every setting, also the usual ones, so that all of them can be seen and changed.
+fn options(config: &Config, settings: &ScanSettings) -> Option<Vec<String>> {
     // cron takes no more than one line.
     let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     let addresses = |text: &str| text.parse::<TargetSpec>().map_or_else(|_| one_line(text), |spec| spec.canonical());
-    let mut words = vec!["scan".to_string(), "--quiet".into()];
-    let mut option = |name: &str, value: String, usual: String| {
-        if value != usual {
-            words.push(format!("--{name}={value}"));
-        }
-    };
-    option("exclude", addresses(&settings.exclude), String::new());
-    option("ports", one_line(&config.ports_or_list(&settings.tcp, Proto::Tcp)), usual.tcp);
-    option("udp", one_line(&config.ports_or_list(&settings.udp, Proto::Udp)), usual.udp);
-    option("technique", settings.technique.to_string(), usual.technique.to_string());
-    option("discovery", settings.discovery.to_string(), usual.discovery.to_string());
-    option("concurrency", settings.concurrency.to_string(), usual.concurrency.to_string());
-    option("timeout", settings.timeout_ms.to_string(), usual.timeout_ms.to_string());
-    option("retries", settings.retries.to_string(), usual.retries.to_string());
-    option("rate", settings.rate.to_string(), usual.rate.to_string());
-    option("site", one_line(&settings.site), usual.site);
-    for (wanted, switch) in [
-        // Without this the program would leave out the gateway by itself.
-        (settings.exclude.trim().is_empty(), "--include-gateway"),
-        (!settings.scan_unknown, "--skip-unknown"),
-        (!settings.banners, "--no-banners"),
-        (!settings.resolve_names, "--no-names"),
-    ] {
-        if wanted {
-            words.push(switch.into());
-        }
+    let targets = addresses(&settings.targets);
+    if targets.is_empty() || targets.starts_with('-') {
+        return None;
     }
-    // After "--" nothing is taken for an option.
-    words.extend(["--".into(), addresses(&settings.targets)]);
-    let command = shell(PROGRAM, &words);
-    (!command.contains(char::is_control)).then_some(command)
+    let mut words = vec![targets];
+    let exclude = addresses(&settings.exclude);
+    // Without this the program would leave out the gateway by itself.
+    words.push(if exclude.is_empty() { "--include-gateway".into() } else { format!("--exclude={exclude}") });
+    words.extend([
+        format!("--ports={}", one_line(&config.ports_or_list(&settings.tcp, Proto::Tcp))),
+        format!("--udp={}", one_line(&config.ports_or_list(&settings.udp, Proto::Udp))),
+        format!("--technique={}", settings.technique),
+        format!("--discovery={}", settings.discovery),
+        format!("--concurrency={}", settings.concurrency),
+        format!("--timeout={}", settings.timeout_ms),
+        format!("--retries={}", settings.retries),
+        format!("--rate={}", settings.rate),
+    ]);
+    words.push(if settings.scan_unknown { "--scan-unknown" } else { "--skip-unknown" }.into());
+    if !settings.banners {
+        words.push("--no-banners".into());
+    }
+    if !settings.resolve_names {
+        words.push("--no-names".into());
+    }
+    let site = one_line(&settings.site);
+    if !site.is_empty() {
+        words.push(format!("--site={site}"));
+    }
+    Some(words)
 }
 
 /// The line for cron. Not every pace fits in its hours and minutes.
@@ -113,7 +137,7 @@ fn task(program: &str, words: &[String], profile: &str, every_minutes: u32) -> S
     // Task names cannot hold these.
     let name: String = profile.chars().map(|c| if "\\/:*?\"<>|".contains(c) { '-' } else { c }).collect();
     // Windows itself takes these apart, and it knows double quotes only.
-    let whole = |word: &String| if plain(word, "\\/._-=:") { word.clone() } else { format!("\"{word}\"") };
+    let whole = |word: &String| if plain(word, SAFE) { word.clone() } else { format!("\"{word}\"") };
     let arguments = words.iter().map(whole).collect::<Vec<_>>().join(" ");
     format!(
         "Register-ScheduledTask -Force -TaskName {} \
@@ -126,13 +150,16 @@ fn task(program: &str, words: &[String], profile: &str, every_minutes: u32) -> S
     )
 }
 
+/// What PowerShell and Command Prompt leave alone. A comma is not among them: PowerShell makes a list of it.
+const SAFE: &str = "\\/._-=:";
+
 fn plain(word: &str, also: &str) -> bool {
     !word.is_empty() && word.chars().all(|c| c.is_alphanumeric() || also.contains(c))
 }
 
 /// Without quotes, where none are needed, the line works in Command Prompt too.
 fn powershell(program: &str, words: &[String]) -> String {
-    let quoted = |word: &str| if plain(word, "\\/._-=:") { word.to_string() } else { single(word) };
+    let quoted = |word: &str| if plain(word, SAFE) { word.to_string() } else { single(word) };
     let start = quoted(program);
     let start = if start == program { start } else { format!("& {start}") };
     std::iter::once(start).chain(words.iter().map(|word| quoted(word))).collect::<Vec<_>>().join(" ")
@@ -202,11 +229,21 @@ mod tests {
             banners: false,
             ..Default::default()
         };
-        let command = elsewhere(&config, &settings).unwrap();
+        let command = elsewhere(&config, &settings, true).unwrap();
         assert_eq!(
             command.strip_prefix(PROGRAM).unwrap(),
-            " scan --quiet --ports=22,8443 '--site=Joe'\\''s 50% shop' --include-gateway --no-banners -- 192.168.1.0/24,192.168.2.7"
+            " scan --quiet 192.168.1.0/24,192.168.2.7 --include-gateway --ports=22,8443 --udp=none --technique=connect \
+             --discovery=auto --concurrency=256 --timeout=1000 --retries=1 --rate=0 --scan-unknown --no-banners \
+             '--site=Joe'\\''s 50% shop'"
         );
+        let here = full_command(Path::new("s"), None, &config, &settings).unwrap();
+        assert!(here.contains("Ethernet 3") && here.contains("22,8443") && !here.contains("--quiet"), "{here}");
+        let words = options(&config, &settings).unwrap();
+        assert!(
+            powershell("s", &words).starts_with("s '192.168.1.0/24,192.168.2.7' --include-gateway '--ports=22,8443' ")
+        );
+        assert_eq!(options(&config, &ScanSettings { targets: "-x".into(), ..settings.clone() }), None);
+        assert_eq!(readable(vec!["--site=a\"b".into()], true), None);
         let line = cron(&command, 360).unwrap();
         assert!(line.starts_with("0 */6 * * * /usr/") && line.contains("50\\% shop"), "{line}");
         assert_eq!(cron("x", 30).unwrap(), "*/30 * * * * x");
@@ -242,12 +279,22 @@ mod tests {
         own(&["profile", "save", name, "127.0.0.1", "-p", "445"]);
         paste(&scan_command(&program, Some(folder), name).unwrap());
         assert_eq!(scans(), 1, "{}", own(&["history", "-o", "json"]));
+        let settings = ScanSettings {
+            targets: "127.0.0.1, 127.0.0.2, 127.0.0.3".into(),
+            exclude: "127.0.0.3".into(),
+            tcp: "445, 135".into(),
+            site: "Joe's & $(calc) shop".into(),
+            ..Default::default()
+        };
+        paste(&full_command(&program, Some(folder), &Config::default(), &settings).unwrap());
+        let list = own(&["history", "-o", "json"]);
+        assert!(scans() == 2 && list.contains(&settings.site) && list.contains("\"hosts\": 2,"), "{list}");
         paste(&repeat_command(&program, Some(folder), name, 90).unwrap());
         let task = "'Harms Network Scanner Joe''s $(calc) & 50% lan'";
         paste(&format!("(Get-ScheduledTask {task}).Triggers.Repetition.Interval; Start-ScheduledTask {task}"));
         let done = (0..60).any(|_| {
             std::thread::sleep(std::time::Duration::from_secs(1));
-            scans() >= 2
+            scans() >= 3
         });
         paste(&format!("Get-ScheduledTaskInfo {task}; Unregister-ScheduledTask {task} -Confirm:$false"));
         assert!(done, "the task did not scan");

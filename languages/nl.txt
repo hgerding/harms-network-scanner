@@ -1057,11 +1057,14 @@ Het resultaat staat in de terminal en in de historie. Onder Planning laat "Opdra
 = This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.
 Hiermit herhaalt de scan zich ook als dit venster dicht is. Pauzeer de planning hier, anders loopt hij dubbel.
 
-= On this computer, in PowerShell
-Op deze computer, in PowerShell
+= In PowerShell, with every setting written out
+In PowerShell, met alle instellingen uitgeschreven
 
-= On this computer, in a terminal
-Op deze computer, in een terminal
+= In a terminal, with every setting written out
+In een terminal, met alle instellingen uitgeschreven
+
+= The same with the profile, which follows what you change in it later
+Hetzelfde met het profiel, dat latere wijzigingen erin volgt
 
 = On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it
 Op deze computer: plak dit in PowerShell, dan herhaalt Taakplanner van Windows het
@@ -1081,8 +1084,8 @@ De andere computer heeft het programma nodig in /usr/local/bin. Het profiel is n
 = cron cannot keep this pace. Use one such as 6, 12 or 24 hours.
 cron kan dit tempo niet aan. Kies bijvoorbeeld 6, 12 of 24 uur.
 
-= A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.
-Een terminal zou de naam van dit profiel verkeerd lezen. Bewaar het onder een naam met alleen letters, cijfers en spaties.
+= A terminal would misread this profile. Use only letters, digits and spaces in its name and site.
+Een terminal zou dit profiel verkeerd lezen. Gebruik in de naam en de locatie alleen letters, cijfers en spaties.
 
 = The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
 "{name}" ({KIND}) wordt niet gebruikt tot het in het instellingenbestand is verbeterd: {REASON}. Je kunt het ook opnieuw opslaan onder dezelfde naam.

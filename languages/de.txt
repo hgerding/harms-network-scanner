@@ -1057,11 +1057,14 @@ Das Ergebnis erscheint im Terminal und im Verlauf. Unter Zeitpläne zeigt „Bef
 = This also repeats the scan while this window is closed. Pause the schedule here, or it runs twice.
 Damit wiederholt sich der Scan auch, wenn dieses Fenster geschlossen ist. Halten Sie den Zeitplan hier an, sonst läuft er doppelt.
 
-= On this computer, in PowerShell
-Auf diesem Computer, in PowerShell
+= In PowerShell, with every setting written out
+In PowerShell, mit allen Einstellungen ausgeschrieben
 
-= On this computer, in a terminal
-Auf diesem Computer, in einem Terminal
+= In a terminal, with every setting written out
+In einem Terminal, mit allen Einstellungen ausgeschrieben
+
+= The same with the profile, which follows what you change in it later
+Dasselbe mit dem Profil, das spätere Änderungen daran übernimmt
 
 = On this computer: paste this in PowerShell, and Windows Task Scheduler repeats it
 Auf diesem Computer: Fügen Sie dies in PowerShell ein, dann wiederholt es die Windows-Aufgabenplanung
@@ -1081,8 +1084,8 @@ Der andere Computer braucht das Programm in /usr/local/bin. Das Profil braucht e
 = cron cannot keep this pace. Use one such as 6, 12 or 24 hours.
 cron kann diesen Abstand nicht einhalten. Nehmen Sie zum Beispiel 6, 12 oder 24 Stunden.
 
-= A terminal would misread the name of this profile. Save it under a name with only letters, digits and spaces.
-Ein Terminal würde den Namen dieses Profils falsch lesen. Speichern Sie es unter einem Namen nur mit Buchstaben, Ziffern und Leerzeichen.
+= A terminal would misread this profile. Use only letters, digits and spaces in its name and site.
+Ein Terminal würde dieses Profil falsch lesen. Verwenden Sie in Name und Standort nur Buchstaben, Ziffern und Leerzeichen.
 
 = The {KIND} "{name}" is not used until it is corrected in the settings file: {REASON}. You can also save it again under the same name.
 „{name}“ ({KIND}) wird erst verwendet, wenn es in der Einstellungsdatei korrigiert ist: {REASON}. Sie können es auch unter demselben Namen neu speichern.

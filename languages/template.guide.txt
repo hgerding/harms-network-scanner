@@ -658,9 +658,11 @@ Exit codes: 0 done, 1 failed, 2 wrong usage, 130 stopped.
 COMMAND LINE OF A PROFILE
 
 "Command line" beside a profile, on the page "Profiles and schedules", shows
-what to type to scan it without the window, with a button to copy it. The same
-button beside a schedule shows how to repeat the scan while the window is
-closed:
+what to type to scan it without the window, with a button to copy it. The first
+line has every setting written out, so you can change any of them. The second
+uses the profile by name, and so follows what you change in the profile later.
+The same button beside a schedule shows how to repeat the scan while the window
+is closed:
 
   - On Windows: open PowerShell, paste the line and press Enter. That makes a
     task with the name "Harms Network Scanner" and the name of the profile. A
