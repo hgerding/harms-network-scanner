@@ -132,44 +132,50 @@ impl App {
         self.refilled += 1;
     }
 
-    /// The person chose an adapter, so its own network takes the place of the targets. What was
-    /// typed there can be put back. An adapter without a network leaves the targets alone.
+    /// The person chose an adapter, so its network takes the place of whatever the targets were, and
+    /// that can be put back. An adapter without an address to fill in leaves the targets alone.
     fn choose_network(mut self, name: &str) {
+        let old = (self.form.peek().interface.clone(), self.form.peek().exclude.clone());
         self.choose_adapter(name);
-        let (adapter, target, known) = {
+        let (chosen, known) = {
             let list = self.adapters.peek();
-            let adapter = net::chosen_or_default(name, &list);
-            let known: Vec<_> = list.iter().filter_map(net::Interface::suggested_target).collect();
-            (adapter.map(|i| i.name.clone()), adapter.and_then(net::Interface::own_network), known)
+            let chosen = net::chosen_or_default(name, &list)
+                .and_then(|i| Some((i.name.clone(), i.target()?, i.own_network().is_some())));
+            (chosen, list.iter().filter_map(net::Interface::target).collect::<Vec<_>>())
         };
-        let Some(target) = target else {
+        let Some((adapter, target, whole)) = chosen else {
             self.outcome.set(Some("This adapter has no network of its own, so the targets stay as they were.".into()));
             return;
         };
         let now = std::mem::replace(&mut self.form.write().targets, target.clone());
-        let typed = match self.before.take() {
-            Some(before) if now == *self.filled_in.peek() => before.targets,
-            _ => now,
+        let before = match self.before.take() {
+            // Trying one adapter after the other, the targets to put back are still the first ones.
+            Some(before) if now == *self.filled_in.peek() => before,
+            // The network of an adapter comes back with that adapter. What was typed may be meant for this one.
+            _ => Before { adapter: known.iter().any(|network| network == now.trim()).then_some(old), targets: now },
         };
-        // The network of an adapter comes back by choosing that adapter.
-        if !typed.trim().is_empty() && !known.iter().any(|network| network == typed.trim()) {
-            self.before.set(Some(Before { targets: typed, adapter: None }));
+        if !before.targets.trim().is_empty() && before.targets.trim() != target {
+            self.before.set(Some(before));
         }
-        self.outcome.set(Some(format!("The network of \"{}\" is filled in.", adapter.unwrap_or_default())));
+        self.outcome.set(Some(if whole {
+            format!("The network of \"{adapter}\" is filled in.")
+        } else {
+            format!("\"{adapter}\" has one address and no network around it, so check the targets.")
+        }));
         self.filled_in.set(target);
         self.retargeted += 1;
     }
 
-    /// The network of the adapter that is chosen now.
-    fn own_network(self) -> Option<String> {
-        net::chosen_or_default(&self.form.read().interface, &self.adapters.read())?.own_network()
+    /// What to fill in for the adapter that is chosen now.
+    fn own_target(self) -> Option<String> {
+        net::chosen_or_default(&self.form.read().interface, &self.adapters.read())?.target()
     }
 
     /// A list says nothing when the same adapter is picked again, so an empty field is filled in as soon
     /// as the list opens. Nothing else changes, because that could move the list away from the mouse.
     fn fill_empty_targets(mut self) {
         if self.form.peek().targets.trim().is_empty()
-            && let Some(target) = self.own_network()
+            && let Some(target) = self.own_target()
         {
             self.form.write().targets.clone_from(&target);
             self.filled_in.set(target);

@@ -223,7 +223,7 @@ fn Targets() -> Element {
     let mut emptied = app.retargeted;
     let value = form.peek().targets.clone();
     let empty = form.read().targets.is_empty();
-    let own = app.own_network();
+    let own = app.own_target();
     let mut looking = use_signal(|| false);
     let (mut outcome, mut before, mut filled_in) = (app.outcome, app.before, app.filled_in);
     let find_ipv6 = move |_| async move {

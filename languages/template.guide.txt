@@ -393,14 +393,20 @@ Settings you can choose to start with the defaults every time. Neither touches
 your profiles, port lists and saved scans. "Scan again" in the History fills in
 the settings of an old scan.
 
-Choosing another adapter under "Send from adapter" fills in the network of that
-adapter as the target, and its gateway under Leave out. If the adapter has
-several addresses, it is the network shown next to its name. If it has no network
-of its own, as with some VPNs, the targets stay. "My network", below the field,
-fills in the network of the adapter that is already chosen. Targets you typed yourself are
-not lost: "Put the earlier targets back" appears right below the field and keeps
-the adapter you chose. To scan a network behind a VPN, choose the VPN first and
-then type its network. A profile always loads its own targets.
+Choosing another adapter under "Send from adapter" always fills in the network
+of that adapter as the target, in place of what was there, and its gateway under
+Leave out. If the adapter has several addresses, it is the network shown next to
+its name. Some VPNs give your computer one address and no network. For a private
+address the 256 addresses around it are then filled in, which is a guess, so
+check it. An adapter without an IPv4 address leaves the targets as they were.
+"My network", below the field, fills in the network of the adapter that is
+already chosen.
+
+"Put the earlier targets back" appears right below the field when something was
+replaced. Targets you typed come back with the adapter you chose just now, and
+the network of another adapter comes back together with that adapter. To scan a
+network behind a VPN, choose the VPN first and then type its network. A profile
+always loads its own targets.
 
 The box "Before you scan" comes up each time the program opens, until you tick
 "Do not show this again" in it. A check mark under Settings brings it back.

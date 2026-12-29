@@ -289,6 +289,9 @@ Checked by a person: no
 = The network of "{name}" is filled in.
 
 
+= "{name}" has one address and no network around it, so check the targets.
+
+
 = This adapter has no network of its own, so the targets stay as they were.
 
 

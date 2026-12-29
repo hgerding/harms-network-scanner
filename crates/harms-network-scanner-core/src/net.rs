@@ -78,6 +78,17 @@ impl Interface {
         self.suggested_target().filter(|target| target.contains('/'))
     }
 
+    /// What to fill in when this adapter is chosen: its network. A VPN that gives only one address gets the
+    /// private block around it, which is a guess. Around a public address are other people's computers.
+    pub fn target(&self) -> Option<String> {
+        self.own_network().or_else(|| {
+            let address = self.suggested_target()?;
+            let IpAddr::V4(v4) = address.parse().ok()? else { return None };
+            let [a, b, c, _] = v4.octets();
+            Some(if v4.is_private() { format!("{a}.{b}.{c}.0/24") } else { address })
+        })
+    }
+
     /// For choosing an adapter: people know their address range better than the adapter's name.
     pub fn with_range(&self) -> String {
         let own = self.networks.first().map(|n| n.address.to_string());
@@ -403,18 +414,25 @@ pub(crate) mod tests {
 
     #[test]
     fn network_of_an_adapter() {
-        let own = |address: &str, prefix| {
+        let adapter = |address: &str, prefix| {
             let networks = vec![
                 Network { address: "fe80::1".parse().unwrap(), prefix: 64 },
                 Network { address: address.parse().unwrap(), prefix },
                 Network { address: "172.16.0.1".parse().unwrap(), prefix: 24 },
             ];
-            Interface { up: true, networks, ..Default::default() }.own_network()
+            Interface { up: true, networks, ..Default::default() }
         };
+        let own = |address: &str, prefix| adapter(address, prefix).own_network();
+        let target = |address: &str, prefix| adapter(address, prefix).target().unwrap();
         assert_eq!(own("10.10.0.7", 16).as_deref(), Some("10.10.0.0/16"));
         assert_eq!(own("192.168.1.7", 24).as_deref(), Some("192.168.1.0/24"));
         assert_eq!(own("100.64.0.3", 32), None);
         assert_eq!(Interface { up: true, ..Default::default() }.own_network(), None);
+        assert_eq!(Interface { up: true, ..Default::default() }.target(), None);
+        assert_eq!(target("10.10.0.7", 16), "10.10.0.0/16");
+        assert_eq!(target("10.8.0.6", 32), "10.8.0.0/24");
+        assert_eq!(target("203.0.113.9", 32), "203.0.113.9");
+        assert_eq!(target("100.64.0.3", 32), "100.64.0.3");
     }
 
     #[test]

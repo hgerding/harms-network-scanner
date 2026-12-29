@@ -199,6 +199,9 @@ Auf „{adapter}“ hat kein IPv6-Gerät geantwortet.
 = The network of "{name}" is filled in.
 Das Netzwerk von „{name}“ ist eingetragen.
 
+= "{name}" has one address and no network around it, so check the targets.
+„{name}“ hat nur eine Adresse und kein Netzwerk; prüfen Sie die Ziele.
+
 = This adapter has no network of its own, so the targets stay as they were.
 Dieser Adapter hat kein eigenes Netzwerk, die Ziele bleiben also unverändert.
 

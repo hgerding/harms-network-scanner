@@ -409,14 +409,20 @@ d'origine, et dans les Réglages vous pouvez choisir de toujours commencer avec
 elles. Vos profils, listes de ports et scans enregistrés ne sont pas touchés.
 « Rescanner » dans l'Historique reprend les réglages d'un ancien scan.
 
-Choisir un autre adaptateur sous « Adaptateur d'envoi » inscrit son réseau comme
-cible, et sa passerelle sous Exclure. Si l'adaptateur a plusieurs adresses,
-c'est le réseau affiché à côté de son nom. S'il n'a pas de réseau à lui, comme
-certains VPN, les cibles restent. « Mon réseau », sous la case, inscrit le
-réseau de l'adaptateur déjà choisi. Les cibles que vous avez tapées ne sont pas
-perdues : « Remettre les cibles d'avant » apparaît juste sous la case et garde
-l'adaptateur choisi. Pour scanner un réseau derrière un VPN, choisissez d'abord
-le VPN, puis tapez son réseau. Un profil reprend toujours ses propres cibles.
+Choisir un autre adaptateur sous « Adaptateur d'envoi » inscrit toujours son
+réseau comme cible, à la place de ce qui s'y trouvait, et sa passerelle sous
+Exclure. Si l'adaptateur a plusieurs adresses, c'est le réseau affiché à côté de
+son nom. Certains VPN donnent à l'ordinateur une seule adresse, sans réseau.
+Pour une adresse privée, les 256 adresses autour sont alors inscrites ; c'est
+une supposition, vérifiez-la. Un adaptateur sans adresse IPv4 laisse les cibles
+inchangées. « Mon réseau », sous la case, inscrit le réseau de l'adaptateur déjà
+choisi.
+
+« Remettre les cibles d'avant » apparaît juste sous la case quand quelque chose
+a été remplacé. Les cibles que vous avez tapées reviennent avec l'adaptateur que
+vous venez de choisir ; le réseau d'un autre adaptateur revient avec cet
+adaptateur. Pour scanner un réseau derrière un VPN, choisissez d'abord le VPN,
+puis tapez son réseau. Un profil reprend toujours ses propres cibles.
 
 La fenêtre « Avant de scanner » apparaît chaque fois que le programme s'ouvre,
 jusqu'à ce que vous y cochiez « Ne plus afficher ». Une case dans les Réglages

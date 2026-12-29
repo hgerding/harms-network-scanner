@@ -199,6 +199,9 @@ Geen IPv6-apparaat antwoordde op "{adapter}".
 = The network of "{name}" is filled in.
 Het netwerk van "{name}" is ingevuld.
 
+= "{name}" has one address and no network around it, so check the targets.
+"{name}" heeft één adres en geen netwerk eromheen, dus controleer de doelen.
+
 = This adapter has no network of its own, so the targets stay as they were.
 Deze adapter heeft geen eigen netwerk, dus de doelen blijven zoals ze waren.
 

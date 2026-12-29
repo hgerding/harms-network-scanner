@@ -408,15 +408,20 @@ Vorgaben her, und unter Einstellungen können Sie wählen, immer mit den Vorgabe
 zu beginnen. Profile, Portlisten und gespeicherte Scans bleiben dabei. „Erneut
 scannen“ im Verlauf trägt die Einstellungen eines alten Scans ein.
 
-Wählen Sie unter „Senden über Adapter“ einen anderen Adapter, wird sein Netzwerk
-als Ziel eingetragen und sein Gateway unter Auslassen. Hat der Adapter mehrere
-Adressen, ist es das Netzwerk neben seinem Namen. Hat er kein eigenes Netzwerk,
-wie manche VPNs, bleiben die Ziele. „Mein Netzwerk“ unter dem Feld trägt das
-Netzwerk des schon gewählten Adapters ein. Selbst eingegebene Ziele gehen nicht
-verloren: „Vorige Ziele zurückholen“ erscheint gleich unter dem Feld und behält
-den gewählten Adapter. Um ein Netzwerk hinter einem VPN zu scannen, wählen Sie
-zuerst das VPN und geben dann dessen Netzwerk ein. Ein Profil lädt immer seine
-eigenen Ziele.
+Wählen Sie unter „Senden über Adapter“ einen anderen Adapter, wird immer sein
+Netzwerk als Ziel eingetragen, anstelle dessen, was dort stand, und sein Gateway
+unter Auslassen. Hat der Adapter mehrere Adressen, ist es das Netzwerk neben
+seinem Namen. Manche VPNs geben dem Computer nur eine Adresse und kein Netzwerk.
+Bei einer privaten Adresse werden dann die 256 Adressen um sie herum
+eingetragen; das ist geraten, prüfen Sie es also. Ein Adapter ohne IPv4-Adresse
+lässt die Ziele, wie sie waren. „Mein Netzwerk“ unter dem Feld trägt das
+Netzwerk des schon gewählten Adapters ein.
+
+„Vorige Ziele zurückholen“ erscheint gleich unter dem Feld, wenn etwas ersetzt
+wurde. Selbst eingegebene Ziele kommen mit dem gerade gewählten Adapter zurück,
+das Netzwerk eines anderen Adapters zusammen mit diesem Adapter. Um ein Netzwerk
+hinter einem VPN zu scannen, wählen Sie zuerst das VPN und geben dann dessen
+Netzwerk ein. Ein Profil lädt immer seine eigenen Ziele.
 
 Das Feld „Vor dem Scannen“ erscheint bei jedem Öffnen, bis Sie darin „Nicht mehr
 anzeigen“ ankreuzen. Ein Häkchen unter Einstellungen bringt es zurück.

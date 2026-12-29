@@ -199,6 +199,9 @@ IT 托管服务商 (MSP)
 = The network of "{name}" is filled in.
 已填入“{name}”的网络。
 
+= "{name}" has one address and no network around it, so check the targets.
+“{name}”只有一个地址，没有所属网络，请检查目标。
+
 = This adapter has no network of its own, so the targets stay as they were.
 此网卡没有自己的网络，目标保持不变。
 
