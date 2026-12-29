@@ -1,6 +1,6 @@
 name: Put the packages on a release
 
-# By hand only. Takes the packages that two finished runs made and tested, and adds them to a release that
+# By hand only. Takes the packages that finished runs made and tested, and adds them to a release that
 # exists. Never replaces a file that is there already.
 on:
   workflow_dispatch:
@@ -8,11 +8,8 @@ on:
       tag:
         description: Tag of the release, such as v0.11.99
         required: true
-      linux:
-        description: Number of the run of "Scanner on Linux"
-        required: true
-      mac:
-        description: Number of the run of "Scanner on Mac and OpenBSD"
+      runs:
+        description: Numbers of the runs that made the packages, with spaces between
         required: true
 
 permissions:
@@ -27,18 +24,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag }}
-      LINUX: ${{ inputs.linux }}
-      MAC: ${{ inputs.mac }}
+      RUNS: ${{ inputs.runs }}
     steps:
       - run: |
-          for run in "$LINUX" "$MAC"; do
+          mkdir packages
+          for run in $RUNS; do
             test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
+            for system in linux mac-apple mac-intel freebsd; do
+              gh run download "$run" --name "harms-network-scanner-$system" --dir packages 2> /dev/null || true
+            done
           done
-          gh run download "$LINUX" --name harms-network-scanner-linux --dir packages
-          gh run download "$MAC" --name harms-network-scanner-mac-apple --dir packages
-          gh run download "$MAC" --name harms-network-scanner-mac-intel --dir packages
           cd packages
           ls -l
-          test "$(ls *.sha256 | wc -l)" = 3
+          # Every package has its checksum, and every checksum its package.
+          for sum in *.sha256; do test -f "${sum%.sha256}"; done
+          for package in *.tar.gz *.zip; do test ! -e "$package" || test -f "$package.sha256"; done
           sha256sum -c *.sha256
-          gh release upload "$TAG" *.tar.gz *.zip *.sha256
+          gh release upload "$TAG" *
