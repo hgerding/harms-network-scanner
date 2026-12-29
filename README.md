@@ -5,32 +5,41 @@
 A complete network and port scanner in Rust with a desktop window, a scriptable command line and a
 history that shows what changed.
 
+![The window with a finished scan: six devices with their names, kinds, makers and open ports](pictures/window.png)
+
+*The devices in this picture are made up.*
+
 > Scan only networks you own or have written permission to test.
 
 **New here?** [Questions and answers](FAQ.md) explains in plain words what it does, if it is safe, and why a
 device may not show up.
 
-## The official source
+## What it does
 
-Only what you get from <https://github.com/hgerding/harms-network-scanner> comes from Harm Gerding. The
-license allows everybody to change the program and to share it, and it asks that a changed copy says
-clearly that it was changed, and when. If you got the program elsewhere, compare it with the one here.
+- Reads blocks, netmasks, ranges, wildcards, lists, files and names, and shows what they cover before sending anything
+- Finds hosts by ARP, ping and TCP, without administrator rights, and reports alive, down or unknown
+- Finds the IPv6 devices on the local network, and shows the IPv4 and IPv6 addresses of a device together
+- Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
+- Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
+- SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
+  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux, macOS and OpenBSD it requires root
+- Shows the MAC address of each device on your own network and who made its adapter, or why there is none
+- Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
+- Saves every scan in SQLite with the settings used, and keeps partial results when stopped
+- Compares two scans, only where both really looked
+- Exports a scan as Excel, PDF, HTML, Markdown, CSV and JSON, and for Nmap, NetBox, Zabbix and Ansible
+- Has a connector (MCP) for AI programs. It is off until you turn it on, and an AI can only scan networks that you
+  approved, unless you change that. It can never add networks or change settings
+- Profiles, site labels, schedules
+- The window and guide in English, French, German, Dutch and Chinese. Most translations were made by AI, so
+  [help with the words is welcome](languages/README.md), and adding a language takes no programming
 
-A package comes with a small file that ends in `.sha256` and holds its checksum. If yours is another one, the
-file is damaged or was changed. In the folder with both files, with the name of your package:
-
-- Windows, in PowerShell: `Get-FileHash harms-network-scanner-<version>-windows.zip`, and compare it with the
-  text in the small file. Capital letters make no difference.
-- Linux: `sha256sum -c harms-network-scanner-linux-x86_64.tar.gz.sha256` answers OK.
-- Mac: `shasum -a 256 -c harms-network-scanner-<version>-mac-apple.zip.sha256` answers OK.
-
-Take the checksum from the official page, not from the place where you got a copy.
+[GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
 
 ## Download it
 
 Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). Nothing is
-installed; unpack the file and start the program in it. If there is none for your system yet, compile it as
-described below.
+installed; unpack the file and start the program in it. If there is none for your system yet, [compile it](#compile-it-yourself).
 
 | System | File | The first time |
 |---|---|---|
@@ -48,10 +57,61 @@ account, so macOS refuses it once:
    that follows. After that it opens like every other app.
 3. When you start the first scan, allow it to find devices on your local network. Without that it finds nothing.
 
-To compile it, first get the source: on [the official page](https://github.com/hgerding/harms-network-scanner) press
+## The official source
+
+Only what you get from <https://github.com/hgerding/harms-network-scanner> comes from Harm Gerding. The
+license allows everybody to change the program and to share it, and it asks that a changed copy says
+clearly that it was changed, and when. If you got the program elsewhere, compare it with the one here.
+
+A package comes with a small file that ends in `.sha256` and holds its checksum. If yours is another one, the
+file is damaged or was changed. In the folder with both files, with the name of your package:
+
+- Windows, in PowerShell: `Get-FileHash harms-network-scanner-<version>-windows.zip`, and compare it with the
+  text in the small file. Capital letters make no difference.
+- Linux: `sha256sum -c harms-network-scanner-linux-x86_64.tar.gz.sha256` answers OK.
+- Mac: `shasum -a 256 -c harms-network-scanner-<version>-mac-apple.zip.sha256` answers OK.
+
+Take the checksum from the official page, not from the place where you got a copy.
+
+## Built with
+
+| Tool | What it does here |
+|---|---|
+| [Rust](https://www.rust-lang.org) | the language of the whole program |
+| [Dioxus](https://dioxuslabs.com) | the window. It shows its pages with what the system has for that: WebView2 on Windows, WebKit elsewhere |
+| [Tokio](https://tokio.rs) | runs hundreds of connections at once |
+| [SQLite](https://sqlite.org), through [rusqlite](https://github.com/rusqlite/rusqlite) | the history of scans, in one file on your computer |
+| [clap](https://github.com/clap-rs/clap) | the command line and its help |
+| [netdev](https://github.com/shellrow/netdev) | the list of network adapters |
+| [socket2](https://github.com/rust-lang/socket2) | connections through the adapter that you choose |
+| [surge-ping](https://github.com/kolapapa/surge-ping) | ping on Linux and Mac |
+| [windows-sys](https://github.com/microsoft/windows-rs) | ping, ARP and more on Windows, through Windows itself |
+| [serde](https://serde.rs), [toml](https://github.com/toml-rs/toml) and [csv](https://github.com/BurntSushi/rust-csv) | the settings file, and JSON and CSV |
+| [chrono](https://github.com/chronotope/chrono) | dates and times |
+
+Excel and PDF files, the SYN scan and the AI connector have their own code here. [CRATES.md](CRATES.md)
+lists everything, also what these bring along.
+
+## Responsible use
+
+This is a tool for looking after networks that you own or have permission to scan. Like most network
+tools it can also be misused, and what makes it useful cannot be separated from that. Scanning without
+permission may be against the law or your provider's rules. You are responsible for how you use it.
+
+It is provided as is, without warranty of any kind.
+
+## Free, all of it
+
+This program is free, and every feature is included for everyone. Nothing is locked behind a payment, and
+nothing ever will be. If it saves you time and you would like to say thanks, donations are welcome, but
+you never have to. A link for them will follow here.
+
+## Compile it yourself
+
+First get the source: on [the official page](https://github.com/hgerding/harms-network-scanner) press
 "Code" and "Download ZIP", and unpack it. Or use `git clone https://github.com/hgerding/harms-network-scanner.git`.
 
-## Run it
+With [Rust](https://rustup.rs) installed, these two are enough on Windows. The steps for each system are below.
 
 ```
 cargo run --release                          # opens the window
@@ -187,28 +247,6 @@ with `ulimit` lets the compiler use enough memory.
 | Everything | `cargo build --release` |
 | Terminal only, no graphics dependencies | `cargo build --release --no-default-features` |
 
-## What it does
-
-- Reads blocks, netmasks, ranges, wildcards, lists, files and names, and shows what they cover before sending anything
-- Finds hosts by ARP, ping and TCP, without administrator rights, and reports alive, down or unknown
-- Finds the IPv6 devices on the local network, and shows the IPv4 and IPv6 addresses of a device together
-- Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
-- Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
-- SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
-  [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on Linux, macOS and OpenBSD it requires root
-- Shows the MAC address of each device on your own network and who made its adapter, or why there is none
-- Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
-- Saves every scan in SQLite with the settings used, and keeps partial results when stopped
-- Compares two scans, only where both really looked
-- Exports a scan as Excel, PDF, HTML, Markdown, CSV and JSON, and for Nmap, NetBox, Zabbix and Ansible
-- Has a connector (MCP) for AI programs. It is off until you turn it on, and an AI can only scan networks that you
-  approved, unless you change that. It can never add networks or change settings
-- Profiles, site labels, schedules
-- The window and guide in English, French, German, Dutch and Chinese. Most translations were made by AI, so
-  [help with the words is welcome](languages/README.md), and adding a language takes no programming
-
-[GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
-
 ## The crates, for an audit
 
 This version is built from 336 crates, most of them for the window (254). It asks for 17 by name, and
@@ -251,20 +289,6 @@ when asked.
 | `languages/` | the words of the window and the guide in other languages |
 
 `cargo test --workspace` runs the tests, including real scans of sockets opened on this computer.
-
-## Responsible use
-
-This is a tool for looking after networks that you own or have permission to scan. Like most network
-tools it can also be misused, and what makes it useful cannot be separated from that. Scanning without
-permission may be against the law or your provider's rules. You are responsible for how you use it.
-
-It is provided as is, without warranty of any kind.
-
-## Free, all of it
-
-This program is free, and every feature is included for everyone. Nothing is locked behind a payment, and
-nothing ever will be. If it saves you time and you would like to say thanks, donations are welcome, but
-you never have to. A link for them will follow here.
 
 ## License
 
