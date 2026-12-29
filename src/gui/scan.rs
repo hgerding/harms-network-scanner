@@ -223,6 +223,7 @@ fn Targets() -> Element {
     let mut emptied = app.retargeted;
     let value = form.peek().targets.clone();
     let empty = form.read().targets.is_empty();
+    let own = app.own_network();
     let mut looking = use_signal(|| false);
     let (mut outcome, mut before, mut filled_in) = (app.outcome, app.before, app.filled_in);
     let find_ipv6 = move |_| async move {
@@ -331,6 +332,17 @@ fn Targets() -> Element {
                     title: t("Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there"),
                     onclick: find_ipv6,
                     if looking() { {t("Looking…")} } else { {t("Find IPv6 devices")} }
+                }
+                button {
+                    class: "small",
+                    disabled: own.is_none() || own.as_ref().is_some_and(|own| *own == form.read().targets.trim()),
+                    title: t("Fills in the network of the adapter under \"Send from adapter\""),
+                    onclick: move |_| {
+                        // A name of its own, because the form changes while it is used.
+                        let name = form.peek().interface.clone();
+                        app.choose_network(&name);
+                    },
+                    {t("My network")}
                 }
                 if let Some(text) = outcome() {
                     span { class: "muted", role: "status", {t(text)} }
@@ -547,6 +559,7 @@ fn SendFrom() -> Element {
         div { class: "field",
             select {
                 id: "send-from",
+                onmousedown: move |_| app.fill_empty_targets(),
                 onchange: move |e| app.choose_network(&e.value()),
                 option { value: "", selected: chosen.is_empty(), "{automatic}" }
                 if missing { option { value: "{chosen}", selected: true, "{chosen}" } }

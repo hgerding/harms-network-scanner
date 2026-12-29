@@ -181,6 +181,12 @@ IT 托管服务商 (MSP)
 = Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
 让你网络中的设备通过 IPv6 现身，并填入这里取代原有内容
 
+= My network
+我的网络
+
+= Fills in the network of the adapter under "Send from adapter"
+填入“发送网卡”中所选网卡的网络
+
 = Find IPv6 devices
 查找 IPv6 设备
 

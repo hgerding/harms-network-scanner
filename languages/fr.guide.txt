@@ -412,7 +412,8 @@ elles. Vos profils, listes de ports et scans enregistrés ne sont pas touchés.
 Choisir un autre adaptateur sous « Adaptateur d'envoi » inscrit son réseau comme
 cible, et sa passerelle sous Exclure. Si l'adaptateur a plusieurs adresses,
 c'est le réseau affiché à côté de son nom. S'il n'a pas de réseau à lui, comme
-certains VPN, les cibles restent. Les cibles que vous avez tapées ne sont pas
+certains VPN, les cibles restent. « Mon réseau », sous la case, inscrit le
+réseau de l'adaptateur déjà choisi. Les cibles que vous avez tapées ne sont pas
 perdues : « Remettre les cibles d'avant » apparaît juste sous la case et garde
 l'adaptateur choisi. Pour scanner un réseau derrière un VPN, choisissez d'abord
 le VPN, puis tapez son réseau. Un profil reprend toujours ses propres cibles.

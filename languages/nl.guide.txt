@@ -405,10 +405,12 @@ Historie vult de instellingen van een oude scan in.
 Kies je onder "Verzenden via adapter" een andere adapter, dan wordt zijn netwerk
 als doel ingevuld en zijn gateway onder Overslaan. Heeft de adapter meer
 adressen, dan is het het netwerk naast zijn naam. Heeft hij geen eigen netwerk,
-zoals sommige VPN's, dan blijven de doelen staan. Doelen die je zelf typte zijn
-niet weg: "Vorige doelen terugzetten" verschijnt vlak onder het veld en houdt de
-gekozen adapter. Wil je een netwerk achter een VPN scannen, kies dan eerst de
-VPN en typ daarna het netwerk. Een profiel laadt altijd zijn eigen doelen.
+zoals sommige VPN's, dan blijven de doelen staan. "Mijn netwerk" onder het veld
+vult het netwerk in van de adapter die al gekozen is. Doelen die je zelf typte
+zijn niet weg: "Vorige doelen terugzetten" verschijnt vlak onder het veld en
+houdt de gekozen adapter. Wil je een netwerk achter een VPN scannen, kies dan
+eerst de VPN en typ daarna het netwerk. Een profiel laadt altijd zijn eigen
+doelen.
 
 Het venster "Voordat je scant" verschijnt elke keer dat het programma opent, tot
 je daarin "Niet meer tonen" aanvinkt. Een vinkje onder Instellingen haalt het

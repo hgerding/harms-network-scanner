@@ -181,6 +181,12 @@ Typ een netwerk of een adres
 = Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
 Vraagt de apparaten in je netwerk zich via IPv6 te melden en vult ze hier in, in plaats van wat er staat
 
+= My network
+Mijn netwerk
+
+= Fills in the network of the adapter under "Send from adapter"
+Vult het netwerk in van de adapter onder "Verzenden via adapter"
+
 = Find IPv6 devices
 IPv6-apparaten zoeken
 

@@ -181,6 +181,12 @@ Netzwerk oder Adresse eingeben
 = Asks the devices on your own network to show themselves over IPv6 and fills them in here instead of what is there
 Bittet die Geräte in Ihrem Netzwerk, sich über IPv6 zu melden, und trägt sie hier anstelle des jetzigen Inhalts ein
 
+= My network
+Mein Netzwerk
+
+= Fills in the network of the adapter under "Send from adapter"
+Trägt das Netzwerk des Adapters unter „Senden über Adapter“ ein
+
 = Find IPv6 devices
 IPv6-Geräte suchen
 

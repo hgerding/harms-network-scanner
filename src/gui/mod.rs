@@ -160,6 +160,23 @@ impl App {
         self.retargeted += 1;
     }
 
+    /// The network of the adapter that is chosen now.
+    fn own_network(self) -> Option<String> {
+        net::chosen_or_default(&self.form.read().interface, &self.adapters.read())?.own_network()
+    }
+
+    /// A list says nothing when the same adapter is picked again, so an empty field is filled in as soon
+    /// as the list opens. Nothing else changes, because that could move the list away from the mouse.
+    fn fill_empty_targets(mut self) {
+        if self.form.peek().targets.trim().is_empty()
+            && let Some(target) = self.own_network()
+        {
+            self.form.write().targets.clone_from(&target);
+            self.filled_in.set(target);
+            self.retargeted += 1;
+        }
+    }
+
     /// After the settings are cleared or replaced.
     fn start_anew(mut self, config: Config) {
         let last = config.last.clone().filter(|_| !config.start_fresh);

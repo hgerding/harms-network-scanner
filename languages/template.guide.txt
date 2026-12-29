@@ -396,7 +396,8 @@ the settings of an old scan.
 Choosing another adapter under "Send from adapter" fills in the network of that
 adapter as the target, and its gateway under Leave out. If the adapter has
 several addresses, it is the network shown next to its name. If it has no network
-of its own, as with some VPNs, the targets stay. Targets you typed yourself are
+of its own, as with some VPNs, the targets stay. "My network", below the field,
+fills in the network of the adapter that is already chosen. Targets you typed yourself are
 not lost: "Put the earlier targets back" appears right below the field and keeps
 the adapter you chose. To scan a network behind a VPN, choose the VPN first and
 then type its network. A profile always loads its own targets.

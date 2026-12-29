@@ -411,7 +411,8 @@ scannen“ im Verlauf trägt die Einstellungen eines alten Scans ein.
 Wählen Sie unter „Senden über Adapter“ einen anderen Adapter, wird sein Netzwerk
 als Ziel eingetragen und sein Gateway unter Auslassen. Hat der Adapter mehrere
 Adressen, ist es das Netzwerk neben seinem Namen. Hat er kein eigenes Netzwerk,
-wie manche VPNs, bleiben die Ziele. Selbst eingegebene Ziele gehen nicht
+wie manche VPNs, bleiben die Ziele. „Mein Netzwerk“ unter dem Feld trägt das
+Netzwerk des schon gewählten Adapters ein. Selbst eingegebene Ziele gehen nicht
 verloren: „Vorige Ziele zurückholen“ erscheint gleich unter dem Feld und behält
 den gewählten Adapter. Um ein Netzwerk hinter einem VPN zu scannen, wählen Sie
 zuerst das VPN und geben dann dessen Netzwerk ein. Ein Profil lädt immer seine
