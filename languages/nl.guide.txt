@@ -723,6 +723,32 @@ ze dubbel. Kopieer de regel opnieuw als je het programma verplaatst of het
 profiel een andere naam geeft.
 
 
+=== REPEATING A SCAN WITH CRON
+Een scan herhalen met cron
+
+Op Linux, BSD en macOS kan cron een scan herhalen terwijl het venster dicht is.
+De lijst met regels heet de crontab. Dit programma en zijn pakketten veranderen
+de crontab nooit. Alleen jij voegt daar regels toe of haalt ze weg:
+
+  1  Kies op de pagina "Profielen en planning" naast de planning "Opdrachtregel"
+     en kopieer de regel voor cron.
+  2  Open een terminal en typ "crontab -e". Doe dit met je eigen account en
+     zonder sudo, want een ander account heeft andere profielen en een andere
+     Historie.
+  3  Plak de regel onder de andere, sla op en sluit de editor.
+  4  Pauzeer de planning in het venster, anders loopt ze dubbel.
+
+Om te stoppen typ je weer "crontab -e" en haal je de regel weg. Dit laat zien
+welke regels er zijn:
+
+  crontab -l | grep harms-network-scanner
+
+Een regel voor deze computer bevat de plaats van het programma. De pakketten
+voor Linux zetten het in /usr/bin. Stond het eerst ergens anders, zoals in
+/usr/local/bin, kopieer de regel dan opnieuw of verander de plaats erin. Anders
+loopt de scan niet meer, en het venster zegt dat niet.
+
+
 === EXPORTING A SCAN
 Een scan exporteren
 

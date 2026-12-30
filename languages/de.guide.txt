@@ -727,10 +727,10 @@ so spätere Änderungen am Profil. Dieselbe Schaltfläche neben einem Zeitplan
 zeigt, wie Sie den Scan bei geschlossenem Fenster wiederholen:
 
   - Unter Windows: Öffnen Sie PowerShell, fügen Sie die Zeile ein und drücken
-    Sie die Eingabetaste. Das legt eine Aufgabe an, die „Harms Network Scanner
-    “und dahinter wie das Profil heißt. Während des Scans ist ein schwarzes
-    Fenster zu sehen. Zum Beenden öffnen Sie die Aufgabenplanung von Windows und
-    löschen die Aufgabe.
+    Sie die Eingabetaste. Das legt eine Aufgabe an, die „Harms Network
+    Scanner“ und dahinter wie das Profil heißt. Während des Scans ist ein
+    schwarzes Fenster zu sehen. Zum Beenden öffnen Sie die Aufgabenplanung von
+    Windows und löschen die Aufgabe.
   - Sonst: Geben Sie „crontab -e“ in einem Terminal ein und fügen Sie die Zeile
     hinzu.
   - Auf einem anderen Computer: In der letzten Zeile sind alle Einstellungen
@@ -741,6 +741,34 @@ zeigt, wie Sie den Scan bei geschlossenem Fenster wiederholen:
 Halten Sie den Zeitplan im Fenster an, sobald etwas anderes ihn wiederholt,
 sonst läuft er doppelt. Wenn Sie das Programm verschieben oder das Profil
 umbenennen, kopieren Sie die Zeile neu.
+
+
+=== REPEATING A SCAN WITH CRON
+Einen Scan mit cron wiederholen
+
+Unter Linux, BSD und macOS kann cron einen Scan bei geschlossenem Fenster
+wiederholen. Seine Liste von Zeilen heißt crontab. Dieses Programm und seine
+Pakete ändern die crontab nie. Nur Sie fügen dort Zeilen hinzu oder entfernen
+sie:
+
+  1  Wählen Sie auf der Seite „Profile und Zeitpläne“ neben dem Zeitplan
+     „Befehlszeile“ und kopieren Sie die Zeile für cron.
+  2  Öffnen Sie ein Terminal und geben Sie „crontab -e“ ein. Tun Sie das mit
+     Ihrem eigenen Konto und ohne sudo, denn ein anderes Konto hat andere
+     Profile und einen anderen Verlauf.
+  3  Fügen Sie die Zeile unter den anderen ein, speichern Sie und schließen Sie
+     den Editor.
+  4  Halten Sie den Zeitplan im Fenster an, sonst läuft er doppelt.
+
+Zum Beenden geben Sie wieder „crontab -e“ ein und entfernen die Zeile. Das hier
+zeigt die vorhandenen Zeilen:
+
+  crontab -l | grep harms-network-scanner
+
+Eine Zeile für diesen Computer enthält den Ort des Programms. Die Pakete für
+Linux legen es in /usr/bin ab. War es vorher woanders, zum Beispiel in
+/usr/local/bin, kopieren Sie die Zeile neu oder ändern Sie den Ort darin. Sonst
+läuft der Scan nicht mehr, und das Fenster sagt es Ihnen nicht.
 
 
 === EXPORTING A SCAN

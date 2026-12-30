@@ -826,6 +826,31 @@ twice. If you move the program or give the profile another name, copy the line
 again.
 
 
+REPEATING A SCAN WITH CRON
+
+On Linux, BSD and macOS, cron can repeat a scan while the window is closed. Its
+list of lines is called the crontab. This program and its packages never change
+the crontab. Only you add or remove lines there:
+
+  1  On the page "Profiles and schedules", choose "Command line" beside the
+     schedule and copy the line for cron.
+  2  Open a terminal and type "crontab -e". Do this with your own account and
+     without sudo, because another account has other profiles and another
+     History.
+  3  Paste the line below the others, save, and close the editor.
+  4  Pause the schedule in the window, or it runs twice.
+
+To stop it, type "crontab -e" again and remove the line. This shows the lines
+that you have:
+
+  crontab -l | grep harms-network-scanner
+
+A line for this computer contains the place of the program. The packages for
+Linux put it in /usr/bin. If it was somewhere else before, such as in
+/usr/local/bin, copy the line again or change the place in it. Otherwise the
+scan no longer runs, and the window does not tell you.
+
+
 EXPORTING A SCAN
 
 Open a scan in History and choose "Export as…". The file goes to your Downloads

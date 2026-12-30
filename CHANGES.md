@@ -6,6 +6,7 @@ The newest version is at the top. Downloads are under
 ## 0.11.105, not released yet
 
 - The command lines for another computer find the program in /usr/bin and in /usr/local/bin.
+- The guide explains how to repeat a scan with cron. The program never changes your crontab itself.
 
 ## 0.11.104, not released yet
 

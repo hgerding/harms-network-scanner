@@ -731,6 +731,33 @@ sinon elle s'exécute deux fois. Si vous déplacez le programme ou renommez le
 profil, copiez la ligne à nouveau.
 
 
+=== REPEATING A SCAN WITH CRON
+Répéter un scan avec cron
+
+Sous Linux, BSD et macOS, cron peut répéter un scan quand la fenêtre est fermée.
+Sa liste de lignes s'appelle la crontab. Ce programme et ses paquets ne
+modifient jamais la crontab. Vous seul y ajoutez ou supprimez des lignes :
+
+  1  Sur la page « Profils et planning », choisissez « Ligne de commande » à
+     côté de la planification et copiez la ligne pour cron.
+  2  Ouvrez un terminal et tapez « crontab -e ». Faites-le avec votre propre
+     compte et sans sudo, car un autre compte a d'autres profils et un autre
+     historique.
+  3  Collez la ligne sous les autres, enregistrez et fermez l'éditeur.
+  4  Mettez la planification en pause dans la fenêtre, sinon elle s'exécute deux
+     fois.
+
+Pour l'arrêter, tapez à nouveau « crontab -e » et supprimez la ligne. Ceci
+affiche les lignes présentes :
+
+  crontab -l | grep harms-network-scanner
+
+Une ligne pour cet ordinateur contient l'emplacement du programme. Les paquets
+pour Linux le mettent dans /usr/bin. S'il était ailleurs auparavant, par exemple
+dans /usr/local/bin, copiez la ligne à nouveau ou changez-y l'emplacement. Sinon
+le scan ne s'exécute plus, et la fenêtre ne vous le dit pas.
+
+
 === EXPORTING A SCAN
 Exporter un scan
 
