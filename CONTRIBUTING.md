@@ -1,6 +1,7 @@
 # Helping with Harm's Network Scanner
 
 Thank you for wanting to help. You do not have to be a programmer: a clear report or a better word is worth a lot.
+Please be kind to each other; the [code of conduct](CODE_OF_CONDUCT.md) says what that means here.
 
 **Everybody can read what you post here.** Leave out your own network, also in pictures: names of devices and people,
 public IP addresses, MAC addresses, passwords and exported scans. Write 192.168.1.20 in place of a real address.
