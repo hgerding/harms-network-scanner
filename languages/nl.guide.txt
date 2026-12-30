@@ -372,7 +372,8 @@ Een firewall
     ook je computer een tijdje als ze een scan merken.
   - Beveiligingssoftware op je eigen computer kan de scan ook tegenhouden.
   - macOS vraagt of het programma apparaten in je lokale netwerk mag vinden.
-    Zonder die toestemming blijft elk apparaat daar stil.
+    Zonder die toestemming blijft elk apparaat daar stil. Zie "Een Mac vindt
+    niets".
 
 De instellingen van dit programma
   - Het adres staat in "Overslaan". Je gateway, dus je router of firewall, staat
@@ -392,6 +393,23 @@ adressen scannen" aan, en zoek je het apparaat in de lijst van je router.
 Antwoorden andere apparaten wel en dit niet, dan ligt het waarschijnlijk aan het
 apparaat of zijn adres. Antwoordt er niets, kijk dan eerst naar het netwerk en
 de adapter.
+
+
+=== A MAC FINDS NOTHING
+Een Mac vindt niets
+
+Sinds versie 15 vraagt macOS bij de eerste scan of het programma apparaten in je
+lokale netwerk mag vinden. Zonder die toestemming lijkt elk apparaat te
+ontbreken. Zo sta je het toe:
+
+  1  Open het Apple-menu, "Systeeminstellingen", en klik in de zijbalk op
+     "Privacy en beveiliging". Misschien moet je naar beneden scrollen.
+  2  Klik op "Lokaal netwerk".
+  3  Zet "Harm's Network Scanner" aan.
+  4  Sluit het programma af, open het weer en start de scan opnieuw.
+
+Staat het programma niet in die lijst, start dan eerst een scan en sta het toe
+als de Mac erom vraagt.
 
 
 === THE SCAN PAGE

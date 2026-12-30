@@ -380,7 +380,8 @@ Eine Firewall
     auch Ihren Computer eine Weile, wenn sie einen Scan bemerken.
   - Auch Sicherheitssoftware auf Ihrem Computer kann den Scan verhindern.
   - macOS fragt, ob das Programm Geräte im lokalen Netzwerk finden darf. Ohne
-    diese Erlaubnis bleibt dort jedes Gerät still.
+    diese Erlaubnis bleibt dort jedes Gerät still. Siehe „Ein Mac findet nichts
+    “.
 
 Die Einstellungen dieses Programms
   - Die Adresse steht unter „Auslassen“. Ihr Gateway, also Ihr Router oder Ihre
@@ -398,6 +399,25 @@ Um herauszufinden, was es ist, scannen Sie nur diese Adresse, mit „Auch stille
 Adressen scannen“ an, und suchen Sie das Gerät in der Liste Ihres Routers.
 Antworten andere Geräte und dieses nicht, liegt es wahrscheinlich am Gerät oder
 seiner Adresse. Antwortet nichts, prüfen Sie zuerst Netzwerk und Adapter.
+
+
+=== A MAC FINDS NOTHING
+Ein Mac findet nichts
+
+Seit Version 15 fragt macOS beim ersten Scan, ob das Programm Geräte im lokalen
+Netzwerk finden darf. Ohne diese Erlaubnis scheinen alle Geräte zu fehlen. So
+erlauben Sie es:
+
+  1  Öffnen Sie das Apple-Menü, „Systemeinstellungen“, und klicken Sie in der
+     Seitenleiste auf „Datenschutz & Sicherheit“. Vielleicht müssen Sie nach
+     unten scrollen.
+  2  Klicken Sie auf „Lokales Netzwerk“.
+  3  Schalten Sie „Harm's Network Scanner“ ein.
+  4  Beenden Sie das Programm, öffnen Sie es wieder und starten Sie den Scan
+     neu.
+
+Steht das Programm nicht in dieser Liste, starten Sie zuerst einen Scan und
+erlauben Sie es, wenn der Mac fragt.
 
 
 === THE SCAN PAGE

@@ -366,7 +366,7 @@ A firewall
     computer for a while once they notice a scan.
   - Security software on your own computer can stop the scan too.
   - macOS asks if the program may find devices on your local network. Without
-    that permission every device there stays silent.
+    that permission every device there stays silent. See "A Mac finds nothing".
 
 The settings of this program
   - The address is in "Leave out". Your gateway, which is your router or
@@ -384,6 +384,23 @@ To find out which it is, scan only that address with "Port-scan silent addresses
 too" on, and look for the device in the list of your router. If other devices
 answer and this one does not, the cause is most likely the device or its
 address. If nothing answers, look at the network and the adapter first.
+
+
+=== A MAC FINDS NOTHING
+A MAC FINDS NOTHING
+
+Since version 15, macOS asks at the first scan if the program may find devices
+on your local network. Without that permission every device seems to be missing.
+To allow it:
+
+  1  Choose the Apple menu, "System Settings", and click "Privacy & Security" in
+     the sidebar. You may need to scroll down.
+  2  Click "Local Network".
+  3  Turn on "Harm's Network Scanner".
+  4  Quit the program, open it again and start the scan again.
+
+If the program is not in that list, start a scan first, and choose "Allow" when
+the Mac asks.
 
 
 === THE SCAN PAGE
