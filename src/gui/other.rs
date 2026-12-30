@@ -104,7 +104,7 @@ fn CommandLines(profile: String, every: Option<u32>, onclose: EventHandler) -> E
                 }
                 Line { title, line: here }
                 Line { title: other, line: there }
-                p { class: "muted", {t("The other computer needs the program in /usr/local/bin. It does not need the profile, because everything is written out.")} }
+                p { class: "muted", {t("The other computer needs the program in /usr/bin or /usr/local/bin. It does not need the profile, because everything is written out.")} }
                 div { class: "row",
                     button {
                         class: "push primary",

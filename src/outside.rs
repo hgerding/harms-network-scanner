@@ -10,8 +10,10 @@ use harms_network_scanner_core::config::Config;
 use harms_network_scanner_core::target::TargetSpec;
 use harms_network_scanner_core::types::ScanSettings;
 
-/// Where the program is on another computer. cron needs the full path.
-const PROGRAM: &str = "/usr/local/bin/harms-network-scanner";
+/// The program on another computer. Packages put it in /usr/bin, people and BSD in /usr/local/bin.
+const PROGRAM: &str = "harms-network-scanner";
+/// cron looks in /usr/bin by itself, but not in the other one.
+const FIND: &str = "PATH=$PATH:/usr/local/bin ";
 
 /// The words after the program that scan the profile. `None` if a terminal here could misread them.
 fn words(folder: Option<&str>, profile: &str, quiet: bool) -> Option<Vec<String>> {
@@ -79,7 +81,8 @@ pub fn elsewhere(config: &Config, settings: &ScanSettings, quiet: bool) -> Optio
         words.push("--quiet".into());
     }
     words.extend(options(config, settings)?);
-    Some(shell(PROGRAM, &readable(words, false)?))
+    let command = shell(PROGRAM, &readable(words, false)?);
+    Some(if quiet { format!("{FIND}{command}") } else { command })
 }
 
 /// The targets and every setting, also the usual ones, so that all of them can be seen and changed.
@@ -231,11 +234,12 @@ mod tests {
         };
         let command = elsewhere(&config, &settings, true).unwrap();
         assert_eq!(
-            command.strip_prefix(PROGRAM).unwrap(),
-            " scan --quiet 192.168.1.0/24,192.168.2.7 --include-gateway --ports=22,8443 --udp=none --technique=connect \
+            command.strip_prefix(FIND).unwrap(),
+            "harms-network-scanner scan --quiet 192.168.1.0/24,192.168.2.7 --include-gateway --ports=22,8443 --udp=none --technique=connect \
              --discovery=auto --concurrency=256 --timeout=1000 --retries=1 --rate=0 --scan-unknown --no-banners \
              '--site=Joe'\\''s 50% shop'"
         );
+        assert!(elsewhere(&config, &settings, false).unwrap().starts_with("harms-network-scanner scan 192."));
         let here = full_command(Path::new("s"), None, &config, &settings).unwrap();
         assert!(here.contains("Ethernet 3") && here.contains("22,8443") && !here.contains("--quiet"), "{here}");
         let words = options(&config, &settings).unwrap();
@@ -245,7 +249,10 @@ mod tests {
         assert_eq!(options(&config, &ScanSettings { targets: "-x".into(), ..settings.clone() }), None);
         assert_eq!(readable(vec!["--site=a\"b".into()], true), None);
         let line = cron(&command, 360).unwrap();
-        assert!(line.starts_with("0 */6 * * * /usr/") && line.contains("50\\% shop"), "{line}");
+        assert!(
+            line.starts_with("0 */6 * * * PATH=$PATH:/usr/local/bin harms-") && line.contains("50\\% shop"),
+            "{line}"
+        );
         assert_eq!(cron("x", 30).unwrap(), "*/30 * * * * x");
         assert!(cron("x", 45).is_err() && cron("x", 5 * 60).is_err());
     }

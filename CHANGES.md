@@ -3,6 +3,10 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
+## 0.11.105, not released yet
+
+- The command lines for another computer find the program in /usr/bin and in /usr/local/bin.
+
 ## 0.11.104, not released yet
 
 - The guide has a topic "A Mac finds nothing", in all five languages, and so do the [questions and answers](FAQ.md).
