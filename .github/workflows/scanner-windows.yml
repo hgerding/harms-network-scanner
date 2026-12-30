@@ -3,7 +3,7 @@ name: Scanner on Windows
 # Not for the other two projects in this repository.
 on:
   push:
-    paths: ["**", "!harms-network-scanner-learn/**", "!harms-network-scanner-windows-gui-only/**", "!.github/**", ".github/workflows/scanner-windows.yml"]
+    paths: ["**", "!harms-network-scanner-windows-gui-only/**", "!.github/**", ".github/workflows/scanner-windows.yml"]
   workflow_dispatch:
 
 permissions:

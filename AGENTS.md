@@ -2,8 +2,7 @@
 
 For everybody who changes this program, and for the AI tools that they use.
 
-These rules are for the scanner in this folder. `harms-network-scanner-windows-gui-only/` has its own, and
-nobody but its owner writes code in `harms-network-scanner-learn/`.
+These rules are for the scanner in this folder. `harms-network-scanner-windows-gui-only/` has its own.
 
 - Names: the package is `harms-network-scanner`, its library is
   `harms-network-scanner-core`.

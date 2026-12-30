@@ -36,7 +36,6 @@ Good to know:
 
 - Please ask before you add a crate. Fewer of them means less to check.
 - `harms-network-scanner-windows-gui-only` has [its own rules](harms-network-scanner-windows-gui-only/AGENTS.md).
-- `harms-network-scanner-learn` is for learning Rust, and only its owner writes code there.
 - One person looks after this, so an answer can take a while, and not every change can be taken in.
 
 ## License

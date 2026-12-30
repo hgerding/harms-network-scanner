@@ -336,8 +336,6 @@ when asked.
 
 - [harms-network-scanner-windows-gui-only](harms-network-scanner-windows-gui-only/README.md) is a smaller
   scanner for Windows with almost no libraries. Its window uses the controls of Windows itself.
-- [harms-network-scanner-learn](harms-network-scanner-learn/README.md) is a project for learning Rust.
-  It shares no code with the scanners.
 
 ## Layout
 
