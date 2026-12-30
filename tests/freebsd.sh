@@ -4,7 +4,10 @@
 set -eu
 tests=$1
 uname -r
-sha256sum -c harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz.sha256
+# As the release does it, where one file has the checksums of all systems.
+{ cat harms-network-scanner-*.sha256; echo "0000  another-system.zip"; } > checksums.txt
+grep freebsd checksums.txt > check.txt
+sha256sum -c check.txt
 tar xzf harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz
 program=$PWD/harms-network-scanner-freebsd/harms-network-scanner
 ldd "$program"

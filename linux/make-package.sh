@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 name=harms-network-scanner
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 target=${CARGO_TARGET_DIR:-target}
 folder="$target/$name-linux"
 
@@ -39,10 +40,11 @@ if [ -n "${OPENSSL_STATIC:-}" ]; then
     echo "Add the license of OpenSSL to $folder before you share it." >&2
 fi
 cp LICENSE README.md GUIDE.md logo/logo.svg "$folder/"
-tar czf "$folder-$(uname -m).tar.gz" -C "$target" "$name-linux"
 # The checksum, by which people can see that they got this very file. README.md says how.
 cd "$target"
-package="$name-linux-$(uname -m).tar.gz"
+# Named so that lists show it beside the package with the command line only.
+package="$name-$version-linux-window-$(uname -m).tar.gz"
+tar czf "$package" "$name-linux"
 sha256sum "$package" > "$package.sha256"
 echo "$target/$package"
 echo "$target/$package.sha256"

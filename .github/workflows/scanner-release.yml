@@ -41,4 +41,11 @@ jobs:
           sha256sum -c *.sha256
           for there in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do rm -fv -- "$there"; done
           if [ -z "$(ls)" ]; then echo "Everything is there already."; exit 0; fi
+          # One file with all checksums, because a release shows only its first ten files right away.
+          all="harms-network-scanner-${TAG#v}-checksums.txt"
+          if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qxF "$all"; then
+            cat *.sha256 | tr -d '\r' > "$all"
+            sha256sum -c "$all"
+            rm *.sha256
+          fi
           gh release upload "$TAG" *

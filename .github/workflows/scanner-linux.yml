@@ -82,6 +82,5 @@ jobs:
         with:
           name: harms-network-scanner-linux
           path: |
-            target/harms-network-scanner-linux-*.tar.gz*
-            target/harms-network-scanner-*-command-line-*.tar.gz*
+            target/harms-network-scanner-*-linux-*.tar.gz*
           retention-days: 30

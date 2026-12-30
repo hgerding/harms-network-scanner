@@ -28,20 +28,24 @@ Turn these off again when you are done.
 ```
 cd /root
 fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz
-fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz.sha256
-sha256sum -c harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz.sha256
+fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-checksums.txt
+grep freebsd harms-network-scanner-@VERSION@-checksums.txt > check.txt
+sha256sum -c check.txt
 tar xzf harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz
 cd harms-network-scanner-freebsd
 ./harms-network-scanner --version
 ```
 
+Version 0.11.102 has no file with all checksums. Fetch the file with the name of the package and `.sha256` behind it, and
+use that one after `sha256sum -c`.
+
 The line with `sha256sum` has to end in OK. If it does not, delete the file and do not run it.
 
 If the firewall may not go to the internet, download both files on your computer and copy them over from there. Then go on
-with the line that starts with `sha256sum`:
+with the line that starts with `grep`:
 
 ```
-scp harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz* root@192.168.1.1:/root/
+scp harms-network-scanner-@VERSION@-* root@192.168.1.1:/root/
 ```
 
 If it says "Permission denied" when you start it: `chmod +x harms-network-scanner`.
@@ -88,7 +92,7 @@ To update the scanner, do step 2 again with the newer version. Your scans and se
 ## Remove it
 
 ```
-rm -r /root/harms-network-scanner-freebsd /root/harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz*
+rm -r /root/harms-network-scanner-freebsd /root/harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz /root/harms-network-scanner-*-checksums.txt /root/check.txt
 rm -r /root/.config/harms-network-scanner /root/.local/share/harms-network-scanner
 ```
 
