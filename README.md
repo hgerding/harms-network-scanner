@@ -58,6 +58,7 @@ account, so macOS refuses it once:
 2. Open System Settings, "Privacy & Security", and scroll down. Press "Open Anyway", and once more in the message
    that follows. After that it opens like every other app.
 3. When you start the first scan, allow it to find devices on your local network. Without that it finds nothing.
+   [How to allow it later](FAQ.md#why-does-it-find-nothing-on-my-mac)
 
 ## The official source
 
