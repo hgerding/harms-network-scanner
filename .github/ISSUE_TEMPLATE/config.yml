@@ -3,3 +3,6 @@ contact_links:
   - name: Questions and answers
     url: https://github.com/hgerding/harms-network-scanner/blob/main/FAQ.md
     about: Why a device does not show up, what the warnings mean, and more
+  - name: Security problem
+    url: https://github.com/hgerding/harms-network-scanner/blob/main/SECURITY.md
+    about: Please do not post it here. This page shows how to report it privately
