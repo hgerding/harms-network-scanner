@@ -19,6 +19,7 @@ use dioxus::prelude::*;
 use harms_network_scanner_core::check::Report;
 use harms_network_scanner_core::config::{Config, Paths};
 use harms_network_scanner_core::makers::Makers;
+use harms_network_scanner_core::plan::{self, Gateway};
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{AUTHOR, COMPANY, COMPANY_SITE, DISPLAY_NAME, NOTICE, ScanSettings, VERSION, net};
@@ -57,6 +58,9 @@ struct App {
     loaded: Signal<u64>,
     /// Goes up when only "Leave out" is replaced, for the same reason.
     refilled: Signal<u64>,
+    /// Whether the program emptied "Leave out" because the gateway is none of the targets. Nothing until that
+    /// was looked at for the setup in the form.
+    taken_out: Signal<Option<bool>>,
     /// Goes up when only the targets are replaced.
     retargeted: Signal<u64>,
     /// The targets that the program filled in last, to tell them from typed ones.
@@ -100,6 +104,7 @@ impl App {
     fn load(mut self, profile: &str, settings: ScanSettings) {
         self.profile.set(profile.to_string());
         self.form.set(settings);
+        self.taken_out.set(None);
         self.before.set(None);
         self.outcome.set(None);
         self.loaded += 1;
@@ -131,6 +136,29 @@ impl App {
             }
         });
         self.refilled += 1;
+    }
+
+    /// Takes the gateway out of "Leave out" when it is none of the targets, and puts it back when it is.
+    fn follow_targets(mut self) {
+        let form = self.form.peek().clone();
+        let gateway = net::gateway_to_leave_out(&self.adapters.peek(), &form.interface);
+        if gateway.is_empty() {
+            return;
+        }
+        // A setup from before may have been emptied for the same reason.
+        let taken_out = self.taken_out.peek().unwrap_or_else(|| {
+            !self.config.peek().include_gateway && plan::contains(&form.targets, &gateway) == Some(false)
+        });
+        let next = plan::gateway_after(&form.targets, &form.exclude, &gateway, taken_out);
+        self.taken_out.set(Some(match next {
+            Gateway::TakeOut => true,
+            Gateway::PutBack => false,
+            Gateway::Stay => taken_out,
+        }));
+        if next != Gateway::Stay {
+            self.form.write().exclude = if next == Gateway::PutBack { gateway } else { String::new() };
+            self.refilled += 1;
+        }
     }
 
     /// The person chose an adapter, so its network takes the place of whatever the targets were, and
@@ -212,7 +240,9 @@ impl App {
         } else if !include && now.is_empty() {
             self.form.write().exclude = gateway;
         }
+        self.taken_out.set(Some(false));
         self.refilled += 1;
+        self.follow_targets();
     }
 
     fn find_adapters(mut self) {
@@ -301,6 +331,7 @@ fn Root() -> Element {
         loaded: use_signal(|| 0),
         topic: use_signal(|| 0),
         refilled: use_signal(|| 0),
+        taken_out: use_signal(|| None),
         retargeted: use_signal(|| 0),
         filled_in: use_signal(String::new),
         before: use_signal(|| None),
@@ -329,6 +360,15 @@ fn Root() -> Element {
             app.read_languages();
         }
         document::eval(&format!("document.documentElement.lang = '{}'", WORDS.peek().tag()));
+    });
+    // Not while something is typed under "Leave out" itself.
+    let aimed = use_memo(move || {
+        let form = app.form.read();
+        (form.targets.clone(), form.interface.clone(), (app.loaded)(), app.adapters.read().len())
+    });
+    use_effect(move || {
+        aimed.read();
+        app.follow_targets();
     });
     // Remembers the setup for the next time, after a pause in the typing.
     let config_path = services.paths.config.clone();

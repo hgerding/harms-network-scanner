@@ -554,7 +554,9 @@ here: the router or firewall that connects your network. Some firewalls block a
 computer that scans them, and then it loses the internet or the whole network.
 To scan the gateway too, empty the field. It stays empty in that setup, and the
 profile keeps it that way. It is the gateway of the adapter under "Send from",
-and follows when you choose another one. The gateway of a network behind another
+and follows when you choose another one. When none of your targets is the
+gateway, it goes out of the field, and it comes back when one of them is. What
+you typed there yourself stays. The gateway of a network behind another
 router is not known; type it yourself. A comparison does not call an address
 that was left out missing.
 

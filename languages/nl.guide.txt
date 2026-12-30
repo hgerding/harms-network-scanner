@@ -426,7 +426,9 @@ daar je gateway: de router of firewall die je netwerk verbindt. Sommige
 firewalls blokkeren een computer die ze scant, en dan valt het internet of het
 hele netwerk weg. Wil je de gateway ook scannen, maak het veld dan leeg. Het
 blijft dan leeg, ook in het profiel. Het is de gateway van de adapter onder
-"Verzenden via adapter", en verandert mee. De gateway van een netwerk achter een
+"Verzenden via adapter", en verandert mee. Is geen van je doelen de gateway, dan
+verdwijnt hij uit het veld, en hij komt terug zodra een van je doelen het wel
+is. Wat je er zelf typte, blijft staan. De gateway van een netwerk achter een
 andere router is niet bekend; typ die zelf. Een vergelijking noemt een
 overgeslagen adres niet verdwenen.
 

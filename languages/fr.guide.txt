@@ -433,7 +433,9 @@ passerelle : le routeur ou pare-feu qui relie votre réseau. Certains pare-feu
 bloquent un ordinateur qui les scanne, et il perd alors internet ou tout le
 réseau. Pour scanner aussi la passerelle, videz la case. Elle reste alors vide,
 aussi dans le profil. C'est la passerelle de l'adaptateur choisi sous
-« Adaptateur d'envoi », et elle change avec lui. La passerelle d'un réseau
+« Adaptateur d'envoi », et elle change avec lui. Si aucune de vos cibles n'est
+la passerelle, elle disparaît de la case, et elle revient quand l'une d'elles
+l'est. Ce que vous y avez tapé vous-même reste. La passerelle d'un réseau
 derrière un autre routeur n'est pas connue ; tapez-la vous-même. Une comparaison
 ne dit pas qu'une adresse exclue a disparu.
 

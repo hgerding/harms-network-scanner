@@ -361,9 +361,11 @@ fn LeaveOut() -> Element {
     let gateway = net::gateway_to_leave_out(&app.adapters.read(), &form.read().interface);
     let now = form.read().exclude.trim().to_string();
     // There can be several, with commas between.
-    let listed = gateway.split(", ").all(|one| one.is_empty() || now.split([',', ' ']).any(|word| word == one));
+    let useless = plan::contains(&form.read().targets, &gateway) == Some(false);
+    let listed =
+        useless || gateway.split(", ").all(|one| one.is_empty() || now.split([',', ' ']).any(|word| word == one));
     // Where the gateway is filled in by itself, an empty field is meant to be empty.
-    let offered = !gateway.is_empty() && app.config.read().include_gateway && !emptied();
+    let offered = !gateway.is_empty() && !useless && app.config.read().include_gateway && !emptied();
     let hint = if offered { t(format!("{gateway} (press Tab)")) } else { t("nothing") };
     let fill = use_callback(move |()| {
         let gateway = net::gateway_to_leave_out(&app.adapters.peek(), &form.peek().interface);
@@ -395,6 +397,7 @@ fn LeaveOut() -> Element {
                     spellcheck: "false",
                     oninput: move |e| {
                         emptied.set(e.value().trim().is_empty());
+                        app.taken_out.clone().set(Some(false));
                         form.write().exclude = e.value();
                     },
                     onkeydown: move |e| {

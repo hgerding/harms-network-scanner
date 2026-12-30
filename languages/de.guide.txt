@@ -431,9 +431,11 @@ dort Ihr Gateway: der Router oder die Firewall, die Ihr Netzwerk verbindet.
 Manche Firewalls sperren einen Computer, der sie scannt; er verliert dann das
 Internet oder das ganze Netzwerk. Um das Gateway auch zu scannen, leeren Sie das
 Feld. Es bleibt dann leer, auch im Profil. Es ist das Gateway des Adapters unter
-„Senden über Adapter“ und wechselt mit ihm. Das Gateway eines Netzwerks hinter
-einem anderen Router ist nicht bekannt; tippen Sie es selbst ein. Ein Vergleich
-nennt eine ausgelassene Adresse nicht verschwunden.
+„Senden über Adapter“ und wechselt mit ihm. Ist keines Ihrer Ziele das Gateway,
+verschwindet es aus dem Feld, und es kommt zurück, sobald eines es ist. Was Sie
+dort selbst eingetippt haben, bleibt. Das Gateway eines Netzwerks hinter einem
+anderen Router ist nicht bekannt; tippen Sie es selbst ein. Ein Vergleich nennt
+eine ausgelassene Adresse nicht verschwunden.
 
 Auch auf der Befehlszeile wird das Gateway ausgelassen, außer Sie scannen ein
 Profil. Ein Hinweis sagt es. --include-gateway scannt es, ebenso wenn Sie nur

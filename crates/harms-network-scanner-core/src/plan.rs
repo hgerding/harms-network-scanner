@@ -224,6 +224,33 @@ pub fn gateway_among(targets: &str, adapter: &str, interfaces: &[Interface]) -> 
     if meant || !inside(&spec.addresses()) { String::new() } else { gateway }
 }
 
+/// Whether the targets contain one of these addresses. Nothing while that is not known: for names, and for
+/// text that is not finished.
+pub fn contains(targets: &str, addresses: &str) -> Option<bool> {
+    let set = targets.parse::<TargetSpec>().ok()?.addresses();
+    let some = addresses.parse::<TargetSpec>().ok()?.addresses();
+    (set.count() > 0 && some.count() > 0).then(|| set.without(&some).count() < set.count())
+}
+
+/// What to do with "Leave out" after other targets were chosen or typed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Gateway {
+    /// It is there and none of the targets, so it only confuses.
+    TakeOut,
+    /// It was taken out, and is one of the targets again.
+    PutBack,
+    Stay,
+}
+
+/// `taken_out` is whether the program emptied the field. What the person emptied stays empty.
+pub fn gateway_after(targets: &str, leave_out: &str, gateway: &str, taken_out: bool) -> Gateway {
+    match contains(targets, gateway) {
+        Some(false) if leave_out.trim() == gateway => Gateway::TakeOut,
+        Some(true) if leave_out.trim().is_empty() && taken_out => Gateway::PutBack,
+        _ => Gateway::Stay,
+    }
+}
+
 /// The addresses that ARP cannot reach through the adapters this scan may use.
 fn beyond_arp(set: &TargetSet, route: &Route, interfaces: &[Interface]) -> TargetSet {
     let usable = interfaces
@@ -429,6 +456,29 @@ mod tests {
         for targets in ["10.0.0.1", "10.0.0.0/24, 10.0.0.1", "10.0.0.2-9", "10.7.0.0/24", "printer"] {
             assert_eq!(gateway_among(targets, "", &list), "", "{targets}");
         }
+    }
+
+    #[test]
+    fn a_gateway_in_leave_out_follows_the_targets() {
+        let gateway = "10.0.0.1";
+        assert_eq!(gateway_after("10.7.0.0/24", gateway, gateway, false), Gateway::TakeOut);
+        assert_eq!(gateway_after("10.0.0.2-9", " 10.0.0.1 ", gateway, false), Gateway::TakeOut);
+        assert_eq!(gateway_after("10.0.0.0/24", "", gateway, true), Gateway::PutBack);
+        // Several gateways count as soon as one of them is a target.
+        assert_eq!(gateway_after("10.0.0.0/24", "10.0.0.1, 10.9.0.1", "10.0.0.1, 10.9.0.1", false), Gateway::Stay);
+        for (targets, leave_out, taken_out) in [
+            // Emptied by the person, or something of their own.
+            ("10.0.0.0/24", "", false),
+            ("10.7.0.0/24", "10.0.0.1, 10.7.0.9", false),
+            ("10.7.0.0/24", "10.7.0.9", false),
+            // Nothing is known yet.
+            ("", gateway, false),
+            ("10.7.0.0/", gateway, false),
+            ("printer", gateway, false),
+        ] {
+            assert_eq!(gateway_after(targets, leave_out, gateway, taken_out), Gateway::Stay, "{targets} {leave_out}");
+        }
+        assert_eq!(gateway_after("10.7.0.0/24", "", "", false), Gateway::Stay);
     }
 
     #[test]
