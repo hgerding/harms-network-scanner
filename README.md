@@ -41,7 +41,7 @@ device may not show up.
 Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). If there is none for
 your system yet, [compile it](#compile-it-yourself). [CHANGES.md](CHANGES.md) lists what is new in each version.
 
-With an installer, for versions after 0.11.104:
+With an installer:
 
 | System | File | How |
 |---|---|---|
@@ -115,9 +115,6 @@ one, the file is damaged or was changed. In the folder with both files, with the
   line for Windows in the small file. Capital letters make no difference.
 - Linux: `sha256sum --ignore-missing -c harms-network-scanner-<version>-checksums.txt` answers OK.
 - Mac: `shasum -a 256 --ignore-missing -c harms-network-scanner-<version>-checksums.txt` answers OK.
-
-Version 0.11.102 has a file that ends in `.sha256` beside each package instead, and its Linux version with a window is
-`harms-network-scanner-linux-x86_64.tar.gz`.
 
 Take the checksum from the official page, not from the place where you got a copy.
 

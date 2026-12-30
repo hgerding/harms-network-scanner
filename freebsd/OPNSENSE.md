@@ -36,9 +36,6 @@ cd harms-network-scanner-freebsd
 ./harms-network-scanner --version
 ```
 
-Version 0.11.102 has no file with all checksums. Fetch the file with the name of the package and `.sha256` behind it, and
-use that one after `sha256sum -c`.
-
 The line with `sha256sum` has to end in OK. If it does not, delete the file and do not run it.
 
 If the firewall may not go to the internet, download both files on your computer and copy them over from there. Then go on
