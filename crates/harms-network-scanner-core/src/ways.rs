@@ -4,7 +4,7 @@
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 
-use crate::{Proto, services};
+use crate::{Proto, Result, invalid, services};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -51,18 +51,12 @@ const VNC: &[&str] = &[
 
 /// What the device said counts more than the number of the port.
 fn service(port: u16, banner: &str, known: bool) -> Service {
-    let banner = banner.to_ascii_lowercase();
-    if banner.starts_with("ssh-") {
-        return Service::Ssh;
-    }
-    if banner.starts_with("rfb ") {
-        return Service::Vnc;
-    }
-    if banner.starts_with("220") && banner.contains("ftp") {
-        return Service::Ftp;
-    }
-    if banner.starts_with("http/") && !services::speaks_https(port) {
-        return Service::Web;
+    match services::spoken(banner) {
+        Some("ssh") => return Service::Ssh,
+        Some("vnc") => return Service::Vnc,
+        Some("ftp") => return Service::Ftp,
+        Some("http") if !services::speaks_https(port) => return Service::Web,
+        _ => {}
     }
     match services::name(Proto::Tcp, port).unwrap_or_default() {
         "ssh" | "ssh-alt" => Service::Ssh,
@@ -83,6 +77,39 @@ fn service(port: u16, banner: &str, known: bool) -> Service {
 /// `banner` is what the port said in the scan, and `purpose` what it is usually for.
 pub fn way_to(ip: IpAddr, port: Option<u16>, banner: &str, purpose: Option<&str>) -> Way {
     Finder { system: OWN, installed: &installed, zone: &zone }.way_to(ip, port, banner, purpose)
+}
+
+/// The web address that the person wants for a port, for this device. `{address}` and `{port}` stand for those
+/// of the device. Only for the browser: any other kind of address could start a program, and settings can come
+/// from somebody else. Nothing that a device said gets in here.
+pub fn own_address(typed: &str, ip: IpAddr, port: u16) -> Result<String> {
+    const LONGEST: usize = 500;
+    let typed = typed.trim();
+    let lower = typed.to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://")) else {
+        return Err(invalid("an address of your own has to begin with http:// or https://"));
+    };
+    if typed.len() > LONGEST || typed.chars().any(|c| c.is_whitespace() || c.is_control() || "\"<>\\^`|".contains(c)) {
+        return Err(invalid("this address is too long, or has spaces or signs in it that do not belong there"));
+    }
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if host.is_empty() || host.starts_with(':') {
+        return Err(invalid("the name or the address of a device is missing after ://"));
+    }
+    if host.contains('@') {
+        return Err(invalid(
+            "a user name or password does not belong in this address, because everybody could read it",
+        ));
+    }
+    if typed.replace("{address}", "").replace("{port}", "").contains(['{', '}']) {
+        return Err(invalid("only {address} and {port} can stand in braces"));
+    }
+    Ok(typed.replace("{address}", &in_address(ip)).replace("{port}", &port.to_string()))
+}
+
+/// Whether such an address can lead anywhere for this device. Browsers cannot open fe80 addresses.
+pub fn fits(typed: &str, ip: IpAddr) -> bool {
+    !(typed.contains("{address}") && matches!(ip, IpAddr::V6(v6) if v6.is_unicast_link_local()))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -308,6 +335,41 @@ mod tests {
         }
         let unknown = way(EVERYTHING, "10.0.0.5", 4022, "");
         assert_eq!((unknown.main, unknown.maybe.as_deref()), (None, Some("http://10.0.0.5:4022/")));
+    }
+
+    #[test]
+    fn an_address_of_ones_own_only_leads_to_the_browser() {
+        let own = |typed: &str, ip: &str| own_address(typed, ip.parse().unwrap(), 8006);
+        for (typed, ip, wanted) in [
+            ("https://{address}:{port}/", "10.0.0.5", "https://10.0.0.5:8006/"),
+            (" http://{address}/admin?p={port} ", "10.0.0.5", "http://10.0.0.5/admin?p=8006"),
+            ("https://{address}:{port}", "2001:db8::5", "https://[2001:db8::5]:8006"),
+            ("HTTPS://wiki.example/{address}", "10.0.0.5", "HTTPS://wiki.example/10.0.0.5"),
+        ] {
+            assert_eq!(own(typed, ip).unwrap(), wanted);
+        }
+        for typed in [
+            "",
+            "{address}",
+            "https://",
+            "https:///x",
+            "http://:80",
+            "javascript:alert(1)",
+            "file:///c:/windows",
+            "ms-settings:x",
+            "\\\\server\\share",
+            "http://admin:secret@{address}/",
+            "http://{address}/ x",
+            "http://{address}/\"x",
+            "http://{name}/",
+            "http://{address/",
+            &format!("http://{{address}}/{}", "x".repeat(600)),
+        ] {
+            assert!(own(typed, "10.0.0.5").is_err(), "{typed}");
+        }
+        assert!(!fits("http://{address}/", "fe80::1".parse().unwrap()));
+        assert!(fits("http://wiki.example/", "fe80::1".parse().unwrap()));
+        assert!(fits("http://{address}/", "10.0.0.5".parse().unwrap()));
     }
 
     #[test]

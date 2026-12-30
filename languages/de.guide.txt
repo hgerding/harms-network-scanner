@@ -77,6 +77,13 @@ doppelt genannte Adresse wird einmal gescannt. --exclude lässt Adressen aus, un
 „describe“ (oder „scan --describe“) zeigt, was gescannt würde, und sendet
 nichts.
 
+Die erste und die letzte Adresse eines Netzwerks stehen für das Netzwerk selbst
+und für alle seine Geräte zusammen (Broadcast). Sie gehören nie einem Gerät,
+deshalb lässt das Programm sie in Ihren eigenen Netzwerken aus. Es richtet sich
+nach der wirklichen Größe des Netzwerks: Bei /24 sind es .0 und .255, bei
+anderen Größen können es andere sein. Die Größe eines Netzwerks hinter einem
+Router ist nicht bekannt, dort wird jede Adresse gescannt.
+
 
 === ARP, FOR DEVICES THAT HIDE
 ARP, für versteckte Geräte
@@ -462,6 +469,12 @@ Profil. Ein Hinweis sagt es. --include-gateway scannt es, ebenso wenn Sie nur
 seine Adresse nennen. Unter Einstellungen können Sie all das abschalten. Das
 Feld beginnt dann leer, und Tab trägt das Gateway ein.
 
+Wechselt Ihr Computer in ein anderes Netzwerk, während das Programm offen ist,
+bemerkt es das innerhalb einer Minute, meist in Sekunden. Das neue Gateway
+ersetzt dann das alte, das eingetragen war. Auch die Ziele wechseln, wenn sie
+das Netzwerk des Adapters waren, aber nicht in einem Profil, und „Vorige Ziele
+zurückholen“ macht es rückgängig.
+
 
 === GOING TO A DEVICE OR A PORT
 Zu einem Gerät oder Port gehen
@@ -491,6 +504,19 @@ Start öffnen, „Windows-Features aktivieren oder deaktivieren“ eingeben,
 „Telnet-Client“ ankreuzen und OK drücken. Telnet und FTP senden Passwörter
 ungeschützt, andere im Netzwerk könnten sie lesen. Nehmen Sie SSH, wo das Gerät
 es erlaubt.
+
+Sie können für einen Port auch eine eigene Webadresse wählen, etwa die Seite
+eines Programms, das Sie dort benutzen. Klicken Sie auf den Port und dann auf
+„Eigene Adresse…“, oder gehen Sie unter Einstellungen zu „Eigene Adressen für
+Ports“. {address} und {port} stehen für die des Geräts:
+
+  https://{address}:{port}/
+  https://{address}/admin
+
+Ihre Adresse steht dann im Feld zuerst, bei jedem Gerät, auf dem dieser Port
+offen ist. Der übliche Weg bleibt darunter, und Ports ohne eigene Adresse öffnen
+sich wie bisher. Nur Adressen, die mit http:// oder https:// beginnen,
+funktionieren, denn andere könnten ein Programm starten.
 
 
 === LANGUAGES
@@ -829,6 +855,17 @@ Vergleichen
 Nur Ports, die beide Scans wirklich geprüft haben, werden verglichen. Mehr Ports
 zu scannen erzeugt also keine falschen „neuen“ Ports. Unterschiede in den
 Einstellungen stehen zuerst.
+
+Viele Dienste senden beim Verbinden einen Text, etwa die Begrüßung eines
+FTP-Servers, und manche schreiben die Uhrzeit oder einen Zähler hinein. Ein
+anderer Text allein gilt deshalb nicht als Änderung; der Vergleich sagt nur, wie
+viele es waren. Kreuzen Sie „Auch geänderte Texte von Diensten zeigen“ an, um
+sie zu sehen, oder fügen Sie auf der Befehlszeile --texts hinzu. Auch eine neue
+Version eines Programms kann sich dort zeigen.
+
+Immer gezeigt werden Ports, die sich öffnen oder schließen, Geräte, die kommen
+oder gehen, und ein Port, auf dem eine andere Art von Dienst antwortet als
+vorher.
 
 
 === SPEED AND ACCURACY

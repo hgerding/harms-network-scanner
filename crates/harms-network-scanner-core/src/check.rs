@@ -78,6 +78,7 @@ impl Aside {
     }
 }
 
+const OWN_ADDRESSES: &str = "own_addresses";
 pub(crate) const PROFILES: &str = "profiles";
 pub(crate) const PORT_LISTS: &str = "port_lists";
 
@@ -408,6 +409,7 @@ const OWN: &[&str] = &[
     "language",
     "language_notes_closed",
     "only_open",
+    "text_changes",
     "hide_makers",
     "maker_addresses",
     "start_fresh",
@@ -417,6 +419,8 @@ const OWN: &[&str] = &[
     "ai_networks",
     "last_profile",
     "last",
+    "last_gateway",
+    OWN_ADDRESSES,
     PORT_LISTS,
     PROFILES,
 ];
@@ -447,6 +451,7 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
             "language" => text(value, &mut s.language),
             "language_notes_closed" => text(value, &mut s.language_notes_closed),
             "only_open" => yes_no(value, &mut s.only_open),
+            "text_changes" => yes_no(value, &mut s.text_changes),
             "hide_makers" => yes_no(value, &mut s.hide_makers),
             "maker_addresses" => meaning(value, &mut s.maker_addresses, "addresses that begin with https://", |text| {
                 makers::addresses(text).map(|_| ())
@@ -459,6 +464,19 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
                 connector::networks(text).map(|_| ())
             }),
             "last_profile" => text(value, &mut s.last_profile),
+            "last_gateway" => text(value, &mut s.last_gateway),
+            OWN_ADDRESSES => match value {
+                Raw::Table(items) => {
+                    for item in items {
+                        if let Err(reason) = read_address(&mut s, item) {
+                            let text = format!("the address for port \"{}\" is not used: {reason}", item.name);
+                            report.add(item.line, false, text);
+                        }
+                    }
+                    Ok(())
+                }
+                _ => Err("a group".into()),
+            },
             "last" => {
                 read_last(&mut s, entry, &inside(&["last"]), &mut report);
                 Ok(())
@@ -496,6 +514,15 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
     }
     report.problems.sort_by_key(|p| p.line);
     (s, report)
+}
+
+fn read_address(s: &mut Config, item: &Entry) -> Wanted {
+    let port = crate::config::checked_port(&item.name).map_err(|error| error.to_string())?.to_string();
+    if s.own_addresses.contains_key(&port) {
+        return Err("there are two of them, and the first one is used".into());
+    }
+    let Raw::Text(address) = &item.value else { return Err("it must be text in quotes".into()) };
+    s.set_own_address(&port, address).map_err(|error| error.to_string())
 }
 
 fn read_item(s: &mut Config, kind: &'static str, item: &Entry, broken: &[Broken], complete: bool, report: &mut Report) {

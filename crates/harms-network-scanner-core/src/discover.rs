@@ -129,7 +129,8 @@ impl Discoverer {
             };
             let (arp, reply) = tokio::join!(arp, quick);
             match &arp {
-                Ok(Ok(Some(mac))) => {
+                // This one stands for everybody.
+                Ok(Ok(Some(mac))) if *mac != [0xff; 6] => {
                     let mac = mac_text(*mac);
                     let (reason, latency) = match reply {
                         Some(reply) => (reply.reason, reply.latency),
@@ -443,7 +444,10 @@ fn windows_ping(ip: Ipv4Addr, source: Option<IpAddr>, timeout: Duration) -> Opti
         );
         let reply = (replies > 0).then(|| buffer.as_ptr().cast::<ICMP_ECHO_REPLY>().read());
         IcmpCloseHandle(handle);
-        reply.filter(|r| r.Status == 0).map(|r| Duration::from_millis(r.RoundTripTime as u64))
+        // To a broadcast address the first device that hears it answers, with its own address.
+        reply
+            .filter(|r| r.Status == 0 && r.Address == native(Some(ip.into())))
+            .map(|r| Duration::from_millis(r.RoundTripTime as u64))
     }
 }
 

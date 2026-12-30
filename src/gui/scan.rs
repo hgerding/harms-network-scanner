@@ -246,7 +246,8 @@ fn Targets() -> Element {
                 if !old.trim().is_empty() && old != *filled_in.peek() {
                     let now = form.peek();
                     let adapter = Some((now.interface.clone(), now.exclude.clone()));
-                    before.set(Some(Before { targets: old, adapter }));
+                    let gateway = app.gateway.peek().clone();
+                    before.set(Some(Before { targets: old, adapter, gateway }));
                 }
                 filled_in.set(form.peek().targets.clone());
                 emptied += 1;
@@ -305,7 +306,7 @@ fn Targets() -> Element {
                     oninput: move |e| form.write().targets = e.value(),
                 }
             }
-            if let Some(Before { targets, adapter }) = before() {
+            if let Some(Before { targets, adapter, gateway }) = before() {
                 button {
                     class: "small back",
                     title: "{targets}",
@@ -317,6 +318,9 @@ fn Targets() -> Element {
                                 form.exclude.clone_from(exclude);
                             }
                         });
+                        if adapter.is_some() {
+                            app.gateway.clone().set(gateway.clone());
+                        }
                         emptied += 1;
                         refilled += 1;
                         before.set(None);

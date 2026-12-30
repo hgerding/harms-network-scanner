@@ -6,7 +6,7 @@ use std::net::IpAddr;
 
 use serde::Serialize;
 
-use crate::compare::{Comparison, PortChange};
+use crate::compare::{Comparison, DetailChange, PortChange};
 use crate::kind::kind_of;
 use crate::makers::Makers;
 use crate::plan::Plan;
@@ -206,7 +206,8 @@ fn port_change(change: &PortChange) -> String {
     line
 }
 
-pub fn comparison_text(diff: &Comparison) -> String {
+/// `texts` is whether to show where a service only answered with another text. Without it they are counted.
+pub fn comparison_text(diff: &Comparison, texts: bool) -> String {
     let mut text = format!("Changes from scan {} to scan {}\n", diff.before, diff.after);
     let mut section = |title: &str, lines: Vec<String>| {
         if !lines.is_empty() {
@@ -236,12 +237,20 @@ pub fn comparison_text(diff: &Comparison) -> String {
     );
     section("Ports", diff.ports.iter().map(port_change).collect());
     section("Filtering (closed to silent, or back)", diff.filtering.iter().map(port_change).collect());
-    section(
-        "Details",
-        diff.details.iter().map(|c| format!("{}  {}: {} -> {}", c.ip, c.what, c.before, c.after)).collect(),
-    );
-    if !diff.has_changes() {
+    let detail = |c: &DetailChange| format!("{}  {}: {} -> {}", c.ip, c.what, c.before, c.after);
+    section("Details", diff.details.iter().map(detail).collect());
+    if texts {
+        section("Texts of services", diff.texts.iter().map(detail).collect());
+    }
+    if !diff.has_changes() && !(texts && !diff.texts.is_empty()) {
         text.push_str("\nNo differences in what both scans covered.\n");
+    }
+    if !texts && !diff.texts.is_empty() {
+        let line = match diff.texts.len() {
+            1 => "1 service only answered with another text.".to_string(),
+            number => format!("{number} services only answered with another text."),
+        };
+        let _ = writeln!(text, "\n{line}");
     }
     if diff.ports_not_comparable > 0 {
         let _ = writeln!(text, "\nNot compared: {} ports probed in only one scan.", diff.ports_not_comparable);

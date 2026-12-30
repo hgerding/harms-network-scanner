@@ -69,6 +69,13 @@ targets from a file.
 
 "describe" (or "scan --describe") shows what would be scanned and sends nothing.
 
+The first and the last address of a network stand for the network itself and for
+all of its devices together (broadcast). They are never a device, so on your own
+networks the program leaves them out. It goes by the real size of the network,
+so with /24 those are .0 and .255, and with other sizes they can be others. The
+size of a network behind a router is not known, so there every address is
+scanned.
+
 
 
 ARP, FOR DEVICES THAT HIDE
@@ -581,6 +588,13 @@ note says so. --include-gateway scans it, and so does naming only its address.
 Under Settings you can turn all this off. The field then starts empty, and Tab
 fills in the gateway.
 
+When your computer moves to another network while the program is open, the
+program notices within a minute, usually within seconds. The new gateway then
+takes the place of the old one that was filled in. The targets change too when
+they were the network of the adapter, but not in a profile, and "Put the earlier
+targets back" undoes it.
+
+
 GOING TO A DEVICE OR A PORT
 
 Click an address or a port in the results. The program says what that port is
@@ -606,6 +620,19 @@ Windows has a Telnet program, but it is turned off. To turn it on: open Start,
 type "Turn Windows features on or off", tick "Telnet Client" and press OK.
 Telnet and FTP send passwords unprotected, so others on the network could read
 them. Use SSH where the device allows it.
+
+You can also choose your own web address for a port, such as the page of a
+program that you use there. Click the port and then "Own address…", or go to
+"Own addresses for ports" under Settings. {address} and {port} stand for those
+of the device:
+
+  https://{address}:{port}/
+  https://{address}/admin
+
+Your address then comes first in the box, on every device with that port open.
+The usual way stays below it, and ports without an address of your own open as
+before. Only addresses that begin with http:// or https:// work, because others
+could start a program.
 
 
 LANGUAGES
@@ -902,6 +929,15 @@ COMPARING
 
 Only ports that both scans really probed are compared, so scanning more ports
 does not produce false "new" ports. Differences in settings are listed first.
+
+Many services send a text when a program connects, such as the greeting of an
+FTP server, and some put the time or a counter in it. Another text alone is
+therefore not listed as a change; the comparison only says how many there were.
+Tick "Also show changed texts of services" to see them, or add --texts on the
+command line. A new version of a program can show there too.
+
+Always listed are ports that open or close, devices that come or go, and a port
+where another kind of service answers than before.
 
 
 SPEED AND ACCURACY

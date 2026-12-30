@@ -102,6 +102,9 @@ pub enum Command {
         /// Older scan; the previous complete one of the same target if left out
         #[arg(long, value_name = "ID")]
         since: Option<i64>,
+        /// Also show where a service only answered with another text
+        #[arg(long)]
+        texts: bool,
         #[arg(short, long, value_enum, default_value_t)]
         output: Output,
     },
@@ -566,10 +569,10 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             result.show(&store, paths.data_folder(), finished.id)?;
             if diff {
                 match store.previous_scan(finished.id)? {
-                    Some(before) => print(&report::comparison_text(&compare::compare(
-                        &store.scan(before)?,
-                        &store.scan(finished.id)?,
-                    )))?,
+                    Some(before) => {
+                        let diff = compare::compare(&store.scan(before)?, &store.scan(finished.id)?);
+                        print(&report::comparison_text(&diff, false))?
+                    }
                     None => eprintln!("There is no earlier scan of this target to compare with."),
                 }
             }
@@ -608,7 +611,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             let id = id.map_or_else(|| latest(&store), Ok)?;
             result.show(&store, paths.data_folder(), id)?;
         }
-        Command::Diff { id, since, output } => {
+        Command::Diff { id, since, texts, output } => {
             let store = store()?;
             let after = id.map_or_else(|| latest(&store), Ok)?;
             let before = match since {
@@ -618,7 +621,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
                     .with_context(|| format!("scan {after} has no earlier complete scan of the same target"))?,
             };
             let diff = compare::compare(&store.scan(before)?, &store.scan(after)?);
-            print(&if output == Output::Json { report::json(&diff)? } else { report::comparison_text(&diff) })?;
+            print(&if output == Output::Json { report::json(&diff)? } else { report::comparison_text(&diff, texts) })?;
         }
         Command::Delete { id } => {
             store()?.delete_scan(id)?;
@@ -1121,7 +1124,7 @@ async fn run_schedules(once: bool, config: &Path, store: &Store) -> Result<ExitC
                         && let Some(before) = store.previous_scan(finished.id)?
                     {
                         let diff = compare::compare(&store.scan(before)?, &store.scan(finished.id)?);
-                        print(&format!("{}\n", report::comparison_text(&diff)))?;
+                        print(&format!("{}\n", report::comparison_text(&diff, false)))?;
                     }
                 }
                 Err(error) => {

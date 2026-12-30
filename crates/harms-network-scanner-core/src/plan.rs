@@ -17,6 +17,8 @@ use crate::{Discovery, Error, Proto, Result, ScanSettings, Snapshot, Technique, 
 pub const MAX_TARGETS: u128 = 1 << 20;
 const LARGE: u128 = 4096;
 const NEEDS_ADAPTER: &str = "link-local IPv6 addresses (fe80::) need an interface to be chosen";
+const NO_DEVICE: &str =
+    "no device can have these addresses, because they stand for a network or for a group of devices";
 const NOTHING_LEFT: &str = "nothing is left to scan, because every address is also in the ones to leave out";
 
 #[derive(Debug, Clone, Serialize)]
@@ -26,7 +28,8 @@ pub struct PlanItem {
     pub first: Option<IpAddr>,
     pub last: Option<IpAddr>,
     pub addresses: Option<u128>,
-    /// Convention only: what is left after network and broadcast. The scan covers every address.
+    /// Convention only: what is left after network and broadcast. The scan leaves these two out only on the
+    /// networks of this computer, because the size of others is not known.
     pub usable_hosts: Option<u128>,
 }
 
@@ -50,8 +53,9 @@ pub struct Plan {
     pub warnings: Vec<String>,
     #[serde(skip)]
     pub(crate) set: TargetSet,
+    /// What must not be scanned, also when a name turns out to have such an address.
     #[serde(skip)]
-    excluded_set: TargetSet,
+    never: TargetSet,
     #[serde(skip)]
     pub(crate) tcp: PortSet,
     #[serde(skip)]
@@ -89,14 +93,16 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
 
     let mut warnings = Vec::new();
     let typed = spec.addresses();
-    let allowed = typed.without(&unscannable());
-    if allowed.count() < typed.count() {
+    let nobody = ends(&route, interfaces);
+    let scannable = typed.without(&unscannable());
+    if scannable.count() < typed.count() {
         warnings.push("multicast, broadcast and unspecified addresses were left out".to_string());
     }
+    let allowed = scannable.without(&nobody);
     let set = allowed.without(&excluded);
     let hostnames: Vec<String> = spec.hostnames().map(str::to_string).collect();
     if set.count() == 0 && hostnames.is_empty() {
-        return Err(invalid(NOTHING_LEFT));
+        return Err(invalid(if allowed.count() == 0 { NO_DEVICE } else { NOTHING_LEFT }));
     }
     check_size(&set)?;
     if set.count() < allowed.count() {
@@ -196,7 +202,7 @@ pub fn describe_on(settings: &ScanSettings, interfaces: &[Interface]) -> Result<
         warnings,
         items,
         set,
-        excluded_set: excluded,
+        never: excluded.union(&unscannable()).union(&nobody),
         tcp,
         udp,
         route,
@@ -232,23 +238,23 @@ pub fn contains(targets: &str, addresses: &str) -> Option<bool> {
     (set.count() > 0 && some.count() > 0).then(|| set.without(&some).count() < set.count())
 }
 
-/// What to do with "Leave out" after other targets were chosen or typed.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Gateway {
-    /// It is there and none of the targets, so it only confuses.
-    TakeOut,
-    /// It was taken out, and is one of the targets again.
-    PutBack,
-    Stay,
-}
-
-/// `taken_out` is whether the program emptied the field. What the person emptied stays empty.
-pub fn gateway_after(targets: &str, leave_out: &str, gateway: &str, taken_out: bool) -> Gateway {
-    match contains(targets, gateway) {
-        Some(false) if leave_out.trim() == gateway => Gateway::TakeOut,
-        Some(true) if leave_out.trim().is_empty() && taken_out => Gateway::PutBack,
-        _ => Gateway::Stay,
+/// What "Leave out" should hold now, when it holds something else that the program put there. Nothing when it
+/// can stay, such as when the person typed or emptied it, or while the targets are not finished.
+///
+/// `gateway` is the one of the adapter in use, and `before` the one that the program filled in last, on what may
+/// have been another network. `taken_out` is whether the program emptied the field.
+pub fn leave_out_now(targets: &str, leave_out: &str, gateway: &str, before: &str, taken_out: bool) -> Option<String> {
+    let leave_out = leave_out.trim();
+    let own = if leave_out.is_empty() { taken_out } else { [gateway, before].contains(&leave_out) };
+    let mut wanted = "";
+    // The one from before still protects the targets it belongs to.
+    for one in [gateway, before] {
+        if !one.is_empty() && contains(targets, one)? {
+            wanted = one;
+            break;
+        }
     }
+    (own && wanted != leave_out).then(|| wanted.to_string())
 }
 
 /// The addresses that ARP cannot reach through the adapters this scan may use.
@@ -330,6 +336,30 @@ fn unscannable() -> TargetSet {
     "0.0.0.0, 224.0.0.0/4, 255.255.255.255, ::, ff00::/8".parse::<TargetSpec>().expect("constant").addresses()
 }
 
+/// The network and broadcast addresses of the networks this computer is on, by their real size. Something
+/// may answer there, but it is never a device of its own.
+fn ends(route: &Route, interfaces: &[Interface]) -> TargetSet {
+    let used: Vec<_> = interfaces
+        .iter()
+        .filter(|i| i.up && !i.loopback)
+        .filter(|i| route.interface.as_ref().is_none_or(|chosen| chosen.index == i.index))
+        .flat_map(|i| i.networks.iter().map(move |n| (i, n)))
+        .collect();
+    let ends = used.iter().filter_map(|(_, n)| Some((n, n.ends()?)));
+    let ends = ends.flat_map(|(n, ends)| ends.map(|ip| (n, IpAddr::V4(ip))));
+    // In a smaller network inside this one it can be a device, and that network says so.
+    let device = |own: &net::Network, ip: IpAddr| {
+        used.iter().any(|(i, n)| {
+            n.address == ip
+                || i.gateways.contains(&ip)
+                || n.prefix > own.prefix
+                    && n.contains(ip)
+                    && n.ends().is_none_or(|ends| !ends.map(IpAddr::V4).contains(&ip))
+        })
+    };
+    TargetSet::from_ips(ends.filter(|(n, ip)| !device(n, *ip)).map(|(_, ip)| ip))
+}
+
 /// A plan with its names looked up, ready to run.
 #[derive(Debug, Clone)]
 pub struct Prepared {
@@ -370,7 +400,7 @@ pub async fn prepare(settings: &ScanSettings) -> Result<Prepared> {
         }
         names.insert(ip, name.clone());
     }
-    let looked_up = TargetSet::from_ips(names.keys().copied()).without(&plan.excluded_set).without(&unscannable());
+    let looked_up = TargetSet::from_ips(names.keys().copied()).without(&plan.never);
     plan.set = plan.set.union(&looked_up);
     plan.targets = plan.set.count();
     if plan.targets == 0 {
@@ -461,11 +491,13 @@ mod tests {
     #[test]
     fn a_gateway_in_leave_out_follows_the_targets() {
         let gateway = "10.0.0.1";
-        assert_eq!(gateway_after("10.7.0.0/24", gateway, gateway, false), Gateway::TakeOut);
-        assert_eq!(gateway_after("10.0.0.2-9", " 10.0.0.1 ", gateway, false), Gateway::TakeOut);
-        assert_eq!(gateway_after("10.0.0.0/24", "", gateway, true), Gateway::PutBack);
+        let next = |targets, leave_out, taken_out| leave_out_now(targets, leave_out, gateway, gateway, taken_out);
+        assert_eq!(next("10.7.0.0/24", gateway, false).as_deref(), Some(""));
+        assert_eq!(next("10.0.0.2-9", " 10.0.0.1 ", false).as_deref(), Some(""));
+        assert_eq!(next("10.0.0.0/24", "", true).as_deref(), Some(gateway));
         // Several gateways count as soon as one of them is a target.
-        assert_eq!(gateway_after("10.0.0.0/24", "10.0.0.1, 10.9.0.1", "10.0.0.1, 10.9.0.1", false), Gateway::Stay);
+        let two = "10.0.0.1, 10.9.0.1";
+        assert_eq!(leave_out_now("10.0.0.0/24", two, two, "", false), None);
         for (targets, leave_out, taken_out) in [
             // Emptied by the person, or something of their own.
             ("10.0.0.0/24", "", false),
@@ -476,9 +508,55 @@ mod tests {
             ("10.7.0.0/", gateway, false),
             ("printer", gateway, false),
         ] {
-            assert_eq!(gateway_after(targets, leave_out, gateway, taken_out), Gateway::Stay, "{targets} {leave_out}");
+            assert_eq!(next(targets, leave_out, taken_out), None, "{targets} {leave_out}");
         }
-        assert_eq!(gateway_after("10.7.0.0/24", "", "", false), Gateway::Stay);
+        assert_eq!(leave_out_now("10.7.0.0/24", "", "", "", false), None);
+    }
+
+    #[test]
+    fn a_gateway_in_leave_out_follows_this_computer_to_another_network() {
+        let (new, old) = ("192.168.7.1", "10.0.0.1");
+        let next = |targets, leave_out, taken_out| leave_out_now(targets, leave_out, new, old, taken_out);
+        assert_eq!(next("192.168.7.0/24", old, false).as_deref(), Some(new));
+        assert_eq!(next("172.16.0.0/24", old, false).as_deref(), Some(""));
+        // The old network can still be reached, such as over a VPN, and its firewall is still a firewall.
+        assert_eq!(next("10.0.0.0/24", old, false), None);
+        assert_eq!(next("10.0.0.0/24", "", true).as_deref(), Some(old));
+        // Without a network there is no gateway to put there.
+        assert_eq!(leave_out_now("10.0.0.0/24", old, "", old, false), None);
+        // The same network with another router.
+        assert_eq!(leave_out_now("10.0.0.0/24", old, "10.0.0.254", old, false).as_deref(), Some("10.0.0.254"));
+        for typed in ["10.0.0.9", "192.168.7.9", ""] {
+            assert_eq!(next("192.168.7.0/24", typed, false), None, "{typed}");
+        }
+    }
+
+    #[test]
+    fn nobody_has_the_ends_of_a_network() {
+        let mut list = net::tests::two_adapters();
+        list[1].networks[0].prefix = 23;
+        let count = |targets: &str, adapter: &str, list: &[Interface]| {
+            describe_on(&ScanSettings { interface: adapter.into(), ..settings(targets) }, list).map(|plan| plan.targets)
+        };
+        // 10.0.0.0 to 10.0.0.255 is the network of one, and 10.0.0.0 to 10.0.1.255 that of the other.
+        assert_eq!(count("10.0.0.0/24", "Ethernet 3", &list).unwrap(), 254);
+        assert_eq!(count("10.0.0.0/23", "Wi-Fi", &list).unwrap(), 510);
+        assert_eq!(count("10.0.0.0/24", "Wi-Fi", &list).unwrap(), 255);
+        // The size of a network behind a router is not known.
+        assert_eq!(count("10.7.0.0/24", "", &list).unwrap(), 256);
+        for targets in ["10.0.0.255", "10.0.0.0"] {
+            let error = count(targets, "Ethernet 3", &list).unwrap_err().to_string();
+            assert!(error.contains("no device"), "{error}");
+        }
+        // Somebody's router at the end of a network is still a device, and so is a smaller network's.
+        list[0].gateways.push("10.0.0.255".parse().unwrap());
+        assert_eq!(count("10.0.0.0/24", "Ethernet 3", &list).unwrap(), 255);
+        list.truncate(1);
+        list[0].gateways.clear();
+        list[0].networks.push(net::Network { address: "10.0.9.9".parse().unwrap(), prefix: 16 });
+        assert_eq!(count("10.0.0.0/24", "", &list).unwrap(), 254);
+        list[0].networks[0].prefix = 32;
+        assert_eq!(count("10.0.0.0/24, 10.0.255.0/24", "", &list).unwrap(), 510);
     }
 
     #[test]
@@ -490,7 +568,7 @@ mod tests {
             wanted.interface = name.into();
             wanted.exclude = gateway_among(&wanted.targets, name, &list);
             let plan = describe_on(&wanted, &list).unwrap();
-            assert_eq!((plan.targets, plan.excluded), (255, 1), "{name}");
+            assert_eq!((plan.targets, plan.excluded), (253, 1), "{name}");
         }
     }
 

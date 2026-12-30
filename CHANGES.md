@@ -3,6 +3,17 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
+## 0.11.106, not released yet
+
+- The network and broadcast addresses of your own networks, such as .0 and .255, are no longer scanned or shown as
+  devices. The program goes by the real size of the network.
+- "Leave out" gets the new gateway when your computer moves to another network, also while the program is open, and
+  when you choose another adapter after that. A gateway that you typed yourself stays.
+- Comparing two scans no longer lists a service that only answered with another text, such as an FTP greeting with the
+  time in it. A checkbox shows them (`--texts` on the command line). Another kind of service on a port is now listed.
+- Your own web address for a port: click the port and choose "Own address…", or see "Own addresses for ports" under
+  Settings. The usual way to open it stays.
+
 ## 0.11.105, 2026-12-30
 
 - The command lines for another computer find the program in /usr/bin and in /usr/local/bin.

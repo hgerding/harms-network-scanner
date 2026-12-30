@@ -11,7 +11,7 @@ use toml::de::{DeTable, DeValue};
 use crate::check::{self, Aside, Broken, Document, Entry, PORT_LISTS, PROFILES, Raw, Report, VERSION, VERSION_FIELD};
 use crate::ports::{LISTS, PortSet};
 use crate::report::count;
-use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, connector, invalid, makers};
+use crate::{APP_NAME, Error, Proto, Result, ScanSettings, backups, connector, invalid, makers, ways};
 
 /// Overrides both folders below, for portable use and for tests.
 pub const FOLDER_VARIABLE: &str = "HARMS_NETWORK_SCANNER_DIR";
@@ -79,6 +79,9 @@ pub struct Config {
     pub language_notes_closed: String,
     /// Hide devices without an open port in the results.
     pub only_open: bool,
+    /// When comparing, also show where a service only answered with another text.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub text_changes: bool,
     /// Leave out the MAC addresses and who made the adapter.
     pub hide_makers: bool,
     /// Where the list of adapter makers is fetched, or nothing for the addresses of IEEE.
@@ -102,6 +105,13 @@ pub struct Config {
     /// The setup when the window was last used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last: Option<ScanSettings>,
+    /// The gateway that the program filled in under "Leave out" in that setup, to tell it from a typed one
+    /// after this computer has moved to another network.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub last_gateway: String,
+    /// The web address to open for a TCP port instead of the usual one, by the number of the port.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub own_addresses: BTreeMap<String, String>,
     pub port_lists: BTreeMap<String, Ports>,
     pub profiles: BTreeMap<String, ScanSettings>,
     /// Profiles and port lists with a mistake in them that could change what is scanned.
@@ -184,10 +194,10 @@ impl Config {
     }
 
     /// Remembers the setup of the window for the next time, without what is still unfinished in it.
-    pub fn remember_setup(path: &Path, profile: String, setup: ScanSettings) -> Result<()> {
+    pub fn remember_setup(path: &Path, profile: String, setup: ScanSettings, gateway: String) -> Result<()> {
         Self::remember(path, |c| {
             if let Some(setup) = check::finished(setup, c.last.as_ref()) {
-                (c.last_profile, c.last) = (profile, Some(setup));
+                (c.last_profile, c.last, c.last_gateway) = (profile, Some(setup), gateway);
             }
         })
     }
@@ -264,6 +274,23 @@ impl Config {
         let addresses = makers::addresses(typed)?;
         self.maker_addresses = if addresses == makers::SOURCES { String::new() } else { addresses.join(" ") };
         Ok(())
+    }
+
+    /// The person's own web address for a TCP port.
+    pub fn own_address(&self, port: u16) -> Option<&str> {
+        self.own_addresses.get(&port.to_string()).map(String::as_str)
+    }
+
+    pub fn set_own_address(&mut self, port: &str, address: &str) -> Result<()> {
+        let port = checked_port(port)?;
+        checked_address(port, address)?;
+        self.own_addresses.insert(port.to_string(), address.trim().to_string());
+        Ok(())
+    }
+
+    pub fn remove_own_address(&mut self, port: u16) -> Result<()> {
+        let gone = self.own_addresses.remove(&port.to_string());
+        gone.map(drop).ok_or_else(|| Error::NotFound(format!("address for port {port}")))
     }
 
     pub fn profile(&self, name: &str) -> Result<&ScanSettings> {
@@ -363,6 +390,16 @@ fn swap_in(path: &Path, bytes: &[u8]) -> Result<()> {
     std::fs::write(&draft, bytes)?;
     std::fs::rename(&draft, path)?;
     Ok(())
+}
+
+pub(crate) fn checked_port(typed: &str) -> Result<u16> {
+    let port = typed.trim().parse().ok().filter(|port| *port > 0);
+    port.ok_or_else(|| invalid("type the number of one port, from 1 to 65535"))
+}
+
+/// The address has to work, whatever the device.
+pub(crate) fn checked_address(port: u16, typed: &str) -> Result<()> {
+    ways::own_address(typed, std::net::Ipv4Addr::LOCALHOST.into(), port).map(drop)
 }
 
 fn checked_name(name: &str, what: &str) -> Result<String> {
@@ -535,13 +572,32 @@ mod tests {
     }
 
     #[test]
+    fn own_addresses_survive_the_file_and_mistakes_do_not() {
+        let mut config = Config::default();
+        config.set_own_address(" 8006 ", "https://{address}:{port}/").unwrap();
+        for (port, address) in [("0", "http://x/"), ("70000", "http://x/"), ("80,81", "http://x/"), ("80", "calc.exe")]
+        {
+            assert!(config.set_own_address(port, address).is_err(), "{port} {address}");
+        }
+        let (read, report) = check::settings_from(&document(&config.to_text().unwrap()));
+        assert!(report.is_clean() && read == config, "{report:?}");
+        assert_eq!((read.own_address(8006), read.own_address(80)), (Some("https://{address}:{port}/"), None));
+        let text = "[own_addresses]\n80 = \"file:///c:/x.exe\"\nabc = \"http://x/\"\n443 = 5\n081 = \"http://x/\"\n81 = \"https://y/\"";
+        let (read, report) = check::settings_from(&document(text));
+        assert_eq!(read.own_addresses.into_iter().collect::<Vec<_>>(), [("81".to_string(), "http://x/".to_string())]);
+        assert_eq!(report.problems.len(), 4, "{report:?}");
+        config.remove_own_address(8006).unwrap();
+        assert!(config == Config::default() && config.remove_own_address(8006).is_err());
+    }
+
+    #[test]
     fn a_typing_slip_is_not_remembered() {
         let folder = std::env::temp_dir().join(format!("harms-network-scanner-slip-{}", std::process::id()));
         let path = folder.join("config.toml");
         let good = ScanSettings { targets: "10.0.0.0/24".into(), udp: "53".into(), ..Default::default() };
         let slip = |udp: &str| ScanSettings { udp: udp.into(), ..good.clone() };
         let remembered = |setup: ScanSettings| {
-            Config::remember_setup(&path, String::new(), setup).unwrap();
+            Config::remember_setup(&path, String::new(), setup, String::new()).unwrap();
             let (config, report) = Config::read(&path).unwrap();
             assert!(report.is_clean(), "{report:?}");
             config.last

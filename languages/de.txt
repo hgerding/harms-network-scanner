@@ -640,6 +640,18 @@ Kopiert: {address}
 = The address could not be copied. Select it with the mouse and press {keys}.
 Die Adresse konnte nicht kopiert werden. Markieren Sie sie mit der Maus und drücken Sie {keys}.
 
+= Own address…
+Eigene Adresse…
+
+= This is your own address for this port. The usual way is below.
+Das ist Ihre eigene Adresse für diesen Port. Der übliche Weg steht darunter.
+
+= Open this for port {port}, on every device
+Das für Port {port} öffnen, bei jedem Gerät
+
+= {address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.
+{address} und {port} stehen für die des Geräts. Nur Adressen, die mit http:// oder https:// beginnen, funktionieren, und sie öffnen sich in Ihrem Browser.
+
 
 # ----------------------------------------------------------------------
 # History page
@@ -977,6 +989,24 @@ Hostname
 
 = {port} banner
 Begrüßung von {port}
+
+= Also show changed texts of services
+Auch geänderte Texte von Diensten zeigen
+
+= Such as the greeting of an FTP server, which may hold the time. Ports that open or close, devices that come or go, and another kind of service on a port always show.
+Etwa die Begrüßung eines FTP-Servers, die die Uhrzeit enthalten kann. Ports, die sich öffnen oder schließen, Geräte, die kommen oder gehen, und eine andere Art von Dienst auf einem Port erscheinen immer.
+
+= Texts of services
+Texte von Diensten
+
+= 1 service only answered with another text.
+1 Dienst hat nur mit einem anderen Text geantwortet.
+
+= {number} services only answered with another text.
+{number} Dienste haben nur mit einem anderen Text geantwortet.
+
+= {port} service
+Dienst auf {port}
 
 
 # ----------------------------------------------------------------------
@@ -1470,6 +1500,12 @@ Spenden
 
 = Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
 Copyright (C) 2026 hgerding. Freie Software unter der GNU Affero General Public License, Version 3 oder neuer. Ohne jede Garantie. Siehe die Datei LICENSE.
+
+= Own addresses for ports
+Eigene Adressen für Ports
+
+= A click on a port opens what usually belongs to it. For any port you can have your own web address first, such as the page of a program that you use there.
+Ein Klick auf einen Port öffnet, was üblicherweise dazu gehört. Für jeden Port können Sie eine eigene Webadresse voranstellen, etwa die Seite eines Programms, das Sie dort benutzen.
 
 
 # ----------------------------------------------------------------------
@@ -2015,6 +2051,27 @@ es hat keine Adresse
 = Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
 Npcap konnte „{name}“ nicht öffnen: {error}. Wenn Npcap nur für Administratoren installiert ist, starten Sie dieses Programm als Administrator
 
+= no device can have these addresses, because they stand for a network or for a group of devices
+kein Gerät kann diese Adressen haben, denn sie stehen für ein Netzwerk oder für eine Gruppe von Geräten
+
+= an address of your own has to begin with http:// or https://
+eine eigene Adresse muss mit http:// oder https:// beginnen
+
+= this address is too long, or has spaces or signs in it that do not belong there
+diese Adresse ist zu lang oder enthält Leerzeichen oder Zeichen, die nicht hineingehören
+
+= the name or the address of a device is missing after ://
+nach :// fehlt der Name oder die Adresse eines Geräts
+
+= a user name or password does not belong in this address, because everybody could read it
+Benutzername oder Passwort gehören nicht in diese Adresse, denn jeder könnte sie lesen
+
+= only {address} and {port} can stand in braces
+nur {address} und {port} dürfen in geschweiften Klammern stehen
+
+= type the number of one port, from 1 to 65535
+geben Sie die Nummer eines Ports ein, von 1 bis 65535
+
 
 # ----------------------------------------------------------------------
 # Other messages
@@ -2160,6 +2217,15 @@ das ist nicht lesbar und wird ignoriert: {text}
 
 = "{name}" appears twice; the first one is used
 „{name}“ kommt zweimal vor; das erste gilt
+
+= the address for port "{port}" is not used: {PROBLEM}
+die Adresse für Port „{port}“ wird nicht benutzt: {PROBLEM}
+
+= there are two of them, and the first one is used
+es gibt zwei davon, und die erste gilt
+
+= it must be text in quotes
+es muss Text in Anführungszeichen sein
 
 
 # ----------------------------------------------------------------------

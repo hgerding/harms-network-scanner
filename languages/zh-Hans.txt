@@ -640,6 +640,18 @@ Windows 带有 Telnet 程序，但默认关闭。要启用，请打开“Windows
 = The address could not be copied. Select it with the mouse and press {keys}.
 无法复制地址。请用鼠标选中并按 {keys}。
 
+= Own address…
+自定义地址…
+
+= This is your own address for this port. The usual way is below.
+这是你为该端口设置的地址。通常的方式在下面。
+
+= Open this for port {port}, on every device
+在每个设备上，端口 {port} 都打开这个地址
+
+= {address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.
+{address} 和 {port} 代表设备的地址和端口。只有以 http:// 或 https:// 开头的地址有效，它们会在你的浏览器中打开。
+
 
 # ----------------------------------------------------------------------
 # History page
@@ -977,6 +989,24 @@ UDP 端口
 
 = {port} banner
 {port} 的问候信息
+
+= Also show changed texts of services
+也显示服务文字的变化
+
+= Such as the greeting of an FTP server, which may hold the time. Ports that open or close, devices that come or go, and another kind of service on a port always show.
+例如 FTP 服务器的问候信息，其中可能含有时间。打开或关闭的端口、出现或消失的设备，以及端口上另一类服务始终会显示。
+
+= Texts of services
+服务的文字
+
+= 1 service only answered with another text.
+1 个服务只是回答的文字不同。
+
+= {number} services only answered with another text.
+{number} 个服务只是回答的文字不同。
+
+= {port} service
+{port} 的服务
 
 
 # ----------------------------------------------------------------------
@@ -1470,6 +1500,12 @@ IEEE 的文件共约 5 MB。你的设备的 MAC 地址不会发送到任何地�
 
 = Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
 Copyright (C) 2026 hgerding。自由软件，采用 GNU Affero 通用公共许可证第 3 版或更高版本。不提供任何担保。见 LICENSE 文件。
+
+= Own addresses for ports
+端口的自定义地址
+
+= A click on a port opens what usually belongs to it. For any port you can have your own web address first, such as the page of a program that you use there.
+点击端口会打开通常与它对应的内容。你可以为任何端口优先使用自己的网址，例如你在那里使用的程序的页面。
 
 
 # ----------------------------------------------------------------------
@@ -2015,6 +2051,27 @@ macOS 不允许本程序访问本地网络。请在“系统设置”的“隐�
 = Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
 Npcap 无法打开“{name}”：{error}。如果 Npcap 仅供管理员使用，请以管理员身份启动本程序
 
+= no device can have these addresses, because they stand for a network or for a group of devices
+没有设备会有这些地址，因为它们代表一个网络或一组设备
+
+= an address of your own has to begin with http:// or https://
+自定义地址必须以 http:// 或 https:// 开头
+
+= this address is too long, or has spaces or signs in it that do not belong there
+这个地址太长，或者含有不该出现的空格或符号
+
+= the name or the address of a device is missing after ://
+:// 后面缺少设备的名称或地址
+
+= a user name or password does not belong in this address, because everybody could read it
+用户名或密码不应写在这个地址里，因为任何人都可能看到
+
+= only {address} and {port} can stand in braces
+花括号中只能写 {address} 和 {port}
+
+= type the number of one port, from 1 to 65535
+请输入一个端口号，从 1 到 65535
+
 
 # ----------------------------------------------------------------------
 # Other messages
@@ -2160,6 +2217,15 @@ true 或 false
 
 = "{name}" appears twice; the first one is used
 “{name}”出现了两次；使用第一个
+
+= the address for port "{port}" is not used: {PROBLEM}
+端口“{port}”的地址不会使用：{PROBLEM}
+
+= there are two of them, and the first one is used
+有两个，使用第一个
+
+= it must be text in quotes
+必须是引号中的文字
 
 
 # ----------------------------------------------------------------------

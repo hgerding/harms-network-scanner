@@ -10,7 +10,7 @@ use harms_network_scanner_core::{Error, HostReport, Liveness, PortState, ScanRec
 
 use super::device::Address;
 use super::language::t;
-use super::scan::{DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
+use super::scan::{Check, DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 
@@ -476,14 +476,17 @@ fn compared(line: &str) -> String {
 
 #[component]
 fn Changes(before: i64, after: i64) -> Element {
+    let app: App = use_context();
     let services: Services = use_context();
     let store = services.store.clone();
+    let texts = use_memo(move || app.config.read().text_changes);
     let text = use_resource(move || {
+        let texts = texts();
         let store = store.clone();
         async move {
             blocking(move || {
                 let diff = compare::compare(&store.scan(before)?, &store.scan(after)?);
-                Ok(report::comparison_text(&diff))
+                Ok(report::comparison_text(&diff, texts))
             })
             .await
             .map_err(|e| e.to_string())
@@ -491,6 +494,17 @@ fn Changes(before: i64, after: i64) -> Element {
     });
     rsx! {
         section { class: "panel",
+            Check {
+                label: t("Also show changed texts of services"),
+                checked: texts(),
+                onchange: move |on| {
+                    app.update_config(|c| {
+                        c.text_changes = on;
+                        Ok(())
+                    });
+                },
+            }
+            p { class: "muted", {t("Such as the greeting of an FTP server, which may hold the time. Ports that open or close, devices that come or go, and another kind of service on a port always show.")} }
             match &*text.read() {
                 None => rsx! { p { class: "muted", {t("Comparing…")} } },
                 Some(Ok(text)) => rsx! { pre { {text.lines().map(compared).collect::<Vec<_>>().join("\n")} } },

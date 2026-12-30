@@ -181,6 +181,20 @@ pub fn common(proto: Proto) -> impl Iterator<Item = u16> {
     table(proto).iter().chain(BOTH).map(|(port, _)| *port)
 }
 
+/// What a service speaks by its own words, whatever the number of the port.
+pub(crate) fn spoken(banner: &str) -> Option<&'static str> {
+    let banner = banner.to_ascii_lowercase();
+    let starts = |word: &str| banner.starts_with(word);
+    match () {
+        () if starts("ssh-") => Some("ssh"),
+        () if starts("rfb ") => Some("vnc"),
+        () if starts("http/") => Some("http"),
+        () if starts("220") && banner.contains("ftp") => Some("ftp"),
+        () if starts("220") && banner.contains("smtp") => Some("smtp"),
+        () => None,
+    }
+}
+
 pub fn speaks_https(port: u16) -> bool {
     name(Proto::Tcp, port).is_some_and(|n| n.starts_with("https") || n == "proxmox-https")
 }

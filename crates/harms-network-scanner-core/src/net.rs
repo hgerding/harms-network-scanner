@@ -27,6 +27,18 @@ impl Network {
         }
     }
 
+    /// The first and the last address, which stand for the network and for all of its devices together, so
+    /// no device has them. A /31 (RFC 3021) and a /32 have no such addresses, and neither has IPv6.
+    pub fn ends(&self) -> Option<[Ipv4Addr; 2]> {
+        let IpAddr::V4(own) = self.address else { return None };
+        if !(1..=30).contains(&self.prefix) {
+            return None;
+        }
+        let mask = u32::MAX << (32 - self.prefix as u32);
+        let (first, last) = (u32::from(own) & mask, u32::from(own) | !mask);
+        Some([first.into(), last.into()])
+    }
+
     pub fn is_link_local(&self) -> bool {
         match self.address {
             IpAddr::V4(ip) => ip.is_link_local(),
@@ -36,7 +48,7 @@ impl Network {
 }
 
 /// One adapter. Read fresh each time: a VPN that is down now may be up in a minute.
-#[derive(Default, Debug, Clone, Serialize)]
+#[derive(Default, Debug, Clone, PartialEq, Serialize)]
 pub struct Interface {
     pub index: u32,
     pub name: String,
@@ -259,6 +271,12 @@ pub fn source_for(ip: IpAddr) -> Option<IpAddr> {
     socket.local_addr().ok().map(|addr| addr.ip())
 }
 
+/// Changes when this computer moves to another network, and costs next to nothing to ask.
+pub fn whereabouts() -> Option<IpAddr> {
+    // An address that is set aside for examples, so the answer is about the default route.
+    source_for(Ipv4Addr::new(192, 0, 2, 1).into())
+}
+
 /// The adapter that traffic to `ip` would leave through.
 pub fn outbound_interface(ip: IpAddr, list: &[Interface]) -> Option<&Interface> {
     let source = source_for(ip)?;
@@ -443,6 +461,21 @@ pub(crate) mod tests {
         assert!(net("10.0.0.5", 0).contains("8.8.8.8".parse().unwrap()));
         assert!(net("fe80::1", 64).contains("fe80::99".parse().unwrap()));
         assert!(!net("fe80::1", 64).contains("10.0.0.1".parse().unwrap()));
+    }
+
+    #[test]
+    fn the_ends_of_a_network_follow_its_mask() {
+        let ends = |address: &str, prefix| {
+            let ends = Network { address: address.parse().unwrap(), prefix }.ends();
+            ends.map(|ends| ends.map(|ip| ip.to_string()).join(" "))
+        };
+        assert_eq!(ends("192.168.1.77", 24).as_deref(), Some("192.168.1.0 192.168.1.255"));
+        assert_eq!(ends("10.0.1.5", 23).as_deref(), Some("10.0.0.0 10.0.1.255"));
+        assert_eq!(ends("10.0.0.130", 26).as_deref(), Some("10.0.0.128 10.0.0.191"));
+        assert_eq!(ends("10.0.0.5", 30).as_deref(), Some("10.0.0.4 10.0.0.7"));
+        for (address, prefix) in [("10.0.0.4", 31), ("10.0.0.5", 32), ("10.0.0.5", 0), ("fe80::1", 64)] {
+            assert_eq!(ends(address, prefix), None, "{address}/{prefix}");
+        }
     }
 
     #[test]

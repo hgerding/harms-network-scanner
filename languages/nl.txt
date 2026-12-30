@@ -640,6 +640,18 @@ Gekopieerd: {address}
 = The address could not be copied. Select it with the mouse and press {keys}.
 Het adres kon niet worden gekopieerd. Selecteer het met de muis en druk op {keys}.
 
+= Own address…
+Eigen adres…
+
+= This is your own address for this port. The usual way is below.
+Dit is je eigen adres voor deze poort. De gewone manier staat eronder.
+
+= Open this for port {port}, on every device
+Dit openen voor poort {port}, op elk apparaat
+
+= {address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.
+{address} en {port} staan voor die van het apparaat. Alleen adressen die met http:// of https:// beginnen werken, en ze openen in je browser.
+
 
 # ----------------------------------------------------------------------
 # History page
@@ -977,6 +989,24 @@ hostnaam
 
 = {port} banner
 begroeting van {port}
+
+= Also show changed texts of services
+Ook veranderde teksten van diensten tonen
+
+= Such as the greeting of an FTP server, which may hold the time. Ports that open or close, devices that come or go, and another kind of service on a port always show.
+Zoals de begroeting van een FTP-server, waar de tijd in kan staan. Poorten die open- of dichtgaan, apparaten die komen of gaan en een ander soort dienst op een poort zijn altijd te zien.
+
+= Texts of services
+Teksten van diensten
+
+= 1 service only answered with another text.
+1 dienst antwoordde alleen met een andere tekst.
+
+= {number} services only answered with another text.
+{number} diensten antwoordden alleen met een andere tekst.
+
+= {port} service
+dienst op {port}
 
 
 # ----------------------------------------------------------------------
@@ -1470,6 +1500,12 @@ Doneren
 
 = Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
 Copyright (C) 2026 hgerding. Vrije software onder de GNU Affero General Public License, versie 3 of later. Zonder enige garantie. Zie het bestand LICENSE.
+
+= Own addresses for ports
+Eigen adressen voor poorten
+
+= A click on a port opens what usually belongs to it. For any port you can have your own web address first, such as the page of a program that you use there.
+Een klik op een poort opent wat er gewoonlijk bij hoort. Voor elke poort kun je je eigen webadres vooraan zetten, zoals de pagina van een programma dat je daar gebruikt.
 
 
 # ----------------------------------------------------------------------
@@ -2015,6 +2051,27 @@ het heeft geen adres
 = Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
 Npcap kon "{name}" niet openen: {error}. Is Npcap alleen voor beheerders geïnstalleerd, start dit programma dan als beheerder
 
+= no device can have these addresses, because they stand for a network or for a group of devices
+geen apparaat kan deze adressen hebben, want ze staan voor een netwerk of voor een groep apparaten
+
+= an address of your own has to begin with http:// or https://
+een eigen adres moet met http:// of https:// beginnen
+
+= this address is too long, or has spaces or signs in it that do not belong there
+dit adres is te lang, of er staan spaties of tekens in die er niet horen
+
+= the name or the address of a device is missing after ://
+na :// ontbreekt de naam of het adres van een apparaat
+
+= a user name or password does not belong in this address, because everybody could read it
+een gebruikersnaam of wachtwoord hoort niet in dit adres, want iedereen zou het kunnen lezen
+
+= only {address} and {port} can stand in braces
+alleen {address} en {port} mogen tussen accolades staan
+
+= type the number of one port, from 1 to 65535
+typ het nummer van één poort, van 1 tot 65535
+
 
 # ----------------------------------------------------------------------
 # Other messages
@@ -2160,6 +2217,15 @@ dit is niet te lezen en wordt genegeerd: {text}
 
 = "{name}" appears twice; the first one is used
 "{name}" staat er twee keer; de eerste wordt gebruikt
+
+= the address for port "{port}" is not used: {PROBLEM}
+het adres voor poort "{port}" wordt niet gebruikt: {PROBLEM}
+
+= there are two of them, and the first one is used
+er zijn er twee, en de eerste wordt gebruikt
+
+= it must be text in quotes
+het moet tekst tussen aanhalingstekens zijn
 
 
 # ----------------------------------------------------------------------

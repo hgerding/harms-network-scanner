@@ -77,6 +77,13 @@ adresses de côté, et --targets-file lit les cibles dans un fichier.
 « describe » (ou « scan --describe ») montre ce qui serait scanné et n'envoie
 rien.
 
+La première et la dernière adresse d'un réseau désignent le réseau lui-même et
+tous ses appareils ensemble (diffusion, ou broadcast). Ce n'est jamais un
+appareil, le programme les exclut donc sur vos propres réseaux. Il se fie à la
+vraie taille du réseau : avec /24 ce sont .0 et .255, avec d'autres tailles
+elles peuvent être différentes. La taille d'un réseau derrière un routeur n'est
+pas connue, toutes les adresses y sont donc scannées.
+
 
 === ARP, FOR DEVICES THAT HIDE
 ARP, pour les appareils cachés
@@ -463,6 +470,12 @@ un profil. Une remarque le dit. --include-gateway la scanne, et ne nommer que
 son adresse aussi. Vous pouvez couper tout cela dans les Réglages. La case
 commence alors vide, et Tab y inscrit la passerelle.
 
+Quand votre ordinateur passe sur un autre réseau pendant que le programme est
+ouvert, le programme le remarque en moins d'une minute, souvent en quelques
+secondes. La nouvelle passerelle remplace alors l'ancienne qui était remplie.
+Les cibles changent aussi si elles étaient le réseau de l'adaptateur, mais pas
+dans un profil, et « Remettre les cibles d'avant » l'annule.
+
 
 === GOING TO A DEVICE OR A PORT
 Aller à un appareil ou un port
@@ -491,6 +504,19 @@ Démarrer, tapez « Activer ou désactiver des fonctionnalités Windows », coch
 « Client Telnet » et cliquez sur OK. Telnet et FTP envoient les mots de passe
 sans protection, d'autres sur le réseau pourraient les lire. Préférez SSH quand
 l'appareil le permet.
+
+Vous pouvez aussi choisir votre propre adresse web pour un port, par exemple la
+page d'un programme que vous y utilisez. Cliquez sur le port puis sur « Adresse
+à vous… », ou allez à « Vos adresses pour les ports » dans les Réglages.
+{address} et {port} désignent l'adresse et le port de l'appareil :
+
+  https://{address}:{port}/
+  https://{address}/admin
+
+Votre adresse vient alors en premier dans la fenêtre, pour chaque appareil où ce
+port est ouvert. La façon habituelle reste en dessous, et les ports sans adresse
+à vous s'ouvrent comme avant. Seules les adresses qui commencent par http:// ou
+https:// fonctionnent, car d'autres pourraient démarrer un programme.
 
 
 === LANGUAGES
@@ -816,6 +842,17 @@ Comparer
 Seuls les ports que les deux scans ont vraiment vérifiés sont comparés. Scanner
 plus de ports ne crée donc pas de faux « nouveaux » ports. Les différences de
 réglages sont montrées en premier.
+
+Beaucoup de services envoient un texte à la connexion, comme le message
+d'accueil d'un serveur FTP, et certains y mettent l'heure ou un compteur. Un
+autre texte seul n'est donc pas montré comme un changement ; la comparaison dit
+seulement combien il y en a. Cochez « Montrer aussi les textes changés des
+services » pour les voir, ou ajoutez --texts sur la ligne de commande. Une
+nouvelle version d'un programme peut aussi s'y voir.
+
+Sont toujours montrés les ports qui s'ouvrent ou se ferment, les appareils qui
+arrivent ou disparaissent, et un port où répond un autre type de service
+qu'avant.
 
 
 === SPEED AND ACCURACY

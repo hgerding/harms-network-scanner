@@ -6,7 +6,7 @@ use std::net::IpAddr;
 
 use serde::Serialize;
 
-use crate::{HostReport, Liveness, PortRun, PortState, Proto, ScanRecord, ScanStatus, Snapshot};
+use crate::{HostReport, Liveness, PortRun, PortState, Proto, ScanRecord, ScanStatus, Snapshot, services};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct SettingChange {
@@ -59,6 +59,9 @@ pub struct Comparison {
     /// Closed to silent or back, which usually means a firewall changed.
     pub filtering: Vec<PortChange>,
     pub details: Vec<DetailChange>,
+    /// What a service said when it was asked, on a port that was open both times. Many put the time or a
+    /// number in it, so this alone is no reason to worry.
+    pub texts: Vec<DetailChange>,
     /// Ports probed in only one of the scans, so nothing can be said about them.
     pub ports_not_comparable: u64,
     pub hosts_only_before: Vec<IpAddr>,
@@ -66,6 +69,7 @@ pub struct Comparison {
 }
 
 impl Comparison {
+    /// Without counting other texts of the same services.
     pub fn has_changes(&self) -> bool {
         !(self.hosts.is_empty() && self.ports.is_empty() && self.filtering.is_empty() && self.details.is_empty())
     }
@@ -136,7 +140,9 @@ fn setting_changes(before: &Snapshot, after: &Snapshot) -> Vec<SettingChange> {
 
 fn compare_host(old: &HostReport, new: &HostReport, result: &mut Comparison) {
     let hostname = new.hostname.clone().or_else(|| old.hostname.clone());
-    if old.liveness != new.liveness {
+    // Silent once and down another time: no device was seen either time.
+    let seen = |host: &HostReport| host.liveness == Liveness::Alive || host.open().next().is_some();
+    if old.liveness != new.liveness && (seen(old) || seen(new)) {
         let side = if new.liveness == Liveness::Alive { new } else { old };
         result.hosts.push(HostChange {
             ip: new.ip,
@@ -174,7 +180,17 @@ fn compare_host(old: &HostReport, new: &HostReport, result: &mut Comparison) {
             } else if let (Some(before), Some(after)) = (&a.banner, &b.banner)
                 && before != after
             {
-                result.details.push(DetailChange {
+                if let (Some(before), Some(after)) = (services::spoken(before), services::spoken(after))
+                    && before != after
+                {
+                    result.details.push(DetailChange {
+                        ip: new.ip,
+                        what: format!("{} service", a.label()),
+                        before: before.into(),
+                        after: after.into(),
+                    });
+                }
+                result.texts.push(DetailChange {
                     ip: new.ip,
                     what: format!("{} banner", a.label()),
                     before: before.clone(),
@@ -300,6 +316,27 @@ mod tests {
     }
 
     #[test]
+    fn another_text_is_told_apart_from_another_service() {
+        let said = |port, text: &str| PortRun { banner: Some(text.into()), ..run(port, port, Open) };
+        let before = vec![said(21, "220 FTP ready, 10:15"), said(22, "SSH-2.0-a"), said(80, "HTTP/1.1 200 OK")];
+        let after = vec![said(21, "220 FTP ready, 10:20"), said(22, "HTTP/1.1 200 OK"), said(80, "HTTP/1.1 200 OK")];
+        let old = scan(1, "", vec![host("10.0.0.1", Alive, before.clone())]);
+        let result = compare(&old, &scan(2, "", vec![host("10.0.0.1", Alive, after)]));
+        assert_eq!((result.texts.len(), result.details.len()), (2, 1));
+        let change = &result.details[0];
+        assert_eq!((&*change.what, &*change.before, &*change.after), ("22/tcp service", "ssh", "http"));
+        let mut only_text = before;
+        only_text[0] = said(21, "220 FTP ready, 10:25");
+        let result = compare(&old, &scan(3, "", vec![host("10.0.0.1", Alive, only_text)]));
+        assert!(!result.has_changes() && result.texts.len() == 1);
+        let text = crate::report::comparison_text(&result, false);
+        assert!(text.contains("No differences") && !text.contains("10:25"), "{text}");
+        assert!(text.contains("1 service only answered with another text"), "{text}");
+        let text = crate::report::comparison_text(&result, true);
+        assert!(text.contains("10:25") && !text.contains("No differences"), "{text}");
+    }
+
+    #[test]
     fn hosts_that_vanish_or_were_not_scanned() {
         let old = scan(1, "", vec![host("10.0.0.1", Alive, vec![run(22, 22, Open)]), host("10.0.0.2", Alive, vec![])]);
         let new = scan(2, "", vec![host("10.0.0.1", Down, vec![]), host("10.0.0.3", Alive, vec![])]);
@@ -308,5 +345,7 @@ mod tests {
         assert_eq!(result.hosts[0].open_ports, ["22/tcp"]);
         assert_eq!(result.hosts_only_before.len() + result.hosts_only_after.len(), 2);
         assert_eq!(result.ports_not_comparable, 0);
+        let nobody = |id, liveness| scan(id, "", vec![host("10.0.0.9", liveness, vec![])]);
+        assert!(!compare(&nobody(1, Unknown), &nobody(2, Down)).has_changes());
     }
 }

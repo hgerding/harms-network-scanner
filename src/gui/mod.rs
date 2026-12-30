@@ -19,7 +19,7 @@ use dioxus::prelude::*;
 use harms_network_scanner_core::check::Report;
 use harms_network_scanner_core::config::{Config, Paths};
 use harms_network_scanner_core::makers::Makers;
-use harms_network_scanner_core::plan::{self, Gateway};
+use harms_network_scanner_core::plan;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Store;
 use harms_network_scanner_core::{AUTHOR, COMPANY, COMPANY_SITE, DISPLAY_NAME, NOTICE, ScanSettings, VERSION, net};
@@ -29,6 +29,10 @@ use worker::{Live, Request};
 
 use crate::cli::{ABOUT_PAGE, USE_PAGE};
 
+const LOOK_AROUND: Duration = Duration::from_secs(3);
+/// After so many looks the adapters are read again, also when nothing seems to have changed. The gateway of a
+/// network can change by itself.
+const READ_ANYWAY: u32 = 20;
 const REMEMBER_AFTER: Duration = Duration::from_millis(400);
 
 #[derive(Clone)]
@@ -61,6 +65,8 @@ struct App {
     /// Whether the program emptied "Leave out" because the gateway is none of the targets. Nothing until that
     /// was looked at for the setup in the form.
     taken_out: Signal<Option<bool>>,
+    /// The gateway that the program filled in last under "Leave out", to tell it from a typed one.
+    gateway: Signal<String>,
     /// Goes up when only the targets are replaced.
     retargeted: Signal<u64>,
     /// The targets that the program filled in last, to tell them from typed ones.
@@ -93,6 +99,8 @@ struct Before {
     targets: String,
     /// The adapter and what to leave out, where those changed along with the targets.
     adapter: Option<(String, String)>,
+    /// The gateway that was filled in then.
+    gateway: String,
 }
 
 impl App {
@@ -105,6 +113,7 @@ impl App {
         self.profile.set(profile.to_string());
         self.form.set(settings);
         self.taken_out.set(None);
+        self.gateway.set(String::new());
         self.before.set(None);
         self.outcome.set(None);
         self.loaded += 1;
@@ -128,7 +137,14 @@ impl App {
             (net::gateway_to_leave_out(&list, &self.form.peek().interface), net::gateway_to_leave_out(&list, name))
         };
         let include = self.config.peek().include_gateway;
-        let filled_in = self.form.peek().exclude.trim() == old && !(old.is_empty() && include);
+        let filled_in = match self.form.peek().exclude.trim() {
+            "" => old.is_empty() && !include,
+            // The list of adapters may already be about another network than the gateway in the field.
+            now => now == old || now == *self.gateway.peek(),
+        };
+        if filled_in && !new.is_empty() {
+            self.gateway.set(new.clone());
+        }
         self.form.with_mut(|form| {
             form.interface = name.to_string();
             if filled_in {
@@ -138,26 +154,41 @@ impl App {
         self.refilled += 1;
     }
 
-    /// Takes the gateway out of "Leave out" when it is none of the targets, and puts it back when it is.
+    /// Takes the gateway out of "Leave out" when it is none of the targets, puts it back when it is, and
+    /// replaces it after this computer has moved to another network.
     fn follow_targets(mut self) {
         let form = self.form.peek().clone();
-        let gateway = net::gateway_to_leave_out(&self.adapters.peek(), &form.interface);
-        if gateway.is_empty() {
+        if self.adapters.peek().is_empty() {
             return;
         }
+        let gateway = net::gateway_to_leave_out(&self.adapters.peek(), &form.interface);
+        let before = self.gateway.peek().clone();
         // A setup from before may have been emptied for the same reason.
         let taken_out = self.taken_out.peek().unwrap_or_else(|| {
             !self.config.peek().include_gateway && plan::contains(&form.targets, &gateway) == Some(false)
         });
-        let next = plan::gateway_after(&form.targets, &form.exclude, &gateway, taken_out);
-        self.taken_out.set(Some(match next {
-            Gateway::TakeOut => true,
-            Gateway::PutBack => false,
-            Gateway::Stay => taken_out,
-        }));
-        if next != Gateway::Stay {
-            self.form.write().exclude = if next == Gateway::PutBack { gateway } else { String::new() };
+        let next = plan::leave_out_now(&form.targets, &form.exclude, &gateway, &before, taken_out);
+        self.taken_out.set(Some(next.as_ref().map_or(taken_out, String::is_empty)));
+        let now = next.as_deref().unwrap_or(form.exclude.trim()).to_string();
+        if let Some(next) = next {
+            self.form.write().exclude = next;
             self.refilled += 1;
+        }
+        if !gateway.is_empty() && now == gateway && before != gateway {
+            self.gateway.set(gateway);
+        }
+    }
+
+    /// The adapters were read again. When the network in the targets was filled in and this computer has left
+    /// it, the new one takes its place, and the old targets can be put back.
+    fn look_around(mut self, list: Vec<net::Interface>) {
+        let targets = self.form.peek().targets.trim().to_string();
+        let own = !targets.is_empty() && self.own_target().as_ref() == Some(&targets);
+        let left = !list.iter().any(|i| i.target().as_ref() == Some(&targets));
+        self.adapters.set(list);
+        if own && left && self.profile.peek().is_empty() && self.own_target().is_some() {
+            let name = self.form.peek().interface.clone();
+            self.choose_network(&name);
         }
     }
 
@@ -165,6 +196,7 @@ impl App {
     /// that can be put back. An adapter without an address to fill in leaves the targets alone.
     fn choose_network(mut self, name: &str) {
         let old = (self.form.peek().interface.clone(), self.form.peek().exclude.clone());
+        let gateway = self.gateway.peek().clone();
         self.choose_adapter(name);
         let (chosen, known) = {
             let list = self.adapters.peek();
@@ -181,7 +213,12 @@ impl App {
             // Trying one adapter after the other, the targets to put back are still the first ones.
             Some(before) if now == *self.filled_in.peek() => before,
             // The network of an adapter comes back with that adapter. What was typed may be meant for this one.
-            _ => Before { adapter: known.iter().any(|network| network == now.trim()).then_some(old), targets: now },
+            // What was left out of it has to come back too.
+            _ => {
+                let together =
+                    known.iter().any(|network| network == now.trim()) || plan::contains(&now, &old.1) == Some(true);
+                Before { adapter: together.then_some(old), targets: now, gateway }
+            }
         };
         if !before.targets.trim().is_empty() && before.targets.trim() != target {
             self.before.set(Some(before));
@@ -235,7 +272,7 @@ impl App {
         let include = self.config.peek().include_gateway;
         let gateway = net::gateway_to_leave_out(&self.adapters.peek(), &self.form.peek().interface);
         let now = self.form.peek().exclude.trim().to_string();
-        if include && now == gateway {
+        if include && !now.is_empty() && (now == gateway || now == *self.gateway.peek()) {
             self.form.write().exclude.clear();
         } else if !include && now.is_empty() {
             self.form.write().exclude = gateway;
@@ -252,6 +289,31 @@ impl App {
                 Err(error) => self.report(error),
             }
         });
+    }
+
+    /// Notices when this computer moves to another network while the window is open.
+    async fn watch_network(self) {
+        let mut place = net::whereabouts();
+        let mut quiet = 0;
+        loop {
+            tokio::time::sleep(LOOK_AROUND).await;
+            let now = net::whereabouts();
+            quiet += 1;
+            if now != place {
+                place = now;
+                // Once more soon, because not everything about a new network is known at once.
+                quiet = READ_ANYWAY - 2;
+            } else if quiet < READ_ANYWAY {
+                continue;
+            } else {
+                quiet = 0;
+            }
+            if let Ok(list) = blocking(|| Ok(net::interfaces())).await
+                && list != *self.adapters.peek()
+            {
+                self.look_around(list);
+            }
+        }
     }
 
     /// Reads the language files again, such as after one was added or changed.
@@ -324,7 +386,17 @@ fn Root() -> Element {
         let last = config.last.filter(|_| !config.start_fresh).map(|settings| (config.last_profile, settings));
         last.unwrap_or_else(|| (String::new(), worker::defaults(&net::interfaces(), config.include_gateway)))
     });
+    let gateway = use_hook(|| {
+        let config = loaded.clone().unwrap_or_default();
+        let known = Some(config.last_gateway).filter(|gateway| !gateway.is_empty());
+        // Versions up to 0.11.105 did not write it down. Most gateways have one of these addresses.
+        known.or_else(|| {
+            let old = last.1.exclude.trim().parse::<std::net::Ipv4Addr>().ok()?;
+            (last.0.is_empty() && [1, 254].contains(&old.octets()[3])).then(|| old.to_string())
+        })
+    });
     let app = App {
+        gateway: use_signal(|| gateway.clone().unwrap_or_default()),
         tab: use_signal(|| Tab::Scan),
         form: use_signal(|| last.1.clone()),
         profile: use_signal(|| last.0.clone()),
@@ -352,6 +424,7 @@ fn Root() -> Element {
         app.find_adapters();
         app.read_languages();
     });
+    use_future(move || app.watch_network());
     // Also when the settings are cleared or restored. The page has to know it too: Chinese and Japanese
     // draw some letters differently.
     let language = use_memo(move || app.config.read().language.clone());
@@ -364,7 +437,9 @@ fn Root() -> Element {
     // Not while something is typed under "Leave out" itself.
     let aimed = use_memo(move || {
         let form = app.form.read();
-        (form.targets.clone(), form.interface.clone(), (app.loaded)(), app.adapters.read().len())
+        let adapters = app.adapters.read();
+        let gateway = net::gateway_to_leave_out(&adapters, &form.interface);
+        (form.targets.clone(), form.interface.clone(), (app.loaded)(), adapters.is_empty(), gateway)
     });
     use_effect(move || {
         aimed.read();
@@ -374,10 +449,11 @@ fn Root() -> Element {
     let config_path = services.paths.config.clone();
     use_resource(move || {
         let (profile, settings, path) = ((app.profile)(), (app.form)(), config_path.clone());
+        let gateway = (app.gateway)();
         async move {
             tokio::time::sleep(REMEMBER_AFTER).await;
             // Not worth a message. Mistakes in the file are reported when the window opens.
-            let _ = Config::remember_setup(&path, profile, settings);
+            let _ = Config::remember_setup(&path, profile, settings, gateway);
         }
     });
     use_coroutine(move |requests: UnboundedReceiver<Request>| worker::run(app, services.clone(), requests));

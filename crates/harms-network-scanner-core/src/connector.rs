@@ -423,7 +423,7 @@ impl Connector {
                             .ok_or_else(|| invalid("there is no earlier complete scan of the same targets"))?,
                     };
                     let diff = compare::compare(&visible(&limits, &store, before)?, &after);
-                    let text = report::comparison_text(&diff);
+                    let text = report::comparison_text(&diff, true);
                     let lines: Vec<_> = text.lines().filter(|line| !line.is_empty()).map(short).collect();
                     let more = lines.len().saturating_sub(400);
                     Ok(json!({

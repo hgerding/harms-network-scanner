@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 use dioxus::prelude::*;
 use harms_network_scanner_core::Proto;
-use harms_network_scanner_core::ways::{Action, way_to};
+use harms_network_scanner_core::ways::{Action, fits, own_address, way_to};
 
 use super::App;
 use super::language::t;
@@ -142,6 +142,14 @@ pub fn Dialog(place: Place) -> Element {
     let mut copied = use_signal(|| None::<String>);
     let (ip, port, whole) = (place.ip, place.port, place.to_string());
     let way = use_hook(|| way_to(ip, port, &place.banner, port.and_then(|port| purpose(Proto::Tcp, port)).as_deref()));
+    let config = app.config.read();
+    let own = port.and_then(|port| {
+        let typed = config.own_address(port).filter(|typed| fits(typed, ip))?;
+        own_address(typed, ip, port).ok()
+    });
+    let mut changing = use_signal(|| false);
+    // Only one button is the first choice.
+    let usual = if own.is_some() { "button" } else { "button primary" };
     let copy_text = move |text: String| {
         spawn(async move {
             if copy(text.clone()).await {
@@ -164,14 +172,20 @@ pub fn Dialog(place: Place) -> Element {
                 for text in way.text.split("\n\n") {
                     p { {t(text)} }
                 }
+                if let Some(address) = own.clone() {
+                    div { class: "row spaced",
+                        a { class: "button primary", href: "{address}", onmounted: focus, {t(format!("Open {address}"))} }
+                    }
+                    p { class: "muted", {t("This is your own address for this port. The usual way is below.")} }
+                }
                 match way.main {
                     Some((button, Action::Page(address))) => rsx! {
-                        a { class: "button primary", href: "{address}", onmounted: focus, {t(button)} }
+                        a { class: usual, href: "{address}", onmounted: move |e| async move { if usual != "button" { focus(e).await } }, {t(button)} }
                     },
                     Some((button, Action::Program { path, arguments })) => rsx! {
                         button {
-                            class: "primary",
-                            onmounted: focus,
+                            class: if usual != "button" { "primary" },
+                            onmounted: move |e| async move { if usual != "button" { focus(e).await } },
                             onclick: move |_| {
                                 asked.set(None);
                                 if let Err(error) = start(&path, &arguments) {
@@ -191,7 +205,13 @@ pub fn Dialog(place: Place) -> Element {
                     if port.is_some() {
                         button { onclick: move |_| copy_text(whole.clone()), {t("Copy address and port")} }
                     }
+                    if port.is_some() {
+                        button { aria_expanded: changing(), onclick: move |_| changing.toggle(), {t("Own address…")} }
+                    }
                     button { class: "push", onclick: move |_| asked.set(None), {t("Close")} }
+                }
+                if let Some(port) = port.filter(|_| changing()) {
+                    OwnAddress { port, done: move |()| changing.set(false) }
                 }
                 if let Some(text) = copied() {
                     p { class: "muted", role: "status", {t(format!("Copied {text}"))} }
@@ -200,6 +220,41 @@ pub fn Dialog(place: Place) -> Element {
         }
     }
 }
+
+/// The web address to open for a port, on every device.
+#[component]
+fn OwnAddress(port: u16, done: EventHandler) -> Element {
+    let app: App = use_context();
+    let known = use_hook(|| app.config.peek().own_address(port).map(str::to_string));
+    let mut typed = use_signal(|| known.clone().unwrap_or_else(|| "https://{address}:{port}/".into()));
+    let wrong = own_address(&typed.read(), std::net::Ipv4Addr::LOCALHOST.into(), port).err();
+    rsx! {
+        div { class: "ask",
+            label { class: "field",
+                span { {t(format!("Open this for port {port}, on every device"))} }
+                input { class: "mono", initial_value: "{typed.peek()}", spellcheck: "false", oninput: move |e| typed.set(e.value()) }
+            }
+            p { class: "muted", {t(OWN_ADDRESS_HELP)} }
+            if let Some(error) = &wrong {
+                p { class: "note error", {t(error.to_string())} }
+            }
+            div { class: "row",
+                button {
+                    class: "primary",
+                    disabled: wrong.is_some(),
+                    onclick: move |_| if app.update_config(|c| c.set_own_address(&port.to_string(), &typed.peek())) { done.call(()) },
+                    {t("Save")}
+                }
+                if known.is_some() {
+                    button { onclick: move |_| if app.update_config(|c| c.remove_own_address(port)) { done.call(()) }, {t("Remove")} }
+                }
+                button { onclick: move |_| done.call(()), {t("Cancel")} }
+            }
+        }
+    }
+}
+
+pub const OWN_ADDRESS_HELP: &str = "{address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.";
 
 async fn focus(element: MountedEvent) {
     // Without focus the dialog still works with the mouse.

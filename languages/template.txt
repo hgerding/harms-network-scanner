@@ -843,6 +843,19 @@ Checked by a person: no
 = The address could not be copied. Select it with the mouse and press {keys}.
 
 
+# At most 17 letters.
+= Own address…
+
+
+= This is your own address for this port. The usual way is below.
+
+
+= Open this for port {port}, on every device
+
+
+= {address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.
+
+
 
 # ----------------------------------------------------------------------
 # History page
@@ -1274,6 +1287,26 @@ Checked by a person: no
 
 
 = {port} banner
+
+
+# At most 47 letters.
+= Also show changed texts of services
+
+
+= Such as the greeting of an FTP server, which may hold the time. Ports that open or close, devices that come or go, and another kind of service on a port always show.
+
+
+# At most 22 letters.
+= Texts of services
+
+
+= 1 service only answered with another text.
+
+
+= {number} services only answered with another text.
+
+
+= {port} service
 
 
 
@@ -1866,6 +1899,13 @@ Checked by a person: no
 = Copyright (C) 2026 hgerding. Free software under the GNU Affero General Public License, version 3 or later. It comes without any warranty. See the file LICENSE.
 
 
+# At most 29 letters.
+= Own addresses for ports
+
+
+= A click on a port opens what usually belongs to it. For any port you can have your own web address first, such as the page of a program that you use there.
+
+
 
 # ----------------------------------------------------------------------
 # Settings page: port lists
@@ -2439,6 +2479,27 @@ Checked by a person: no
 = Npcap could not open "{name}": {error}. If Npcap was installed for administrators only, start this program as administrator
 
 
+= no device can have these addresses, because they stand for a network or for a group of devices
+
+
+= an address of your own has to begin with http:// or https://
+
+
+= this address is too long, or has spaces or signs in it that do not belong there
+
+
+= the name or the address of a device is missing after ://
+
+
+= a user name or password does not belong in this address, because everybody could read it
+
+
+= only {address} and {port} can stand in braces
+
+
+= type the number of one port, from 1 to 65535
+
+
 
 # ----------------------------------------------------------------------
 # Other messages
@@ -2585,6 +2646,15 @@ Checked by a person: no
 
 
 = "{name}" appears twice; the first one is used
+
+
+= the address for port "{port}" is not used: {PROBLEM}
+
+
+= there are two of them, and the first one is used
+
+
+= it must be text in quotes
 
 
 

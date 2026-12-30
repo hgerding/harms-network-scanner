@@ -75,6 +75,13 @@ leest doelen uit een bestand.
 "describe" (of "scan --describe") toont wat er gescand zou worden en verstuurt
 niets.
 
+Het eerste en het laatste adres van een netwerk staan voor het netwerk zelf en
+voor alle apparaten samen (broadcast). Ze zijn nooit een apparaat, dus op je
+eigen netwerken slaat het programma ze over. Het gaat uit van de echte grootte
+van het netwerk: bij /24 zijn het .0 en .255, bij andere groottes kunnen het
+andere zijn. De grootte van een netwerk achter een router is niet bekend, dus
+daar wordt elk adres gescand.
+
 
 === ARP, FOR DEVICES THAT HIDE
 ARP, voor verborgen apparaten
@@ -455,6 +462,12 @@ profiel scant. Een opmerking meldt dat. --include-gateway scant hem, en dat
 gebeurt ook als je alleen zijn adres noemt. Onder Instellingen kun je dit alles
 uitzetten. Het veld begint dan leeg, en Tab vult de gateway in.
 
+Gaat je computer naar een ander netwerk terwijl het programma open is, dan merkt
+het dat binnen een minuut, meestal binnen enkele seconden. De nieuwe gateway
+komt dan in de plaats van de oude die was ingevuld. Ook de doelen veranderen als
+ze het netwerk van de adapter waren, maar niet in een profiel, en "Vorige doelen
+terugzetten" maakt het ongedaan.
+
 
 === GOING TO A DEVICE OR A PORT
 Naar een apparaat of poort gaan
@@ -482,6 +495,19 @@ Windows heeft een Telnet-programma, maar het staat uit. Zo zet je het aan: open
 Start, typ "Windows-onderdelen in- of uitschakelen", vink "Telnet-client" aan en
 druk op OK. Telnet en FTP versturen wachtwoorden onbeveiligd, dus anderen in het
 netwerk kunnen ze lezen. Gebruik SSH waar het apparaat dat toestaat.
+
+Je kunt voor een poort ook een eigen webadres kiezen, zoals de pagina van een
+programma dat je daar gebruikt. Klik op de poort en dan op "Eigen adres…", of ga
+onder Instellingen naar "Eigen adressen voor poorten". {address} en {port} staan
+voor die van het apparaat:
+
+  https://{address}:{port}/
+  https://{address}/admin
+
+Je eigen adres staat dan vooraan in het venster, bij elk apparaat waar die poort
+open is. De gewone manier blijft eronder staan, en poorten zonder eigen adres
+openen zoals eerst. Alleen adressen die met http:// of https:// beginnen werken,
+omdat andere een programma zouden kunnen starten.
 
 
 === LANGUAGES
@@ -806,6 +832,16 @@ Vergelijken
 Alleen poorten die beide scans echt bekeken worden vergeleken, dus meer poorten
 scannen geeft geen valse "nieuwe" poorten. Verschillen in instellingen staan
 vooraan.
+
+Veel diensten sturen een tekst zodra een programma verbinding maakt, zoals de
+begroeting van een FTP-server, en sommige zetten er de tijd of een teller in.
+Alleen een andere tekst telt daarom niet als verandering; de vergelijking zegt
+alleen hoeveel het er waren. Vink "Ook veranderde teksten van diensten tonen"
+aan om ze te zien, of voeg op de opdrachtregel --texts toe. Ook een nieuwe
+versie van een programma kan daar te zien zijn.
+
+Altijd getoond worden poorten die open- of dichtgaan, apparaten die komen of
+gaan, en een poort waar een ander soort dienst antwoordt dan eerst.
 
 
 === SPEED AND ACCURACY

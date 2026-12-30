@@ -61,6 +61,7 @@ pub fn Page() -> Element {
             }
             p { class: "muted", {t("Some firewalls block a computer that scans them, and then it loses the internet or the whole network. The gateway is filled in under \"Leave out\" on the Scan page, where you can empty the field to scan it once. Profiles keep what they were saved with.")} }
         }
+        OwnAddresses {}
         Languages {}
         Adapters {}
         super::ai::Connector {}
@@ -84,6 +85,65 @@ pub fn Page() -> Element {
             }
         }
         PortLists {}
+    }
+}
+
+/// The web addresses that the person chose for ports.
+#[component]
+fn OwnAddresses() -> Element {
+    let app: App = use_context();
+    let mut port = use_signal(String::new);
+    let mut address = use_signal(|| "https://{address}:{port}/".to_string());
+    // Goes up when the fields are filled in rather than typed in, which makes new ones.
+    let mut filled = use_signal(|| 0u32);
+    let mut fill = move |new: (&str, &str)| {
+        port.set(new.0.into());
+        address.set(new.1.into());
+        filled += 1;
+    };
+    let mut own: Vec<(u16, String)> =
+        app.config.read().own_addresses.iter().filter_map(|(p, a)| Some((p.parse().ok()?, a.clone()))).collect();
+    own.sort();
+    rsx! {
+        section { class: "panel",
+            h2 { {t("Own addresses for ports")} }
+            p { {t("A click on a port opens what usually belongs to it. For any port you can have your own web address first, such as the page of a program that you use there.")} }
+            if !own.is_empty() {
+                table {
+                    thead { tr { th { {t("Port")} } th { {t("Address")} } th { "" } } }
+                    tbody {
+                        for (number, text) in own {
+                            tr { key: "{number}",
+                                td { "{number}" }
+                                td { class: "mono wrap", "{text}" }
+                                td {
+                                    div { class: "row",
+                                        button { onclick: move |_| fill((&number.to_string(), &text)), {t("Change")} }
+                                        button { class: "danger", onclick: move |_| { app.update_config(|c| c.remove_own_address(number)); }, {t("Remove")} }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for time in [filled()] {
+                div { key: "{time}", class: "pair spaced",
+                    Text { label: t("Port"), value: port.peek().clone(), hint: "8006", oninput: move |v| port.set(v) }
+                    Text { label: t("Address"), value: address.peek().clone(), oninput: move |v| address.set(v) }
+                }
+            }
+            div { class: "row",
+                button {
+                    disabled: port.read().trim().is_empty(),
+                    onclick: move |_| if app.update_config(|c| c.set_own_address(&port.peek(), &address.peek())) {
+                        fill(("", "https://{address}:{port}/"));
+                    },
+                    {t("Save")}
+                }
+            }
+            p { class: "muted spaced", {t(super::device::OWN_ADDRESS_HELP)} }
+        }
     }
 }
 
