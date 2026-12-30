@@ -61,8 +61,27 @@ jobs:
           test -n "$found"
           END
           xvfb-run -a sh open.sh
+      - name: Make the package with the command line only
+        run: |
+          sudo apt-get install -y musl-tools
+          rustup target add x86_64-unknown-linux-musl
+          sh linux/make-command-line-package.sh
+          cd target && sha256sum -c *-command-line-*.sha256
+          if grep -l "$HOME" harms-network-scanner-linux-command-line/harms-network-scanner; then exit 1; fi
+      - name: It starts on old and new systems, and without a window it shows how to use it
+        run: |
+          package="$PWD/target/harms-network-scanner-linux-command-line"
+          for system in debian:12 ubuntu:16.04 rockylinux:8 alpine:latest; do
+            echo "== $system"
+            for ports in "-p 1" "-p 1 --technique syn"; do
+              docker run --rm -v "$package:/scanner:ro" "$system" /scanner/harms-network-scanner --data-dir /tmp/d scan localhost $ports -q
+            done
+            docker run --rm -v "$package:/scanner:ro" "$system" /scanner/harms-network-scanner 2>&1 | grep "Usage:"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: harms-network-scanner-linux
-          path: target/harms-network-scanner-linux-*.tar.gz*
+          path: |
+            target/harms-network-scanner-linux-*.tar.gz*
+            target/harms-network-scanner-*-command-line-*.tar.gz*
           retention-days: 30

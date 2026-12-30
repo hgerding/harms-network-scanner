@@ -46,8 +46,9 @@ installed; unpack the file and start the program in it. If there is none for you
 | Windows 10 and 11 | `...-windows.zip` | Windows may say that it protected your PC. If the checksum is right, choose "More info", "Run anyway" |
 | Mac with an Apple chip (M1 or newer) | `...-mac-apple.zip` | See below |
 | Mac with an Intel processor | `...-mac-intel.zip` | See below |
-| Linux, 64-bit Intel or AMD | `...-linux-x86_64.tar.gz` | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
-| FreeBSD and OPNsense, 64-bit Intel or AMD | `...-freebsd-x86_64.tar.gz` | For the terminal. [How to install it on OPNsense](freebsd/OPNSENSE.md) |
+| Linux with a window, 64-bit Intel or AMD | `...-linux-x86_64.tar.gz` | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
+| Linux, command line only, 64-bit Intel or AMD | `...-linux-command-line-x86_64.tar.gz` | One program that needs nothing else, for servers and older systems. Start with `./harms-network-scanner --help` |
+| FreeBSD and OPNsense, command line only, 64-bit Intel or AMD | `...-freebsd-command-line-x86_64.tar.gz` | [How to install it on OPNsense](freebsd/OPNSENSE.md) |
 | OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
 
 On a Mac, the menu with the apple, "About This Mac", shows which chip it has. The app is not signed with a paid Apple
@@ -182,7 +183,10 @@ To give the program to other Linux computers, make a package instead:
 sh linux/make-package.sh
 ```
 
-The package is `target/harms-network-scanner-linux-x86_64.tar.gz`, or with the name of another processor.
+For the command line only, `sh linux/make-command-line-package.sh` makes one program that starts on every Linux
+with the same kind of processor. Its first lines say what it needs.
+
+The first package is `target/harms-network-scanner-linux-x86_64.tar.gz`, or with the name of another processor.
 Unpack it anywhere and start `harms-network-scanner` in it. Keep the files in it together. Typed
 commands work without WebKit. Where WebKit is missing for the window, the program says so and shows the
 command that installs it. The other computer needs a Linux that is about as new as yours, or newer.

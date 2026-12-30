@@ -27,10 +27,10 @@ Turn these off again when you are done.
 
 ```
 cd /root
-fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-freebsd-x86_64.tar.gz
-fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-freebsd-x86_64.tar.gz.sha256
-sha256sum -c harms-network-scanner-@VERSION@-freebsd-x86_64.tar.gz.sha256
-tar xzf harms-network-scanner-@VERSION@-freebsd-x86_64.tar.gz
+fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz
+fetch https://github.com/hgerding/harms-network-scanner/releases/download/v@VERSION@/harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz.sha256
+sha256sum -c harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz.sha256
+tar xzf harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz
 cd harms-network-scanner-freebsd
 ./harms-network-scanner --version
 ```
@@ -41,7 +41,7 @@ If the firewall may not go to the internet, download both files on your computer
 with the line that starts with `sha256sum`:
 
 ```
-scp harms-network-scanner-@VERSION@-freebsd-x86_64.tar.gz* root@192.168.1.1:/root/
+scp harms-network-scanner-@VERSION@-freebsd-command-line-x86_64.tar.gz* root@192.168.1.1:/root/
 ```
 
 If it says "Permission denied" when you start it: `chmod +x harms-network-scanner`.
@@ -88,7 +88,7 @@ To update the scanner, do step 2 again with the newer version. Your scans and se
 ## Remove it
 
 ```
-rm -r /root/harms-network-scanner-freebsd /root/harms-network-scanner-*-freebsd-x86_64.tar.gz*
+rm -r /root/harms-network-scanner-freebsd /root/harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz*
 rm -r /root/.config/harms-network-scanner /root/.local/share/harms-network-scanner
 ```
 

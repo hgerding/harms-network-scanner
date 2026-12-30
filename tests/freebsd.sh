@@ -4,8 +4,8 @@
 set -eu
 tests=$1
 uname -r
-sha256sum -c harms-network-scanner-*-freebsd-x86_64.tar.gz.sha256
-tar xzf harms-network-scanner-*-freebsd-x86_64.tar.gz
+sha256sum -c harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz.sha256
+tar xzf harms-network-scanner-*-freebsd-command-line-x86_64.tar.gz
 program=$PWD/harms-network-scanner-freebsd/harms-network-scanner
 ldd "$program"
 # Only libraries of the base system, because OPNsense has no others for it.

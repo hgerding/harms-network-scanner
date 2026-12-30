@@ -19,7 +19,7 @@ cp "$target/terminal/release/$name" "$folder/"
 cp LICENSE CRATES.md GUIDE.md "$folder/"
 sed "s/@VERSION@/$version/g" freebsd/OPNSENSE.md > "$folder/README.md"
 cd "$target"
-package="$name-$version-freebsd-x86_64.tar.gz"
+package="$name-$version-freebsd-command-line-x86_64.tar.gz"
 tar czf "$package" "$name-freebsd"
 # The checksum, by which people can see that they got this very file. README.md says how.
 sha256sum "$package" > "$package.sha256"

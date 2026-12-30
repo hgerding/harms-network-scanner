@@ -1,7 +1,7 @@
 name: Put the packages on a release
 
 # By hand only. Takes the packages that finished runs made and tested, and adds them to a release that
-# exists. Never replaces a file that is there already. A run uploads its package only after its tests passed.
+# exists. Leaves out what is there already, so it never replaces a file. A run uploads its package only after its tests passed.
 on:
   workflow_dispatch:
     inputs:
@@ -39,4 +39,6 @@ jobs:
           for sum in *.sha256; do test -f "${sum%.sha256}"; done
           for package in *.tar.gz *.zip; do test ! -e "$package" || test -f "$package.sha256"; done
           sha256sum -c *.sha256
+          for there in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do rm -fv -- "$there"; done
+          if [ -z "$(ls)" ]; then echo "Everything is there already."; exit 0; fi
           gh release upload "$TAG" *
