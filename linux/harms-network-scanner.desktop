@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Harm's Network Scanner
+GenericName=Network Scanner
+Comment=Finds the devices and open ports on your network
+Comment[de]=Findet die Geräte und offenen Ports in Ihrem Netzwerk
+Comment[fr]=Trouve les appareils et les ports ouverts de votre réseau
+Comment[nl]=Vindt de apparaten en open poorten in uw netwerk
+Comment[zh_CN]=查找网络中的设备和开放端口
+Exec=/usr/bin/harms-network-scanner
+Icon=harms-network-scanner
+Terminal=false
+Categories=Network;System;Monitor;
+Keywords=scan;port;ip;lan;

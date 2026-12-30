@@ -61,6 +61,18 @@ jobs:
           test -n "$found"
           END
           xvfb-run -a sh open.sh
+      - name: Make the installers
+        run: |
+          sudo apt-get install -y dpkg-dev rpm
+          sh linux/make-installers.sh
+          cd target && sha256sum -c *.deb.sha256 *.rpm.sha256
+      - name: Install, use and remove them on several systems
+        run: |
+          mkdir installers && cp target/*.deb target/*.rpm linux/installer-test.sh installers/
+          for system in debian:12 debian:13 ubuntu:22.04 ubuntu:24.04 fedora:latest; do
+            echo "== $system"
+            docker run --rm -v "$PWD/installers:/installers:ro" "$system" sh /installers/installer-test.sh
+          done
       - name: Make the package with the command line only
         run: |
           sudo apt-get install -y musl-tools
@@ -83,4 +95,6 @@ jobs:
           name: harms-network-scanner-linux
           path: |
             target/harms-network-scanner-*-linux-*.tar.gz*
+            target/harms-network-scanner-*-linux-*.deb*
+            target/harms-network-scanner-*-linux-*.rpm*
           retention-days: 30

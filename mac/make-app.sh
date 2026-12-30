@@ -45,7 +45,7 @@ plutil -lint "$app/Contents/Info.plist" > /dev/null
 # Signed only for this computer. Without a paid Apple account it cannot be more.
 codesign --force --sign - "$app"
 echo "$app"
-# For others: a zip, and the checksum by which people can see that they got this very file. README.md says how.
+# For others: a zip and a disk image, and the checksum by which people can see that they got this very file. README.md says how.
 case $(uname -m) in
   arm64) chip=apple ;;
   *) chip=intel ;;
@@ -56,7 +56,7 @@ ditto "$app" "$folder/$(basename "$app")"
 cat > "$folder/READ ME FIRST.txt" <<TEXT
 Harm's Network Scanner $version
 
-1. Drag the app to your Applications folder and open it.
+1. Drag the app to your Applications folder and open it there.
 2. macOS says that it cannot check the app, because it is not signed with a
    paid Apple account. Close that message with "Done", not "Move to Trash".
 3. Open System Settings, Privacy & Security, and scroll down to Security. Press
@@ -79,3 +79,18 @@ ditto -c -k --keepParent "$folder" "$zip"
 shasum -a 256 "$zip" > "$zip.sha256"
 echo "$(pwd)/$zip"
 echo "$(pwd)/$zip.sha256"
+
+# And a disk image, the usual way on a Mac: it opens like a folder, with Applications beside the app.
+ln -s /Applications "$folder/Applications"
+dmg="harms-network-scanner-$version-mac-$chip.dmg"
+# macOS sometimes still looks into the new files, and then refuses for a moment.
+for try in 1 2 3 4 5; do
+  if hdiutil create -quiet -ov -volname "Harms Network Scanner" -srcfolder "$folder" -fs HFS+ -format UDZO "$dmg"; then
+    break
+  fi
+  if [ "$try" = 5 ]; then echo "The disk image could not be made." >&2; exit 1; fi
+  sleep 5
+done
+shasum -a 256 "$dmg" > "$dmg.sha256"
+echo "$(pwd)/$dmg"
+echo "$(pwd)/$dmg.sha256"

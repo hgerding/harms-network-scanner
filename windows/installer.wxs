@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Windows installer. windows\make-installer.ps1 turns this into an .msi file with WiX Toolset 3.14.
+     It installs for everybody who uses the computer, as programs for rolling out software expect. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?define Name = "Harm's Network Scanner" ?>
+  <!-- Never change the UpgradeCode. By it Windows knows that a newer version replaces an older one. -->
+  <Product Id="*" Name="$(var.Name)" Version="$(var.Version)" Manufacturer="Harm Gerding" Language="1033" Codepage="1252"
+           UpgradeCode="7B0F3C52-6C0E-4E0B-9E57-5A1D3E8C4F21">
+    <Package InstallerVersion="500" InstallScope="perMachine" Platform="x64" Compressed="yes"
+             Description="$(var.Name) $(var.Version)" Comments="Free software, AGPL-3.0-or-later" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <!-- Removes the old version first. If the update fails, Windows puts the old one back. -->
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of $(var.Name) is already installed." />
+    <Condition Message="$(var.Name) needs Windows 10 or newer."><![CDATA[Installed OR VersionNT >= 603]]></Condition>
+
+    <Icon Id="logo.ico" SourceFile="$(var.Logo)" />
+    <Property Id="ARPPRODUCTICON" Value="logo.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/hgerding/harms-network-scanner" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/hgerding/harms-network-scanner/releases" />
+
+    <!-- An update goes to the folder that was chosen the first time. -->
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindFolder" Root="HKLM" Key="Software\harms-network-scanner" Name="Folder" Type="raw" Win64="yes" />
+    </Property>
+
+    <!-- DESKTOP=1 puts a shortcut on the desktop too. -->
+    <Property Id="DESKTOP" Secure="yes">
+      <RegistrySearch Id="FindDesktop" Root="HKLM" Key="Software\harms-network-scanner" Name="Desktop" Type="raw" Win64="yes" />
+    </Property>
+
+    <!-- WebView2, which draws the window. Microsoft names these two places. -->
+    <Property Id="WEBVIEW2">
+      <RegistrySearch Id="WebViewForAll" Root="HKLM" Win64="no" Type="raw" Name="pv"
+                      Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" />
+      <RegistrySearch Id="WebViewForMe" Root="HKCU" Type="raw" Name="pv"
+                      Key="Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" />
+    </Property>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="$(var.Name)" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <Feature Id="Program" Title="$(var.Name)" Level="1" Absent="disallow" AllowAdvertise="no">
+      <Component Id="Program" Directory="INSTALLFOLDER" Guid="C1B8E6A4-3D8A-4F4E-8B43-0D5B5A2F9E11" Win64="yes">
+        <File Id="Program" Source="$(var.Files)\harms-network-scanner.exe" KeyPath="yes" />
+        <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="$(var.Name)" WorkingDirectory="INSTALLFOLDER"
+                  Target="[INSTALLFOLDER]harms-network-scanner.exe" Description="Finds the devices and open ports on your network" Advertise="no" Icon="logo.ico" />
+        <!-- So that harms-network-scanner works in every new terminal. -->
+        <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="last" System="yes" Permanent="no" />
+        <RegistryValue Root="HKLM" Key="Software\harms-network-scanner" Name="Folder" Type="string" Value="[INSTALLFOLDER]" />
+      </Component>
+      <Component Id="License" Directory="INSTALLFOLDER" Guid="C1B8E6A4-3D8A-4F4E-8B43-0D5B5A2F9E12" Win64="yes">
+        <File Id="License" Source="$(var.Files)\LICENSE.txt" KeyPath="yes" />
+      </Component>
+      <Component Id="Crates" Directory="INSTALLFOLDER" Guid="C1B8E6A4-3D8A-4F4E-8B43-0D5B5A2F9E13" Win64="yes">
+        <File Id="Crates" Source="$(var.Files)\CRATES.txt" KeyPath="yes" />
+      </Component>
+      <Component Id="Desktop" Directory="INSTALLFOLDER" Guid="C1B8E6A4-3D8A-4F4E-8B43-0D5B5A2F9E14" Win64="yes">
+        <Condition>DESKTOP = "1"</Condition>
+        <RegistryValue Root="HKLM" Key="Software\harms-network-scanner" Name="Desktop" Type="string" Value="1" KeyPath="yes" />
+        <Shortcut Id="Desktop" Directory="DesktopFolder" Name="$(var.Name)" WorkingDirectory="INSTALLFOLDER"
+                  Target="[INSTALLFOLDER]harms-network-scanner.exe" Icon="logo.ico" />
+      </Component>
+    </Feature>
+
+    <!-- Welcome, folder, install, finish. The license needs no agreement from somebody who only uses the program. -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Drafts)\license.rtf" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.Drafts)\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.Drafts)\banner.bmp" />
+    <UI>
+      <UIRef Id="WixUI_InstallDir" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="9">NOT Installed</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="9">1</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="StartProgram">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+    </UI>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start $(var.Name)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT" Before="CostInitialize" Sequence="ui"
+                 Value="The window needs Microsoft's WebView2, which this computer does not have yet. Get it from https://developer.microsoft.com/microsoft-edge/webview2/">NOT WEBVIEW2 AND NOT Installed</SetProperty>
+    <!-- Runs as the person who started the installer, not as administrator. -->
+    <CustomAction Id="StartProgram" FileKey="Program" ExeCommand="" Return="asyncNoWait" Impersonate="yes" />
+  </Product>
+</Wix>

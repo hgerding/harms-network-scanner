@@ -38,9 +38,23 @@ device may not show up.
 
 ## Download it
 
-Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). Nothing is
-installed; unpack the file and start the program in it. If there is none for your system yet, [compile it](#compile-it-yourself).
-[CHANGES.md](CHANGES.md) lists what is new in each version.
+Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). If there is none for
+your system yet, [compile it](#compile-it-yourself). [CHANGES.md](CHANGES.md) lists what is new in each version.
+
+With an installer, for versions after 0.11.104:
+
+| System | File | How |
+|---|---|---|
+| Windows 10 and 11 | `...-windows.msi` | Double-click it. It asks for an administrator and installs for everybody on the computer |
+| Mac with an Apple chip (M1 or newer) | `...-mac-apple.dmg` | Open it and drag the app to Applications. Then see below |
+| Mac with an Intel processor | `...-mac-intel.dmg` | The same |
+| Debian 12, Ubuntu 22.04 and newer, 64-bit Intel or AMD | `...-linux-window-x86_64.deb` | `sudo apt install ./` and the name of the file |
+| Fedora and Red Hat 10, 64-bit Intel or AMD | `...-linux-window-x86_64.rpm` | `sudo dnf install ./` and the name of the file |
+
+A newer version installs over the older one, and your scans and settings stay, also when you remove the program.
+[More about installing](#install-update-and-remove) is below.
+
+Without installing, unpack the file and start the program in it:
 
 | System | File | The first time |
 |---|---|---|
@@ -60,6 +74,33 @@ account, so macOS refuses it once:
    that follows. After that it opens like every other app.
 3. When you start the first scan, allow it to find devices on your local network. Without that it finds nothing.
    [How to allow it later](FAQ.md#why-does-it-find-nothing-on-my-mac)
+
+## Install, update and remove
+
+Windows:
+
+- The program is in the Start menu. In a new terminal, `harms-network-scanner` works in every folder.
+- To remove it: Settings, Apps, Installed apps.
+- To roll it out to many computers without questions, as an administrator:
+  `msiexec /i harms-network-scanner-<version>-windows.msi /qn`. With `DESKTOP=1` behind it there is a shortcut on the
+  desktop too. The file works with Group Policy, Intune and similar tools for managing computers.
+- Windows shows "Unknown publisher", because the file is not signed. Compare the checksum first.
+
+Linux:
+
+- The program is in the menu, and `harms-network-scanner` works in a terminal. It is in `/usr/bin`, with what belongs
+  to it in `/usr/lib/harms-network-scanner`.
+- On a server without a screen, leave out what only the window needs:
+  `sudo apt install --no-install-recommends ./<file>.deb`, or
+  `sudo dnf install --setopt=install_weak_deps=False ./<file>.rpm`.
+- If you put a copy in `/usr/local/bin` yourself earlier, remove it. A terminal would keep starting that one.
+- To remove the program: `sudo apt remove harms-network-scanner` or `sudo dnf remove harms-network-scanner`.
+- Red Hat 10 has WebKit, which the window needs, only in EPEL.
+
+Mac: to update, drag the newer app to Applications and choose "Replace". To remove it, drag it to the Trash.
+
+An installer never sets up repeated scans. "Command line" beside a schedule in the program shows the line for cron or
+for Windows Task Scheduler, and you add it yourself. If you remove the program, remove such lines too.
 
 ## The official source
 
@@ -150,7 +191,8 @@ powershell -ExecutionPolicy Bypass -File windows\make-zip.ps1
 ```
 
 It is `target\harms-network-scanner-<version>-windows.zip`. The program in it needs no other files, and the
-script leaves the names of your own folders out of it. Mail programs often refuse a program, also inside
+script leaves the names of your own folders out of it. After that, `windows\make-installer.ps1` makes the `.msi` in
+the same way. It needs WiX Toolset 3.14, and its first lines say how to get that. Mail programs often refuse a program, also inside
 a zip, so send a link to the file instead.
 
 ## Compile it on Linux
@@ -196,6 +238,8 @@ Unpack it anywhere and start `harms-network-scanner` in it. Keep the files in it
 commands work without WebKit. Where WebKit is missing for the window, the program says so and shows the
 command that installs it. The other computer needs a Linux that is about as new as yours, or newer.
 
+After that, `sh linux/make-installers.sh` makes the `.deb` and the `.rpm` from it.
+
 ## Compile it on a Mac
 
 1. Install Apple's compiler and then Rust, in Terminal:
@@ -217,7 +261,7 @@ The app is `target/Harms Network Scanner.app`; drag it to Applications. The wind
 part of macOS. When the first scan starts, macOS asks whether the app may find devices on your local
 network. Without that permission it finds nothing there. Started from Terminal it needs no permission.
 
-On the Mac that made it, the app just opens. For other Macs the script also makes a zip, and there people have to
+On the Mac that made it, the app just opens. For other Macs the script also makes a zip and a disk image, and there people have to
 allow it once, as [described above](#download-it).
 
 ## Compile it on OpenBSD

@@ -54,6 +54,26 @@ jobs:
           "$app/Contents/MacOS/harms-network-scanner" --data-dir /tmp/zip scan 127.0.0.1 -p 1 -q
           # Only libraries that are part of macOS.
           if otool -L "$app/Contents/MacOS/harms-network-scanner" | tail -n +2 | grep -vE "^\s+(/usr/lib|/System)/"; then exit 1; fi
+      - name: The disk image opens, and the app works after copying it to Applications
+        run: |
+          cd target
+          shasum -a 256 -c harms-network-scanner-*-mac-${{ matrix.chip }}.dmg.sha256
+          hdiutil verify harms-network-scanner-*-mac-${{ matrix.chip }}.dmg
+          pkill -f "Harms Network Scanner.app" || true
+          open harms-network-scanner-*-mac-${{ matrix.chip }}.dmg
+          sleep 10
+          screencapture -x ../pictures/mac-disk-image.png
+          disk="/Volumes/Harms Network Scanner"
+          ls -l "$disk"
+          test "$(readlink "$disk/Applications")" = /Applications
+          ditto "$disk/Harms Network Scanner.app" "/Applications/Harms Network Scanner.app"
+          hdiutil detach "$disk" || hdiutil detach -force "$disk"
+          codesign --verify --deep --strict "/Applications/Harms Network Scanner.app"
+          open "/Applications/Harms Network Scanner.app"
+          sleep 10
+          pgrep -lf "/Applications/Harms Network Scanner.app"
+          screencapture -x ../pictures/mac-installed.png
+          pkill -f "Harms Network Scanner.app"
       - name: Find devices that answer, that hide, and that have just gone
         run: |
           app="sudo target/release/harms-network-scanner --data-dir /tmp/devices"
@@ -86,7 +106,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: harms-network-scanner-mac-${{ matrix.chip }}
-          path: target/harms-network-scanner-*-mac-*.zip*
+          path: |
+            target/harms-network-scanner-*-mac-*.zip*
+            target/harms-network-scanner-*-mac-*.dmg*
           retention-days: 30
 
   openbsd:

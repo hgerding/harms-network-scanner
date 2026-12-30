@@ -7,6 +7,8 @@ The newest version is at the top. Downloads are under
 
 - The command lines for another computer find the program in /usr/bin and in /usr/local/bin.
 - The guide explains how to repeat a scan with cron. The program never changes your crontab itself.
+- Installers: an `.msi` for Windows, a disk image (`.dmg`) for Mac, a `.deb` for Debian and Ubuntu, and an `.rpm` for
+  Fedora and Red Hat. The downloads that need no installing stay.
 
 ## 0.11.104, not released yet
 
