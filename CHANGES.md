@@ -3,18 +3,18 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.105, not released yet
+## 0.11.105, 2026-12-30
 
 - The command lines for another computer find the program in /usr/bin and in /usr/local/bin.
 - The guide explains how to repeat a scan with cron. The program never changes your crontab itself.
 - Installers: an `.msi` for Windows, a disk image (`.dmg`) for Mac, a `.deb` for Debian and Ubuntu, and an `.rpm` for
   Fedora and Red Hat. The downloads that need no installing stay.
 
-## 0.11.104, not released yet
+## 0.11.104, released as part of 0.11.105
 
 - The guide has a topic "A Mac finds nothing", in all five languages, and so do the [questions and answers](FAQ.md).
 
-## 0.11.103, not released yet
+## 0.11.103, released as part of 0.11.105
 
 - "Leave out" no longer keeps the gateway when it is none of the targets. It comes back when it is one of them. What
   you typed or emptied there yourself stays.
