@@ -40,6 +40,7 @@ device may not show up.
 
 Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). Nothing is
 installed; unpack the file and start the program in it. If there is none for your system yet, [compile it](#compile-it-yourself).
+[CHANGES.md](CHANGES.md) lists what is new in each version.
 
 | System | File | The first time |
 |---|---|---|

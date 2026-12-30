@@ -1,0 +1,70 @@
+# What changed
+
+The newest version is at the top. Downloads are under
+[Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
+
+## 0.11.104, not released yet
+
+- The guide has a topic "A Mac finds nothing", in all five languages, and so do the [questions and answers](FAQ.md).
+
+## 0.11.103, not released yet
+
+- "Leave out" no longer keeps the gateway when it is none of the targets. It comes back when it is one of them. What
+  you typed or emptied there yourself stays.
+
+## 0.11.102, 2026-12-29
+
+- "Command line" beside a profile shows the whole command with every setting written out, and the short one that uses
+  the profile.
+- New downloads with the command line only: one for every Linux, and the one for FreeBSD has a clearer name.
+
+## 0.11.101, 2026-12-29
+
+- "Command line" beside every profile and schedule shows what to type in a terminal, and how Windows Task Scheduler or
+  cron can repeat a scan while the window is closed.
+
+## 0.11.100, 2026-12-29
+
+- Runs on FreeBSD and OPNsense, for the command line.
+- First downloads for Mac, with an Apple chip and with an Intel processor.
+
+## 0.11.99, 2026-12-29
+
+- "Export as…" saves a scan for more programs, such as Excel, PDF, a web page, Nmap XML, NetBox, Zabbix, Ansible and Markdown.
+- A connector (MCP) lets an AI program use the scanner. It is off until you turn it on, and then scans only networks
+  that you approved.
+- Every download has a checksum, and the README says what the official source is.
+
+## 0.11.98, 2026-12-29
+
+- Steps for adding a language, and "Check languages" to find mistakes in a language file.
+- "About" is at the top of every page.
+- Files that come from others are checked more strictly.
+
+## 0.11.96 and 0.11.97, 2026-12-29
+
+- Choosing another adapter always fills in its network, and the earlier targets can always be put back.
+
+## 0.11.95, 2026-12-28
+
+- The window and the guide are also in French, German, Dutch and Chinese, with templates for other languages.
+
+## 0.11.91 to 0.11.94, 2026-12-28
+
+- "Find IPv6 devices" takes the place of the targets, so only the devices it found are scanned.
+- Choosing an adapter fills in its network, with a button to put the earlier targets back.
+- The gateway stays left out however the adapter is named.
+- The first box and the About page say who made the program.
+
+## 0.11.86 to 0.11.90, 2026-12-28
+
+- The name is now "Harm's Network Scanner", with a logo.
+- The guide explains how scanning works, why a device may not show up, and what to do about a strange finding.
+
+## Before that
+
+- 2026-12-28: a zip for Windows and a package for Linux, ports 8006 and 8008 in the quick list, and your own addresses for
+  the list of adapter makers.
+- 2026-12-27: the first version, with a window and a command line, for Windows, Linux, macOS and OpenBSD. It has
+  profiles, schedules, a history that shows what changed, port lists, MAC addresses with their makers, IPv6 devices
+  and SYN scans.
