@@ -409,11 +409,11 @@ Depuis la version 15, macOS demande au premier scan si le programme peut trouver
 des appareils sur votre réseau local. Sans cette autorisation, tous les
 appareils semblent absents. Pour l'accorder :
 
-  1  Ouvrez le menu Pomme, « Réglages Système », et cliquez sur «
-     Confidentialité et sécurité » dans la barre latérale. Il faut parfois faire
-     défiler vers le bas.
-  2  Cliquez sur « Réseau local ».
-  3  Activez « Harm's Network Scanner ».
+  1  Ouvrez le menu Pomme, « Réglages Système », et cliquez sur
+     « Confidentialité et sécurité » dans la barre latérale. Il faut parfois
+     faire défiler vers le bas.
+  2  Cliquez sur « Réseau local ».
+  3  Activez « Harm's Network Scanner ».
   4  Quittez le programme, ouvrez-le à nouveau et relancez le scan.
 
 Si le programme n'est pas dans cette liste, lancez d'abord un scan, et
