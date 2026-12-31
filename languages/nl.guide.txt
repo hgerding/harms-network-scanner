@@ -92,11 +92,11 @@ gewone manier om apparaten te vinden gebruikt ARP al, samen met ping en een paar
 poorten. Zo'n apparaat staat er als actief, met zijn MAC-adres. Bij elke scan
 wordt opnieuw gevraagd, dus een apparaat dat net is losgehaald telt niet mee.
 
-Een Mac gelooft een antwoord tot drie minuten lang voordat hij het opnieuw
-vraagt. Een apparaat dat vlak voor de scan is losgehaald kan daar nog als actief
-staan. OpenBSD en FreeBSD vragen 20 minuten lang niet opnieuw. Een apparaat dat
-voor de scan op ARP antwoordde en nu stil is staat daar daarom als onbekend, met
-zijn MAC-adres.
+Een Mac-computer gelooft een antwoord tot drie minuten lang voordat hij het
+opnieuw vraagt. Een apparaat dat vlak voor de scan is losgehaald kan daar nog
+als actief staan. OpenBSD en FreeBSD vragen 20 minuten lang niet opnieuw. Een
+apparaat dat voor de scan op ARP antwoordde en nu stil is staat daar daarom als
+onbekend, met zijn MAC-adres.
 
 macOS vraagt of het programma apparaten in je lokale netwerk mag vinden. Sta je
 dat niet toe, dan is elk apparaat daar onbekend. Je kunt dat wijzigen in
@@ -379,8 +379,8 @@ Een firewall
     ook je computer een tijdje als ze een scan merken.
   - Beveiligingssoftware op je eigen computer kan de scan ook tegenhouden.
   - macOS vraagt of het programma apparaten in je lokale netwerk mag vinden.
-    Zonder die toestemming blijft elk apparaat daar stil. Zie "Een Mac vindt
-    niets".
+    Zonder die toestemming blijft elk apparaat daar stil. Zie "Een Mac of
+    Apple-computer vindt niets".
 
 De instellingen van dit programma
   - Het adres staat in "Overslaan". Je gateway, dus je router of firewall, staat
@@ -402,8 +402,8 @@ apparaat of zijn adres. Antwoordt er niets, kijk dan eerst naar het netwerk en
 de adapter.
 
 
-=== A MAC FINDS NOTHING
-Een Mac vindt niets
+=== A MAC OR APPLE COMPUTER FINDS NOTHING
+Een Mac of Apple-computer vindt niets
 
 Sinds versie 15 vraagt macOS bij de eerste scan of het programma apparaten in je
 lokale netwerk mag vinden. Zonder die toestemming lijkt elk apparaat te
@@ -416,7 +416,7 @@ ontbreken. Zo sta je het toe:
   4  Sluit het programma af, open het weer en start de scan opnieuw.
 
 Staat het programma niet in die lijst, start dan eerst een scan en sta het toe
-als de Mac erom vraagt.
+als de computer erom vraagt.
 
 
 === THE SCAN PAGE
@@ -482,9 +482,9 @@ poort voor is en biedt aan wat past. Zonder jouw klik gaat het nergens heen.
   FTP                   FileZilla of WinSCP als ze er zijn, anders Verkenner
   VNC                   TightVNC, RealVNC, UltraVNC of TigerVNC, als ze er zijn
 
-Zo gaat het op Windows. Een Mac opent webpagina's, SSH in Terminal, gedeelde
-mappen in Finder en VNC in Schermdeling. Op Linux en OpenBSD opent het programma
-webpagina's; kopieer voor de rest het adres.
+Zo gaat het op Windows. Een Mac-computer opent webpagina's, SSH in Terminal,
+gedeelde mappen in Finder en VNC in Schermdeling. Op Linux en OpenBSD opent het
+programma webpagina's; kopieer voor de rest het adres.
 
 Wat de poort in de scan zei telt zwaarder dan het nummer, dus een SSH-server op
 poort 4022 opent met SSH. Bij een dienst zonder zo'n programma, zoals een
@@ -550,9 +550,9 @@ worden.
  1. Open Instellingen en ga naar "Talen". Druk op "Sjablonen opslaan" en daarna
     op "Map openen".
  2. Kopieer template.txt in die map: klik er één keer op en druk op Ctrl+C en
-    Ctrl+V (op een Mac Command+C en Command+V). Noem de kopie es.txt. Zie je bij
-    de andere namen geen ".txt" aan het eind, dan verbergt je computer dat: typ
-    dan alleen es.
+    Ctrl+V (op een Mac-computer Command+C en Command+V). Noem de kopie es.txt.
+    Zie je bij de andere namen geen ".txt" aan het eind, dan verbergt je
+    computer dat: typ dan alleen es.
  3. Open es.txt. Vul onder de uitleg bovenaan deze twee regels in:
 
       Language: Español
@@ -1045,43 +1045,6 @@ broncode geven onder dezelfde licentie. De Engelse tekst in het bestand LICENSE
 geldt.
 
 
-=== ABOUT THIS PROGRAM
-Over dit programma
-
-Door Harm Gerding, Hearthstone Consulting and Development Ltd., een beheerder
-van IT-diensten (MSP) in Edmonton, Alberta, Canada.
-
-Waarom dit programma bestaat
-Ik gebruik al vele jaren opensourcesoftware en raad die aan waar ik kan, maar ik
-had nooit de kans om bij te dragen zoals ik dat wilde. Dit programma is mijn
-bijdrage aan de gemeenschap.
-
-In ons bedrijf werken we met Windows, Linux, OpenBSD en soms Mac.
-
-Het bedrijf
-We zorgen voor computers en netwerken van bedrijven: netwerken, VPN, mail- en
-webservers, hulp op de werkplek, back-ups van gegevens, bescherming tegen
-virussen en spam, alarmsystemen en videobewaking. We werken vooral in de
-omgeving van Edmonton en helpen op afstand en ter plaatse in heel Canada.
-
-Steun en werk
-Het programma is gratis. Alle functies zijn er voor iedereen, niets zit achter
-een betaling, en dat blijft zo. Donaties zijn welkom, maar worden nooit
-verwacht; een link daarvoor volgt hier. Heb je hulp nodig met je netwerk of IT,
-dan kun je ons ook inhuren:
-
-  https://www.hstone.com/
-
-Het officiële programma Alleen wat je van deze pagina haalt, komt van mij:
-
-  https://github.com/hgerding/harms-network-scanner
-
-Iedereen mag het programma wijzigen en delen. De licentie vraagt dat een
-gewijzigde kopie duidelijk zegt dat ze is gewijzigd, en wanneer. Heb je het
-programma ergens anders vandaan, haal het dan voor de zekerheid van deze pagina.
-Het bestand README daar zegt hoe je een download controleert met de controlesom.
-
-
 === LIMITS
 Grenzen
 
@@ -1210,8 +1173,8 @@ Waarom apparaten verschillen
   - Linux-computers en servers zeggen vaak duidelijk "dicht", tenzij er een
     firewall is ingesteld. Wat open is hangt af van wat iemand heeft
     geïnstalleerd.
-  - Macs hebben weinig open poorten tot je iets aanzet onder Delen. Hun firewall
-    heeft een stealth-modus, die ping negeert als iemand hem aanzet.
+  - Mac-computers hebben weinig open poorten tot je iets aanzet onder Delen. Hun
+    firewall heeft een stealth-modus, die ping negeert als iemand hem aanzet.
   - Telefoons en tablets hebben bijna geen open poorten, slapen veel, en
     gebruiken vaak een willekeurig MAC-adres, dus hun maker blijft onbekend.
   - Printers, camera's, televisies en netwerkopslag hebben vaak meer open
@@ -1225,8 +1188,8 @@ Waarom dezelfde scan per computer verschilt
     vanaf de gastenwifi zie je minder, en geen MAC-adressen.
   - Een apparaat kan de ene computer toelaten en de andere weigeren.
   - Systemen onthouden ARP-antwoorden niet even lang. Een apparaat dat net is
-    losgehaald kan er op een Mac of op OpenBSD anders uitzien; zie "ARP, voor
-    verborgen apparaten".
+    losgehaald kan er op een Mac-computer of op OpenBSD anders uitzien; zie
+    "ARP, voor verborgen apparaten".
   - De SYN-scan heeft extra rechten nodig, en op Windows ook Npcap.
   - macOS vraagt om toestemming voordat een programma naar het lokale netwerk
     mag kijken.
@@ -1234,3 +1197,40 @@ Waarom dezelfde scan per computer verschilt
 Een goede manier om te leren is een apparaat te scannen dat je goed kent, zoals
 je eigen printer of computer, en elke gevonden poort op te zoeken onder "Bekende
 poorten".
+
+
+=== ABOUT THIS PROGRAM
+Over dit programma
+
+Door Harm Gerding, Hearthstone Consulting and Development Ltd., een beheerder
+van IT-diensten (MSP) in Edmonton, Alberta, Canada.
+
+Waarom dit programma bestaat
+Ik gebruik al vele jaren opensourcesoftware en raad die aan waar ik kan, maar ik
+had nooit de kans om bij te dragen zoals ik dat wilde. Dit programma is mijn
+bijdrage aan de gemeenschap.
+
+In ons bedrijf werken we met Windows, Linux, OpenBSD en soms Mac.
+
+Het bedrijf
+We zorgen voor computers en netwerken van bedrijven: netwerken, VPN, mail- en
+webservers, hulp op de werkplek, back-ups van gegevens, bescherming tegen
+virussen en spam, alarmsystemen en videobewaking. We werken vooral in de
+omgeving van Edmonton en helpen op afstand en ter plaatse in heel Canada.
+
+Steun en werk
+Het programma is gratis. Alle functies zijn er voor iedereen, niets zit achter
+een betaling, en dat blijft zo. Donaties zijn welkom, maar worden nooit
+verwacht; een link daarvoor volgt hier. Heb je hulp nodig met je netwerk of IT,
+dan kun je ons ook inhuren:
+
+  https://www.hstone.com/
+
+Het officiële programma Alleen wat je van deze pagina haalt, komt van mij:
+
+  https://github.com/hgerding/harms-network-scanner
+
+Iedereen mag het programma wijzigen en delen. De licentie vraagt dat een
+gewijzigde kopie duidelijk zegt dat ze is gewijzigd, en wanneer. Heb je het
+programma ergens anders vandaan, haal het dan voor de zekerheid van deze pagina.
+Het bestand README daar zegt hoe je een download controleert met de controlesom.

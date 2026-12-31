@@ -10,7 +10,7 @@ Short answers in plain words. The [guide](GUIDE.md) has the details, and is also
 - [Why does Windows or my virus scanner warn about it?](#why-does-windows-or-my-virus-scanner-warn-about-it)
 - [How do I scan my own network?](#how-do-i-scan-my-own-network)
 - [Why does a device not show up?](#why-does-a-device-not-show-up)
-- [Why does it find nothing on my Mac?](#why-does-it-find-nothing-on-my-mac)
+- [Why does my Mac or Apple computer find nothing?](#why-does-my-mac-or-apple-computer-find-nothing)
 - [Where is my router?](#where-is-my-router)
 - [I see a device I do not know. Was I hacked?](#i-see-a-device-i-do-not-know-was-i-hacked)
 - [An open port, is that bad?](#an-open-port-is-that-bad)
@@ -77,9 +77,9 @@ press "Start scan". The first result takes from seconds to a few minutes.
 Most often it is turned off, asleep or on another network, such as the guest Wi-Fi. Phones often sleep. Wake the
 device up and scan again. The guide lists all the usual reasons under "WHY A DEVICE DOES NOT SHOW UP".
 
-## Why does it find nothing on my Mac?
+## Why does my Mac or Apple computer find nothing?
 
-Most likely the Mac does not let the program look at your network. Since macOS 15 it asks for that at the first
+Most likely the computer does not let the program look at your network. Since macOS 15 it asks for that at the first
 scan, and without your permission every device seems to be missing. To allow it:
 
 1. Choose the Apple menu, "System Settings", and click "Privacy & Security" in the sidebar. You may need to scroll down.
@@ -87,7 +87,7 @@ scan, and without your permission every device seems to be missing. To allow it:
 3. Turn on "Harm's Network Scanner".
 4. Quit the program, open it again and start the scan again.
 
-If the program is not in that list, start a scan first, and choose "Allow" when the Mac asks. Apple describes the
+If the program is not in that list, start a scan first, and choose "Allow" when the computer asks. Apple describes the
 same steps in [its own help](https://support.apple.com/guide/mac-help/control-access-to-your-local-network-on-mac-mchla4f49138/mac).
 
 ## Where is my router?

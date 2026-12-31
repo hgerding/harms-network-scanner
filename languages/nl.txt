@@ -1669,8 +1669,8 @@ Windows-computer
 = Linux computer or device
 Linux-computer of -apparaat
 
-= Mac
-Mac
+= Mac computer
+Mac-computer
 
 = iPhone or iPad
 iPhone of iPad
@@ -1708,8 +1708,8 @@ Raspberry Pi
 = Small Linux device, such as a router or camera
 Klein Linux-apparaat, zoals een router of camera
 
-= Mac or network storage (NAS)
-Mac of netwerkopslag (NAS)
+= Mac computer or network storage (NAS)
+Mac-computer of netwerkopslag (NAS)
 
 = Label printer or barcode scanner
 Labelprinter of barcodescanner

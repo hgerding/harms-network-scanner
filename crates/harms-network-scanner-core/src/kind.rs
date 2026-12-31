@@ -10,7 +10,7 @@ const CAMERA: &str = "Camera or video recorder";
 const PHONE: &str = "Desk phone (VoIP)";
 const WINDOWS: &str = "Windows computer";
 const LINUX: &str = "Linux computer or device";
-const APPLE: &str = "Mac";
+const APPLE: &str = "Mac computer";
 const IPHONE: &str = "iPhone or iPad";
 const ANDROID: &str = "Android phone or tablet";
 const STORAGE: &str = "Network storage (NAS)";
@@ -54,7 +54,7 @@ const PORTS: &[(u16, &str)] = &[
     (8291, NETWORK),
     (135, WINDOWS),
     (3389, WINDOWS),
-    (548, "Mac or network storage (NAS)"),
+    (548, "Mac computer or network storage (NAS)"),
 ];
 
 /// How names begin that devices come with.

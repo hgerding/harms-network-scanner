@@ -2083,7 +2083,7 @@ Checked by a person: no
 = Linux computer or device
 
 
-= Mac
+= Mac computer
 
 
 = iPhone or iPad
@@ -2122,7 +2122,7 @@ Checked by a person: no
 = Small Linux device, such as a router or camera
 
 
-= Mac or network storage (NAS)
+= Mac computer or network storage (NAS)
 
 
 = Label printer or barcode scanner

@@ -107,10 +107,11 @@ normal way to find hosts uses it already, together with ping and a few ports.
 Such a device shows as alive, with its MAC address. It is asked again in every
 scan, so a device that was just unplugged does not count as present.
 
-A Mac believes an answer for up to three minutes before it asks again, so a device that
-was unplugged just before the scan can still show as alive there. OpenBSD and
-FreeBSD do not ask again for 20 minutes. A device that answered ARP before the scan and is
-silent now is therefore shown as unknown there, with its MAC address.
+A Mac computer believes an answer for up to three minutes before it asks again,
+so a device that was unplugged just before the scan can still show as alive
+there. OpenBSD and FreeBSD do not ask again for 20 minutes. A device that
+answered ARP before the scan and is silent now is therefore shown as unknown
+there, with its MAC address.
 
 macOS asks you whether the program may find devices on your local network. If
 you do not allow it, every device there is unknown. You can change that in
@@ -373,7 +374,8 @@ A firewall
     computer for a while once they notice a scan.
   - Security software on your own computer can stop the scan too.
   - macOS asks if the program may find devices on your local network. Without
-    that permission every device there stays silent. See "A Mac finds nothing".
+    that permission every device there stays silent. See "A Mac or Apple
+    computer finds nothing".
 
 The settings of this program
   - The address is in "Leave out". Your gateway, which is your router or
@@ -393,8 +395,8 @@ answer and this one does not, the cause is most likely the device or its
 address. If nothing answers, look at the network and the adapter first.
 
 
-=== A MAC FINDS NOTHING
-A MAC FINDS NOTHING
+=== A MAC OR APPLE COMPUTER FINDS NOTHING
+A MAC OR APPLE COMPUTER FINDS NOTHING
 
 Since version 15, macOS asks at the first scan if the program may find devices
 on your local network. Without that permission every device seems to be missing.
@@ -407,7 +409,7 @@ To allow it:
   4  Quit the program, open it again and start the scan again.
 
 If the program is not in that list, start a scan first, and choose "Allow" when
-the Mac asks.
+the computer asks.
 
 
 === THE SCAN PAGE
@@ -472,9 +474,9 @@ for and offers what fits. It never goes anywhere without your click.
   FTP               FileZilla or WinSCP when installed, or else File Explorer
   VNC               TightVNC, RealVNC, UltraVNC or TigerVNC, when installed
 
-That is how it goes on Windows. A Mac opens web pages, SSH in Terminal, shared
-folders in Finder and VNC in Screen Sharing. On Linux and OpenBSD the program
-opens web pages; for the rest, copy the address.
+That is how it goes on Windows. A Mac computer opens web pages, SSH in Terminal,
+shared folders in Finder and VNC in Screen Sharing. On Linux and OpenBSD the
+program opens web pages; for the rest, copy the address.
 
 What the port said in the scan counts more than its number, so an SSH server on
 port 4022 opens with SSH. For a service without such a program, such as a
@@ -535,9 +537,9 @@ and each one becomes a language in the menu. Nothing has to be compiled.
  1. Open Settings and go to "Languages". Press "Save the templates", and then
     "Open the folder".
  2. Copy template.txt in that folder: click it once and press Ctrl+C and Ctrl+V
-    (on a Mac Command+C and Command+V). Rename the copy to es.txt. If you do not
-    see ".txt" at the end of the other names, your computer hides it: then type
-    only es.
+    (on a Mac computer Command+C and Command+V). Rename the copy to es.txt. If
+    you do not see ".txt" at the end of the other names, your computer hides it:
+    then type only es.
  3. Open es.txt. Below the explanation at the top, fill in these two lines:
 
       Language: Español
@@ -1007,44 +1009,6 @@ changed version over a network, you must also give them its source code under
 the same license. The full terms are in the file LICENSE.
 
 
-=== ABOUT THIS PROGRAM
-ABOUT THIS PROGRAM
-
-By Harm Gerding, Hearthstone Consulting and Development Ltd., a managed IT
-services provider (MSP) in Edmonton, Alberta, Canada.
-
-Why this program exists
-I have used open source software for many years and I promote it whenever I can,
-but I never had the chance to contribute the way I wanted to. This program is my
-contribution to the community.
-
-At our company we work with Windows, Linux, OpenBSD and occasionally Mac.
-
-The company
-We look after computers and networks for businesses: networking, VPN, mail and web
-servers, desktop support, data backup, protection against viruses and spam,
-security alarms and video surveillance. We work mainly in the Edmonton area, and
-give remote and on-site support across Canada.
-
-Support and work
-The program is free. Every feature is included for everyone, nothing is locked
-behind a payment, and nothing ever will be. Donations are welcome but never
-expected; a link for them will follow here. If you need help with your network or
-IT, we are also available for work:
-
-  https://www.hstone.com/
-
-The official program
-Only what you get from this page comes from me:
-
-  https://github.com/hgerding/harms-network-scanner
-
-Everybody may change the program and share it. The license asks that a changed
-copy says clearly that it was changed, and when. If you got the program from
-somewhere else, get it from this page to be sure. The file README there says how
-to check a download with its checksum.
-
-
 === LIMITS
 LIMITS
 
@@ -1167,8 +1131,9 @@ Why devices differ
     network is set to private or public.
   - Linux computers and servers often say "closed" clearly, unless a firewall is
     set up. What is open depends on what somebody installed.
-  - Macs have few open ports until you turn on something under Sharing. Their
-    firewall has a stealth mode, which ignores ping once somebody turns it on.
+  - Mac computers have few open ports until you turn on something under Sharing.
+    Their firewall has a stealth mode, which ignores ping once somebody turns it
+    on.
   - Phones and tablets have hardly any open ports, sleep a lot, and may use a
     random MAC address, so their maker stays unknown.
   - Printers, cameras, televisions and network storage often have several open
@@ -1182,10 +1147,48 @@ Why the same scan differs from computer to computer
     from the guest Wi-Fi you see less, and no MAC addresses.
   - A device may allow one computer in and refuse another.
   - Systems remember ARP answers for different times. A device that was just
-    unplugged can look different on a Mac or on OpenBSD; see "ARP, for devices
-    that hide".
+    unplugged can look different on a Mac computer or on OpenBSD; see "ARP, for
+    devices that hide".
   - The SYN scan needs extra rights, and on Windows also Npcap.
   - macOS asks for permission before a program may look at the local network.
 
 A good way to learn is to scan a device you know well, such as your own printer
 or computer, and to look up each port you find under "Well-known ports".
+
+
+=== ABOUT THIS PROGRAM
+ABOUT THIS PROGRAM
+
+By Harm Gerding, Hearthstone Consulting and Development Ltd., a managed IT
+services provider (MSP) in Edmonton, Alberta, Canada.
+
+Why this program exists
+I have used open source software for many years and I promote it whenever I can,
+but I never had the chance to contribute the way I wanted to. This program is my
+contribution to the community.
+
+At our company we work with Windows, Linux, OpenBSD and occasionally Mac.
+
+The company
+We look after computers and networks for businesses: networking, VPN, mail and web
+servers, desktop support, data backup, protection against viruses and spam,
+security alarms and video surveillance. We work mainly in the Edmonton area, and
+give remote and on-site support across Canada.
+
+Support and work
+The program is free. Every feature is included for everyone, nothing is locked
+behind a payment, and nothing ever will be. Donations are welcome but never
+expected; a link for them will follow here. If you need help with your network or
+IT, we are also available for work:
+
+  https://www.hstone.com/
+
+The official program
+Only what you get from this page comes from me:
+
+  https://github.com/hgerding/harms-network-scanner
+
+Everybody may change the program and share it. The license asks that a changed
+copy says clearly that it was changed, and when. If you got the program from
+somewhere else, get it from this page to be sure. The file README there says how
+to check a download with its checksum.

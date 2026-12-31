@@ -3,7 +3,13 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.106, not released yet
+## 0.11.107, 2026-12-31
+
+- The guide says "A Mac or Apple computer finds nothing", and the results say "Mac computer", so nobody reads it as a MAC
+  address.
+- "About" is the last part of the Settings page and the last topic of the guide.
+
+## 0.11.106, released as part of 0.11.107
 
 - The network and broadcast addresses of your own networks, such as .0 and .255, are no longer scanned or shown as
   devices. The program goes by the real size of the network.
@@ -23,7 +29,7 @@ The newest version is at the top. Downloads are under
 
 ## 0.11.104, released as part of 0.11.105
 
-- The guide has a topic "A Mac finds nothing", in all five languages, and so do the [questions and answers](FAQ.md).
+- The guide has a topic "A Mac or Apple computer finds nothing", in all five languages, and so do the [questions and answers](FAQ.md).
 
 ## 0.11.103, released as part of 0.11.105
 

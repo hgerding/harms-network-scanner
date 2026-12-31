@@ -1669,8 +1669,8 @@ Windows 电脑
 = Linux computer or device
 Linux 电脑或设备
 
-= Mac
-Mac
+= Mac computer
+Mac 电脑
 
 = iPhone or iPad
 iPhone 或 iPad
@@ -1708,8 +1708,8 @@ Android 手机或平板
 = Small Linux device, such as a router or camera
 小型 Linux 设备，如路由器或摄像头
 
-= Mac or network storage (NAS)
-Mac 或网络存储 (NAS)
+= Mac computer or network storage (NAS)
+Mac 电脑或网络存储 (NAS)
 
 = Label printer or barcode scanner
 标签打印机或条码扫描器

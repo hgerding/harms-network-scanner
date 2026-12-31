@@ -95,10 +95,11 @@ quelques ports. Un tel appareil apparaît comme actif, avec son adresse MAC. La
 question est posée à chaque scan : un appareil que l'on vient de débrancher ne
 compte pas.
 
-Un Mac croit une réponse jusqu'à trois minutes avant de redemander. Un appareil
-débranché juste avant le scan peut donc encore y être actif. OpenBSD et FreeBSD
-ne redemande pas pendant 20 minutes. Un appareil qui a répondu à ARP avant le
-scan et se tait maintenant y apparaît donc comme inconnu, avec son adresse MAC.
+Un ordinateur Mac croit une réponse jusqu'à trois minutes avant de redemander.
+Un appareil débranché juste avant le scan peut donc encore y être actif. OpenBSD
+et FreeBSD ne redemande pas pendant 20 minutes. Un appareil qui a répondu à ARP
+avant le scan et se tait maintenant y apparaît donc comme inconnu, avec son
+adresse MAC.
 
 macOS vous demande si le programme peut trouver des appareils sur votre réseau
 local. Si vous refusez, tous les appareils y sont inconnus. Vous pouvez changer
@@ -388,7 +389,7 @@ Un pare-feu
   - Un logiciel de sécurité sur votre ordinateur peut aussi arrêter le scan.
   - macOS demande si le programme peut trouver des appareils sur votre réseau
     local. Sans cette autorisation, tous les appareils y restent muets. Voir
-    « Un Mac ne trouve rien ».
+    « Un Mac ou ordinateur Apple ne trouve rien ».
 
 Les réglages de ce programme
   - L'adresse est dans « Exclure ». Votre passerelle, c'est-à-dire votre routeur
@@ -409,8 +410,8 @@ l'appareil ou son adresse. Si rien ne répond, vérifiez d'abord le réseau et
 l'adaptateur.
 
 
-=== A MAC FINDS NOTHING
-Un Mac ne trouve rien
+=== A MAC OR APPLE COMPUTER FINDS NOTHING
+Un Mac ou ordinateur Apple ne trouve rien
 
 Depuis la version 15, macOS demande au premier scan si le programme peut trouver
 des appareils sur votre réseau local. Sans cette autorisation, tous les
@@ -424,7 +425,7 @@ appareils semblent absents. Pour l'accorder :
   4  Quittez le programme, ouvrez-le à nouveau et relancez le scan.
 
 Si le programme n'est pas dans cette liste, lancez d'abord un scan, et
-autorisez-le quand le Mac le demande.
+autorisez-le quand l'ordinateur le demande.
 
 
 === THE SCAN PAGE
@@ -490,9 +491,10 @@ sert ce port et propose ce qui convient. Il ne va nulle part sans votre clic.
   FTP                   FileZilla ou WinSCP s'ils sont là, sinon l'Explorateur
   VNC                   TightVNC, RealVNC, UltraVNC ou TigerVNC, s'ils sont là
 
-C'est ainsi sous Windows. Un Mac ouvre les pages web, SSH dans le Terminal, les
-dossiers partagés dans le Finder et VNC dans Partage d'écran. Sous Linux et
-OpenBSD, le programme ouvre les pages web ; pour le reste, copiez l'adresse.
+C'est ainsi sous Windows. Un ordinateur Mac ouvre les pages web, SSH dans le
+Terminal, les dossiers partagés dans le Finder et VNC dans Partage d'écran. Sous
+Linux et OpenBSD, le programme ouvre les pages web ; pour le reste, copiez
+l'adresse.
 
 Ce que le port a dit pendant le scan compte plus que son numéro : un serveur SSH
 sur le port 4022 s'ouvre avec SSH. Pour un service sans programme de ce genre,
@@ -559,9 +561,9 @@ d'une langue, et chacun devient une langue du menu. Rien n'est à compiler.
  1. Ouvrez les Réglages et allez à « Langues ». Cliquez sur « Enregistrer les
     modèles », puis sur « Ouvrir le dossier ».
  2. Copiez template.txt dans ce dossier : cliquez une fois dessus, puis tapez
-    Ctrl+C et Ctrl+V (sur un Mac, Commande+C et Commande+V). Renommez la copie
-    en es.txt. Si vous ne voyez pas « .txt » à la fin des autres noms, votre
-    ordinateur le cache : tapez alors seulement es.
+    Ctrl+C et Ctrl+V (sur un ordinateur Mac, Commande+C et Commande+V). Renommez
+    la copie en es.txt. Si vous ne voyez pas « .txt » à la fin des autres noms,
+    votre ordinateur le cache : tapez alors seulement es.
  3. Ouvrez es.txt. Sous l'explication du début, remplissez ces deux lignes :
 
       Language: Español
@@ -1058,46 +1060,6 @@ aussi leur donner son code source sous la même licence. Le texte anglais du
 fichier LICENSE fait foi.
 
 
-=== ABOUT THIS PROGRAM
-À propos de ce programme
-
-Par Harm Gerding, Hearthstone Consulting and Development Ltd., un fournisseur de
-services informatiques gérés (MSP) à Edmonton, Alberta, Canada.
-
-Pourquoi ce programme existe
-J'utilise des logiciels libres depuis de nombreuses années et j'en fais la
-promotion dès que je peux, mais je n'avais jamais eu l'occasion de contribuer
-comme je le voulais. Ce programme est ma contribution à la communauté.
-
-Dans notre entreprise, nous travaillons avec Windows, Linux, OpenBSD et parfois
-Mac.
-
-L'entreprise
-Nous nous occupons des ordinateurs et des réseaux d'entreprises : réseaux, VPN,
-serveurs web et de courrier, aide aux postes de travail, sauvegarde des données,
-protection contre les virus et le spam, alarmes et vidéosurveillance. Nous
-travaillons surtout dans la région d'Edmonton, et offrons de l'aide à distance
-et sur place dans tout le Canada.
-
-Soutien et travail
-Le programme est gratuit. Toutes les fonctions sont là pour tout le monde, rien
-n'est caché derrière un paiement, et cela ne changera pas. Les dons sont
-bienvenus, mais jamais attendus ; un lien pour cela viendra ici. Si vous avez
-besoin d'aide pour votre réseau ou votre informatique, nous sommes aussi
-disponibles :
-
-  https://www.hstone.com/
-
-Le programme officiel Seul ce que vous obtenez sur cette page vient de moi :
-
-  https://github.com/hgerding/harms-network-scanner
-
-Chacun peut modifier le programme et le partager. La licence demande qu'une
-copie modifiée dise clairement qu'elle a été modifiée, et quand. Si vous avez
-obtenu le programme ailleurs, prenez-le sur cette page pour être sûr. Le fichier
-README y dit comment vérifier un téléchargement avec sa somme de contrôle.
-
-
 === LIMITS
 Limites
 
@@ -1227,8 +1189,9 @@ Pourquoi les appareils diffèrent
   - Les ordinateurs et serveurs Linux disent souvent clairement « fermé », sauf
     si un pare-feu a été installé. Ce qui est ouvert dépend de ce que quelqu'un
     a installé.
-  - Les Mac ont peu de ports ouverts tant que vous n'activez rien sous Partage.
-    Leur pare-feu a un mode furtif, qui ignore le ping quand on l'active.
+  - Les ordinateurs Mac ont peu de ports ouverts tant que vous n'activez rien
+    sous Partage. Leur pare-feu a un mode furtif, qui ignore le ping quand on
+    l'active.
   - Les téléphones et tablettes n'ont presque pas de ports ouverts, dorment
     beaucoup et utilisent souvent une adresse MAC aléatoire ; leur fabricant
     reste donc inconnu.
@@ -1244,8 +1207,8 @@ Pourquoi le même scan diffère d'un ordinateur à l'autre
     depuis le Wi-Fi des invités, vous voyez moins, et aucune adresse MAC.
   - Un appareil peut laisser entrer un ordinateur et en refuser un autre.
   - Les systèmes retiennent les réponses ARP plus ou moins longtemps. Un
-    appareil que l'on vient de débrancher peut paraître différent sur un Mac ou
-    sous OpenBSD ; voir « ARP, pour les appareils cachés ».
+    appareil que l'on vient de débrancher peut paraître différent sur un
+    ordinateur Mac ou sous OpenBSD ; voir « ARP, pour les appareils cachés ».
   - Le scan SYN demande des droits de plus, et sous Windows aussi Npcap.
   - macOS demande l'autorisation avant qu'un programme puisse regarder le réseau
     local.
@@ -1253,3 +1216,43 @@ Pourquoi le même scan diffère d'un ordinateur à l'autre
 Une bonne façon d'apprendre est de scanner un appareil que vous connaissez bien,
 comme votre imprimante ou votre ordinateur, et de chercher chaque port trouvé
 sous « Ports connus ».
+
+
+=== ABOUT THIS PROGRAM
+À propos de ce programme
+
+Par Harm Gerding, Hearthstone Consulting and Development Ltd., un fournisseur de
+services informatiques gérés (MSP) à Edmonton, Alberta, Canada.
+
+Pourquoi ce programme existe
+J'utilise des logiciels libres depuis de nombreuses années et j'en fais la
+promotion dès que je peux, mais je n'avais jamais eu l'occasion de contribuer
+comme je le voulais. Ce programme est ma contribution à la communauté.
+
+Dans notre entreprise, nous travaillons avec Windows, Linux, OpenBSD et parfois
+Mac.
+
+L'entreprise
+Nous nous occupons des ordinateurs et des réseaux d'entreprises : réseaux, VPN,
+serveurs web et de courrier, aide aux postes de travail, sauvegarde des données,
+protection contre les virus et le spam, alarmes et vidéosurveillance. Nous
+travaillons surtout dans la région d'Edmonton, et offrons de l'aide à distance
+et sur place dans tout le Canada.
+
+Soutien et travail
+Le programme est gratuit. Toutes les fonctions sont là pour tout le monde, rien
+n'est caché derrière un paiement, et cela ne changera pas. Les dons sont
+bienvenus, mais jamais attendus ; un lien pour cela viendra ici. Si vous avez
+besoin d'aide pour votre réseau ou votre informatique, nous sommes aussi
+disponibles :
+
+  https://www.hstone.com/
+
+Le programme officiel Seul ce que vous obtenez sur cette page vient de moi :
+
+  https://github.com/hgerding/harms-network-scanner
+
+Chacun peut modifier le programme et le partager. La licence demande qu'une
+copie modifiée dise clairement qu'elle a été modifiée, et quand. Si vous avez
+obtenu le programme ailleurs, prenez-le sur cette page pour être sûr. Le fichier
+README y dit comment vérifier un téléchargement avec sa somme de contrôle.

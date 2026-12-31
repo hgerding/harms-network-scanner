@@ -65,6 +65,7 @@ pub fn Page() -> Element {
         Languages {}
         Adapters {}
         super::ai::Connector {}
+        PortLists {}
         StartOver {}
         section { class: "panel",
             h2 { {t("Files")} }
@@ -84,7 +85,6 @@ pub fn Page() -> Element {
                 button { onclick: move |_| app.open_guide(USE_PAGE), {t("Responsible use")} }
             }
         }
-        PortLists {}
     }
 }
 

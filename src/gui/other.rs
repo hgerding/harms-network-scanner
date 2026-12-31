@@ -422,5 +422,10 @@ fn in_sentence(title: &str) -> String {
     for word in ["ARP", "SYN"] {
         text = text.replace(&word.to_lowercase(), word);
     }
-    text.replace("Arp", "ARP").replace("Syn", "SYN").replace("Ipv6", "IPv6").replace("Mac ", "MAC ")
+    text.replace("Arp", "ARP")
+        .replace("Syn", "SYN")
+        .replace("Ipv6", "IPv6")
+        .replace("Ai ", "AI ")
+        .replace("Mac addresses", "MAC addresses")
+        .replace("mac or apple", "Mac or Apple")
 }
