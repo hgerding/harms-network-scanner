@@ -27,9 +27,15 @@ for its number. In the program, this guide is under "Guide". In a terminal,
   - [3.2 Kind of device]
   - [3.3 MAC addresses and makers]
   - [3.4 Going to a device or a port]
-  - [3.5 The certificate of a port]
-  - [3.6 Ping, trace route and lookups]
-  - [3.7 Sorting]
+  - [3.5 Your own web address for a port]
+  - [3.6 The right-click menu]
+  - [3.7 Ping and trace route]
+  - [3.8 DNS lookup and whois]
+  - [3.9 DNS queries: recursive and iterative]
+  - [3.10 Wake on LAN]
+  - [3.11 The certificate of a port]
+  - [3.12 Keep an answer with the scan]
+  - [3.13 Sorting]
 - [4 When something is missing]
   - [4.1 Why a device does not show up]
   - [4.2 A Mac or Apple computer finds nothing]
@@ -38,8 +44,13 @@ for its number. In the program, this guide is under "Guide". In a terminal,
   - [5.1 The History page]
   - [5.2 Comparing]
   - [5.3 Exporting a scan]
-  - [5.4 Scans of clients]
-  - [5.5 Sites]
+  - [5.4 Send scans by email]
+  - [5.5 A password for the file]
+  - [5.6 Import scans]
+  - [5.7 Scans of clients]
+  - [5.8 Make a profile from a scan]
+  - [5.9 Clean up old scans]
+  - [5.10 Sites]
 - [6 Profiles and schedules]
   - [6.1 Using profiles and schedules]
   - [6.2 Command line of a profile]
@@ -645,7 +656,9 @@ type "Turn Windows features on or off", tick "Telnet Client" and press OK.
 Telnet and FTP send passwords unprotected, so others on the network could read
 them. Use SSH where the device allows it.
 
-You can also choose your own web address for a port, such as the page of a
+### 3.5 Your own web address for a port
+
+You can choose your own web address for a port, such as the page of a
 program that you use there. Click the port and then "Own address…", or go to
 "Own addresses for ports" under Settings. {address} and {port} stand for those
 of the device:
@@ -658,7 +671,100 @@ The usual way stays below it, and ports without an address of your own open as
 before. Only addresses that begin with http:// or https:// work, because others
 could start a program.
 
-### 3.5 The certificate of a port
+### 3.6 The right-click menu
+
+Right-click an address or a port in the results, on the Scan page or in History.
+A menu opens, and a choice there does its work at once. A normal click opens a
+box with the same choices and more about the device.
+
+#### On the address of a device
+
+    Ping              does it answer, and how fast
+    Trace route       which routers are on the way to it
+    DNS lookup        which name belongs to the address
+    Whois             who registered the domain that its name belongs to
+    Wake on LAN       turns the device on, when that is turned on in it
+    Copy address      for another program
+    More…             opens the whole box
+
+#### On a port
+
+    Open …            the browser or the program that fits the port, such as SSH
+                      or Remote Desktop
+    Certificate       is it still valid, and who issued it
+    Recursive query   only on port 53: does this DNS server find google.com
+    Iterative query   only on port 53: what does this DNS server know itself
+    Copy address and port
+    More…             opens the whole box
+
+The menu only shows what is possible. Whois needs a name that belongs to a
+domain, Wake on LAN needs the MAC address, and "Certificate" is there for ports
+that could have one. More about each of them:
+
+  - [3.7 Ping and trace route]
+  - [3.8 DNS lookup and whois]
+  - [3.9 DNS queries: recursive and iterative]
+  - [3.10 Wake on LAN]
+  - [3.11 The certificate of a port]
+
+### 3.7 Ping and trace route
+
+Click the address of a device in the results and choose "Ping" or "Trace route",
+or right-click the address. Ping tells whether the device answers, and how fast.
+Trace route shows which routers are on the way to it.
+
+The answer shows in the same box. "Stop" ends a question that takes too long; a
+trace route can take a few minutes when routers stay silent. Many devices, and
+Windows itself, do not answer a ping although they are on.
+
+The program starts ping, tracert and nslookup of Windows for this. A Mac has
+ping, traceroute and nslookup. Linux uses ping, traceroute or tracepath, and dig
+or nslookup, and you may have to install those. Whois needs nothing. For special
+options, use those programs yourself in a command prompt.
+
+### 3.8 DNS lookup and whois
+
+Click the address of a device in the results, or right-click it. "DNS lookup"
+tells which name belongs to the address. "Whois" tells who registered the domain
+that the name belongs to.
+
+Whois is only there when the name of the device belongs to a domain, such as
+example.com. An address has no such owner here, and neither has a name that only
+exists on your own network, such as nas.local. Whois sends the domain to IANA
+and to the registry of that ending, over the internet. Some registries have
+closed their whois service; the program then says so and shows the web page of
+ICANN.
+
+### 3.9 DNS queries: recursive and iterative
+
+Click port 53 of a device, or right-click it, to check whether its DNS server
+works. You can ask it in two ways:
+
+    Recursive query   find google.com for me, also on the internet
+    Iterative query   tell me only what you know already
+
+An iterative query needs a domain that this server looks after itself, such as
+the domain of your office. It does not necessarily work for other domains: the
+server can then refuse, name other servers, or answer from its memory.
+
+The answer also says whether the server offers recursion to this computer. A DNS
+server of your own network should. One that answers everybody on the internet
+should not, because others can abuse it. A server can treat your network
+differently from the internet, so this check does not show what strangers get.
+
+### 3.10 Wake on LAN
+
+This turns on a device that is off. Click its address in the results and choose
+"Wake on LAN", or right-click the address.
+
+Wake on LAN needs the MAC address, which a scan finds on your own network, so it
+is not there for other devices. The device has to be on the network that you are
+on now. In the device it has to be turned on first, usually in the BIOS and in
+the settings of the network adapter, and with Wi-Fi it mostly does not work. A
+device that is off is not in a new scan: open an older one in History. Nothing
+says whether it worked, so ping the device after a minute.
+
+### 3.11 The certificate of a port
 
 Click a port, or use the right mouse button on it, and choose "Certificate". It
 shows until when the certificate is valid, who issued it, who it is made out to,
@@ -676,64 +782,16 @@ A device that only speaks TLS 1.3 hides its certificate from this program. Most
 devices still speak TLS 1.2 too. When a server has more than one website, you
 see the certificate for the name in the results.
 
-### 3.6 Ping, trace route and lookups
+### 3.12 Keep an answer with the scan
 
-Click the address of a device in the results, on the Scan page or in History. In
-the box that opens you can ask more about that one device:
+The box with an answer, such as that of a ping or a DNS lookup, has the button
+"Keep with the scan". The answer is then in History, when you open that scan,
+under "Kept checks". It goes along when you send the scan to somebody, and is in
+the JSON of "Export as…". The other exports do not have it. Nothing can be added
+to a scan of a client, because where you are now the same address can be another
+device.
 
-    Ping              does it answer, and how fast
-    Trace route       which routers are on the way to it
-    DNS lookup        which name belongs to the address
-    Whois             who registered the domain that its name belongs to
-    Wake on LAN       turns the device on, when that is turned on in it
-
-The right mouse button on an address or a port shows the same choices in a menu.
-A choice there does its work at once. "More…" opens the whole box.
-
-The answer shows in the same box. "Stop" ends a question that takes too long; a
-trace route can take a few minutes when routers stay silent. Many devices, and
-Windows itself, do not answer a ping although they are on.
-
-A DNS server (port 53) can be asked in two ways:
-
-    Recursive query   find google.com for me, also on the internet
-    Iterative query   tell me only what you know already
-
-An iterative query needs a domain that this server looks after itself, such as
-the domain of your office. It does not necessarily work for other domains: the
-server can then refuse, name other servers, or answer from its memory.
-
-The answer also says whether the server offers recursion to this computer. A DNS
-server of your own network should. One that answers everybody on the internet
-should not, because others can abuse it. A server can treat your network
-differently from the internet, so this check does not show what strangers get.
-
-Whois is only there when the name of the device belongs to a domain, such as
-example.com. An address has no such owner here, and neither has a name that only
-exists on your own network, such as nas.local. Whois sends the domain to IANA
-and to the registry of that ending, over the internet. Some registries have
-closed their whois service; the program then says so and shows the web page of
-ICANN.
-
-Wake on LAN needs the MAC address, which a scan finds on your own network, so it
-is not there for other devices. The device has to be on the network that you are
-on now. In the device it has to be turned on first, usually in the BIOS and in
-the settings of the network adapter, and with Wi-Fi it mostly does not work. A
-device that is off is not in a new scan: open an older one in History. Nothing
-says whether it worked, so ping the device after a minute.
-
-"Keep with the scan" saves the answer. It is then in History, when you open that
-scan, under "Kept checks". It goes along when you send the scan to somebody, and
-is in the JSON of "Export as…". The other exports do not have it. Nothing can be
-added to a scan of a client, because where you are now the same address can be
-another device.
-
-The program starts ping, tracert and nslookup of Windows for this. A Mac has
-ping, traceroute and nslookup. Linux uses ping, traceroute or tracepath, and dig
-or nslookup, and you may have to install those. Whois needs nothing. For special
-options, use those programs yourself in a command prompt.
-
-### 3.7 Sorting
+### 3.13 Sorting
 
 Click a heading to sort a table, and again to turn it around. Opening the
 program again undoes sorting and searching.
@@ -862,13 +920,15 @@ site, target or date.
     compare two others, tick both in the list and press "Compare the two". See
     [5.2 Comparing].
   - "Scan again…" fills in the same settings on the Scan page, and "Make
-    profile…" keeps them under a name.
+    profile…" keeps them under a name; see [5.8 Make a profile from a scan].
   - "Export as…" saves the scan for another program; see [5.3 Exporting a scan].
-  - "Send scans…" and "Clients" are for scans that you send to somebody or
-    receive; see [5.4 Scans of clients].
+  - "Send scans…" sends scans to somebody; see [5.4 Send scans by email].
+  - "Clients" at the top imports scans that somebody sent you, and shows them;
+    see [5.6 Import scans].
   - "Kept checks" below the devices has the answers of ping and other questions
-    that you kept; see [3.6 Ping, trace route and lookups].
-  - "Delete" removes one scan, and "Clean up…" all from before a day.
+    that you kept; see [3.12 Keep an answer with the scan].
+  - "Delete" removes one scan, and "Clean up…" all from before a day; see
+    [5.9 Clean up old scans].
 
 On the command line, "history" lists the scans with their numbers, and "show 12"
 shows number 12.
@@ -927,10 +987,9 @@ has the words for all formats:
       --netbox-site Main --netbox-role Server \
       --netbox-manufacturer Generic --netbox-type Unknown
 
-### 5.4 Scans of clients
+### 5.4 Send scans by email
 
-Somebody with this program can send you scans, and you keep them under the name
-of a client, apart from your own.
+Somebody else with this program can import your scans; see [5.6 Import scans].
 
 To send scans:
 
@@ -949,11 +1008,23 @@ or add it with the paper clip. It is a small ZIP file in your Downloads folder.
 Anybody who has it can read which devices and open ports a network has, so send
 it only to somebody you trust.
 
-To keep others out, tick "Encrypt the file with a password". The name and the
-note are encrypted too, and the program asks the other side for the password.
-Tell it by phone or in a message, not in the same email. Nobody can open the
-file without it, also not the makers of this program, so write it down if you
-need the file later. Without the tick the file is not encrypted.
+    harms-network-scanner export-history scans.zip --sender "Main office"
+    harms-network-scanner export-history scans.zip --scan 12 --scan 15
+
+### 5.5 A password for the file
+
+To keep others out, tick "Encrypt the file with a password" when you send scans.
+The name and the note are encrypted too, and the program asks the other side for
+the password. Tell it by phone or in a message, not in the same email. Nobody can
+open the file without it, also not the makers of this program, so write it down
+if you need the file later. Without the tick the file is not encrypted.
+
+    harms-network-scanner export-history scans.zip --password-file -
+
+### 5.6 Import scans
+
+When somebody sends you scans, you keep them under the name of a client, apart
+from your own.
 
 To import scans, drag the file onto the window, or open History, choose
 "Clients" at the top, and choose the file there. You do not have to unpack it.
@@ -963,6 +1034,19 @@ program asks whether it is the same client, so two clients that both call
 themselves "default" stay apart. Scans that the client has already are not added
 again, so a client can send the whole history every time.
 
+A file is checked before anything is saved. One that is damaged, too large or
+not from this program is refused. It also has the number of its format, so the
+program can say when one side needs a newer version. Programs that use the AI
+connector never see the scans of clients.
+
+    harms-network-scanner clients import scans.zip --client "Client X"
+    harms-network-scanner clients import scans.zip --client "Client X" --add
+
+### 5.7 Scans of clients
+
+Somebody with this program can send you scans, and you keep them under the name
+of a client, apart from your own.
+
 "This computer" and "Clients" at the top of History switch between your own
 scans and those of clients. Open a client to see the scans and the notes, which
 you can change. Two scans of the same client can be compared. The search finds a
@@ -971,6 +1055,10 @@ client in a long list.
 The addresses of a client are those of another network. Where you are now, the
 same address can be another device.
 
+    harms-network-scanner clients history "Client X"
+
+### 5.8 Make a profile from a scan
+
 "Make profile…" in a scan turns its settings into a profile, for example to scan
 the same network yourself when you are there. Nothing is scanned until you start
 it. In a scan of a client the adapter of the other computer is not used. When
@@ -978,25 +1066,20 @@ the addresses are on the network of one of your adapters, that one is suggested,
 and otherwise the one with the gateway. You can choose another, and the
 addresses stay as they are.
 
-To clean up, delete a client with all scans, or open the client and choose
+    harms-network-scanner profile from-scan "Client X office" 31
+
+### 5.9 Clean up old scans
+
+In History, "Clean up…" deletes your own scans from before a day that you choose.
+A backup is made first.
+
+For a client, delete the client with all scans, or open the client and choose
 "Clean up…" to delete the scans from before a day. Both make a backup, which
 still holds the scans. Delete it under Settings if nobody may see them again.
 
-A file is checked before anything is saved. One that is damaged, too large or
-not from this program is refused. It also has the number of its format, so the
-program can say when one side needs a newer version. Programs that use the AI
-connector never see the scans of clients.
-
-    harms-network-scanner export-history scans.zip --sender "Main office"
-    harms-network-scanner export-history scans.zip --scan 12 --scan 15
-    harms-network-scanner export-history scans.zip --password-file -
-    harms-network-scanner clients import scans.zip --client "Client X"
-    harms-network-scanner clients import scans.zip --client "Client X" --add
-    harms-network-scanner clients history "Client X"
-    harms-network-scanner profile from-scan "Client X office" 31
     harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
 
-### 5.5 Sites
+### 5.10 Sites
 
 Private ranges repeat: 192.168.1.0/24 at one client is not the one at home. Give
 scans a --site label and their histories stay apart.
@@ -1673,9 +1756,15 @@ to check a download with its checksum.
 [3.2 Kind of device]: #32-kind-of-device
 [3.3 MAC addresses and makers]: #33-mac-addresses-and-makers
 [3.4 Going to a device or a port]: #34-going-to-a-device-or-a-port
-[3.5 The certificate of a port]: #35-the-certificate-of-a-port
-[3.6 Ping, trace route and lookups]: #36-ping-trace-route-and-lookups
-[3.7 Sorting]: #37-sorting
+[3.5 Your own web address for a port]: #35-your-own-web-address-for-a-port
+[3.6 The right-click menu]: #36-the-right-click-menu
+[3.7 Ping and trace route]: #37-ping-and-trace-route
+[3.8 DNS lookup and whois]: #38-dns-lookup-and-whois
+[3.9 DNS queries: recursive and iterative]: #39-dns-queries-recursive-and-iterative
+[3.10 Wake on LAN]: #310-wake-on-lan
+[3.11 The certificate of a port]: #311-the-certificate-of-a-port
+[3.12 Keep an answer with the scan]: #312-keep-an-answer-with-the-scan
+[3.13 Sorting]: #313-sorting
 [4 When something is missing]: #4-when-something-is-missing
 [4.1 Why a device does not show up]: #41-why-a-device-does-not-show-up
 [4.2 A Mac or Apple computer finds nothing]: #42-a-mac-or-apple-computer-finds-nothing
@@ -1684,8 +1773,13 @@ to check a download with its checksum.
 [5.1 The History page]: #51-the-history-page
 [5.2 Comparing]: #52-comparing
 [5.3 Exporting a scan]: #53-exporting-a-scan
-[5.4 Scans of clients]: #54-scans-of-clients
-[5.5 Sites]: #55-sites
+[5.4 Send scans by email]: #54-send-scans-by-email
+[5.5 A password for the file]: #55-a-password-for-the-file
+[5.6 Import scans]: #56-import-scans
+[5.7 Scans of clients]: #57-scans-of-clients
+[5.8 Make a profile from a scan]: #58-make-a-profile-from-a-scan
+[5.9 Clean up old scans]: #59-clean-up-old-scans
+[5.10 Sites]: #510-sites
 [6 Profiles and schedules]: #6-profiles-and-schedules
 [6.1 Using profiles and schedules]: #61-using-profiles-and-schedules
 [6.2 Command line of a profile]: #62-command-line-of-a-profile

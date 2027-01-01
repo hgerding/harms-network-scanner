@@ -152,7 +152,7 @@ input[type=radio] { width: auto; margin: 0 7px 0 0; accent-color: var(--accent);
 .topics h3 { display: flex; margin: 12px 6px 2px; }
 .topics h3 .number { min-width: 16px; }
 .topics button { display: flex; gap: 6px; padding-left: 22px; border: 0; background: none; text-align: left; }
-.topics .number { flex: none; min-width: 26px; color: var(--muted); font-weight: 400; }
+.topics .number { flex: none; min-width: 30px; color: var(--muted); font-weight: 400; }
 .topics button:hover { background: var(--hover); }
 .topics button.current { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
 .small-text { font-size: 11px; }

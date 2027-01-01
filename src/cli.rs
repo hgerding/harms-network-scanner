@@ -1482,7 +1482,9 @@ pub fn purpose(proto: Proto, port: u16) -> Option<String> {
 }
 
 fn guide(wanted: &str) -> anyhow::Result<String> {
-    let wanted = wanted.trim().trim_end_matches('.').to_uppercase();
+    // A hyphen is easily forgotten, as in "right click".
+    let simple = |text: &str| text.to_uppercase().replace('-', " ");
+    let wanted = simple(wanted.trim().trim_end_matches('.'));
     let topics = topics();
     let page = |topic: &Topic| format!("{} {}\n\n{}\n", topic.number, topic.key, topic.text);
     let pages = |some: &[&Topic]| some.iter().map(|topic| page(topic)).collect::<Vec<_>>().join("\n\n");
@@ -1502,8 +1504,8 @@ fn guide(wanted: &str) -> anyhow::Result<String> {
     let found = topics
         .iter()
         .find(|topic| topic.number == wanted)
-        .or_else(|| topics.iter().find(|topic| topic.key.starts_with(&wanted)))
-        .or_else(|| topics.iter().find(|topic| topic.key.contains(&wanted)));
+        .or_else(|| topics.iter().find(|topic| simple(&topic.key).starts_with(&wanted)))
+        .or_else(|| topics.iter().find(|topic| simple(&topic.key).contains(&wanted)));
     let topic = found.ok_or_else(|| {
         anyhow::anyhow!("the guide has no topic \"{}\"; type \"guide\" to see them", wanted.to_lowercase())
     })?;
@@ -1544,6 +1546,27 @@ mod tests {
         assert!(topics().iter().all(|topic| guide("all").unwrap().contains(&topic.text)));
         assert!(guide("cooking").is_err() && guide("2.99").is_err());
         assert_eq!(guide("2.2").unwrap(), guide("targets").unwrap());
+        for (wanted, button) in [
+            ("import", "Clients"),
+            ("send", "Send scans…"),
+            ("right click", "More…"),
+            ("whois", "Whois"),
+            ("recursive", "Recursive query"),
+            ("iterative", "Iterative query"),
+            ("wake", "Wake on LAN"),
+            ("certificate", "Certificate"),
+            ("trace route", "Trace route"),
+            ("password", "Encrypt the file with a password"),
+            ("keep", "Keep with the scan"),
+            ("clean up", "Clean up…"),
+            ("make a profile", "Make profile…"),
+        ] {
+            assert!(
+                guide(wanted).unwrap().contains(&format!("\"{button}\""))
+                    || guide(wanted).unwrap().contains(&format!("    {button}")),
+                "{wanted}"
+            );
+        }
         assert!(guide("2").unwrap().contains(&guide("2.2").unwrap()));
     }
 
@@ -1563,7 +1586,8 @@ mod tests {
                 headings.push(name);
             }
         }
-        let listed: Vec<&str> = GUIDE
+        let start = GUIDE.split("\n## 1 ").next().unwrap();
+        let listed: Vec<&str> = start
             .lines()
             .filter_map(|line| line.trim_start().strip_prefix("- [")?.strip_suffix(']'))
             .filter(|name| name.starts_with(|c: char| c.is_ascii_digit()))

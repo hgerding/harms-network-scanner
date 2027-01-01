@@ -470,6 +470,10 @@ Démarrer, tapez « Activer ou désactiver des fonctionnalités Windows », coch
 sans protection, d'autres sur le réseau pourraient les lire. Préférez SSH quand
 l'appareil le permet.
 
+
+=== YOUR OWN WEB ADDRESS FOR A PORT
+Votre propre adresse web pour un port
+
 Vous pouvez aussi choisir votre propre adresse web pour un port, par exemple la
 page d'un programme que vous y utilisez. Cliquez sur le port puis sur « Adresse
 à vous… », ou allez à « Vos adresses pour les ports » dans les Réglages.
@@ -482,6 +486,111 @@ Votre adresse vient alors en premier dans la fenêtre, pour chaque appareil où 
 port est ouvert. La façon habituelle reste en dessous, et les ports sans adresse
 à vous s'ouvrent comme avant. Seules les adresses qui commencent par http:// ou
 https:// fonctionnent, car d'autres pourraient démarrer un programme.
+
+
+=== THE RIGHT-CLICK MENU
+Le menu du clic droit
+
+Faites un clic droit sur une adresse ou un port dans les résultats, sur la page
+Scan ou dans l'historique. Un menu s'ouvre, et un choix y est exécuté tout de
+suite. Un clic normal ouvre une fenêtre avec les mêmes choix et plus de détails
+sur l'appareil.
+
+Sur l'adresse d'un appareil
+
+  Ping                  répond-il, et à quelle vitesse
+  Suivre la route       quels routeurs sont sur le chemin
+  Recherche DNS         quel nom correspond à l'adresse
+  Whois                 qui a enregistré le domaine de son nom
+  Wake on LAN           allume l'appareil, si c'est activé dans celui-ci
+  Copier l'adresse      pour un autre programme
+  Plus…                 ouvre toute la fenêtre
+
+Sur un port
+
+  Ouvrir …              le navigateur ou le programme qui convient au port,
+                        comme SSH ou le Bureau à distance
+  Certificat            est-il encore valable, et qui l'a émis
+  Requête récursive     port 53 seulement : ce serveur DNS trouve-t-il google.com
+  Requête itérative     port 53 seulement : que sait ce serveur DNS lui-même
+  Copier adresse et port
+  Plus…                 ouvre toute la fenêtre
+
+Le menu ne montre que ce qui est possible. Whois a besoin d'un nom qui
+appartient à un domaine, Wake on LAN a besoin de l'adresse MAC, et « Certificat »
+existe pour les ports qui pourraient en avoir un.
+
+
+=== PING AND TRACE ROUTE
+Ping et suivre la route
+
+Cliquez sur l'adresse d'un appareil dans les résultats et choisissez « Ping » ou
+« Suivre la route », ou faites un clic droit sur l'adresse. Ping dit si
+l'appareil répond, et à quelle vitesse. « Suivre la route » montre quels
+routeurs sont sur le chemin.
+
+La réponse s'affiche dans la même fenêtre. « Arrêter » met fin à une demande
+trop longue ; suivre une route peut prendre quelques minutes quand des routeurs
+restent silencieux. Beaucoup d'appareils, et Windows lui-même, ne répondent pas
+à un ping alors qu'ils sont allumés.
+
+Le programme utilise pour cela ping, tracert et nslookup de Windows. Un Mac a
+ping, traceroute et nslookup. Linux utilise ping, traceroute ou tracepath, et
+dig ou nslookup, que vous devrez peut-être installer. Whois n'a besoin de rien.
+Pour des options spéciales, utilisez ces programmes vous-même dans une invite de
+commandes.
+
+
+=== DNS LOOKUP AND WHOIS
+Recherche DNS et whois
+
+Cliquez sur l'adresse d'un appareil dans les résultats, ou faites un clic droit.
+« Recherche DNS » dit quel nom correspond à l'adresse. « Whois » dit qui a
+enregistré le domaine auquel ce nom appartient.
+
+Whois n'est là que si le nom de l'appareil appartient à un domaine, comme
+example.com. Une adresse n'a pas de tel propriétaire ici, ni un nom qui n'existe
+que sur votre propre réseau, comme nas.local. Whois envoie le domaine à l'IANA
+et au registre de cette terminaison, par Internet. Certains registres ont fermé
+leur service whois ; le programme le dit alors et montre la page web de l'ICANN.
+
+
+=== DNS QUERIES: RECURSIVE AND ITERATIVE
+Requêtes DNS : récursive et itérative
+
+Cliquez sur le port 53 d'un appareil, ou faites un clic droit, pour vérifier si
+son serveur DNS fonctionne.
+
+Un serveur DNS (port 53) peut être interrogé de deux façons :
+
+  Requête récursive   cherche google.com pour moi, aussi sur Internet
+  Requête itérative   dis-moi seulement ce que tu sais déjà
+
+Une requête itérative a besoin d'un domaine que ce serveur gère lui-même, comme
+le domaine de votre bureau. Pour d'autres domaines, cela ne marche pas forcément
+: le serveur peut alors refuser, nommer d'autres serveurs ou répondre de
+mémoire.
+
+La réponse dit aussi si le serveur offre la récursion à cet ordinateur. Un
+serveur DNS de votre propre réseau devrait le faire. Un serveur qui répond à
+tout le monde sur Internet ne devrait pas, car d'autres peuvent en abuser. Un
+serveur peut traiter votre réseau autrement qu'Internet ; cette vérification ne
+montre donc pas ce que reçoivent les inconnus.
+
+
+=== WAKE ON LAN
+Wake on LAN
+
+Ceci allume un appareil éteint. Cliquez sur son adresse dans les résultats et
+choisissez « Wake on LAN », ou faites un clic droit sur l'adresse.
+
+Wake on LAN a besoin de l'adresse MAC, qu'un scan trouve sur votre propre réseau
+; il n'est donc pas là pour d'autres appareils. L'appareil doit être sur le
+réseau où vous êtes en ce moment. Il faut d'abord l'activer dans l'appareil,
+d'habitude dans le BIOS et dans les réglages de la carte réseau, et en Wi-Fi
+cela ne marche le plus souvent pas. Un appareil éteint n'est pas dans un nouveau
+scan : ouvrez-en un plus ancien dans l'historique. Rien ne dit si cela a marché,
+envoyez donc un ping après une minute.
 
 
 === THE CERTIFICATE OF A PORT
@@ -504,57 +613,11 @@ plupart parlent aussi encore TLS 1.2. Quand un serveur a plusieurs sites web,
 vous voyez le certificat pour le nom qui est dans les résultats.
 
 
-=== PING, TRACE ROUTE AND LOOKUPS
-Ping, route et recherches
+=== KEEP AN ANSWER WITH THE SCAN
+Garder une réponse avec le scan
 
-Cliquez sur l'adresse d'un appareil dans les résultats, sur la page Scan ou dans
-l'historique. Dans la fenêtre qui s'ouvre, vous pouvez en demander plus sur cet
-appareil :
-
-  Ping                  répond-il, et à quelle vitesse
-  Suivre la route       quels routeurs sont sur le chemin
-  Recherche DNS         quel nom correspond à l'adresse
-  Whois                 qui a enregistré le domaine de son nom
-  Wake on LAN           allume l'appareil, si c'est activé dans celui-ci
-
-Le bouton droit de la souris sur une adresse ou un port montre les mêmes choix
-dans un menu. Un choix y est exécuté tout de suite. « Plus… » ouvre toute la
-fenêtre.
-
-La réponse s'affiche dans la même fenêtre. « Arrêter » met fin à une demande
-trop longue ; suivre une route peut prendre quelques minutes quand des routeurs
-restent silencieux. Beaucoup d'appareils, et Windows lui-même, ne répondent pas
-à un ping alors qu'ils sont allumés.
-
-Un serveur DNS (port 53) peut être interrogé de deux façons :
-
-  Requête récursive   cherche google.com pour moi, aussi sur Internet
-  Requête itérative   dis-moi seulement ce que tu sais déjà
-
-Une requête itérative a besoin d'un domaine que ce serveur gère lui-même, comme
-le domaine de votre bureau. Pour d'autres domaines, cela ne marche pas forcément
-: le serveur peut alors refuser, nommer d'autres serveurs ou répondre de
-mémoire.
-
-La réponse dit aussi si le serveur offre la récursion à cet ordinateur. Un
-serveur DNS de votre propre réseau devrait le faire. Un serveur qui répond à
-tout le monde sur Internet ne devrait pas, car d'autres peuvent en abuser. Un
-serveur peut traiter votre réseau autrement qu'Internet ; cette vérification ne
-montre donc pas ce que reçoivent les inconnus.
-
-Whois n'est là que si le nom de l'appareil appartient à un domaine, comme
-example.com. Une adresse n'a pas de tel propriétaire ici, ni un nom qui n'existe
-que sur votre propre réseau, comme nas.local. Whois envoie le domaine à l'IANA
-et au registre de cette terminaison, par Internet. Certains registres ont fermé
-leur service whois ; le programme le dit alors et montre la page web de l'ICANN.
-
-Wake on LAN a besoin de l'adresse MAC, qu'un scan trouve sur votre propre réseau
-; il n'est donc pas là pour d'autres appareils. L'appareil doit être sur le
-réseau où vous êtes en ce moment. Il faut d'abord l'activer dans l'appareil,
-d'habitude dans le BIOS et dans les réglages de la carte réseau, et en Wi-Fi
-cela ne marche le plus souvent pas. Un appareil éteint n'est pas dans un nouveau
-scan : ouvrez-en un plus ancien dans l'historique. Rien ne dit si cela a marché,
-envoyez donc un ping après une minute.
+La fenêtre avec une réponse, comme celle d'un ping ou d'une recherche DNS, a le
+bouton « Garder avec le scan ».
 
 « Garder avec le scan » enregistre la réponse. Elle se trouve ensuite dans
 l'historique, quand vous ouvrez ce scan, sous « Vérifications gardées ». Elle
@@ -562,12 +625,6 @@ part avec le scan quand vous l'envoyez à quelqu'un, et se trouve dans le JSON d
 « Exporter en… ». Les autres exports ne l'ont pas. Rien ne peut être ajouté au
 scan d'un client, car là où vous êtes, la même adresse peut être un autre
 appareil.
-
-Le programme utilise pour cela ping, tracert et nslookup de Windows. Un Mac a
-ping, traceroute et nslookup. Linux utilise ping, traceroute ou tracepath, et
-dig ou nslookup, que vous devrez peut-être installer. Whois n'a besoin de rien.
-Pour des options spéciales, utilisez ces programmes vous-même dans une invite de
-commandes.
 
 
 === SORTING
@@ -717,11 +774,13 @@ Vous pouvez chercher par nom, lieu, cible ou date.
     profil… » les garde sous un nom.
   - « Exporter en… » enregistre le scan pour un autre programme ; voir
     « Exporter un scan ».
-  - « Envoyer… » et « Clients » servent aux scans que vous envoyez à quelqu'un
-    ou que vous recevez ; voir « Scans de clients ».
+  - « Envoyer… » envoie des scans à quelqu'un ; voir « Envoyer des scans par
+    e-mail ».
+  - « Clients » en haut importe les scans que quelqu'un vous a envoyés, et les
+    montre ; voir « Importer des scans ».
   - « Vérifications gardées », sous les appareils, contient les réponses de ping
-    et des autres questions que vous avez gardées ; voir « Ping, route et
-    recherches ».
+    et des autres questions que vous avez gardées ; voir « Garder une
+    réponse avec le scan ».
   - « Supprimer » enlève un scan, et « Nettoyer… » tous ceux d'avant un jour.
 
 Sur la ligne de commande, « history » montre les scans avec leurs numéros, et
@@ -791,11 +850,11 @@ donne les mots pour tous les formats :
     --netbox-manufacturer Generic --netbox-type Unknown
 
 
-=== SCANS OF CLIENTS
-Scans de clients
+=== SEND SCANS BY EMAIL
+Envoyer des scans par e-mail
 
-Quelqu'un qui a ce programme peut vous envoyer des scans, et vous les gardez
-sous le nom d'un client, séparés des vôtres.
+Une autre personne qui a ce programme peut importer vos scans ; voir « Importer
+des scans ».
 
 Pour envoyer des scans :
 
@@ -816,12 +875,28 @@ l'e-mail, ou ajoutez-le avec le trombone. C'est un petit fichier ZIP dans votre
 dossier Téléchargements. Quiconque l'a peut lire quels appareils et ports
 ouverts un réseau possède : envoyez-le seulement à quelqu'un de confiance.
 
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+
+
+=== A PASSWORD FOR THE FILE
+Un mot de passe pour le fichier
+
 Pour que personne d'autre ne la lise, cochez « Chiffrer le fichier avec un mot
 de passe ». Le nom et la note sont chiffrés aussi, et le programme demande le
 mot de passe à l'autre personne. Donnez-le par téléphone ou par message, pas
 dans le même e-mail. Personne ne peut ouvrir le fichier sans lui, même pas les
 auteurs de ce programme ; notez-le donc si vous avez besoin du fichier plus
 tard. Sans la coche, le fichier n'est pas chiffré.
+
+  harms-network-scanner export-history scans.zip --password-file -
+
+
+=== IMPORT SCANS
+Importer des scans
+
+Quand quelqu'un vous envoie des scans, vous les gardez sous le nom d'un client,
+séparés des vôtres.
 
 Pour importer des scans, glissez le fichier sur la fenêtre, ou ouvrez
 l'Historique, choisissez « Clients » en haut, puis le fichier. Inutile de le
@@ -832,6 +907,22 @@ deux « default » restent donc séparés. Les scans que le client a déjà ne s
 pas ajoutés de nouveau, un client peut donc envoyer chaque fois tout
 l'historique.
 
+Un fichier est vérifié avant que quoi que ce soit soit enregistré. S'il est
+abîmé, trop grand ou ne vient pas de ce programme, il est refusé. Il porte aussi
+le numéro de son format, pour que le programme puisse dire quel côté a besoin
+d'une version plus récente. Les programmes qui utilisent le connecteur d'IA ne
+voient jamais les scans des clients.
+
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+
+
+=== SCANS OF CLIENTS
+Scans de clients
+
+Quelqu'un qui a ce programme peut vous envoyer des scans, et vous les gardez
+sous le nom d'un client, séparés des vôtres.
+
 « Cet ordinateur » et « Clients » en haut de l'Historique passent de vos propres
 scans à ceux des clients. Ouvrez un client pour voir ses scans et les notes, que
 vous pouvez changer. Deux scans du même client peuvent être comparés. La
@@ -840,6 +931,12 @@ recherche trouve un client dans une longue liste.
 Les adresses d'un client sont celles d'un autre réseau. Là où vous êtes, la même
 adresse peut être un autre appareil.
 
+  harms-network-scanner clients history "Client X"
+
+
+=== MAKE A PROFILE FROM A SCAN
+Créer un profil à partir d'un scan
+
 « Créer un profil… » dans un scan fait un profil de ses réglages, par exemple
 pour scanner vous-même le même réseau quand vous y êtes. Rien n'est scanné avant
 que vous le lanciez. Dans un scan de client, l'adaptateur de l'autre ordinateur
@@ -847,24 +944,20 @@ n'est pas utilisé. Si les adresses sont sur le réseau d'un de vos adaptateurs,
 celui-là est proposé, sinon celui avec la passerelle. Vous pouvez en choisir un
 autre, et les adresses restent comme elles sont.
 
+  harms-network-scanner profile from-scan "Client X office" 31
+
+
+=== CLEAN UP OLD SCANS
+Nettoyer les anciens scans
+
+Dans l'historique, « Nettoyer… » supprime vos propres scans d'avant un jour que
+vous choisissez. Une sauvegarde est faite d'abord.
+
 Pour nettoyer, supprimez un client avec tous ses scans, ou ouvrez le client et
 choisissez « Nettoyer… » pour supprimer les scans d'avant un certain jour. Les
 deux font une sauvegarde, qui contient encore les scans. Supprimez-la dans
 Réglages si personne ne doit plus les voir.
 
-Un fichier est vérifié avant que quoi que ce soit soit enregistré. S'il est
-abîmé, trop grand ou ne vient pas de ce programme, il est refusé. Il porte aussi
-le numéro de son format, pour que le programme puisse dire quel côté a besoin
-d'une version plus récente. Les programmes qui utilisent le connecteur d'IA ne
-voient jamais les scans des clients.
-
-  harms-network-scanner export-history scans.zip --sender "Main office"
-  harms-network-scanner export-history scans.zip --scan 12 --scan 15
-  harms-network-scanner export-history scans.zip --password-file -
-  harms-network-scanner clients import scans.zip --client "Client X"
-  harms-network-scanner clients import scans.zip --client "Client X" --add
-  harms-network-scanner clients history "Client X"
-  harms-network-scanner profile from-scan "Client X office" 31
   harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
 
 

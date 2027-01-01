@@ -462,6 +462,10 @@ Start, typ "Windows-onderdelen in- of uitschakelen", vink "Telnet-client" aan en
 druk op OK. Telnet en FTP versturen wachtwoorden onbeveiligd, dus anderen in het
 netwerk kunnen ze lezen. Gebruik SSH waar het apparaat dat toestaat.
 
+
+=== YOUR OWN WEB ADDRESS FOR A PORT
+Een eigen webadres voor een poort
+
 Je kunt voor een poort ook een eigen webadres kiezen, zoals de pagina van een
 programma dat je daar gebruikt. Klik op de poort en dan op "Eigen adres…", of ga
 onder Instellingen naar "Eigen adressen voor poorten". {address} en {port} staan
@@ -474,6 +478,109 @@ Je eigen adres staat dan vooraan in het venster, bij elk apparaat waar die poort
 open is. De gewone manier blijft eronder staan, en poorten zonder eigen adres
 openen zoals eerst. Alleen adressen die met http:// of https:// beginnen werken,
 omdat andere een programma zouden kunnen starten.
+
+
+=== THE RIGHT-CLICK MENU
+Het menu van de rechtermuisknop
+
+Klik in de resultaten met de rechtermuisknop op een adres of poort, op de pagina
+Scan of in de Historie. Er opent een menu, en een keuze daar wordt meteen
+uitgevoerd. Een gewone klik opent een venster met dezelfde keuzes en meer over
+het apparaat.
+
+Op het adres van een apparaat
+
+  Ping                  of het antwoordt, en hoe snel
+  Route volgen          welke routers er onderweg zijn
+  DNS opzoeken          welke naam bij het adres hoort
+  Whois                 wie het domein van zijn naam heeft geregistreerd
+  Wake on LAN           zet het apparaat aan, als dat daarin is ingeschakeld
+  Adres kopiëren        voor een ander programma
+  Meer…                 opent het hele venster
+
+Op een poort
+
+  … openen              de browser of het programma dat bij de poort past, zoals
+                        SSH of Extern bureaublad
+  Certificaat           of het nog geldig is, en wie het heeft uitgegeven
+  Recursieve vraag      alleen bij poort 53: vindt deze DNS-server google.com
+  Iteratieve vraag      alleen bij poort 53: wat weet deze DNS-server zelf
+  Adres en poort kopiëren
+  Meer…                 opent het hele venster
+
+Het menu toont alleen wat mogelijk is. Whois heeft een naam nodig die bij een
+domein hoort, Wake on LAN heeft het MAC-adres nodig, en "Certificaat" is er bij
+poorten die er een kunnen hebben.
+
+
+=== PING AND TRACE ROUTE
+Ping en route volgen
+
+Klik in de resultaten op het adres van een apparaat en kies "Ping" of "Route
+volgen", of klik met de rechtermuisknop op het adres. Ping zegt of het apparaat
+antwoordt, en hoe snel. "Route volgen" toont welke routers er onderweg zijn.
+
+Het antwoord staat in hetzelfde venster. "Stoppen" beëindigt een vraag die te
+lang duurt; een route kan een paar minuten duren als routers zwijgen. Veel
+apparaten, en Windows zelf, antwoorden niet op een ping terwijl ze wel aan
+staan.
+
+Het programma start hiervoor ping, tracert en nslookup van Windows. Een Mac
+heeft ping, traceroute en nslookup. Linux gebruikt ping, traceroute of
+tracepath, en dig of nslookup; die moet je misschien installeren. Whois heeft
+niets nodig. Gebruik voor bijzondere opties die programma's zelf in een
+opdrachtprompt.
+
+
+=== DNS LOOKUP AND WHOIS
+DNS opzoeken en whois
+
+Klik in de resultaten op het adres van een apparaat, ook met de rechtermuisknop.
+"DNS opzoeken" zegt welke naam bij het adres hoort. "Whois" zegt wie het domein
+heeft geregistreerd waar die naam bij hoort.
+
+Whois is er alleen als de naam van het apparaat bij een domein hoort, zoals
+example.com. Een adres heeft hier niet zo'n eigenaar, en een naam die alleen in
+je eigen netwerk bestaat, zoals nas.local, ook niet. Whois stuurt het domein
+over het internet naar IANA en naar het register van die extensie. Sommige
+registers hebben hun whois-dienst gesloten; het programma zegt dat dan en toont
+de webpagina van ICANN.
+
+
+=== DNS QUERIES: RECURSIVE AND ITERATIVE
+DNS-vragen: recursief en iteratief
+
+Klik op poort 53 van een apparaat, ook met de rechtermuisknop, om te controleren
+of zijn DNS-server werkt.
+
+Een DNS-server (poort 53) kun je op twee manieren vragen:
+
+  Recursieve vraag   zoek google.com voor mij, ook op het internet
+  Iteratieve vraag   vertel me alleen wat je al weet
+
+Een iteratieve vraag heeft een domein nodig dat deze server zelf beheert, zoals
+het domein van je kantoor. Voor andere domeinen werkt het niet per se: de server
+kan dan weigeren, andere servers noemen of uit zijn geheugen antwoorden.
+
+Het antwoord zegt ook of de server deze computer recursie aanbiedt. Een
+DNS-server van je eigen netwerk hoort dat te doen. Een server die iedereen op
+het internet antwoord geeft niet, omdat anderen er misbruik van kunnen maken.
+Een server kan je netwerk anders behandelen dan het internet, dus deze controle
+toont niet wat vreemden krijgen.
+
+
+=== WAKE ON LAN
+Wake on LAN
+
+Hiermee zet je een apparaat aan dat uit staat. Klik in de resultaten op het adres,
+ook met de rechtermuisknop, en kies "Wake on LAN".
+
+Wake on LAN heeft het MAC-adres nodig, dat een scan in je eigen netwerk vindt;
+bij andere apparaten is het er dus niet. Het apparaat moet in het netwerk zitten
+waar je nu bent. In het apparaat moet het eerst aan staan, meestal in de BIOS en
+in de instellingen van de netwerkadapter, en via wifi werkt het meestal niet.
+Een apparaat dat uit staat zit niet in een nieuwe scan: open een oudere in de
+Historie. Niets zegt of het is gelukt, dus ping het apparaat na een minuut.
 
 
 === THE CERTIFICATE OF A PORT
@@ -496,66 +603,17 @@ programma. De meeste spreken ook nog TLS 1.2. Heeft een server meer websites,
 dan zie je het certificaat voor de naam in de resultaten.
 
 
-=== PING, TRACE ROUTE AND LOOKUPS
-Ping, route en opzoeken
+=== KEEP AN ANSWER WITH THE SCAN
+Een antwoord bij de scan bewaren
 
-Klik in de resultaten op het adres van een apparaat, op de Scan-pagina of in de
-Historie. In het venster dat opengaat kun je meer over dat ene apparaat vragen:
-
-  Ping                  of het antwoordt, en hoe snel
-  Route volgen          welke routers er onderweg zijn
-  DNS opzoeken          welke naam bij het adres hoort
-  Whois                 wie het domein van zijn naam heeft geregistreerd
-  Wake on LAN           zet het apparaat aan, als dat daarin is ingeschakeld
-
-De rechtermuisknop op een adres of poort toont dezelfde keuzes in een menu. Een
-keuze daar wordt meteen uitgevoerd. "Meer…" opent het hele venster.
-
-Het antwoord staat in hetzelfde venster. "Stoppen" beëindigt een vraag die te
-lang duurt; een route kan een paar minuten duren als routers zwijgen. Veel
-apparaten, en Windows zelf, antwoorden niet op een ping terwijl ze wel aan
-staan.
-
-Een DNS-server (poort 53) kun je op twee manieren vragen:
-
-  Recursieve vraag   zoek google.com voor mij, ook op het internet
-  Iteratieve vraag   vertel me alleen wat je al weet
-
-Een iteratieve vraag heeft een domein nodig dat deze server zelf beheert, zoals
-het domein van je kantoor. Voor andere domeinen werkt het niet per se: de server
-kan dan weigeren, andere servers noemen of uit zijn geheugen antwoorden.
-
-Het antwoord zegt ook of de server deze computer recursie aanbiedt. Een
-DNS-server van je eigen netwerk hoort dat te doen. Een server die iedereen op
-het internet antwoord geeft niet, omdat anderen er misbruik van kunnen maken.
-Een server kan je netwerk anders behandelen dan het internet, dus deze controle
-toont niet wat vreemden krijgen.
-
-Whois is er alleen als de naam van het apparaat bij een domein hoort, zoals
-example.com. Een adres heeft hier niet zo'n eigenaar, en een naam die alleen in
-je eigen netwerk bestaat, zoals nas.local, ook niet. Whois stuurt het domein
-over het internet naar IANA en naar het register van die extensie. Sommige
-registers hebben hun whois-dienst gesloten; het programma zegt dat dan en toont
-de webpagina van ICANN.
-
-Wake on LAN heeft het MAC-adres nodig, dat een scan in je eigen netwerk vindt;
-bij andere apparaten is het er dus niet. Het apparaat moet in het netwerk zitten
-waar je nu bent. In het apparaat moet het eerst aan staan, meestal in de BIOS en
-in de instellingen van de netwerkadapter, en via wifi werkt het meestal niet.
-Een apparaat dat uit staat zit niet in een nieuwe scan: open een oudere in de
-Historie. Niets zegt of het is gelukt, dus ping het apparaat na een minuut.
+Het venster met een antwoord, zoals dat van een ping of van DNS opzoeken, heeft de
+knop "Bij de scan bewaren".
 
 "Bij de scan bewaren" slaat het antwoord op. Het staat dan in de Historie, als
 je die scan opent, onder "Bewaarde controles". Het gaat mee als je de scan naar
 iemand stuurt, en staat in de JSON van "Exporteren als…". De andere exports
 hebben het niet. Aan een scan van een klant kan niets worden toegevoegd, want
 waar je nu bent kan hetzelfde adres een ander apparaat zijn.
-
-Het programma start hiervoor ping, tracert en nslookup van Windows. Een Mac
-heeft ping, traceroute en nslookup. Linux gebruikt ping, traceroute of
-tracepath, en dig of nslookup; die moet je misschien installeren. Whois heeft
-niets nodig. Gebruik voor bijzondere opties die programma's zelf in een
-opdrachtprompt.
 
 
 === SORTING
@@ -701,10 +759,12 @@ kunt zoeken op naam, locatie, doel of datum.
     "Profiel maken…" bewaart ze onder een naam.
   - "Exporteren als…" slaat de scan op voor een ander programma; zie "Een scan
     exporteren".
-  - "Scans sturen…" en "Klanten" zijn voor scans die je naar iemand stuurt of
-    krijgt; zie "Scans van klanten".
+  - "Scans sturen…" stuurt scans naar iemand; zie "Scans sturen per e-mail".
+  - "Klanten" bovenaan importeert scans die iemand je stuurde, en toont ze; zie
+    "Scans importeren".
   - "Bewaarde controles" onder de apparaten bevat de antwoorden van ping en
-    andere vragen die je hebt bewaard; zie "Ping, route en opzoeken".
+    andere vragen die je hebt bewaard; zie "Een antwoord bij de scan
+    bewaren".
   - "Wissen" verwijdert een scan, en "Opruimen…" alle scans van voor een dag.
 
 Op de opdrachtregel toont "history" de scans met hun nummers, en "show 12" toont
@@ -772,11 +832,10 @@ geeft de woorden voor alle formaten:
     --netbox-manufacturer Generic --netbox-type Unknown
 
 
-=== SCANS OF CLIENTS
-Scans van klanten
+=== SEND SCANS BY EMAIL
+Scans sturen per e-mail
 
-Iemand met dit programma kan je scans sturen, en je bewaart ze onder de naam van
-een klant, apart van je eigen scans.
+Iemand anders met dit programma kan je scans importeren; zie "Scans importeren".
 
 Zo stuur je scans:
 
@@ -796,12 +855,28 @@ met de paperclip. Het is een klein ZIP-bestand in je map Downloads. Wie het
 heeft, kan lezen welke apparaten en open poorten een netwerk heeft. Stuur het
 dus alleen naar iemand die je vertrouwt.
 
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+
+
+=== A PASSWORD FOR THE FILE
+Een wachtwoord voor het bestand
+
 Om anderen buiten te houden, vink je "Het bestand versleutelen met een
 wachtwoord" aan. De naam en de notitie worden ook versleuteld, en het programma
 vraagt de andere kant om het wachtwoord. Geef het door per telefoon of in een
 bericht, niet in dezelfde e-mail. Niemand kan het bestand zonder openen, ook de
 makers van dit programma niet, dus schrijf het op als je het bestand later nodig
 hebt. Zonder het vinkje is het bestand niet versleuteld.
+
+  harms-network-scanner export-history scans.zip --password-file -
+
+
+=== IMPORT SCANS
+Scans importeren
+
+Als iemand je scans stuurt, bewaar je ze onder de naam van een klant, apart van je
+eigen scans.
 
 Om scans te importeren sleep je het bestand op het venster, of je opent de
 Historie, kiest bovenaan "Klanten" en kiest daar het bestand. Uitpakken hoeft
@@ -811,6 +886,22 @@ het programma of het dezelfde klant is. Zo blijven twee klanten die zich allebei
 "default" noemen apart. Scans die de klant al heeft, komen er niet nog eens bij.
 Een klant kan dus elke keer de hele historie sturen.
 
+Een bestand wordt gecontroleerd voordat er iets wordt bewaard. Is het
+beschadigd, te groot of niet uit dit programma, dan wordt het geweigerd. Het
+heeft ook het nummer van zijn formaat, zodat het programma kan zeggen welke kant
+een nieuwere versie nodig heeft. Programma's die de AI-koppeling gebruiken zien
+de scans van klanten nooit.
+
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+
+
+=== SCANS OF CLIENTS
+Scans van klanten
+
+Iemand met dit programma kan je scans sturen, en je bewaart ze onder de naam van
+een klant, apart van je eigen scans.
+
 "Deze computer" en "Klanten" bovenaan de Historie wisselen tussen je eigen scans
 en die van klanten. Open een klant om de scans en de notities te zien, die je
 kunt wijzigen. Twee scans van dezelfde klant kun je vergelijken. Met zoeken vind
@@ -819,6 +910,12 @@ je een klant in een lange lijst.
 De adressen van een klant horen bij een ander netwerk. Waar je nu bent, kan
 hetzelfde adres een ander apparaat zijn.
 
+  harms-network-scanner clients history "Client X"
+
+
+=== MAKE A PROFILE FROM A SCAN
+Van een scan een profiel maken
+
 "Profiel maken…" in een scan maakt van de instellingen een profiel, bijvoorbeeld
 om hetzelfde netwerk zelf te scannen als je daar bent. Er wordt niets gescand tot
 je het start. Bij een scan van een klant wordt de adapter van de andere computer
@@ -826,24 +923,20 @@ niet gebruikt. Zitten de adressen in het netwerk van een van je adapters, dan
 wordt die voorgesteld, en anders die met de gateway. Je kunt een andere kiezen,
 en de adressen blijven zoals ze zijn.
 
+  harms-network-scanner profile from-scan "Client X office" 31
+
+
+=== CLEAN UP OLD SCANS
+Oude scans opruimen
+
+"Opruimen…" in de Historie wist je eigen scans van vóór een dag die je kiest. Eerst
+wordt een back-up gemaakt.
+
 Opruimen doe je door een klant met alle scans te wissen, of door de klant te
 openen en met "Opruimen…" de scans van vóór een dag te wissen. Beide maken een
 back-up, waar de scans nog in staan. Wis die onder Instellingen als niemand ze
 meer mag zien.
 
-Een bestand wordt gecontroleerd voordat er iets wordt bewaard. Is het
-beschadigd, te groot of niet uit dit programma, dan wordt het geweigerd. Het
-heeft ook het nummer van zijn formaat, zodat het programma kan zeggen welke kant
-een nieuwere versie nodig heeft. Programma's die de AI-koppeling gebruiken zien
-de scans van klanten nooit.
-
-  harms-network-scanner export-history scans.zip --sender "Main office"
-  harms-network-scanner export-history scans.zip --scan 12 --scan 15
-  harms-network-scanner export-history scans.zip --password-file -
-  harms-network-scanner clients import scans.zip --client "Client X"
-  harms-network-scanner clients import scans.zip --client "Client X" --add
-  harms-network-scanner clients history "Client X"
-  harms-network-scanner profile from-scan "Client X office" 31
   harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
 
 

@@ -22,7 +22,7 @@ const MOST_FILES: usize = 100;
 /// Names that are offered while typing one.
 const MOST_NAMES: usize = 20;
 /// The page of the guide about this.
-const PAGE: &str = "SCANS OF CLIENTS";
+const PAGE: &str = "IMPORT SCANS";
 
 #[component]
 pub fn Page() -> Element {
