@@ -49,7 +49,8 @@ With an installer:
 | Mac with an Apple chip (M1 or newer) | `...-mac-apple.dmg` | Open it and drag the app to Applications. Then see below |
 | Mac with an Intel processor | `...-mac-intel.dmg` | The same |
 | Debian 12, Ubuntu 22.04 and newer, 64-bit Intel or AMD | `...-linux-window-x86_64.deb` | `sudo apt install ./` and the name of the file |
-| Fedora and Red Hat 10, 64-bit Intel or AMD | `...-linux-window-x86_64.rpm` | `sudo dnf install ./` and the name of the file |
+| Raspberry Pi with the 64-bit system, and other 64-bit Arm computers with Debian 12, Ubuntu 22.04 or newer | `...-linux-window-aarch64.deb` | The same. [More about the Raspberry Pi](#raspberry-pi) |
+| Fedora and Red Hat 10, 64-bit Intel or AMD | `...-linux-window-x86_64.rpm`, or `...aarch64.rpm` for 64-bit Arm | `sudo dnf install ./` and the name of the file |
 
 A newer version installs over the older one, and your scans and settings stay, also when you remove the program.
 [More about installing](#install-update-and-remove) is below.
@@ -63,6 +64,8 @@ Without installing, unpack the file and start the program in it:
 | Mac with an Intel processor | `...-mac-intel.zip` | See below |
 | Linux with a window, 64-bit Intel or AMD | `...-linux-window-x86_64.tar.gz` | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
 | Linux, command line only, 64-bit Intel or AMD | `...-linux-command-line-x86_64.tar.gz` | One program that needs nothing else, for servers and older systems. Start with `./harms-network-scanner --help` |
+| Raspberry Pi and other Arm computers, command line only, 64-bit system | `...-linux-command-line-aarch64.tar.gz` | The same |
+| Raspberry Pi, command line only, 32-bit system | `...-linux-command-line-arm-32-bit.tar.gz` | The same. Made for every model, also the first one and the Zero |
 | FreeBSD and OPNsense, command line only, 64-bit Intel or AMD | `...-freebsd-command-line-x86_64.tar.gz` | [How to install it on OPNsense](freebsd/OPNSENSE.md) |
 | OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
 
@@ -101,6 +104,17 @@ Mac: to update, drag the newer app to Applications and choose "Replace". To remo
 
 An installer never sets up repeated scans. "Command line" beside a schedule in the program shows the line for cron or
 for Windows Task Scheduler, and you add it yourself. If you remove the program, remove such lines too.
+
+### Raspberry Pi
+
+`dpkg --print-architecture` in a terminal shows which system the Pi has:
+
+- `arm64` is the 64-bit system. With Raspberry Pi OS 12 (Bookworm) or newer, install the `.deb` that ends in
+  `aarch64.deb`. It has the window and the command line. For a Pi without a screen, leave out what only the window
+  needs, as above.
+- `armhf` is the 32-bit system. There is only the command line for it, in the file that ends in `arm-32-bit.tar.gz`.
+
+On an older Raspberry Pi OS, use the file with the command line only.
 
 ## The official source
 

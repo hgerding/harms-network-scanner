@@ -29,7 +29,7 @@ jobs:
       - run: |
           mkdir packages
           for run in $RUNS; do
-            for system in windows-installer windows-zip linux mac-apple mac-intel freebsd; do
+            for system in windows-installer windows-zip linux linux-arm mac-apple mac-intel freebsd; do
               gh run download "$run" --name "harms-network-scanner-$system" --dir packages 2> /dev/null || true
             done
           done

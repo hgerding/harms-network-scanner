@@ -3,6 +3,11 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
+## 0.11.108, not released yet
+
+- Downloads for the Raspberry Pi: a `.deb` with the window for the 64-bit system, and the command line only for the
+  64-bit and the 32-bit system. Other computers with a 64-bit Arm processor can use them too.
+
 ## 0.11.107, 2026-12-31
 
 - The guide says "A Mac or Apple computer finds nothing", and the results say "Mac computer", so nobody reads it as a MAC

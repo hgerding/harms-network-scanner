@@ -20,7 +20,16 @@ concurrency:
 jobs:
   package:
     # An older system, so that the package also starts on Linux systems that are not the newest.
-    runs-on: ubuntu-22.04
+    # The second is for the Raspberry Pi and other computers with an Arm processor.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            artifact: harms-network-scanner-linux
+          - runner: ubuntu-22.04-arm
+            artifact: harms-network-scanner-linux-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +85,7 @@ jobs:
       - name: Make the package with the command line only
         run: |
           sudo apt-get install -y musl-tools
-          rustup target add x86_64-unknown-linux-musl
+          rustup target add "$(uname -m)-unknown-linux-musl"
           sh linux/make-command-line-package.sh
           cd target && sha256sum -c *-command-line-*.sha256
           if grep -l "$HOME" harms-network-scanner-linux-command-line/harms-network-scanner; then exit 1; fi
@@ -90,9 +99,21 @@ jobs:
             done
             docker run --rm -v "$package:/scanner:ro" "$system" /scanner/harms-network-scanner 2>&1 | grep "Usage:"
           done
+      - name: The same for a 32-bit Raspberry Pi, tried on an imitation of the processor of the oldest one
+        if: matrix.runner == 'ubuntu-22.04-arm'
+        run: |
+          sudo apt-get install -y qemu-user-static
+          pip3 install --user cargo-zigbuild==0.25.1 ziglang==0.17.1
+          rustup target add arm-unknown-linux-musleabihf
+          PATH="$HOME/.local/bin:$PATH" sh linux/make-command-line-package.sh arm-32-bit
+          (cd target && sha256sum -c *-arm-32-bit.tar.gz.sha256)
+          program=target/harms-network-scanner-linux-command-line/harms-network-scanner
+          if grep -l "$HOME" "$program"; then exit 1; fi
+          qemu-arm-static -cpu arm1176 "$program" --version
+          qemu-arm-static -cpu arm1176 "$program" --data-dir /tmp/d32 scan 127.0.0.1 -p 1 -q
       - uses: actions/upload-artifact@v4
         with:
-          name: harms-network-scanner-linux
+          name: ${{ matrix.artifact }}
           path: |
             target/harms-network-scanner-*-linux-*.tar.gz*
             target/harms-network-scanner-*-linux-*.deb*
