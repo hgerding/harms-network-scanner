@@ -20,6 +20,8 @@ use super::{App, Services};
 /// An email program that was closed can need this long to start: half a minute.
 const LOOKS: u32 = 120;
 const BETWEEN_LOOKS: Duration = Duration::from_millis(250);
+/// To bring its window to the front: three seconds.
+const TRIES: u32 = 12;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Choice {
@@ -192,9 +194,21 @@ fn finish(
             for _ in 0..LOOKS {
                 tokio::time::sleep(BETWEEN_LOOKS).await;
                 let Some(email) = before.new_email(&letter.subject) else { continue };
-                email.to_front(false);
                 if let Some(sent) = app.sent.write().as_mut().filter(|sent| sent.file == file) {
                     sent.how = How::Open(email);
+                }
+                // An email program that is still busy with its new window can put it behind again.
+                let mut elsewhere = 0;
+                for _ in 0..TRIES {
+                    // Another window can be in use for a moment while the email opens, so once says nothing.
+                    elsewhere = if email.not_wanted() { elsewhere + 1 } else { 0 };
+                    if email.in_front() || elsewhere == 2 {
+                        return;
+                    }
+                    if elsewhere == 0 {
+                        email.to_front();
+                    }
+                    tokio::time::sleep(BETWEEN_LOOKS).await;
                 }
                 return;
             }
@@ -234,7 +248,7 @@ pub fn SentNote() -> Element {
                 }
                 div { class: "row",
                     if let How::Open(email) = how {
-                        button { onclick: move |_| email.to_front(true), {t("Show the email")} }
+                        button { onclick: move |_| email.to_front(), {t("Show the email")} }
                     }
                     button {
                         onclick: move |_| if let Err(error) = show_file(&file) { app.report(error) },

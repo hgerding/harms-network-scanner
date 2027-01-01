@@ -39,11 +39,18 @@ fn open_window(args: cli::Args) -> ExitCode {
     #[cfg(windows)]
     // SAFETY: plain console calls; the buffer length matches the one passed.
     unsafe {
-        use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
+        use windows_sys::Win32::System::Console::{
+            FreeConsole, GetConsoleProcessList, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle,
+        };
         let mut owners = [0u32; 2];
         // Alone in the console means Windows made it for a double-click, so close that empty box.
         if GetConsoleProcessList(owners.as_mut_ptr(), 2) == 1 {
             FreeConsole();
+            // Windows keeps the numbers of its handles and gives them to something else. Starting another program, such
+            // as the email program, then fails now and then with error 50.
+            for handle in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+                SetStdHandle(handle, std::ptr::null_mut());
+            }
         }
     }
     match gui::launch(args.data_dir.as_deref()) {

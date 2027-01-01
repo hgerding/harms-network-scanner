@@ -86,7 +86,8 @@ mod foreground {
     use windows_sys::Win32::Foundation::{HWND, LPARAM, TRUE};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         ASFW_ANY, AllowSetForegroundWindow, EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
-        IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow,
+        HWND_NOTOPMOST, HWND_TOPMOST, IsIconic, IsWindowVisible, SW_RESTORE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos, ShowWindowAsync,
     };
     use windows_sys::core::BOOL;
 
@@ -132,21 +133,43 @@ mod foreground {
         }
     }
 
+    fn program_of(window: HWND) -> u32 {
+        let mut program = 0;
+        // SAFETY: a plain call, and zero stays when there is no such window.
+        unsafe { GetWindowThreadProcessId(window, &mut program) };
+        program
+    }
+
     impl Shown {
-        /// Only from this program or the other windows of the email program, unless the person `asked`: somebody who
-        /// went on to something else is not disturbed.
-        pub fn to_front(self, asked: bool) {
+        /// Whether it is the window in use now.
+        pub fn in_front(self) -> bool {
+            // SAFETY: a plain call.
+            unsafe { GetForegroundWindow() as isize == self.0 }
+        }
+
+        /// Somebody went on to another program, and is not disturbed. In between two windows, none is in use.
+        pub fn not_wanted(self) -> bool {
+            // SAFETY: a plain call.
+            let used = program_of(unsafe { GetForegroundWindow() });
+            used != 0 && used != std::process::id() && used != program_of(self.0 as HWND)
+        }
+
+        pub fn to_front(self) {
             let window = self.0 as HWND;
-            let (mut owner, mut its_own) = (0, 0);
             // SAFETY: plain calls. Windows checks whether the window is still there.
             unsafe {
-                GetWindowThreadProcessId(GetForegroundWindow(), &mut owner);
-                GetWindowThreadProcessId(window, &mut its_own);
-                if asked || owner == std::process::id() || owner == its_own {
-                    if IsIconic(window) != 0 {
-                        ShowWindow(window, SW_RESTORE);
-                    }
-                    SetForegroundWindow(window);
+                if IsIconic(window) != 0 {
+                    ShowWindowAsync(window, SW_RESTORE);
+                }
+                SetForegroundWindow(window);
+                if self.in_front() {
+                    return;
+                }
+                // Windows may refuse to make it the window in use. It can be put on top all the same: above every
+                // window for a moment, and then the highest of the usual ones.
+                for place in [HWND_TOPMOST, HWND_NOTOPMOST] {
+                    let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+                    SetWindowPos(window, place, 0, 0, 0, 0, how);
                 }
             }
         }
@@ -166,7 +189,15 @@ impl Windows {
 
 #[cfg(not(windows))]
 impl Shown {
-    pub fn to_front(self, _: bool) {}
+    pub fn in_front(self) -> bool {
+        true
+    }
+
+    pub fn not_wanted(self) -> bool {
+        true
+    }
+
+    pub fn to_front(self) {}
 }
 
 /// An email as it is written down everywhere (RFC 5322 and RFC 2045), in plain ASCII.
@@ -360,7 +391,7 @@ mod tests {
         let on_top = window("Something else");
         let found = before.new_email(subject).unwrap();
         assert_eq!(found.0, new as isize);
-        found.to_front(true);
+        found.to_front();
         // SAFETY: these windows are from this thread.
         unsafe {
             println!("in front: {}", GetForegroundWindow() == new);
