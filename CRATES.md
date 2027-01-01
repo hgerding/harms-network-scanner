@@ -1,14 +1,14 @@
 # The crates of version 1
 
-Version 1 is built from 336 crates on Windows. It asks for 17 of them by name in `Cargo.toml`; those bring
-the others with them. The window alone (`dioxus`) accounts for 254: without it,
-`cargo build --release --no-default-features` makes the command line with 82 crates.
+Version 1 is built from 353 crates on Windows. It asks for 21 of them by name in `Cargo.toml`; those bring
+the others with them. The window alone (`dioxus`) accounts for 246: without it,
+`cargo build --release --no-default-features` makes the command line with 107 crates.
 
 - **Runs while compiling** marks crates with a build script or macro. Their code runs on the computer that
   compiles, so look at those first.
 - Descriptions and licenses are what each crate says about itself. Exact versions and checksums are in
   `Cargo.lock`.
-- This list was made on 2026-12-27. To see the current state: `cargo tree --workspace --edges normal,build`,
+- This list was made on 2027-01-01. To see the current state: `cargo tree --workspace --edges normal,build`,
   and `cargo tree -i NAME` shows who brings a crate in. `cargo audit` reports known problems.
 
 ## Asked for by name
@@ -19,11 +19,15 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | clap 4.6.10 | Reads the command line and writes its help | [clap-rs](https://github.com/clap-rs/clap) | MIT OR Apache-2.0 |  | 20 |
 | tokio-util 0.7.20 | Stopping a scan everywhere at once | [tokio-rs](https://github.com/tokio-rs/tokio) | MIT |  | 18 |
 | futures 0.3.34 | Waiting for the first of several answers | [rust-lang](https://github.com/rust-lang/futures-rs) | MIT OR Apache-2.0 |  | 15 |
+| chacha20poly1305 0.11.0 | Encrypts a file with scans when you give it a password | [RustCrypto](https://github.com/RustCrypto/AEADs) | Apache-2.0 OR MIT |  | 14 |
+| argon2 0.6.0 | Turns that password into a key, slowly, so that guessing takes long | [RustCrypto](https://github.com/RustCrypto/password-hashes) | MIT OR Apache-2.0 |  | 10 |
+| getrandom 0.3.4 | Random numbers from the system, for that encryption | [rust-random](https://github.com/rust-random/getrandom) | MIT OR Apache-2.0 | yes | 1 |
 | tokio 1.55.0 | Runs thousands of connections at once | [tokio-rs](https://github.com/tokio-rs/tokio) | MIT |  | 15 |
 | rusqlite 0.44.0 | The scan history. Contains the SQLite database itself, in C | [rusqlite](https://github.com/rusqlite/rusqlite) | MIT |  | 14 |
 | chrono 0.4.46 | Dates and times | [chronotope](https://github.com/chronotope/chrono) | MIT OR Apache-2.0 |  | 10 |
 | serde 1.0.230 | Turning data into text and back | [serde-rs](https://github.com/serde-rs/serde) | MIT OR Apache-2.0 | yes | 6 |
 | toml 1.2.3+spec-1.1.0 | The settings file | [toml-rs](https://github.com/toml-rs/toml) | MIT OR Apache-2.0 |  | 6 |
+| flate2 1.1.11 | The ZIP file with scans to send. The window needed it already, for images | [rust-lang](https://github.com/rust-lang/flate2-rs) | MIT OR Apache-2.0 |  | 5 |
 | csv 1.4.0 | CSV output | [BurntSushi](https://github.com/BurntSushi/rust-csv) | Unlicense or MIT |  | 5 |
 | thiserror 2.0.24 | Error messages of the scanner | [dtolnay](https://github.com/dtolnay/thiserror) | MIT OR Apache-2.0 | yes | 5 |
 | directories 6.0.0 | Finds the folders for settings and history | [soc](https://github.com/soc/directories-rs) | MIT OR Apache-2.0 |  | 4 |
@@ -74,6 +78,16 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | itoa 1.0.19 | Fast integer primitive to string conversion | [dtolnay](https://github.com/dtolnay/itoa) | MIT OR Apache-2.0 |  |
 | ryu 1.0.23 | Fast floating point to string conversion | [dtolnay](https://github.com/dtolnay/ryu) | Apache-2.0 OR BSL-1.0 |  |
 
+## Brought in by flate2 (5)
+
+| Crate | What it says it is | Published by | License | Runs while compiling |
+| --- | --- | --- | --- | --- |
+| adler2 2.0.1 | A simple clean-room implementation of the Adler-32 checksum | [oyvindln](https://github.com/oyvindln/adler2) | 0BSD OR MIT OR Apache-2.0 |  |
+| cfg-if 1.0.5 | A macro to ergonomically define an item depending on a large number of #[cfg] parameters.… | [rust-lang](https://github.com/rust-lang/cfg-if) | MIT OR Apache-2.0 |  |
+| crc32fast 1.5.6 | Fast, SIMD-accelerated CRC32 (IEEE) checksum computation | [srijs](https://github.com/srijs/rust-crc32fast) | MIT OR Apache-2.0 | yes |
+| miniz_oxide 0.9.1 | DEFLATE compression and decompression library rewritten in Rust based on miniz | [Frommi](https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide) | MIT OR Zlib OR Apache-2.0 |  |
+| simd-adler32 0.3.10 | A SIMD-accelerated Adler-32 hash algorithm implementation. | [mcountryman](https://github.com/mcountryman/simd-adler32) | MIT |  |
+
 ## Brought in by toml (5)
 
 | Crate | What it says it is | Published by | License | Runs while compiling |
@@ -110,6 +124,27 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | serde_derive 1.0.230 | Macros 1.1 implementation of #[derive(Serialize, Deserialize)] | [serde-rs](https://github.com/serde-rs/serde) | MIT OR Apache-2.0 | yes |
 | tokio-macros 2.7.2 | Tokio's proc macros. | [tokio-rs](https://github.com/tokio-rs/tokio) | MIT | yes |
 | windows-link 0.2.1 | Linking for Windows | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
+
+## Brought in by argon2 and chacha20poly1305 (16)
+
+| Crate | What it says it is | Published by | License | Runs while compiling |
+| --- | --- | --- | --- | --- |
+| aead 0.6.1 | Traits for Authenticated Encryption with Associated Data (AEAD) algorithms, such as… | [RustCrypto](https://github.com/RustCrypto/traits) | MIT OR Apache-2.0 |  |
+| base64ct 1.8.3 | Pure Rust implementation of Base64 (RFC 4648) which avoids any usages of… | [RustCrypto](https://github.com/RustCrypto/formats) | Apache-2.0 OR MIT |  |
+| blake2 0.11.0 | BLAKE2 hash functions | [RustCrypto](https://github.com/RustCrypto/hashes) | MIT OR Apache-2.0 |  |
+| block-buffer 0.12.3 | Buffer types for block processing of data | [RustCrypto](https://github.com/RustCrypto/utils) | MIT OR Apache-2.0 |  |
+| chacha20 0.10.2 | The ChaCha20 stream cipher (RFC 8439) implemented in pure Rust using traits from the… | [RustCrypto](https://github.com/RustCrypto/stream-ciphers) | MIT OR Apache-2.0 |  |
+| cipher 0.5.3 | Traits for describing block ciphers and stream ciphers | [RustCrypto](https://github.com/RustCrypto/traits) | MIT OR Apache-2.0 |  |
+| cmov 0.5.4 | Conditional move CPU intrinsics which are guaranteed on major platforms (ARM32/ARM64,… | [RustCrypto](https://github.com/RustCrypto/utils) | Apache-2.0 OR MIT |  |
+| cpufeatures 0.3.2 | Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64… | [RustCrypto](https://github.com/RustCrypto/utils) | MIT OR Apache-2.0 | yes |
+| crypto-common 0.2.2 | Common traits used by cryptographic algorithms | [RustCrypto](https://github.com/RustCrypto/traits) | MIT OR Apache-2.0 |  |
+| ctutils 0.4.9 | Constant-time utility library with selection and equality testing support targeting… | [RustCrypto](https://github.com/RustCrypto/utils) | Apache-2.0 OR MIT |  |
+| digest 0.11.3 | Traits for cryptographic hash functions and message authentication codes | [RustCrypto](https://github.com/RustCrypto/traits) | MIT OR Apache-2.0 |  |
+| hybrid-array 0.4.16 | Hybrid typenum-based and const generic array types designed to provide the… | [RustCrypto](https://github.com/RustCrypto/hybrid-array) | MIT OR Apache-2.0 |  |
+| inout 0.2.6 | Custom reference types for code generic over in-place and buffer-to-buffer modes of… | [RustCrypto](https://github.com/RustCrypto/utils) | MIT OR Apache-2.0 |  |
+| poly1305 0.9.1 | The Poly1305 universal hash function and message authentication code | [RustCrypto](https://github.com/RustCrypto/universal-hashes) | Apache-2.0 OR MIT |  |
+| typenum 1.20.1 | Typenum is a Rust library for type-level numbers evaluated at compile time. It currently… | [paholg](https://github.com/paholg/typenum) | MIT OR Apache-2.0 |  |
+| universal-hash 0.6.1 | Traits which describe the functionality of universal hash functions (UHFs) | [RustCrypto](https://github.com/RustCrypto/traits) | MIT OR Apache-2.0 |  |
 
 ## Brought in by rusqlite (13)
 
@@ -154,11 +189,10 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | windows-link 0.101.0 | Linking for Windows | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
 | windows-sys 0.101.0 | Rust for Windows | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
 
-## Brought in by dioxus (253)
+## Brought in by dioxus (245)
 
 | Crate | What it says it is | Published by | License | Runs while compiling |
 | --- | --- | --- | --- | --- |
-| adler2 2.0.1 | A simple clean-room implementation of the Adler-32 checksum | [oyvindln](https://github.com/oyvindln/adler2) | 0BSD OR MIT OR Apache-2.0 |  |
 | aligned 0.4.3 | A newtype with alignment of at least `A` bytes | [rust-embedded-community](https://github.com/rust-embedded-community/aligned) | MIT OR Apache-2.0 |  |
 | aligned-vec 0.6.4 | Aligned vector and box containers | [sarah-ek](https://github.com/sarah-ek/aligned-vec) | MIT |  |
 | arg_enum_proc_macro 0.3.4 | A procedural macro compatible with clap arg_enum | [lu-zero](https://github.com/lu-zero/arg_enum_proc_macro) | MIT | yes |
@@ -177,7 +211,6 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | byteorder 1.5.1 | Library for reading/writing numbers in big-endian and little-endian. | [BurntSushi](https://github.com/BurntSushi/byteorder) | Unlicense OR MIT |  |
 | byteorder-lite 0.1.0 | Library for reading/writing numbers in big-endian and little-endian. | [image-rs](https://github.com/image-rs/byteorder-lite) | Unlicense OR MIT |  |
 | cfb 0.7.3 | Read/write Compound File Binary (structured storage) files | [mdsteele](https://github.com/mdsteele/rust-cfb) | MIT |  |
-| cfg-if 1.0.5 | A macro to ergonomically define an item depending on a large number of #[cfg] parameters.… | [rust-lang](https://github.com/rust-lang/cfg-if) | MIT OR Apache-2.0 |  |
 | color_quant 1.1.0 | Color quantization library to reduce n colors to 256 colors. | [image-rs](https://github.com/image-rs/color_quant.git) | MIT |  |
 | const-serialize 0.7.2 | A serialization framework that works in const contexts | [dioxuslabs](https://github.com/dioxuslabs/dioxus) | MIT OR Apache-2.0 |  |
 | const-serialize 0.8.0-alpha.0 | A serialization framework that works in const contexts | [dioxuslabs](https://github.com/dioxuslabs/dioxus) | MIT OR Apache-2.0 |  |
@@ -188,7 +221,6 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | convert_case 0.8.0 | Convert strings into any case | [rutrum](https://github.com/rutrum/convert-case) | MIT |  |
 | cookie 0.18.4 | HTTP cookie parsing and cookie jar management. Supports signed and private (encrypted,… | [SergioBenitez](https://github.com/SergioBenitez/cookie-rs) | MIT OR Apache-2.0 | yes |
 | cpufeatures 0.2.17 | Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets, with… | [RustCrypto](https://github.com/RustCrypto/utils) | MIT OR Apache-2.0 |  |
-| crc32fast 1.5.6 | Fast, SIMD-accelerated CRC32 (IEEE) checksum computation | [srijs](https://github.com/srijs/rust-crc32fast) | MIT OR Apache-2.0 | yes |
 | crossbeam-channel 0.5.17 | Multi-producer multi-consumer channels for message passing | [crossbeam-rs](https://github.com/crossbeam-rs/crossbeam) | MIT OR Apache-2.0 |  |
 | crossbeam-deque 0.8.8 | Concurrent work-stealing deque | [crossbeam-rs](https://github.com/crossbeam-rs/crossbeam) | MIT OR Apache-2.0 | yes |
 | crossbeam-epoch 0.9.21 | Epoch-based garbage collection | [crossbeam-rs](https://github.com/crossbeam-rs/crossbeam) | MIT OR Apache-2.0 | yes |
@@ -233,12 +265,10 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | exr 1.74.3 | Read and write OpenEXR files without any unsafe code | [johannesvollmer](https://github.com/johannesvollmer/exrs) | BSD-3-Clause |  |
 | fax 0.2.7 | Decoder and Encoder for CCITT Group 3 and 4 bi-level image encodings used by fax machines TIFF… | [pdf-rs](https://github.com/pdf-rs/fax) | MIT |  |
 | fdeflate 0.3.7 | Fast specialized deflate implementation | [image-rs](https://github.com/image-rs/fdeflate) | MIT OR Apache-2.0 |  |
-| flate2 1.1.11 | DEFLATE compression and decompression exposed as Read/BufRead/Write streams. Supports… | [rust-lang](https://github.com/rust-lang/flate2-rs) | MIT OR Apache-2.0 |  |
 | fnv 1.0.7 | Fowler–Noll–Vo hash function | [servo](https://github.com/servo/rust-fnv) | Apache-2.0 or MIT |  |
 | form_urlencoded 1.2.3 | Parser and serializer for the application/x-www-form-urlencoded syntax, as used by HTML forms. | [servo](https://github.com/servo/rust-url) | MIT OR Apache-2.0 |  |
 | generational-box 0.7.10 | A box backed by a generational runtime | [DioxusLabs](https://github.com/DioxusLabs/dioxus) | MIT OR Apache-2.0 |  |
 | generic-array 0.14.7 | Generic types implementing functionality of arrays | [fizyk20](https://github.com/fizyk20/generic-array.git) | MIT | yes |
-| getrandom 0.3.4 | A small cross-platform library for retrieving random data from system source | [rust-random](https://github.com/rust-random/getrandom) | MIT OR Apache-2.0 | yes |
 | gif 0.14.2 | GIF de- and encoder | [image-rs](https://github.com/image-rs/image-gif) | MIT OR Apache-2.0 |  |
 | global-hotkey 0.7.0 | Global hotkeys for Desktop Applications | [amrbashir](https://github.com/amrbashir/global-hotkey) | Apache-2.0 OR MIT |  |
 | half 2.7.1 | Half-precision floating point f16 and bf16 types for Rust implementing the IEEE 754-2008… | [VoidStarKat](https://github.com/VoidStarKat/half-rs) | MIT OR Apache-2.0 |  |
@@ -280,7 +310,6 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | maybe-rayon 0.1.1 | Either acts as rayon or creates a single-threaded facade | [shssoichiro](https://github.com/shssoichiro/maybe-rayon) | MIT |  |
 | memmap2 0.9.12 | Cross-platform Rust API for memory-mapped file IO | [RazrFalcon](https://github.com/RazrFalcon/memmap2-rs) | MIT OR Apache-2.0 |  |
 | miniz_oxide 0.8.9 | DEFLATE compression and decompression library rewritten in Rust based on miniz | [Frommi](https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide) | MIT OR Zlib OR Apache-2.0 |  |
-| miniz_oxide 0.9.1 | DEFLATE compression and decompression library rewritten in Rust based on miniz | [Frommi](https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide) | MIT OR Zlib OR Apache-2.0 |  |
 | moxcms 0.8.2 | Simple Color Management in Rust | [awxkee](https://github.com/awxkee/moxcms.git) | BSD-3-Clause OR Apache-2.0 |  |
 | muda 0.17.2 | Menu Utilities for Desktop Applications | [tauri-apps](https://github.com/tauri-apps/muda) | Apache-2.0 OR MIT |  |
 | multiversion 0.8.1 | Easy function multiversioning | [calebzulawski](https://github.com/calebzulawski/multiversion) | MIT OR Apache-2.0 |  |
@@ -334,7 +363,6 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | serde_repr 0.1.21 | Derive Serialize and Deserialize that delegates to the underlying repr of a C-like enum. | [dtolnay](https://github.com/dtolnay/serde-repr) | MIT OR Apache-2.0 | yes |
 | sha1 0.10.7 | SHA-1 hash function | [RustCrypto](https://github.com/RustCrypto/hashes) | MIT OR Apache-2.0 |  |
 | sharded-slab 0.1.7 | A lock-free concurrent slab. | [hawkw](https://github.com/hawkw/sharded-slab) | MIT |  |
-| simd-adler32 0.3.10 | A SIMD-accelerated Adler-32 hash algorithm implementation. | [mcountryman](https://github.com/mcountryman/simd-adler32) | MIT |  |
 | simd_helpers 0.1.1 | Helpers to write more compact simd code | [lu-zero](https://github.com/lu-zero/simd_helpers) | MIT | yes |
 | sledgehammer_bindgen 0.6.0 | Fast batched js bindings | [demonthos](https://github.com/demonthos/sledgehammer_bindgen) | MIT |  |
 | sledgehammer_bindgen_macro 0.6.5 | Fast batched js bindings | [demonthos](https://github.com/demonthos/sledgehammer_bindgen) | MIT | yes |
@@ -360,7 +388,6 @@ the others with them. The window alone (`dioxus`) accounts for 254: without it,
 | tracing-subscriber 0.3.24 | Utilities for implementing and composing `tracing` subscribers. | [tokio-rs](https://github.com/tokio-rs/tracing) | MIT |  |
 | tray-icon 0.21.3 | Create tray icons for desktop applications | [tauri-apps](https://github.com/tauri-apps/tray-icon) | MIT OR Apache-2.0 |  |
 | tungstenite 0.28.0 | Lightweight stream-based WebSocket implementation | [snapview](https://github.com/snapview/tungstenite-rs) | MIT OR Apache-2.0 |  |
-| typenum 1.20.1 | Typenum is a Rust library for type-level numbers evaluated at compile time. It currently… | [paholg](https://github.com/paholg/typenum) | MIT OR Apache-2.0 |  |
 | unicode-segmentation 1.14.0 | This crate provides Grapheme Cluster, Word and Sentence boundaries according to Unicode Standard… | [unicode-rs](https://github.com/unicode-rs/unicode-segmentation) | MIT OR Apache-2.0 |  |
 | unicode-xid 0.2.6 | Determine whether characters have the XID_Start or XID_Continue properties according to Unicode… | [unicode-rs](https://github.com/unicode-rs/unicode-xid) | MIT OR Apache-2.0 |  |
 | url 2.5.9 | URL library for Rust, based on the WHATWG URL Standard | [servo](https://github.com/servo/rust-url) | MIT OR Apache-2.0 |  |

@@ -6,14 +6,16 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
-use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params};
 use serde::Serialize;
 
+use crate::history::{History, MOST_NOTE};
 use crate::plan::Prepared;
 use crate::{Error, HostReport, PortRun, Result, ScanRecord, ScanStatus, ScanSummary};
 
 /// Applied in order, once each. Append only: a released entry never changes.
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
     CREATE TABLE targets (
         id          INTEGER PRIMARY KEY,
         name        TEXT NOT NULL,              -- display label, not unique
@@ -66,18 +68,47 @@ const MIGRATIONS: &[&str] = &["
         last_scan_id  INTEGER REFERENCES scans(id) ON DELETE SET NULL,
         last_error    TEXT
     );
-"];
+",
+    "
+    -- Scans from somebody else's computer belong to a client. A person's own scans have none.
+    CREATE TABLE clients (
+        id          INTEGER PRIMARY KEY,
+        name        TEXT NOT NULL UNIQUE,
+        created_at  TEXT NOT NULL
+    );
+    CREATE TABLE imports (
+        id          INTEGER PRIMARY KEY,
+        client_id   INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        imported_at TEXT NOT NULL,
+        sender      TEXT NOT NULL,              -- as it was in the file
+        note        TEXT NOT NULL               -- from the file, and changed here since
+    );
+    CREATE INDEX imports_by_client ON imports(client_id, id);
+    ALTER TABLE scans ADD COLUMN client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE;
+    ALTER TABLE scans ADD COLUMN import_id INTEGER REFERENCES imports(id) ON DELETE SET NULL;
+    CREATE INDEX scans_by_import ON scans(import_id);
+    CREATE INDEX scans_by_client ON scans(client_id, started_at);
+",
+];
 
 /// A running scan writes at least this often, so an older heartbeat means its program is gone.
 const HEARTBEAT_LIMIT: TimeDelta = TimeDelta::seconds(90);
 
-const EMPTY: &str = "DELETE FROM main.schedules; DELETE FROM main.scans; DELETE FROM main.targets";
+const EMPTY: &str =
+    "DELETE FROM main.schedules; DELETE FROM main.scans; DELETE FROM main.targets; DELETE FROM main.clients";
+
+/// The person's own scans. Those of clients stay.
+const EMPTY_OWN: &str = "DELETE FROM schedules; DELETE FROM scans WHERE client_id IS NULL";
+
+/// After scans are gone. A target can be shared with a client, and then the person's own name for it goes.
+const TIDY: &str = "DELETE FROM targets WHERE id NOT IN (SELECT target_id FROM scans);
+    UPDATE targets SET name = spec WHERE id NOT IN (SELECT target_id FROM scans WHERE client_id IS NULL)";
 
 /// Fills the tables with those of the attached database `old`.
 fn replace_all(connection: &mut Connection) -> Result<()> {
     let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute_batch(EMPTY)?;
-    for table in ["targets", "scans", "host_results", "port_results", "schedules"] {
+    for table in ["clients", "imports", "targets", "scans", "host_results", "port_results", "schedules"] {
         tx.execute_batch(&format!("INSERT INTO main.{table} SELECT * FROM old.{table}"))?;
     }
     Ok(tx.commit()?)
@@ -90,6 +121,34 @@ fn text_of(path: &Path) -> Result<&str> {
 #[derive(Clone)]
 pub struct Store {
     connection: Arc<Mutex<Connection>>,
+}
+
+/// Somebody whose scans were imported.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Client {
+    pub id: i64,
+    pub name: String,
+    pub scans: u64,
+    pub newest: Option<DateTime<Utc>>,
+}
+
+/// A file that was imported, with why it was sent.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Import {
+    pub id: i64,
+    pub imported_at: DateTime<Utc>,
+    pub sender: String,
+    pub note: String,
+    /// The scans that came with it and are still here.
+    pub scans: u64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Imported {
+    pub client: Client,
+    pub added: usize,
+    /// Scans that this client had already.
+    pub known: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -106,6 +165,22 @@ pub struct Schedule {
 /// Text that came from a device. It was made safe when it was saved, but a backup may come from anybody.
 fn harmless(row: &rusqlite::Row, column: &str) -> rusqlite::Result<Option<String>> {
     Ok(row.get::<_, Option<String>>(column)?.and_then(|text| crate::probe::clean(text.as_bytes())))
+}
+
+fn client_name(name: &str) -> Result<String> {
+    let name = crate::probe::clean(name.as_bytes()).ok_or_else(|| crate::invalid("give the client a name"))?;
+    if name.chars().count() > 80 {
+        return Err(crate::invalid("the name of a client can have up to 80 letters"));
+    }
+    Ok(name)
+}
+
+fn checked_note(note: &str) -> Result<String> {
+    let note = crate::probe::clean_lines(note);
+    if note.chars().count() > MOST_NOTE {
+        return Err(crate::invalid(format!("a note can have up to {MOST_NOTE} letters")));
+    }
+    Ok(note)
 }
 
 fn stamp(time: DateTime<Utc>) -> String {
@@ -126,6 +201,43 @@ fn parsed<T: std::str::FromStr<Err: std::error::Error + Send + Sync + 'static>>(
 ) -> rusqlite::Result<T> {
     let text: String = row.get(column)?;
     text.parse().map_err(|e| rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(e)))
+}
+
+fn add_hosts(tx: &Transaction, scan: i64, hosts: &[HostReport]) -> Result<()> {
+    let mut add_host = tx.prepare_cached(
+        "INSERT INTO host_results
+         (scan_id, ip, ip_sort, hostname, liveness, reason, latency_ms, mac, complete)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+    )?;
+    let mut add_port = tx.prepare_cached(
+        "INSERT INTO port_results (host_id, proto, port_start, port_end, state, service, banner)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    )?;
+    for host in hosts {
+        let id = add_host.insert(params![
+            scan,
+            host.ip.to_string(),
+            sort_key(host.ip),
+            host.hostname,
+            host.liveness.as_str(),
+            host.reason,
+            host.latency_ms,
+            host.mac,
+            host.complete
+        ])?;
+        for run in &host.ports {
+            add_port.execute(params![
+                id,
+                run.proto.as_str(),
+                run.start,
+                run.end,
+                run.state.as_str(),
+                run.service,
+                run.banner
+            ])?;
+        }
+    }
+    Ok(())
 }
 
 impl Store {
@@ -207,41 +319,7 @@ impl Store {
         let mut connection = self.lock();
         let tx = connection.transaction()?;
         tx.execute("UPDATE scans SET heartbeat_at = ?2 WHERE id = ?1", params![scan, stamp(Utc::now())])?;
-        {
-            let mut add_host = tx.prepare_cached(
-                "INSERT INTO host_results
-                 (scan_id, ip, ip_sort, hostname, liveness, reason, latency_ms, mac, complete)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            )?;
-            let mut add_port = tx.prepare_cached(
-                "INSERT INTO port_results (host_id, proto, port_start, port_end, state, service, banner)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            )?;
-            for host in hosts {
-                let id = add_host.insert(params![
-                    scan,
-                    host.ip.to_string(),
-                    sort_key(host.ip),
-                    host.hostname,
-                    host.liveness.as_str(),
-                    host.reason,
-                    host.latency_ms,
-                    host.mac,
-                    host.complete
-                ])?;
-                for run in &host.ports {
-                    add_port.execute(params![
-                        id,
-                        run.proto.as_str(),
-                        run.start,
-                        run.end,
-                        run.state.as_str(),
-                        run.service,
-                        run.banner
-                    ])?;
-                }
-            }
-        }
+        add_hosts(&tx, scan, hosts)?;
         tx.commit()?;
         Ok(())
     }
@@ -254,22 +332,31 @@ impl Store {
         Ok(())
     }
 
-    /// Newest first.
+    /// The person's own, newest first.
     pub fn scans(&self, limit: usize) -> Result<Vec<ScanSummary>> {
-        self.summaries("1 = 1 ORDER BY scans.id DESC LIMIT ?1", limit as i64)
+        self.summaries("scans.client_id IS NULL ORDER BY scans.id DESC LIMIT ?1", [limit as i64])
     }
 
-    fn summaries(&self, filter: &str, value: i64) -> Result<Vec<ScanSummary>> {
+    /// Those of a client, newest first. Files may be imported in any order, so the number says nothing.
+    pub fn client_scans(&self, client: i64, limit: usize) -> Result<Vec<ScanSummary>> {
+        self.summaries(
+            "scans.client_id = ?1 ORDER BY scans.started_at DESC, scans.id DESC LIMIT ?2",
+            [client, limit as i64],
+        )
+    }
+
+    fn summaries<const N: usize>(&self, filter: &str, values: [i64; N]) -> Result<Vec<ScanSummary>> {
         let connection = self.lock();
         let mut query = connection.prepare(&format!(
-            "SELECT scans.*, targets.site, targets.spec,
+            "SELECT scans.*, targets.site, targets.spec, clients.name AS client,
                 (SELECT COUNT(*) FROM host_results h WHERE h.scan_id = scans.id) AS hosts,
                 (SELECT COUNT(*) FROM host_results h WHERE h.scan_id = scans.id AND h.liveness = 'alive') AS alive,
                 (SELECT COUNT(*) FROM host_results h JOIN port_results p ON p.host_id = h.id
                  WHERE h.scan_id = scans.id AND p.state = 'open') AS open
-             FROM scans JOIN targets ON targets.id = scans.target_id WHERE {filter}"
+             FROM scans JOIN targets ON targets.id = scans.target_id
+             LEFT JOIN clients ON clients.id = scans.client_id WHERE {filter}"
         ))?;
-        let rows = query.query_map([value], |row| {
+        let rows = query.query_map(rusqlite::params_from_iter(values), |row| {
             let mut status: ScanStatus = parsed(row, "status")?;
             let heartbeat: DateTime<Utc> = parsed(row, "heartbeat_at")?;
             if status == ScanStatus::Running && Utc::now() - heartbeat > HEARTBEAT_LIMIT {
@@ -280,6 +367,7 @@ impl Store {
                 id: row.get("id")?,
                 name: row.get("name")?,
                 site: row.get("site")?,
+                client: row.get("client")?,
                 targets: row.get("spec")?,
                 started_at: parsed(row, "started_at")?,
                 finished_at: finished.map(|_| parsed(row, "finished_at")).transpose()?,
@@ -295,7 +383,7 @@ impl Store {
 
     pub fn scan(&self, id: i64) -> Result<ScanRecord> {
         let summary =
-            self.summaries("scans.id = ?1", id)?.pop().ok_or_else(|| Error::NotFound(format!("scan {id}")))?;
+            self.summaries("scans.id = ?1", [id])?.pop().ok_or_else(|| Error::NotFound(format!("scan {id}")))?;
         let connection = self.lock();
         let snapshot: String =
             connection.query_row("SELECT settings_snapshot FROM scans WHERE id = ?1", [id], |r| r.get(0))?;
@@ -340,14 +428,17 @@ impl Store {
         })
     }
 
-    /// The last complete scan of the same target before this one.
+    /// The last complete scan of the same target before this one, of the same client or the person's own.
     pub fn previous_scan(&self, id: i64) -> Result<Option<i64>> {
         Ok(self
             .lock()
             .query_row(
                 "SELECT older.id FROM scans newer JOIN scans older ON older.target_id = newer.target_id
-                 WHERE newer.id = ?1 AND older.id < newer.id AND older.status = 'complete'
-                 ORDER BY older.id DESC LIMIT 1",
+                 AND older.client_id IS newer.client_id
+                 WHERE newer.id = ?1 AND older.status = 'complete' AND CASE WHEN newer.client_id IS NULL
+                    THEN older.id < newer.id ELSE older.started_at < newer.started_at END
+                 ORDER BY CASE WHEN newer.client_id IS NULL THEN '' ELSE older.started_at END DESC, older.id DESC
+                 LIMIT 1",
                 [id],
                 |r| r.get(0),
             )
@@ -355,7 +446,7 @@ impl Store {
     }
 
     pub fn delete_scan(&self, id: i64) -> Result<()> {
-        if self.summaries("scans.id = ?1", id)?.iter().any(|s| s.status == ScanStatus::Running) {
+        if self.summaries("scans.id = ?1", [id])?.iter().any(|s| s.status == ScanStatus::Running) {
             return Err(crate::invalid(format!("scan {id} is still running; stop it first")));
         }
         let mut connection = self.lock();
@@ -363,14 +454,14 @@ impl Store {
         if tx.execute("DELETE FROM scans WHERE id = ?1", [id])? == 0 {
             return Err(Error::NotFound(format!("scan {id}")));
         }
-        tx.execute("DELETE FROM targets WHERE id NOT IN (SELECT target_id FROM scans)", [])?;
+        tx.execute_batch(TIDY)?;
         tx.commit()?;
         Ok(())
     }
 
-    /// How many scans and schedules there are.
+    /// How many scans of the person's own and how many schedules there are.
     pub fn counts(&self) -> Result<(usize, usize)> {
-        let both = "SELECT (SELECT COUNT(*) FROM scans), (SELECT COUNT(*) FROM schedules)";
+        let both = "SELECT (SELECT COUNT(*) FROM scans WHERE client_id IS NULL), (SELECT COUNT(*) FROM schedules)";
         let (scans, schedules): (i64, i64) = self.lock().query_row(both, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
         Ok((scans as usize, schedules as usize))
     }
@@ -382,15 +473,214 @@ impl Store {
         Ok(())
     }
 
-    /// Empties the history, schedules included, after writing all of it to a new file at `backup`.
+    /// Empties the person's own history, schedules included, after writing everything to a new file at `backup`.
     pub fn erase_all(&self, backup: &Path) -> Result<()> {
         self.none_running()?;
         let mut connection = self.lock();
         connection.execute("VACUUM INTO ?1", [text_of(backup)?])?;
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        tx.execute_batch(EMPTY)?;
+        tx.execute_batch(EMPTY_OWN)?;
+        tx.execute_batch(TIDY)?;
         tx.commit()?;
         // Until this the old text would still be in the file, ready to be overwritten.
+        connection.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")?;
+        Ok(())
+    }
+
+    /// By name.
+    pub fn clients(&self) -> Result<Vec<Client>> {
+        let connection = self.lock();
+        let mut query = connection.prepare(
+            "SELECT clients.id, clients.name, COUNT(scans.id) AS scans, MAX(scans.started_at) AS newest
+             FROM clients LEFT JOIN scans ON scans.client_id = clients.id GROUP BY clients.id",
+        )?;
+        let rows = query.query_map([], |row| {
+            let newest: Option<String> = row.get("newest")?;
+            Ok(Client {
+                id: row.get("id")?,
+                name: row.get("name")?,
+                scans: row.get::<_, u32>("scans")? as u64,
+                newest: newest.map(|_| parsed(row, "newest")).transpose()?,
+            })
+        })?;
+        let mut list: Vec<Client> = rows.collect::<rusqlite::Result<_>>()?;
+        list.sort_by_key(|client| client.name.to_lowercase());
+        Ok(list)
+    }
+
+    /// Capitals make no difference, so one client does not end up under two names.
+    pub fn find_client(&self, name: &str) -> Result<Option<Client>> {
+        let name = name.trim().to_lowercase();
+        Ok(self.clients()?.into_iter().find(|client| client.name.to_lowercase() == name))
+    }
+
+    /// Adds the scans of a file under a client. Two clients can have thought of the same name, so adding to one
+    /// who is there already has to be meant. Scans that the client has are left alone, so a later file with the
+    /// whole history adds only what is new. All or nothing.
+    pub fn import(&self, client: &str, add: bool, note: &str, history: &History) -> Result<Imported> {
+        let (name, note) = (client_name(client)?, checked_note(note)?);
+        let known_client = self.find_client(&name)?;
+        if let Some(known) = known_client.as_ref().filter(|_| !add) {
+            return Err(crate::invalid(format!("there is already a client \"{}\"", known.name)));
+        }
+        let mut added = 0;
+        let id = {
+            let mut connection = self.lock();
+            let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let id = match known_client {
+                Some(client) => client.id,
+                None => {
+                    tx.execute(
+                        "INSERT INTO clients (name, created_at) VALUES (?1, ?2)",
+                        params![name, stamp(Utc::now())],
+                    )?;
+                    tx.last_insert_rowid()
+                }
+            };
+            tx.execute(
+                "INSERT INTO imports (client_id, imported_at, sender, note) VALUES (?1, ?2, ?3, ?4)",
+                params![id, stamp(Utc::now()), history.sender(), note],
+            )?;
+            let import = tx.last_insert_rowid();
+            for scan in history.scans() {
+                let s = &scan.summary;
+                let started = stamp(s.started_at);
+                tx.execute(
+                    "INSERT INTO targets (name, site, spec, created_at) VALUES (?1, ?2, ?1, ?3)
+                     ON CONFLICT (spec, site) DO NOTHING",
+                    params![s.targets, s.site, started],
+                )?;
+                let target: i64 = tx.query_row(
+                    "SELECT id FROM targets WHERE spec = ?1 AND site = ?2",
+                    params![s.targets, s.site],
+                    |r| r.get(0),
+                )?;
+                let there: bool = tx.query_row(
+                    "SELECT EXISTS (SELECT 1 FROM scans WHERE client_id = ?1 AND target_id = ?2 AND started_at = ?3)",
+                    params![id, target, started],
+                    |r| r.get(0),
+                )?;
+                if there {
+                    continue;
+                }
+                let finished = s.finished_at.map(stamp);
+                tx.execute(
+                    "INSERT INTO scans (target_id, name, started_at, heartbeat_at, finished_at, status, started_by,
+                                        settings_snapshot, client_id, import_id)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    params![
+                        target,
+                        s.name,
+                        started,
+                        finished.as_ref().unwrap_or(&started),
+                        finished,
+                        s.status.as_str(),
+                        s.trigger,
+                        serde_json::to_string(&scan.snapshot)?,
+                        id,
+                        import
+                    ],
+                )?;
+                add_hosts(&tx, tx.last_insert_rowid(), &scan.results)?;
+                added += 1;
+            }
+            // The same file again, without anything new to say.
+            if added == 0 && note == history.note() {
+                tx.execute("DELETE FROM imports WHERE id = ?1", [import])?;
+            }
+            tx.commit()?;
+            id
+        };
+        let client = self.clients()?.into_iter().find(|client| client.id == id);
+        let client = client.ok_or_else(|| Error::NotFound(format!("client \"{name}\"")))?;
+        Ok(Imported { client, added, known: history.scans().len() - added })
+    }
+
+    /// What was imported for a client, newest first.
+    pub fn imports(&self, client: i64) -> Result<Vec<Import>> {
+        let connection = self.lock();
+        let mut query = connection.prepare(
+            "SELECT *, (SELECT COUNT(*) FROM scans WHERE import_id = imports.id) AS scans
+             FROM imports WHERE client_id = ?1 ORDER BY id DESC",
+        )?;
+        let rows = query.query_map([client], |row| {
+            Ok(Import {
+                id: row.get("id")?,
+                imported_at: parsed(row, "imported_at")?,
+                sender: row.get("sender")?,
+                note: row.get("note")?,
+                scans: row.get::<_, u32>("scans")? as u64,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn set_note(&self, import: i64, note: &str) -> Result<()> {
+        let note = checked_note(note)?;
+        match self.lock().execute("UPDATE imports SET note = ?2 WHERE id = ?1", params![import, note])? {
+            0 => Err(Error::NotFound(format!("import {import}"))),
+            _ => Ok(()),
+        }
+    }
+
+    /// How many scans of a client, or of the person's own, began before this time.
+    pub fn count_older(&self, client: Option<i64>, than: DateTime<Utc>) -> Result<usize> {
+        let count: i64 = self.lock().query_row(
+            "SELECT COUNT(*) FROM scans WHERE client_id IS ?1 AND started_at < ?2",
+            params![client, stamp(than)],
+            |r| r.get(0),
+        )?;
+        Ok(count as usize)
+    }
+
+    /// Deletes those, after writing everything to a new file at `backup`. The client stays.
+    pub fn delete_older(&self, client: Option<i64>, than: DateTime<Utc>, backup: &Path) -> Result<usize> {
+        if client.is_none() {
+            self.none_running()?;
+        }
+        if self.count_older(client, than)? == 0 {
+            return Err(crate::invalid("there are no scans from before that day"));
+        }
+        let mut connection = self.lock();
+        connection.execute("VACUUM INTO ?1", [text_of(backup)?])?;
+        let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let gone =
+            tx.execute("DELETE FROM scans WHERE client_id IS ?1 AND started_at < ?2", params![client, stamp(than)])?;
+        tx.execute(
+            "DELETE FROM imports WHERE client_id IS ?1 AND imported_at < ?2
+             AND NOT EXISTS (SELECT 1 FROM scans WHERE import_id = imports.id)",
+            params![client, stamp(than)],
+        )?;
+        tx.execute_batch(TIDY)?;
+        tx.commit()?;
+        connection.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")?;
+        Ok(gone)
+    }
+
+    pub fn rename_client(&self, id: i64, name: &str) -> Result<()> {
+        let name = client_name(name)?;
+        if self.find_client(&name)?.is_some_and(|other| other.id != id) {
+            return Err(crate::invalid(format!("there is already a client \"{name}\"")));
+        }
+        match self.lock().execute("UPDATE clients SET name = ?2 WHERE id = ?1", params![id, name])? {
+            0 => Err(Error::NotFound(format!("client {id}"))),
+            _ => Ok(()),
+        }
+    }
+
+    /// Deletes a client with all scans of that client, after writing everything to a new file at `backup`.
+    pub fn delete_client(&self, id: i64, backup: &Path) -> Result<()> {
+        let mut connection = self.lock();
+        let there: bool =
+            connection.query_row("SELECT EXISTS (SELECT 1 FROM clients WHERE id = ?1)", [id], |r| r.get(0))?;
+        if !there {
+            return Err(Error::NotFound(format!("client {id}")));
+        }
+        connection.execute("VACUUM INTO ?1", [text_of(backup)?])?;
+        let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute("DELETE FROM clients WHERE id = ?1", [id])?;
+        tx.execute_batch(TIDY)?;
+        tx.commit()?;
         connection.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")?;
         Ok(())
     }
@@ -645,6 +935,44 @@ mod tests {
         assert!(store.claim_due_schedule(now + TimeDelta::minutes(61)).unwrap().is_some());
         store.enable_schedule(id, false).unwrap();
         assert_eq!(store.claim_due_schedule(now + TimeDelta::days(1)).unwrap(), None);
+    }
+
+    /// A history of a version before 0.11.109, and a backup of one.
+    #[tokio::test]
+    async fn an_older_history_is_brought_up_to_date() {
+        let folder = std::env::temp_dir().join(format!("{}-older-{}", crate::APP_NAME, std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let (path, backup) = (folder.join("scans.db"), folder.join("scans-backup-1.db"));
+        let old = Connection::open(&path).unwrap();
+        old.execute_batch(MIGRATIONS[0]).unwrap();
+        old.execute_batch(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+             INSERT INTO schema_migrations VALUES (1, 'x');",
+        )
+        .unwrap();
+        let snapshot = {
+            let store = Store::in_memory().unwrap();
+            let id = begin(&store, "10.0.0.0/24", "home").await;
+            serde_json::to_string(&store.scan(id).unwrap().snapshot).unwrap()
+        };
+        old.execute("INSERT INTO targets VALUES (1, 'Home', 'home', '10.0.0.0/24', '2026-12-01T00:00:00.000Z')", [])
+            .unwrap();
+        old.execute(
+            "INSERT INTO scans VALUES (7, 1, 'Home', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z', NULL,
+             'complete', 'window', ?1)",
+            [snapshot],
+        )
+        .unwrap();
+        drop(old);
+        std::fs::copy(&path, &backup).unwrap();
+        let store = Store::open(&path).unwrap();
+        let scan = store.scan(7).unwrap().summary;
+        assert_eq!((scan.name.as_str(), scan.client, store.scans(9).unwrap().len()), ("Home", None, 1));
+        store.delete_scan(7).unwrap();
+        store.restore(&backup, &crate::backups::new_name(&path)).unwrap();
+        assert_eq!(store.scans(9).unwrap()[0].id, 7);
+        drop(store);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

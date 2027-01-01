@@ -1,16 +1,22 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-use chrono::{DateTime, Local, Utc};
+use chrono::{DateTime, Local, NaiveDate, Utc};
 use dioxus::prelude::*;
+use harms_network_scanner_core::backups;
 use harms_network_scanner_core::export::{Format, Netbox, export};
+use harms_network_scanner_core::history::profile_from;
 use harms_network_scanner_core::makers::Makers;
+use harms_network_scanner_core::plan;
 use harms_network_scanner_core::runner::blocking;
-use harms_network_scanner_core::{Error, HostReport, Liveness, PortState, ScanRecord, compare, report};
+use harms_network_scanner_core::store::Client;
+use harms_network_scanner_core::{Error, HostReport, Liveness, PortState, ScanRecord, ScanSettings, compare, report};
 
+use super::clients;
 use super::device::Address;
 use super::language::t;
 use super::scan::{Check, DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
+use super::send::{Choice, Send};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
 
@@ -48,30 +54,47 @@ pub fn local(time: DateTime<Utc>) -> String {
 #[component]
 pub fn Page() -> Element {
     let app: App = use_context();
-    let mut viewing = app.viewing;
-    let Some(view) = viewing() else { return rsx! { List {} } };
+    let mut of_clients = app.of_clients;
+    rsx! {
+        div { class: "row switch", role: "group", aria_label: t("Whose scans"),
+            button { class: if !of_clients() { "chosen" }, aria_pressed: !of_clients(), onclick: move |_| of_clients.set(false), {t("This computer")} }
+            button { class: if of_clients() { "chosen" }, aria_pressed: of_clients(), onclick: move |_| of_clients.set(true), {t("Clients")} }
+        }
+        if of_clients() { clients::Page {} } else { Scans { viewing: app.viewing, client: None } }
+    }
+}
+
+/// A list of scans and what opens from it: the person's own, or those of one client.
+#[component]
+pub fn Scans(viewing: Signal<Option<View>>, client: Option<Client>) -> Element {
+    let mut viewing = viewing;
+    let Some(view) = viewing() else { return rsx! { List { viewing, client } } };
     rsx! {
         p { button { onclick: move |_| viewing.set(None), {t("← All scans")} } }
         match view {
-            View::Scan(id) => rsx! { Details { key: "{id}", id } },
+            View::Scan(id) => rsx! { Details { key: "{id}", id, viewing } },
             View::Changes { before, after } => rsx! { Changes { key: "{before}-{after}", before, after } },
         }
     }
 }
 
 #[component]
-fn List() -> Element {
+fn List(viewing: Signal<Option<View>>, client: Option<Client>) -> Element {
     let app: App = use_context();
     let services: Services = use_context();
     let store = services.store.clone();
+    let owner = client.as_ref().map(|client| client.id);
     let scans = use_resource(move || {
         (app.revision)();
         let store = store.clone();
-        async move { blocking(move || store.scans(MOST_ROWS)).await.map_err(|e| e.to_string()) }
+        let read = move || owner.map_or_else(|| store.scans(MOST_ROWS), |id| store.client_scans(id, MOST_ROWS));
+        async move { blocking(read).await.map_err(|e| e.to_string()) }
     });
     let mut chosen = use_signal(Vec::<i64>::new);
     let mut deleting = use_signal(|| None::<i64>);
-    let mut viewing = app.viewing;
+    let mut viewing = viewing;
+    let mut sending = use_signal(|| false);
+    let mut cleaning = use_signal(|| false);
     let delete = move |id: i64| {
         let store = services.store.clone();
         async move {
@@ -92,6 +115,11 @@ fn List() -> Element {
         Some(Err(error)) => return rsx! { p { class: "note error", {t(error)} } },
         Some(Ok(list)) => list.clone(),
     };
+    // By time, because files of a client may be imported in any order.
+    let started: Vec<_> = list.iter().map(|s| (s.id, s.started_at)).collect();
+    if list.is_empty() && client.is_some() {
+        return rsx! { section { class: "panel", p { class: "muted", {t("There are no scans of this client.")} } } };
+    }
     if list.is_empty() {
         return rsx! { section { class: "panel", p { class: "muted", {t("No scans are saved yet. Start one on the Scan tab.")} } } };
     }
@@ -117,7 +145,7 @@ fn List() -> Element {
     rsx! {
         section { class: "panel table",
             div { class: "row",
-                h2 { {t("Saved scans")} }
+                h2 { {client.as_ref().map_or_else(|| t("Saved scans"), |client| client.name.clone())} }
                 input {
                     class: "search",
                     r#type: "search",
@@ -130,11 +158,19 @@ fn List() -> Element {
                     disabled: chosen.read().len() != 2,
                     onclick: move |_| {
                         let mut pair = chosen();
-                        pair.sort();
+                        pair.sort_by_key(|id| (started.iter().find(|s| s.0 == *id).map(|s| s.1), *id));
                         viewing.set(Some(View::Changes { before: pair[0], after: pair[1] }));
                     },
                     if chosen.read().len() == 2 { {t("Compare the two")} } else { {t("Tick two scans to compare")} }
                 }
+                button { onclick: move |_| sending.set(true), {t("Send scans…")} }
+                button { aria_expanded: cleaning(), onclick: move |_| cleaning.toggle(), {t("Clean up…")} }
+            }
+            if sending() {
+                Send { what: Choice::List(owner), ticked: chosen(), onclose: move |()| sending.set(false) }
+            }
+            if cleaning() {
+                CleanUp { client: owner, onclose: move |()| cleaning.set(false) }
             }
             table {
                 thead { tr {
@@ -161,14 +197,12 @@ fn List() -> Element {
                             td {
                                 input {
                                     r#type: "checkbox",
-                                    aria_label: t(format!("Compare scan {}", scan.id)),
+                                    aria_label: t(format!("Tick scan {}", scan.id)),
                                     checked: chosen.read().contains(&scan.id),
                                     onchange: move |e| {
                                         let mut chosen = chosen.write();
                                         chosen.retain(|id| *id != scan.id);
                                         if e.checked() {
-                                            // A third tick replaces the oldest one.
-                                            if chosen.len() == 2 { chosen.remove(0); }
                                             chosen.push(scan.id);
                                         }
                                     },
@@ -194,6 +228,65 @@ fn List() -> Element {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/// Deletes the scans from before a day.
+#[component]
+fn CleanUp(client: Option<i64>, onclose: EventHandler) -> Element {
+    let app: App = use_context();
+    let services: Services = use_context();
+    let mut day = use_signal(|| None::<DateTime<Utc>>);
+    let mut busy = use_signal(|| false);
+    let mut told = use_signal(|| None::<String>);
+    let count = day().map(|day| {
+        (app.revision)();
+        services.store.count_older(client, day).unwrap_or(0)
+    });
+    let delete = move |_| {
+        let (store, backup) = (services.store.clone(), backups::new_name(&services.paths.database));
+        async move {
+            let Some(before) = day() else { return };
+            busy.set(true);
+            let place = backup.clone();
+            match blocking(move || store.delete_older(client, before, &place)).await {
+                Ok(gone) => {
+                    day.set(None);
+                    told.set(Some(format!("Deleted {}. The backup is {}.", report::scans(gone), backup.display())));
+                    app.changed();
+                }
+                Err(error) => app.report(error),
+            }
+            busy.set(false);
+        }
+    };
+    rsx! {
+        div { class: "ask spaced",
+            div { class: "row",
+                label { class: "file", {t("Delete the scans from before")} " "
+                    input {
+                        r#type: "date",
+                        oninput: move |e| {
+                            told.set(None);
+                            let start = e.value().parse::<NaiveDate>().ok().and_then(|day| day.and_hms_opt(0, 0, 0));
+                            day.set(start.and_then(|time| time.and_local_timezone(Local).earliest()).map(|time| time.to_utc()));
+                        },
+                    }
+                }
+                if count.is_some_and(|count| count > 0) {
+                    button { class: "danger", disabled: busy(), onclick: delete, {t("Really delete")} }
+                }
+                button { onclick: move |_| onclose.call(()), {t("Close")} }
+            }
+            match count {
+                Some(0) => rsx! { p { {t("there are no scans from before that day")} } },
+                Some(count) => rsx! { p { {t(format!("This deletes {}. A backup is saved first.", report::scans(count)))} } },
+                None => rsx! { p { class: "muted", {t("Backups are listed under Settings, where you can restore or delete them.")} } },
+            }
+            if let Some(text) = told() {
+                p { class: "wrap", role: "status", {t(text)} }
             }
         }
     }
@@ -227,17 +320,21 @@ fn purpose(format: Format) -> String {
     }
 }
 
-/// Writes the file without replacing an earlier one, which may have been worked on since.
 fn save(format: Format, scan: &ScanRecord, makers: &Makers, netbox: &Netbox) -> Result<PathBuf, Error> {
     let content = export(format, scan, makers, netbox, &|text| t(text))?;
-    let (folder, name) = (downloads()?, format.file_name(scan.summary.id));
-    let (start, end) = name.rsplit_once('.').unwrap_or((&name, ""));
+    write_new(&format.file_name(scan.summary.id), &content)
+}
+
+/// Writes to the Downloads folder without replacing an earlier file, which may have been worked on since.
+pub fn write_new(name: &str, content: &[u8]) -> Result<PathBuf, Error> {
+    let folder = downloads()?;
+    let (start, end) = name.rsplit_once('.').unwrap_or((name, ""));
     for number in 1..1000 {
-        let name = if number == 1 { name.clone() } else { format!("{start} ({number}).{end}") };
+        let name = if number == 1 { name.to_string() } else { format!("{start} ({number}).{end}") };
         let path = folder.join(name);
         match std::fs::File::create_new(&path) {
             Ok(mut file) => {
-                file.write_all(&content)?;
+                file.write_all(content)?;
                 return Ok(path);
             }
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -254,6 +351,7 @@ fn Exports(id: i64, site: String) -> Element {
     let store = use_context::<Services>().store;
     let mut saved = use_signal(|| None::<PathBuf>);
     let mut asking = use_signal(|| false);
+    let mut sending = use_signal(|| false);
     let mut netbox = use_signal(|| Netbox { site, ..Netbox::default() });
     let mut write = move |format| {
         let done = store.scan(id).and_then(|scan| save(format, &scan, &app.makers.peek(), &netbox.peek()));
@@ -270,6 +368,11 @@ fn Exports(id: i64, site: String) -> Element {
     };
     rsx! {
         div { class: "exports",
+            button {
+                onclick: move |_| sending.set(true),
+                b { {t("Send the scan…")} }
+                span { class: "muted small-text", {t("To somebody with this program, by email")} }
+            }
             for format in Format::ALL {
                 button {
                     key: "{format.word()}",
@@ -304,11 +407,14 @@ fn Exports(id: i64, site: String) -> Element {
                 button { onclick: open, {t("Open the folder")} }
             }
         }
+        if sending() {
+            Send { what: Choice::Scan(id), ticked: Vec::new(), onclose: move |()| sending.set(false) }
+        }
     }
 }
 
 #[component]
-fn Details(id: i64) -> Element {
+fn Details(id: i64, viewing: Signal<Option<View>>) -> Element {
     let app: App = use_context();
     let services: Services = use_context();
     let store = services.store.clone();
@@ -317,8 +423,9 @@ fn Details(id: i64) -> Element {
         async move { blocking(move || Ok((store.scan(id)?, store.previous_scan(id)?))).await.map_err(|e| e.to_string()) }
     });
     let mut exporting = use_signal(|| false);
+    let mut making = use_signal(|| false);
     let sorting = use_sorting();
-    let (mut viewing, mut tab) = (app.viewing, app.tab);
+    let (mut viewing, mut tab) = (viewing, app.tab);
     let guard = record.read();
     let (scan, previous) = match &*guard {
         None => return rsx! { p { class: "muted", {t("Loading…")} } },
@@ -368,6 +475,9 @@ fn Details(id: i64) -> Element {
                     onclick: move |_| exporting.toggle(),
                     {t("Export as…")}
                 }
+                button { aria_expanded: making(), onclick: move |_| making.toggle(), {t("Make profile…")} }
+                // The addresses of a client are other devices here.
+                if s.client.is_none() {
                 button {
                     onclick: { let (settings, name) = (options.clone(), s.name.clone()); move |_| {
                         let known = app.config.read().profiles.contains_key(&name);
@@ -376,9 +486,16 @@ fn Details(id: i64) -> Element {
                     } },
                     {t("Scan again…")}
                 }
+                }
+            }
+            if making() {
+                MakeProfile { settings: profile_from(scan), known: s.name.clone(), from_client: s.client.is_some(), onclose: move |()| making.set(false) }
             }
             if exporting() {
                 Exports { id, site: s.site.clone() }
+            }
+            if let Some(client) = &s.client {
+                p { class: "note", {t(format!("This is the network of {client}. Where you are now, the same addresses can be other devices."))} }
             }
             div { class: "counts",
                 span { class: "{s.status}", {t(s.status.to_string())} }
@@ -428,6 +545,79 @@ fn Details(id: i64) -> Element {
             }
             if hidden > 0 {
                 p { class: "muted", {t(format!("{hidden} more hosts are not shown. The exports contain all of them."))} }
+            }
+        }
+    }
+}
+
+/// Turns the settings of a scan into a profile, such as for a colleague on the same network.
+#[component]
+fn MakeProfile(settings: ScanSettings, known: String, from_client: bool, onclose: EventHandler) -> Element {
+    let app: App = use_context();
+    let mut name = use_signal(|| known.clone());
+    let mut saved = use_signal(|| None::<String>);
+    let mut tab = app.tab;
+    let wanted = name.read().trim().to_string();
+    let taken = app.config.read().profiles.contains_key(&wanted);
+    let targets = settings.targets.clone();
+    let adapters = app.adapters.read().clone();
+    let suggested = plan::adapter_for(&targets, &adapters).map(|adapter| adapter.name.clone());
+    let usual = adapters.iter().find(|adapter| adapter.default).map(|adapter| adapter.name.clone());
+    let mut picked = use_signal(|| None::<String>);
+    let adapter = picked().or_else(|| suggested.clone()).unwrap_or_default();
+    let chosen = adapter.clone();
+    let save = move |_| {
+        let mut settings = settings.clone();
+        if from_client {
+            settings.interface.clone_from(&chosen);
+        }
+        if let Err(error) = plan::describe(&settings) {
+            return app.report(error);
+        }
+        let name = name.peek().trim().to_string();
+        if app.update_config(|c| c.set_profile(&name, settings)) {
+            saved.set(Some(name));
+        }
+    };
+    rsx! {
+        div { class: "ask spaced",
+            if let Some(name) = saved() {
+                div { class: "row",
+                    span { role: "status", {t(format!("Saved \"{name}\"."))} }
+                    button { onclick: move |_| tab.set(Tab::Profiles), {t("Profiles and schedules")} }
+                    button { onclick: move |_| onclose.call(()), {t("Close")} }
+                }
+            } else {
+                p { class: "wrap", {t(format!("The profile gets all settings of this scan and scans {targets}. Nothing is scanned until you start it."))} }
+                if from_client {
+                    label { class: "field",
+                        span { {t("Send from adapter")} }
+                        select { id: "profile-adapter", onchange: move |e| picked.set(Some(e.value())),
+                            option { value: "", selected: adapter.is_empty(), {t("Automatic")} }
+                            for one in adapters.iter().filter(|one| one.up && !one.loopback) {
+                                option { key: "{one.name}", value: "{one.name}", selected: one.name == adapter, {one.with_range()} }
+                            }
+                        }
+                    }
+                    p { class: "note info",
+                        {t("The adapter of the other computer is not used, because this computer has its own.")} " "
+                        if let Some(name) = &suggested {
+                            {t(format!("\"{name}\" is suggested, because these addresses are on its network."))}
+                        } else if let Some(name) = &usual {
+                            {t(format!("No adapter here is on that network now, so the one with the gateway is used: \"{name}\"."))}
+                        } else {
+                            {t("No adapter here is on that network now.")}
+                        }
+                    }
+                }
+                div { class: "row",
+                    input { id: "profile-name", aria_label: t("Name for the new profile"), placeholder: t("Name for the new profile"), initial_value: "{known}", oninput: move |e| name.set(e.value()) }
+                    button { class: "primary", disabled: wanted.is_empty() || taken, onclick: save, {t("Save")} }
+                    button { onclick: move |_| onclose.call(()), {t("Cancel")} }
+                }
+                if taken {
+                    p { class: "muted", {t("You already have a profile with this name. Choose another one.")} }
+                }
             }
         }
     }

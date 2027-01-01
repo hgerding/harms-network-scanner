@@ -258,6 +258,11 @@ pub fn comparison_text(diff: &Comparison, texts: bool) -> String {
     text
 }
 
+/// Such as "3 scans".
+pub fn scans(number: usize) -> String {
+    count(number, "scan", "scans")
+}
+
 /// Names what erasing the history takes away.
 pub fn erased((scans, schedules): (usize, usize)) -> String {
     format!("{} and {}", count(scans, "saved scan", "saved scans"), count(schedules, "schedule", "schedules"))

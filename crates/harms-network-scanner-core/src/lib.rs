@@ -10,9 +10,11 @@ pub mod connector;
 mod discover;
 pub mod engine;
 pub mod export;
+pub mod history;
 pub mod ipv6;
 pub mod kind;
 mod link;
+pub mod locked;
 pub mod makers;
 mod neighbours;
 pub mod net;
@@ -26,6 +28,7 @@ pub mod store;
 pub mod target;
 pub mod types;
 pub mod ways;
+mod zip;
 
 pub use types::*;
 
@@ -62,6 +65,8 @@ pub enum Error {
     Config(String),
     #[error("{0} not found")]
     NotFound(String),
+    #[error("this file has a password; ask the sender for it")]
+    Locked,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

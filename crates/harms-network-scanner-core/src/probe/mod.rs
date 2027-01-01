@@ -44,8 +44,16 @@ pub fn classify(error: io::Error) -> io::Result<PortState> {
 }
 
 /// Characters that nobody sees, among them those that turn the direction of the text around them.
-fn invisible(c: char) -> bool {
+pub(crate) fn invisible(c: char) -> bool {
     matches!(c, '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+}
+
+/// A note of a person, which may have lines.
+pub fn clean_lines(text: &str) -> String {
+    let lines = text.lines().map(|line| {
+        line.chars().filter(|c| !invisible(*c)).map(|c| if c.is_control() { ' ' } else { c }).collect::<String>()
+    });
+    lines.collect::<Vec<_>>().join("\n").trim().to_string()
 }
 
 /// Printable, single-line and short, whatever the other side sent.

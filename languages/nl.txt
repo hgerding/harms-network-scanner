@@ -689,9 +689,6 @@ Status
 = Alive
 Actief
 
-= Compare scan {number}
-Scan {number} vergelijken
-
 = Open
 Openen
 
@@ -884,6 +881,294 @@ Opgeslagen in {file}
 = Comparing…
 Vergelijken…
 
+
+# ----------------------------------------------------------------------
+# History page: sending scans, and those of clients
+
+= Whose scans
+Wiens scans
+
+= Clients
+Klanten
+
+= ← All clients
+← Alle klanten
+
+= There are no scans of this client.
+Van deze klant zijn er geen scans.
+
+= Tick scan {number}
+Scan {number} aanvinken
+
+= Send scans…
+Scans sturen…
+
+= Clean up…
+Opruimen…
+
+= Delete the scans from before
+Wis de scans van vóór
+
+= there are no scans from before that day
+er zijn geen scans van vóór die dag
+
+= Backups are listed under Settings, where you can restore or delete them.
+Back-ups staan onder Instellingen. Daar kun je ze terugzetten of wissen.
+
+= This deletes {SCANS}. A backup is saved first.
+Dit wist {SCANS}. Eerst wordt een back-up bewaard.
+
+= Deleted {SCANS}. The backup is {file}.
+{SCANS} gewist. De back-up is {file}.
+
+= 1 scan
+1 scan
+
+= {number} scans
+{number} scans
+
+= Send the scan…
+Scan sturen…
+
+= To somebody with this program, by email
+Per e-mail naar iemand met dit programma
+
+= Make profile…
+Profiel maken…
+
+= This is the network of {client}. Where you are now, the same addresses can be other devices.
+Dit is het netwerk van {client}. Waar je nu bent, kunnen dezelfde adressen andere apparaten zijn.
+
+= The profile gets all settings of this scan and scans {targets}. Nothing is scanned until you start it.
+Het profiel krijgt alle instellingen van deze scan en scant {targets}. Er wordt niets gescand tot je het start.
+
+= The adapter of the other computer is not used, because this computer has its own.
+De adapter van de andere computer wordt niet gebruikt, omdat deze computer eigen adapters heeft.
+
+= "{adapter}" is suggested, because these addresses are on its network.
+"{adapter}" wordt voorgesteld, omdat deze adressen in dat netwerk zitten.
+
+= No adapter here is on that network now, so the one with the gateway is used: "{adapter}".
+Geen adapter hier zit nu in dat netwerk, dus die met de gateway wordt gebruikt: "{adapter}".
+
+= No adapter here is on that network now.
+Geen adapter hier zit nu in dat netwerk.
+
+= You already have a profile with this name. Choose another one.
+Je hebt al een profiel met deze naam. Kies een andere.
+
+= Import scans of a client
+Scans van een klant
+
+= Drag the file you received onto this window, or choose it here.
+Sleep het ontvangen bestand op dit venster, of kies het hier.
+
+= Your client opens this program, chooses "Send scans…" in History and sends you the file. Scans you import stay here, apart from your own.
+Je klant opent dit programma, kiest "Scans sturen…" in de Historie en stuurt je het bestand. Scans die je importeert blijven hier, apart van je eigen scans.
+
+= Name of the client or site
+Naam van de klant of locatie
+
+= The sender wrote: {sender}.
+De afzender schreef: {sender}.
+
+= Keep this name, change it, or type the name of a client you already have.
+Houd deze naam, wijzig hem, of typ de naam van een klant die je al hebt.
+
+= Note: what it is for and why you got it
+Notitie: waar het voor is en waarom je het kreeg
+
+= You already have a client named {client}. Is this the same one?
+Je hebt al een klant met de naam {client}. Is dit dezelfde?
+
+= Yes, add to {client}
+Ja, toevoegen aan {client}
+
+= No, keep apart as {client}
+Nee, apart als {client}
+
+= Import
+Importeren
+
+= Added {SCANS} under {client}.
+{SCANS} toegevoegd onder {client}.
+
+= Added {SCANS} under {client}. {KNOWN} in the file were there already.
+{SCANS} toegevoegd onder {client}. {KNOWN} uit het bestand waren er al.
+
+= Received
+Ontvangen
+
+= Date
+Datum
+
+= Sender
+Afzender
+
+= Scans
+Scans
+
+= Last scan
+Laatste scan
+
+= Note
+Notitie
+
+= Change note
+Notitie wijzigen
+
+= {number} older ones are not shown.
+{number} oudere worden niet getoond.
+
+= Search the clients
+Zoek een klant
+
+= Delete with all scans
+Met alle scans wissen
+
+= Rename
+Hernoemen
+
+= {client} is deleted. The backup is {file}.
+{client} is gewist. De back-up is {file}.
+
+= {number} more clients are not shown. Search for a name to find them.
+{number} andere klanten worden niet getoond. Zoek op naam om ze te vinden.
+
+= Send scans
+Scans sturen
+
+= Which scans
+Welke scans
+
+= Only what I ticked: {SCANS}
+Alleen wat ik aanvinkte: {SCANS}
+
+= All scans in this list
+Alle scans in deze lijst
+
+= All scans in this list go into one file. To send only a few, tick them first.
+Alle scans in deze lijst komen in één bestand. Wil je er maar een paar sturen, vink ze dan eerst aan.
+
+= Your name or company (optional)
+Je naam of bedrijf (niet verplicht)
+
+= Why you send it (optional)
+Waarom je het stuurt (niet verplicht)
+
+= Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
+Wie dit bestand heeft, kan alles over deze netwerken lezen. Stuur het alleen naar iemand die je vertrouwt.
+
+= Make the file and open my email
+Maak het bestand en open mijn e-mail
+
+= Only make the file
+Alleen het bestand maken
+
+= The file is ready: {file}
+Het bestand is klaar: {file}
+
+= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
+Je e-mailprogramma opent een nieuwe e-mail. Zo niet, open dan zelf je e-mail, ook als dat een webpagina is.
+
+= Drag the file from the folder into the email, or add it with the paper clip.
+Sleep het bestand uit de map in de e-mail, of voeg het toe met de paperclip.
+
+= Fill in who it is for, and send it.
+Vul in voor wie het is, en verstuur het.
+
+= The other side drags the file onto this program, or chooses it in History under Clients.
+De ander sleept het bestand op dit programma, of kiest het in de Historie onder Klanten.
+
+= Done
+Klaar
+
+= Show the file
+Toon het bestand
+
+= Open my email
+Open mijn e-mail
+
+= Scans from {program}
+Scans van {program}
+
+= The file {file} goes with this email. To open it, drag it onto {program}.
+Het bestand {file} hoort bij deze e-mail. Sleep het op {program} om het te openen.
+
+= No email program could be opened. Open your email yourself and add the file there.
+Er kon geen e-mailprogramma worden geopend. Open zelf je e-mail en voeg het bestand daar toe.
+
+= there are no finished scans to export
+er zijn geen voltooide scans om te exporteren
+
+= scan {number} is still running; export it when it is done
+scan {number} loopt nog; exporteer hem als hij klaar is
+
+= this is not a history from this program; make one with "Send scans…" in History
+dit zijn geen scans uit dit programma; maak een bestand met "Scans sturen…" in de Historie
+
+= this file was made by a newer version of the program; update the program here first
+dit bestand komt van een nieuwere versie van het programma; werk eerst het programma hier bij
+
+= this file was made by a version that is too old; update the program there and export again
+dit bestand komt van een te oude versie; werk het programma daar bij en exporteer opnieuw
+
+= this file is too large to be a history
+dit bestand is te groot voor bewaarde scans
+
+= this history is damaged, so nothing was imported
+dit bestand met scans is beschadigd, dus er is niets geïmporteerd
+
+= Left out because this version does not know them: {number}. Update the program and import the file again.
+Weggelaten omdat deze versie ze niet kent: {number}. Werk het programma bij en importeer het bestand opnieuw.
+
+= this version cannot show anything in this file; update the program here first
+deze versie kan niets uit dit bestand tonen; werk eerst het programma hier bij
+
+= Encrypt the file with a password
+Het bestand versleutelen met een wachtwoord
+
+= Password
+Wachtwoord
+
+= Password, at least {number} letters. A few words are easy to tell and hard to guess.
+Wachtwoord, minstens {number} letters. Een paar woorden zijn makkelijk door te geven en moeilijk te raden.
+
+= Nobody can open the file without the password, and nobody can find it back when it is forgotten.
+Niemand kan het bestand openen zonder het wachtwoord, en niemand kan een vergeten wachtwoord terugvinden.
+
+= Tell the password by phone or in a message, not in the same email.
+Geef het wachtwoord door per telefoon of in een bericht, niet in dezelfde e-mail.
+
+= The file has a password. You get it separately.
+Het bestand heeft een wachtwoord. Je krijgt het apart.
+
+= this file has a password; ask the sender for it
+dit bestand heeft een wachtwoord; vraag de afzender erom
+
+= this password is not right, or the file is damaged
+dit wachtwoord klopt niet, of het bestand is beschadigd
+
+= the password needs {number} to {number} letters
+het wachtwoord moet {number} tot {number} letters hebben
+
+= there are no scans in this file
+er zitten geen scans in dit bestand
+
+= this ZIP file is damaged or too large, or there is no history in it
+dit ZIP-bestand is beschadigd of te groot, of er zitten geen scans in
+
+= give the client a name
+geef de klant een naam
+
+= the name of a client can have up to 80 letters
+de naam van een klant kan tot 80 letters hebben
+
+= a note can have up to {number} letters
+een notitie kan tot {number} letters hebben
+
+= there is already a client "{name}"
+er is al een klant "{name}"
 
 # ----------------------------------------------------------------------
 # History page: comparing two scans
@@ -1426,8 +1711,8 @@ De instellingen zijn gewist. De oude staan in {file}, en je kunt ze hieronder te
 = Erase all saved scans?
 Alle bewaarde scans wissen?
 
-= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
-Dit wist {WHAT}, voor elk netwerk en elke klant. Je ziet ze niet meer in dit programma, en er is niets meer om nieuwe scans mee te vergelijken.
+= This erases {WHAT}, for every network. You will not see them in this program any more, and there will be nothing to compare new scans with. The scans of clients stay.
+Dit wist {WHAT}, voor elk netwerk. Je ziet ze niet meer in dit programma, en er is niets meer om nieuwe scans mee te vergelijken. De scans van klanten blijven.
 
 = {SCANS} and {SCHEDULES}
 {SCANS} en {SCHEDULES}

@@ -688,6 +688,12 @@ sauvegardes.
   Supprimer   détruit une sauvegarde pour toujours. Si personne ne doit plus voir
               les anciens scans, effacez les scans, puis ici chaque sauvegarde
 
+« Effacer tous les scans » ne touche que vos propres scans ; ceux des clients
+restent. Pour supprimer seulement les vieux scans, choisissez « Nettoyer… » dans
+l'Historique et le jour à partir duquel les garder. Cela fait aussi une
+sauvegarde. Chaque sauvegarde contient aussi les scans des clients, et la
+restaurer les remet comme ils étaient alors.
+
 Une sauvegarde d'un autre ordinateur apparaît dans la liste quand vous la copiez
 dans le même dossier, si son nom commence par scans-backup- ou config-backup-.
 
@@ -696,6 +702,7 @@ sauf avec --yes :
 
   harms-network-scanner clear settings --yes
   harms-network-scanner clear history --yes
+  harms-network-scanner clear history --before 2026-01-31 --yes
   harms-network-scanner backup list
   harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
   harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
@@ -713,7 +720,10 @@ Commandes
   diff [ID]             changements depuis le scan précédent de la même cible
   diff ID --since ID    changements entre deux scans au choix
   delete ID             supprimer un scan enregistré
-  profile save NOM      garder des options de scan sous un nom (aussi : list, remove)
+  export-history FILE   un fichier avec vos scans, pour quelqu'un d'autre
+  clients list          scans que d'autres vous ont envoyés (aussi : import,
+                        history, notes, set-note, rename, remove)
+  profile save NOM      garder des options de scan sous un nom (aussi : list, remove, from-scan)
   ports list            listes de ports (aussi : save, remove, export, import)
   makers show           qui a fabriqué un adaptateur (aussi : update, import)
   scan --port-list NOM  en utiliser une
@@ -830,12 +840,157 @@ donne les mots pour tous les formats :
     --netbox-manufacturer Generic --netbox-type Unknown
 
 
+=== SCANS OF CLIENTS
+Scans de clients
+
+Quelqu'un qui a ce programme peut vous envoyer des scans, et vous les gardez
+sous le nom d'un client, séparés des vôtres.
+
+Pour envoyer des scans :
+
+  1  Ouvrez l'Historique et choisissez « Envoyer… ». Pour n'en envoyer que
+     quelques-uns, cochez-les d'abord. Pour un seul scan, ouvrez-le et choisissez
+     « Exporter en… », « Envoyer le scan… ».
+  2  Tapez qui vous êtes et pourquoi vous l'envoyez. Les deux peuvent rester vides.
+  3  Choisissez « Créer le fichier et ouvrir mon e-mail ». Un nouvel e-mail
+     s'ouvre, ainsi que le dossier avec le fichier.
+  4  Glissez le fichier dans l'e-mail, indiquez l'adresse et envoyez.
+
+Le programme ne peut pas mettre lui-même le fichier dans l'e-mail, car la
+plupart des programmes d'e-mail ne le permettent pas. C'est un petit fichier ZIP
+dans votre dossier Téléchargements. Quiconque l'a peut lire quels appareils et
+ports ouverts un réseau possède : envoyez-le seulement à quelqu'un de confiance.
+
+Pour que personne d'autre ne la lise, cochez « Chiffrer le fichier avec un mot
+de passe ». Le nom et la note sont chiffrés aussi, et le programme demande le
+mot de passe à l'autre personne. Donnez-le par téléphone ou par message, pas
+dans le même e-mail. Personne ne peut ouvrir le fichier sans lui, même pas les
+auteurs de ce programme ; notez-le donc si vous avez besoin du fichier plus
+tard. Sans la coche, le fichier n'est pas chiffré.
+
+Pour importer des scans, glissez le fichier sur la fenêtre, ou ouvrez
+l'Historique, choisissez « Clients » en haut, puis le fichier. Inutile de le
+décompresser. Le programme montre le nom et la note de l'expéditeur. Gardez-les,
+changez-les, ou tapez le nom d'un client que vous avez déjà. Si le nom est pris,
+le programme demande si c'est le même client : deux clients qui s'appellent tous
+deux « default » restent donc séparés. Les scans que le client a déjà ne sont
+pas ajoutés de nouveau, un client peut donc envoyer chaque fois tout
+l'historique.
+
+« Cet ordinateur » et « Clients » en haut de l'Historique passent de vos propres
+scans à ceux des clients. Ouvrez un client pour voir ses scans et les notes, que
+vous pouvez changer. Deux scans du même client peuvent être comparés. La
+recherche trouve un client dans une longue liste.
+
+Les adresses d'un client sont celles d'un autre réseau. Là où vous êtes, la même
+adresse peut être un autre appareil.
+
+« Créer un profil… » dans un scan fait un profil de ses réglages, par exemple
+pour scanner vous-même le même réseau quand vous y êtes. Rien n'est scanné avant
+que vous le lanciez. Dans un scan de client, l'adaptateur de l'autre ordinateur
+n'est pas utilisé. Si les adresses sont sur le réseau d'un de vos adaptateurs,
+celui-là est proposé, sinon celui avec la passerelle. Vous pouvez en choisir un
+autre, et les adresses restent comme elles sont.
+
+Pour nettoyer, supprimez un client avec tous ses scans, ou ouvrez le client et
+choisissez « Nettoyer… » pour supprimer les scans d'avant un certain jour. Les
+deux font une sauvegarde, qui contient encore les scans. Supprimez-la dans
+Réglages si personne ne doit plus les voir.
+
+Un fichier est vérifié avant que quoi que ce soit soit enregistré. S'il est
+abîmé, trop grand ou ne vient pas de ce programme, il est refusé. Il porte aussi
+le numéro de son format, pour que le programme puisse dire quel côté a besoin
+d'une version plus récente. Les programmes qui utilisent le connecteur d'IA ne
+voient jamais les scans des clients.
+
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+  harms-network-scanner export-history scans.zip --password-file -
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+  harms-network-scanner clients history "Client X"
+  harms-network-scanner profile from-scan "Client X office" 31
+  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
+
+
+=== FORMAT OF A FILE WITH SCANS
+Format d'un fichier de scans
+
+Pour ceux qui écrivent des programmes. Le fichier de « Envoyer… » est un ZIP
+contenant un fichier JSON, que presque tous les langages de programmation savent
+lire. Chaque scan y est comme dans le JSON de « Exporter en… ». Il n'existe pas
+de norme officielle pour les résultats de scans. Nmap XML s'en approche le plus
+et beaucoup de programmes le lisent : utilisez donc cet export pour d'autres
+outils. Il n'a pas de place pour la note et les réglages.
+
+  {
+    "kind": "harms-network-scanner-history",
+    "format": 1,
+    "program": "0.11.109",
+    "exported_at": "2027-01-01T09:00:00Z",
+    "sender": "Main office",
+    "note": "Wi-Fi is slow",
+    "items": [ {
+      "kind": "scan",
+      "name": "Office", "site": "", "targets": "192.168.1.0/24",
+      "started_at": "...", "finished_at": "...",
+      "status": "complete", "trigger": "window",
+      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
+      "results": [ {
+        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
+        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
+        "complete": true,
+        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
+          "state": "open", "service": "http", "banner": "nginx" } ]
+      } ]
+    } ]
+  }
+
+« liveness » vaut alive, down ou unknown. « state » vaut open, closed ou
+timeout. Des ports voisins qui ne sont pas ouverts et ont le même état partagent
+une entrée, de « start » à « end ». « format » n'augmente que si des versions
+plus anciennes ne pouvaient plus lire le fichier. De nouveaux champs peuvent
+apparaître sans cela, ignorez donc ceux que vous ne connaissez pas. Les noms et
+bannières viennent des appareils : traitez-les comme le texte d'un inconnu.
+
+Chaque élément de « items » dit dans « kind » ce qu'il est. Pour l'instant, il
+n'y a que des scans. Un traceroute, une requête DNS ou un ping peut venir plus
+tard comme autre genre, sans nouveau « format ». Laissez de côté les éléments
+d'un genre inconnu, dites-le, et utilisez le reste. Ce programme fait de même.
+
+Les genres « ping », « traceroute », « dns » et « whois » sont réservés pour
+cela. Chacun concerne un seul « target » : une adresse ou un nom, jamais une
+plage ou une liste, et pour « whois » un nom de domaine comme example.com.
+Sinon, le fichier est refusé.
+
+Un fichier avec mot de passe contient « encrypted » à la place de tout ce qui
+suit à partir de « exported_at » :
+
+    "encrypted": {
+      "method": "argon2id-chacha20poly1305",
+      "salt": "...", "nonce": "...", "data": "..."
+    }
+
+Le sel, le nonce et les données sont en hexadécimal. La clé vient du mot de
+passe, en UTF-8 et sans espaces autour, avec Argon2id version 1.3 : 16 octets de
+sel, 3 tours, 64 Mio, 4 voies, 32 octets de long. Les données sont chiffrées
+avec ChaCha20-Poly1305, un nonce de 12 octets, sans données supplémentaires et
+l'étiquette à la fin. À l'intérieur se trouve le fichier ZIP tel qu'il serait
+sans mot de passe.
+
+
 === SITES
 Lieux
 
 Les plages privées se répètent : 192.168.1.0/24 chez un client n'est pas celui
 de chez vous. Donnez un lieu aux scans, --site sur la ligne de commande, et
 leurs historiques restent séparés.
+
+Un lieu dit où se trouve un réseau, un client dit de qui vient le programme qui
+a fait les scans. Vous donnez un lieu à vos propres scans. Les scans importés
+sont rangés sous un client et gardent le lieu que le client leur a donné, un
+client peut donc en avoir plusieurs. Un profil créé à partir du scan d'un client
+prend le nom du client comme lieu, s'il n'en avait pas.
 
 
 === COMPARING

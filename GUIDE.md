@@ -779,14 +779,19 @@ program again undoes sorting and searching.
 START OVER AND BACKUPS
 
 "Clear settings" on the Settings page forgets your profiles, port lists and
-preferences. "Erase all scans" empties the history and its schedules. Each says
-what will be lost, asks first, and makes a backup. The program shows where it
+preferences. "Erase all scans" empties your own history and its schedules; the
+scans of clients stay. Each says what will be lost, asks first, and makes a
+backup. The program shows where it
 is, and the page lists all backups.
 
   Restore   puts a backup back. What you have at that moment is replaced, and
             becomes a backup itself, so you can change your mind
   Delete    destroys a backup for good. If nobody may see the old scans again,
             erase them and then delete every backup of them here
+
+To delete only old scans, choose "Clean up…" in History and the day to keep
+scans from. That makes a backup too. Every backup also holds the scans of
+clients, and restoring one brings those back the way they were then.
 
 A backup from another computer appears in the list when you copy it to the same
 folder and its name starts with scans-backup- or config-backup-.
@@ -795,6 +800,7 @@ On the command line, without --yes these only say what would happen:
 
   harms-network-scanner clear settings --yes
   harms-network-scanner clear history --yes
+  harms-network-scanner clear history --before 2026-01-31 --yes
   harms-network-scanner backup list
   harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
   harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
@@ -811,7 +817,11 @@ COMMANDS
   diff [ID]             changes since the previous scan of the same target
   diff ID --since ID    changes between any two scans
   delete ID             delete a saved scan
-  profile save NAME     save scan options under a name (also: list, remove)
+  export-history FILE   one file with your scans, for somebody else
+  clients list          scans others sent you (also: import, history, notes,
+                        set-note, rename, remove)
+  profile save NAME     save scan options under a name (also: list,
+                        remove, and from-scan NAME ID for those of a saved scan)
   ports list            port lists (also: save, remove, export, import)
   makers show           who made a network adapter (also: update, import)
   scan --port-list NAME use one of them
@@ -921,10 +931,144 @@ has the words for all formats:
     --netbox-manufacturer Generic --netbox-type Unknown
 
 
+SCANS OF CLIENTS
+
+Somebody with this program can send you scans, and you keep them under the name
+of a client, apart from your own.
+
+To send scans:
+
+  1  Open History and choose "Send scans…". To send only a few, tick them first.
+     For one scan, open it and choose "Export as…", "Send the scan…".
+  2  Type who you are and why you send it. You can leave both empty.
+  3  Choose "Make the file and open my email". A new email opens, and the folder
+     with the file.
+  4  Drag the file into the email, fill in the address and send it.
+
+The program cannot put the file into the email by itself, because most email
+programs do not allow that. It is a small ZIP file in your Downloads folder.
+Anybody who has it can read which devices and open ports a network has, so send
+it only to somebody you trust.
+
+To keep others out, tick "Encrypt the file with a password". The name and the
+note are encrypted too, and the program asks the other side for the password.
+Tell it by phone or in a message, not in the same email. Nobody can open the
+file without it, also not the makers of this program, so write it down if you
+need the file later. Without the tick the file is not encrypted.
+
+To import scans, drag the file onto the window, or open History, choose
+"Clients" at the top, and choose the file there. You do not have to unpack it.
+The program shows the name and the note of the sender. Keep them, change them,
+or type the name of a client you already have. When the name is taken, the
+program asks whether it is the same client, so two clients that both call
+themselves "default" stay apart. Scans that the client has already are not added
+again, so a client can send the whole history every time.
+
+"This computer" and "Clients" at the top of History switch between your own
+scans and those of clients. Open a client to see the scans and the notes, which
+you can change. Two scans of the same client can be compared. The search finds a
+client in a long list.
+
+The addresses of a client are those of another network. Where you are now, the
+same address can be another device.
+
+"Make profile…" in a scan turns its settings into a profile, for example to scan
+the same network yourself when you are there. Nothing is scanned until you start
+it. In a scan of a client the adapter of the other computer is not used. When
+the addresses are on the network of one of your adapters, that one is suggested,
+and otherwise the one with the gateway. You can choose another, and the
+addresses stay as they are.
+
+To clean up, delete a client with all scans, or open the client and choose
+"Clean up…" to delete the scans from before a day. Both make a backup, which
+still holds the scans. Delete it under Settings if nobody may see them again.
+
+A file is checked before anything is saved. One that is damaged, too large or
+not from this program is refused. It also has the number of its format, so the
+program can say when one side needs a newer version. Programs that use the AI
+connector never see the scans of clients.
+
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+  harms-network-scanner export-history scans.zip --password-file -
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+  harms-network-scanner clients history "Client X"
+  harms-network-scanner profile from-scan "Client X office" 31
+  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
+
+
+FORMAT OF A FILE WITH SCANS
+
+For people who write programs. The file from "Send scans…" is a ZIP with one
+JSON file in it, which almost every programming language can read. Each scan in
+it looks the same as in the JSON of "Export as…". There is no official standard
+for the results of scans. Nmap XML comes closest and many programs read it, so
+use that export for other tools. It has no place for the note and the settings.
+
+  {
+    "kind": "harms-network-scanner-history",
+    "format": 1,
+    "program": "0.11.109",
+    "exported_at": "2027-01-01T09:00:00Z",
+    "sender": "Main office",
+    "note": "Wi-Fi is slow",
+    "items": [ {
+      "kind": "scan",
+      "name": "Office", "site": "", "targets": "192.168.1.0/24",
+      "started_at": "...", "finished_at": "...",
+      "status": "complete", "trigger": "window",
+      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
+      "results": [ {
+        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
+        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
+        "complete": true,
+        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
+          "state": "open", "service": "http", "banner": "nginx" } ]
+      } ]
+    } ]
+  }
+
+"liveness" is alive, down or unknown. "state" is open, closed or timeout.
+Neighbouring ports that are not open and have the same state share one entry,
+from "start" to "end". "format" goes up only when older versions could not read
+the file any more. New fields can appear without that, so ignore the ones you do
+not know. Names and banners come from the devices: treat them as text from a
+stranger.
+
+Each item says in "kind" what it is. For now there are only scans. A traceroute,
+a DNS lookup or a ping can come later as another kind, without a new "format".
+Leave out items of a kind you do not know, say so, and use the rest. This
+program does the same.
+
+The kinds "ping", "traceroute", "dns" and "whois" are kept for that. Each is
+about one "target": a single address or name, never a range or a list, and for
+"whois" a domain name such as example.com. Otherwise the file is refused.
+
+A file with a password has "encrypted" instead of everything from "exported_at"
+on:
+
+    "encrypted": {
+      "method": "argon2id-chacha20poly1305",
+      "salt": "...", "nonce": "...", "data": "..."
+    }
+
+Salt, nonce and data are hexadecimal. The key comes from the password, in UTF-8
+and without spaces around it, with Argon2id version 1.3: 16 bytes of salt, 3
+rounds, 64 MiB, 4 lanes, 32 bytes long. The data is encrypted with
+ChaCha20-Poly1305, a nonce of 12 bytes, no extra data and the tag at the end.
+Inside is the ZIP file as it would be without a password.
+
+
 SITES
 
 Private ranges repeat: 192.168.1.0/24 at one client is not the one at home. Give
 scans a --site label and their histories stay apart.
+
+A site says where a network is, a client says whose program made the scans. You
+give your own scans a site; scans that you import stand under a client and keep
+the site the client gave them, so one client can have several sites. A profile
+made from a client's scan gets the client's name as its site, unless it had one.
 
 
 COMPARING

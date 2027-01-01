@@ -420,6 +420,7 @@ const OWN: &[&str] = &[
     "last_profile",
     "last",
     "last_gateway",
+    "sender_name",
     OWN_ADDRESSES,
     PORT_LISTS,
     PROFILES,
@@ -465,6 +466,7 @@ pub(crate) fn settings_from(document: &Document) -> (Config, Report) {
             }),
             "last_profile" => text(value, &mut s.last_profile),
             "last_gateway" => text(value, &mut s.last_gateway),
+            "sender_name" => text(value, &mut s.sender_name),
             OWN_ADDRESSES => match value {
                 Raw::Table(items) => {
                     for item in items {

@@ -90,7 +90,11 @@ impl Limits {
     }
 
     /// Whether all of a saved scan lies in the approved networks. The others stay private.
+    /// Those of clients are never shown: an approval is about a network here, and theirs can have the same addresses.
     fn shows(&self, store: &Store, scan: &ScanSummary) -> bool {
+        if scan.client.is_some() {
+            return false;
+        }
         if self.any {
             return true;
         }
@@ -536,6 +540,9 @@ fn visible(limits: &Limits, store: &Store, id: i64) -> Result<crate::ScanRecord>
     if limits.shows(store, &scan.summary) {
         return Ok(scan);
     }
+    if scan.summary.client.is_some() {
+        return Err(invalid(format!("scan {id} belongs to a client, so it is not shown")));
+    }
     Err(invalid(format!("scan {id} holds addresses outside of the approved networks, so it is not shown")))
 }
 
@@ -630,6 +637,14 @@ mod tests {
         let (fine, text) = call(&connector, "start_scan", json!({ "targets": "127.0.0.1", "tcp": "1" })).await;
         assert!(fine && text.contains("\"complete\""), "{text}");
         assert!(call(&connector, "read_scan", json!({ "scan": 1 })).await.0);
+        // A client with the same addresses did not approve anything.
+        let store = Store::open(&paths.database).unwrap();
+        let file = crate::history::export(&store, &[1], "", "", None).unwrap();
+        store.import("Client X", false, "", &crate::history::History::read(&file, None).unwrap()).unwrap();
+        let (fine, text) = call(&connector, "read_scan", json!({ "scan": 2 })).await;
+        assert!(!fine && !text.contains("Client X"), "{text}");
+        assert!(!call(&connector, "compare_scans", json!({ "after": 1, "before": 2 })).await.0);
+        assert!(!call(&connector, "list_scans", json!({})).await.1.contains("\"scan\":2"));
         // The person takes the network away, and the scan of it is private again.
         Config::update(&paths.config, |c| c.disapprove("127.0.0.1").and_then(|()| c.approve("192.0.2.0/24"))).unwrap();
         assert!(!call(&connector, "read_scan", json!({ "scan": 1 })).await.0);

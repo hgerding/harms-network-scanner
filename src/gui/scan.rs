@@ -926,7 +926,7 @@ fn Results() -> Element {
         cells
     });
     let hidden = shown.len().saturating_sub(MOST_ROWS);
-    let mut viewing = app.viewing;
+    let (mut viewing, mut of_clients) = (app.viewing, app.of_clients);
     let mut tab = app.tab;
     rsx! {
         section { class: "panel",
@@ -937,6 +937,7 @@ fn Results() -> Element {
                         class: "push",
                         onclick: move |_| {
                             viewing.set(Some(View::Scan(id)));
+                            of_clients.set(false);
                             tab.set(Tab::History);
                         },
                         {t("Open in History")}

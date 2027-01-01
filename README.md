@@ -27,6 +27,8 @@ device may not show up.
 - Guesses what kind of device each one is, such as a printer, a camera or a Windows computer, and says why
 - Saves every scan in SQLite with the settings used, and keeps partial results when stopped
 - Compares two scans, only where both really looked
+- Sends scans to somebody else as one file, with a password if you like, and keeps the scans you receive apart under the
+  name of each client
 - Exports a scan as Excel, PDF, HTML, Markdown, CSV and JSON, and for Nmap, NetBox, Zabbix and Ansible
 - Has a connector (MCP) for AI programs. It is off until you turn it on, and an AI can only scan networks that you
   approved, unless you change that. It can never add networks or change settings
@@ -140,6 +142,7 @@ Take the checksum from the official page, not from the place where you got a cop
 | [Dioxus](https://dioxuslabs.com) | the window. It shows its pages with what the system has for that: WebView2 on Windows, WebKit elsewhere |
 | [Tokio](https://tokio.rs) | runs hundreds of connections at once |
 | [SQLite](https://sqlite.org), through [rusqlite](https://github.com/rusqlite/rusqlite) | the history of scans, in one file on your computer |
+| [Argon2 and ChaCha20-Poly1305](https://github.com/RustCrypto) | the password on a file with scans |
 | [clap](https://github.com/clap-rs/clap) | the command line and its help |
 | [netdev](https://github.com/shellrow/netdev) | the list of network adapters |
 | [socket2](https://github.com/rust-lang/socket2) | connections through the adapter that you choose |

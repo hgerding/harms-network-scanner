@@ -238,6 +238,22 @@ pub fn contains(targets: &str, addresses: &str) -> Option<bool> {
     (set.count() > 0 && some.count() > 0).then(|| set.without(&some).count() < set.count())
 }
 
+/// The adapter whose own network holds all of the targets, such as for the settings of a colleague. When there are
+/// more, the one with the gateway. Nothing for names, whose addresses are not known yet.
+pub fn adapter_for<'a>(targets: &str, list: &'a [Interface]) -> Option<&'a Interface> {
+    let spec = targets.parse::<TargetSpec>().ok()?;
+    let set = spec.addresses();
+    if spec.hostnames().next().is_some() || set.count() == 0 {
+        return None;
+    }
+    let holds = |network: &net::Network| {
+        let block = format!("{}/{}", network.address, network.prefix).parse::<TargetSpec>();
+        block.is_ok_and(|block| set.without(&block.addresses()).count() == 0)
+    };
+    let fits = |adapter: &&Interface| adapter.up && !adapter.loopback && adapter.networks.iter().any(holds);
+    list.iter().filter(fits).max_by_key(|adapter| adapter.default)
+}
+
 /// What "Leave out" should hold now, when it holds something else that the program put there. Nothing when it
 /// can stay, such as when the person typed or emptied it, or while the targets are not finished.
 ///
@@ -623,5 +639,29 @@ mod tests {
         let nothing = ScanSettings { tcp: "none".into(), discovery: Discovery::Off, ..settings("10.0.0.1") };
         assert!(describe(&nothing).is_err());
         assert!(describe(&ScanSettings { concurrency: 0, ..settings("10.0.0.1") }).is_err());
+    }
+
+    #[test]
+    fn the_adapter_on_the_network_of_the_targets_is_suggested() {
+        let adapter = |name: &str, address: &str, prefix, default| Interface {
+            name: name.into(),
+            up: true,
+            default,
+            networks: vec![net::Network { address: address.parse().unwrap(), prefix }],
+            ..Default::default()
+        };
+        let mut list = [
+            adapter("dock", "192.168.1.7", 24, false),
+            adapter("wifi", "10.0.0.5", 16, true),
+            adapter("same", "192.168.1.8", 24, false),
+        ];
+        let name = |targets: &str, list: &[Interface]| adapter_for(targets, list).map(|a| a.name.clone());
+        assert_eq!(name("10.0.3.0/24", &list).as_deref(), Some("wifi"));
+        assert!(name("192.168.1.0/24", &list).is_some_and(|name| name != "wifi"));
+        (list[0].default, list[1].default) = (true, false);
+        assert_eq!(name("192.168.1.10-20, 192.168.1.99", &list).as_deref(), Some("dock"));
+        for elsewhere in ["192.168.2.0/24", "192.168.0.0/23", "192.168.1.1, 10.0.0.1", "nas.local", "", "x/y"] {
+            assert_eq!(name(elsewhere, &list), None, "{elsewhere}");
+        }
     }
 }

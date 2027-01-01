@@ -1,23 +1,28 @@
 //! The desktop window. It only calls what the command line calls; no scan logic lives here.
 
 mod ai;
+mod clients;
 mod device;
 mod history;
 mod language;
 mod other;
 mod scan;
+mod send;
 mod settings;
 mod table;
 mod worker;
 
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
 use dioxus::desktop::{Config as WindowConfig, LogicalSize, WindowBuilder};
+use dioxus::html::HasFileData;
 use dioxus::prelude::*;
 use harms_network_scanner_core::check::Report;
 use harms_network_scanner_core::config::{Config, Paths};
+use harms_network_scanner_core::history::{History, MOST_BYTES, too_large};
 use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::plan;
 use harms_network_scanner_core::runner::blocking;
@@ -84,6 +89,15 @@ struct App {
     revision: Signal<u64>,
     message: Signal<Option<String>>,
     viewing: Signal<Option<history::View>>,
+    /// Whether the History page shows the scans of clients instead of the person's own.
+    of_clients: Signal<bool>,
+    /// The client whose scans are open, and what is open of them.
+    client: Signal<Option<i64>>,
+    client_viewing: Signal<Option<history::View>>,
+    /// A file with scans that was read and waits for the name of the client.
+    waiting: Signal<Option<clients::Waiting>>,
+    /// Goes up with every new file, so that its name and note are filled in.
+    received: Signal<u64>,
     /// The address the person clicked.
     place: Signal<Option<device::Place>>,
     /// Who made which network adapter.
@@ -264,6 +278,8 @@ impl App {
     fn forget_scans(mut self) {
         self.live.set(Live::default());
         self.viewing.set(None);
+        self.client.set(None);
+        self.client_viewing.set(None);
         self.changed();
     }
 
@@ -322,6 +338,31 @@ impl App {
         let folder = language::folder(services.paths.data_folder());
         self.languages.set(language::all(&folder));
         *WORDS.write() = Words::load(&self.config.peek().language, &folder);
+    }
+
+    /// Reads a file with scans from somebody else, and opens the page that asks whose they are.
+    async fn receive(mut self, file: dioxus::html::FileData) {
+        self.waiting.set(None);
+        self.message.set(None);
+        if file.size() > MOST_BYTES {
+            return self.report(too_large());
+        }
+        let bytes = match file.read_bytes().await {
+            Ok(bytes) => bytes,
+            Err(error) => return self.report(error),
+        };
+        let bytes = Arc::new(bytes.to_vec());
+        let again = bytes.clone();
+        let content = match blocking(move || History::read(&bytes, None)).await {
+            Ok(history) => clients::Content::History(Arc::new(history)),
+            Err(harms_network_scanner_core::Error::Locked) => clients::Content::Locked(again),
+            Err(error) => return self.report(error),
+        };
+        self.waiting.set(Some(clients::Waiting { file: file.name(), content }));
+        self.received += 1;
+        self.client.set(None);
+        self.of_clients.set(true);
+        self.tab.set(Tab::History);
     }
 
     fn changed(mut self) {
@@ -414,6 +455,11 @@ fn Root() -> Element {
         revision: use_signal(|| 0),
         message: use_signal(|| loaded.clone().err()),
         viewing: use_signal(|| None),
+        of_clients: use_signal(|| false),
+        client: use_signal(|| None),
+        client_viewing: use_signal(|| None),
+        waiting: use_signal(|| None),
+        received: use_signal(|| 0),
         place: use_signal(|| None),
         adapters: use_signal(Vec::new),
         languages: use_signal(Vec::new),
@@ -472,7 +518,19 @@ fn Root() -> Element {
     let show_notice = use_hook(|| !app.config.peek().notice_dismissed);
     let progress = app.live.read().progress;
     rsx! {
-        div { class: "app",
+        div {
+            class: "app",
+            // Without this the page would show the file itself.
+            ondragover: move |e| e.prevent_default(),
+            ondrop: move |e| {
+                e.prevent_default();
+                let file = e.files().into_iter().next();
+                async move {
+                    if let Some(file) = file {
+                        app.receive(file).await;
+                    }
+                }
+            },
             header {
                 h1 { "{DISPLAY_NAME}" }
                 nav {

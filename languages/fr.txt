@@ -689,9 +689,6 @@ Lieu
 = Alive
 Actifs
 
-= Compare scan {number}
-Comparer le scan {number}
-
 = Open
 Ouvrir
 
@@ -884,6 +881,294 @@ Enregistré dans {file}
 = Comparing…
 Comparaison…
 
+
+# ----------------------------------------------------------------------
+# History page: sending scans, and those of clients
+
+= Whose scans
+Scans de qui
+
+= Clients
+Clients
+
+= ← All clients
+← Tous clients
+
+= There are no scans of this client.
+Il n'y a aucun scan de ce client.
+
+= Tick scan {number}
+Cocher le scan {number}
+
+= Send scans…
+Envoyer…
+
+= Clean up…
+Nettoyer…
+
+= Delete the scans from before
+Supprimer les scans d'avant le
+
+= there are no scans from before that day
+il n'y a aucun scan d'avant ce jour
+
+= Backups are listed under Settings, where you can restore or delete them.
+Les sauvegardes sont listées dans Réglages, où vous pouvez les restaurer ou les supprimer.
+
+= This deletes {SCANS}. A backup is saved first.
+Ceci supprime {SCANS}. Une sauvegarde est faite d'abord.
+
+= Deleted {SCANS}. The backup is {file}.
+Supprimé : {SCANS}. La sauvegarde est {file}.
+
+= 1 scan
+1 scan
+
+= {number} scans
+{number} scans
+
+= Send the scan…
+Envoyer le scan…
+
+= To somebody with this program, by email
+Par e-mail, à quelqu'un qui a ce programme
+
+= Make profile…
+Créer un profil…
+
+= This is the network of {client}. Where you are now, the same addresses can be other devices.
+C'est le réseau de {client}. Là où vous êtes, les mêmes adresses peuvent être d'autres appareils.
+
+= The profile gets all settings of this scan and scans {targets}. Nothing is scanned until you start it.
+Le profil reçoit tous les réglages de ce scan et scanne {targets}. Rien n'est scanné avant que vous le lanciez.
+
+= The adapter of the other computer is not used, because this computer has its own.
+L'adaptateur de l'autre ordinateur n'est pas utilisé, car celui-ci a les siens.
+
+= "{adapter}" is suggested, because these addresses are on its network.
+« {adapter} » est proposé, car ces adresses sont sur son réseau.
+
+= No adapter here is on that network now, so the one with the gateway is used: "{adapter}".
+Aucun adaptateur d'ici n'est sur ce réseau en ce moment, donc celui avec la passerelle est utilisé : « {adapter} ».
+
+= No adapter here is on that network now.
+Aucun adaptateur d'ici n'est sur ce réseau en ce moment.
+
+= You already have a profile with this name. Choose another one.
+Vous avez déjà un profil avec ce nom. Choisissez-en un autre.
+
+= Import scans of a client
+Importer d'un client
+
+= Drag the file you received onto this window, or choose it here.
+Glissez le fichier reçu sur cette fenêtre, ou choisissez-le ici.
+
+= Your client opens this program, chooses "Send scans…" in History and sends you the file. Scans you import stay here, apart from your own.
+Votre client ouvre ce programme, choisit « Envoyer… » dans l'Historique et vous envoie le fichier. Les scans importés restent ici, séparés des vôtres.
+
+= Name of the client or site
+Nom du client ou du lieu
+
+= The sender wrote: {sender}.
+L'expéditeur a écrit : {sender}.
+
+= Keep this name, change it, or type the name of a client you already have.
+Gardez ce nom, changez-le, ou tapez le nom d'un client que vous avez déjà.
+
+= Note: what it is for and why you got it
+Note : à quoi ça sert et pourquoi vous l'avez reçu
+
+= You already have a client named {client}. Is this the same one?
+Vous avez déjà un client nommé {client}. Est-ce le même ?
+
+= Yes, add to {client}
+Oui, ajouter à {client}
+
+= No, keep apart as {client}
+Non, à part sous {client}
+
+= Import
+Importer
+
+= Added {SCANS} under {client}.
+Ajouté : {SCANS} sous {client}.
+
+= Added {SCANS} under {client}. {KNOWN} in the file were there already.
+Ajouté : {SCANS} sous {client}. Déjà présent : {KNOWN} du fichier.
+
+= Received
+Reçus
+
+= Date
+Date
+
+= Sender
+Expéditeur
+
+= Scans
+Scans
+
+= Last scan
+Dernier scan
+
+= Note
+Note
+
+= Change note
+Changer la note
+
+= {number} older ones are not shown.
+{number} plus anciens ne sont pas affichés.
+
+= Search the clients
+Chercher un client
+
+= Delete with all scans
+Supprimer avec ses scans
+
+= Rename
+Renommer
+
+= {client} is deleted. The backup is {file}.
+{client} est supprimé. La sauvegarde est {file}.
+
+= {number} more clients are not shown. Search for a name to find them.
+{number} autres clients ne sont pas affichés. Cherchez un nom pour les trouver.
+
+= Send scans
+Envoyer des scans
+
+= Which scans
+Quels scans
+
+= Only what I ticked: {SCANS}
+Seulement ce que j'ai coché : {SCANS}
+
+= All scans in this list
+Tous les scans de cette liste
+
+= All scans in this list go into one file. To send only a few, tick them first.
+Tous les scans de cette liste vont dans un seul fichier. Pour n'en envoyer que quelques-uns, cochez-les d'abord.
+
+= Your name or company (optional)
+Votre nom ou entreprise (facultatif)
+
+= Why you send it (optional)
+Pourquoi vous l'envoyez (facultatif)
+
+= Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
+Quiconque a ce fichier peut tout lire sur ces réseaux. Envoyez-le seulement à quelqu'un de confiance.
+
+= Make the file and open my email
+Créer le fichier et ouvrir mon e-mail
+
+= Only make the file
+Créer seulement le fichier
+
+= The file is ready: {file}
+Le fichier est prêt : {file}
+
+= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
+Votre programme d'e-mail s'ouvre avec un nouveau message. Sinon, ouvrez votre messagerie vous-même, même si c'est une page web.
+
+= Drag the file from the folder into the email, or add it with the paper clip.
+Glissez le fichier du dossier dans l'e-mail, ou ajoutez-le avec le trombone.
+
+= Fill in who it is for, and send it.
+Indiquez le destinataire et envoyez.
+
+= The other side drags the file onto this program, or chooses it in History under Clients.
+L'autre personne glisse le fichier sur ce programme, ou le choisit dans l'Historique sous Clients.
+
+= Done
+Terminé
+
+= Show the file
+Montrer le fichier
+
+= Open my email
+Ouvrir mon e-mail
+
+= Scans from {program}
+Scans de {program}
+
+= The file {file} goes with this email. To open it, drag it onto {program}.
+Le fichier {file} accompagne cet e-mail. Pour l'ouvrir, glissez-le sur {program}.
+
+= No email program could be opened. Open your email yourself and add the file there.
+Aucun programme d'e-mail n'a pu être ouvert. Ouvrez votre messagerie vous-même et ajoutez-y le fichier.
+
+= there are no finished scans to export
+il n'y a aucun scan terminé à exporter
+
+= scan {number} is still running; export it when it is done
+le scan {number} est encore en cours ; exportez-le quand il est fini
+
+= this is not a history from this program; make one with "Send scans…" in History
+ce ne sont pas des scans de ce programme ; faites un fichier avec « Envoyer… » dans l'Historique
+
+= this file was made by a newer version of the program; update the program here first
+ce fichier vient d'une version plus récente du programme ; mettez d'abord à jour le programme ici
+
+= this file was made by a version that is too old; update the program there and export again
+ce fichier vient d'une version trop ancienne ; mettez à jour le programme là-bas et exportez de nouveau
+
+= this file is too large to be a history
+ce fichier est trop grand pour contenir des scans
+
+= this history is damaged, so nothing was imported
+ce fichier de scans est abîmé, donc rien n'a été importé
+
+= Left out because this version does not know them: {number}. Update the program and import the file again.
+Laissés de côté car cette version ne les connaît pas : {number}. Mettez à jour le programme et importez de nouveau le fichier.
+
+= this version cannot show anything in this file; update the program here first
+cette version ne peut rien afficher de ce fichier ; mettez d'abord à jour le programme ici
+
+= Encrypt the file with a password
+Chiffrer le fichier avec un mot de passe
+
+= Password
+Mot de passe
+
+= Password, at least {number} letters. A few words are easy to tell and hard to guess.
+Mot de passe, au moins {number} lettres. Quelques mots sont faciles à dire et difficiles à deviner.
+
+= Nobody can open the file without the password, and nobody can find it back when it is forgotten.
+Personne ne peut ouvrir le fichier sans le mot de passe, et personne ne peut le retrouver s'il est oublié.
+
+= Tell the password by phone or in a message, not in the same email.
+Donnez le mot de passe par téléphone ou par message, pas dans le même e-mail.
+
+= The file has a password. You get it separately.
+Le fichier a un mot de passe. Vous le recevrez séparément.
+
+= this file has a password; ask the sender for it
+ce fichier a un mot de passe ; demandez-le à l'expéditeur
+
+= this password is not right, or the file is damaged
+ce mot de passe n'est pas le bon, ou le fichier est abîmé
+
+= the password needs {number} to {number} letters
+le mot de passe doit avoir de {number} à {number} lettres
+
+= there are no scans in this file
+il n'y a aucun scan dans ce fichier
+
+= this ZIP file is damaged or too large, or there is no history in it
+ce fichier ZIP est abîmé ou trop grand, ou ne contient aucun scan
+
+= give the client a name
+donnez un nom au client
+
+= the name of a client can have up to 80 letters
+le nom d'un client peut avoir jusqu'à 80 lettres
+
+= a note can have up to {number} letters
+une note peut avoir jusqu'à {number} lettres
+
+= there is already a client "{name}"
+il y a déjà un client « {name} »
 
 # ----------------------------------------------------------------------
 # History page: comparing two scans
@@ -1426,8 +1711,8 @@ Les réglages sont effacés. Les anciens sont dans {file} ; vous pouvez les rest
 = Erase all saved scans?
 Effacer tous les scans enregistrés ?
 
-= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
-Ceci efface {WHAT}, pour tous les réseaux et tous les clients. Vous ne les verrez plus dans ce programme, et il n'y aura rien à quoi comparer les nouveaux scans.
+= This erases {WHAT}, for every network. You will not see them in this program any more, and there will be nothing to compare new scans with. The scans of clients stay.
+Ceci efface {WHAT}, pour tous les réseaux. Vous ne les verrez plus dans ce programme, et il n'y aura rien à quoi comparer les nouveaux scans. Les scans des clients restent.
 
 = {SCANS} and {SCHEDULES}
 {SCANS} et {SCHEDULES}

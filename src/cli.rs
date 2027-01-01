@@ -13,12 +13,14 @@ use harms_network_scanner_core::backups::{self, Kind};
 use harms_network_scanner_core::config::{Config, Paths};
 use harms_network_scanner_core::connector::Connector;
 use harms_network_scanner_core::export::{Format, Netbox, export};
+use harms_network_scanner_core::history::{self, History};
 use harms_network_scanner_core::makers::{Makers, addresses};
 use harms_network_scanner_core::ports::LISTS;
 use harms_network_scanner_core::runner::{self, Finished};
-use harms_network_scanner_core::store::Store;
+use harms_network_scanner_core::store::{Client, Import, Store};
 use harms_network_scanner_core::{
-    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, TERMS, Technique, compare, ipv6, net, plan, report,
+    Discovery, NOTICE, ScanEvent, ScanSettings, ScanStatus, ScanSummary, TERMS, Technique, compare, ipv6, net, plan,
+    report,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -110,6 +112,28 @@ pub enum Command {
     },
     /// Delete a saved scan
     Delete { id: i64 },
+    /// Write saved scans to one file, for another computer with this program
+    ExportHistory {
+        file: PathBuf,
+        /// Only this scan; can be given more than once. All of your own if left out
+        #[arg(long, value_name = "ID", conflicts_with = "client")]
+        scan: Vec<i64>,
+        /// The scans of this client instead of your own
+        #[arg(long, value_name = "NAME")]
+        client: Option<String>,
+        /// Who sends it; the other side can use it as the name of the client
+        #[arg(long, value_name = "NAME", default_value = "", hide_default_value = true)]
+        sender: String,
+        /// Why you send it
+        #[arg(long, value_name = "TEXT", default_value = "", hide_default_value = true)]
+        note: String,
+        /// Encrypt it with the password in this file, or - to type it. Without the password nobody can read it again
+        #[arg(long, value_name = "FILE")]
+        password_file: Option<PathBuf>,
+    },
+    /// Scans that somebody else sent you, kept under the name of a client and apart from your own
+    #[command(subcommand)]
+    Clients(ClientsCommand),
     /// Save and reuse scan settings by name
     #[command(subcommand)]
     Profile(ProfileCommand),
@@ -147,6 +171,55 @@ pub enum Command {
 }
 
 #[derive(Subcommand)]
+pub enum ClientsCommand {
+    /// List clients
+    List {
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Add the scans of a file from "export-history". Scans that are there already are not added again
+    Import {
+        file: PathBuf,
+        /// Whose scans they are: a client or site. Left out: the name that the sender gave
+        #[arg(long, value_name = "NAME")]
+        client: Option<String>,
+        /// Add to a client who is there already; without this, a name that is taken is refused
+        #[arg(long)]
+        add: bool,
+        /// What it is for and why you got it. Left out: the note of the sender
+        #[arg(long, value_name = "TEXT")]
+        note: Option<String>,
+        /// The password of an encrypted file is in this file, or - to type it
+        #[arg(long, value_name = "FILE")]
+        password_file: Option<PathBuf>,
+    },
+    /// The notes that came with the files of a client
+    Notes { client: String },
+    /// Change one of those notes, by the number that "clients notes" shows
+    SetNote { id: i64, note: String },
+    /// List the scans of a client, newest first. Show, diff and delete take their numbers
+    History {
+        client: String,
+        #[arg(short = 'n', long, default_value_t = 20)]
+        limit: usize,
+        #[arg(short, long, value_enum, default_value_t)]
+        output: Output,
+    },
+    /// Give a client another name
+    Rename { client: String, name: String },
+    /// Delete a client with all scans of that client, or only the old ones. Keeps a backup
+    Remove {
+        client: String,
+        /// Only the scans from before this day, such as 2026-01-31; the client stays
+        #[arg(long, value_name = "DAY")]
+        before: Option<chrono::NaiveDate>,
+        /// Really do it; without this, only says what would be lost
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum ProfileCommand {
     /// List profiles
     List {
@@ -159,6 +232,8 @@ pub enum ProfileCommand {
         #[command(flatten)]
         options: Box<ScanOptions>,
     },
+    /// Create or replace a profile from the settings of a saved scan, also one of a client
+    FromScan { profile_name: String, id: i64 },
     /// Delete a profile
     Remove { name: String },
 }
@@ -245,8 +320,11 @@ pub enum ClearCommand {
         #[arg(long)]
         yes: bool,
     },
-    /// Erase all saved scans and schedules
+    /// Erase all saved scans and schedules, or only the old scans. Those of clients stay
     History {
+        /// Only the scans from before this day, such as 2026-01-31; schedules stay
+        #[arg(long, value_name = "DAY")]
+        before: Option<chrono::NaiveDate>,
         /// Really do it; without this, only says what would be lost
         #[arg(long)]
         yes: bool,
@@ -584,28 +662,7 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         Command::FindIpv6 { interface, output } => {
             find_ipv6(interface, paths.data_folder(), output).await?;
         }
-        Command::History { limit, output } => {
-            let scans = store()?.scans(limit)?;
-            if output == Output::Json {
-                print(&report::json(&scans)?)?;
-            } else {
-                let rows: Vec<Vec<String>> = scans
-                    .iter()
-                    .map(|s| {
-                        vec![
-                            s.id.to_string(),
-                            local(s.started_at),
-                            s.status.to_string(),
-                            s.alive.to_string(),
-                            s.open.to_string(),
-                            s.site.clone(),
-                            s.name.clone(),
-                        ]
-                    })
-                    .collect();
-                print(&report::table(&["ID", "STARTED", "STATUS", "ALIVE", "OPEN", "SITE", "NAME"], &rows))?;
-            }
-        }
+        Command::History { limit, output } => list_scans(&store()?.scans(limit)?, output)?,
         Command::Show { id, result } => {
             let store = store()?;
             let id = id.map_or_else(|| latest(&store), Ok)?;
@@ -627,6 +684,11 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
             store()?.delete_scan(id)?;
             eprintln!("Deleted scan {id}.");
         }
+        Command::ExportHistory { file, scan, client, sender, note, password_file } => {
+            let password = password_file.map(|from| password(&from)).transpose()?;
+            export_history(&store()?, &file, scan, client, [&sender, &note], password.as_deref())?
+        }
+        Command::Clients(command) => clients(command, paths, &store()?)?,
         Command::Profile(command) => profile(command, paths)?,
         Command::Settings(SettingsCommand::Check { yes }) => return check_settings(&paths.config, yes),
         Command::Languages(LanguagesCommand::Check { details }) => return check_languages(paths, details),
@@ -640,6 +702,165 @@ async fn dispatch(command: Command, paths: &Paths) -> Result<ExitCode> {
         Command::Gui => unreachable!("handled before the command line starts"),
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn list_scans(scans: &[ScanSummary], output: Output) -> Result<()> {
+    if output == Output::Json {
+        print(&report::json(&scans)?)?;
+    } else {
+        let rows: Vec<Vec<String>> = scans
+            .iter()
+            .map(|s| {
+                vec![
+                    s.id.to_string(),
+                    local(s.started_at),
+                    s.status.to_string(),
+                    s.alive.to_string(),
+                    s.open.to_string(),
+                    s.site.clone(),
+                    s.name.clone(),
+                ]
+            })
+            .collect();
+        print(&report::table(&["ID", "STARTED", "STATUS", "ALIVE", "OPEN", "SITE", "NAME"], &rows))?;
+    }
+    Ok(())
+}
+
+fn known_client(store: &Store, name: &str) -> Result<Client> {
+    store.find_client(name)?.with_context(|| format!("there is no client \"{name}\"; \"clients list\" shows them"))
+}
+
+/// Not an argument itself, because other programs can see those and the shell remembers them.
+fn password(from: &Path) -> Result<String> {
+    let mut text = String::new();
+    if from == Path::new("-") {
+        eprint!("Password: ");
+        std::io::stdin().read_line(&mut text)?;
+    } else {
+        let file = std::fs::File::open(from).with_context(|| format!("could not read {}", from.display()))?;
+        std::io::BufRead::read_line(&mut std::io::BufReader::new(std::io::Read::take(file, 10_000)), &mut text)
+            .with_context(|| format!("could not read {}", from.display()))?;
+    }
+    Ok(text)
+}
+
+fn export_history(
+    store: &Store,
+    file: &Path,
+    scans: Vec<i64>,
+    client: Option<String>,
+    [sender, note]: [&str; 2],
+    password: Option<&str>,
+) -> Result<()> {
+    let client = client.map(|name| known_client(store, &name)).transpose()?;
+    let scans = if scans.is_empty() { history::finished(store, client.map(|c| c.id))? } else { scans };
+    let content = history::export(store, &scans, sender, note, password)?;
+    std::fs::write(file, content).with_context(|| format!("could not write {}", file.display()))?;
+    eprintln!("Saved {} to {}", report::scans(scans.len()), file.display());
+    eprintln!(
+        "{}",
+        match password {
+            Some(_) => "Nobody can open it without the password. Do not send that in the same email.",
+            None => "Anybody who has this file can read everything about these networks.",
+        }
+    );
+    Ok(())
+}
+
+/// Midnight here.
+fn day_start(day: chrono::NaiveDate) -> Result<chrono::DateTime<chrono::Utc>> {
+    let start = day.and_time(chrono::NaiveTime::MIN).and_local_timezone(chrono::Local).earliest();
+    Ok(start.context("there was no midnight on that day here; choose the day after it")?.to_utc())
+}
+
+fn clients(command: ClientsCommand, paths: &Paths, store: &Store) -> Result<()> {
+    match command {
+        ClientsCommand::List { output } => {
+            let list = store.clients()?;
+            if output == Output::Json {
+                return print(&report::json(&list)?);
+            }
+            let row = |c: &Client| vec![c.scans.to_string(), c.newest.map_or(String::new(), local), c.name.clone()];
+            print(&report::table(&["SCANS", "LAST SCAN", "NAME"], &list.iter().map(row).collect::<Vec<_>>()))?;
+        }
+        ClientsCommand::Import { file, client, add, note, password_file } => {
+            let size = std::fs::metadata(&file).with_context(|| format!("could not read {}", file.display()))?.len();
+            if size > history::MOST_BYTES {
+                return Err(history::too_large().into());
+            }
+            let bytes = std::fs::read(&file).with_context(|| format!("could not read {}", file.display()))?;
+            let password = password_file.map(|from| password(&from)).transpose()?;
+            let file = match History::read(&bytes, password.as_deref()) {
+                Err(harms_network_scanner_core::Error::Locked) => {
+                    bail!("this file has a password; give it with --password-file")
+                }
+                file => file?,
+            };
+            let client = client.unwrap_or_else(|| file.suggested_name().to_string());
+            if client.is_empty() {
+                bail!("the sender gave no name; say whose scans these are with --client");
+            }
+            if let Some(known) = store.find_client(&client)?.filter(|_| !add) {
+                bail!(
+                    "you already have a client \"{}\"; use --add if this is the same one, or --client with another name",
+                    known.name
+                );
+            }
+            let done = store.import(&client, add, note.as_deref().unwrap_or(file.note()), &file)?;
+            let known = if done.known == 0 {
+                String::new()
+            } else {
+                format!(" {} in the file were there already.", report::scans(done.known))
+            };
+            eprintln!("Added {} under {}.{known}", report::scans(done.added), done.client.name);
+            if file.skipped() > 0 {
+                eprintln!(
+                    "Left out because this version does not know them: {}. Update the program and import the file again.",
+                    file.skipped()
+                );
+            }
+        }
+        ClientsCommand::History { client, limit, output } => {
+            list_scans(&store.client_scans(known_client(store, &client)?.id, limit)?, output)?;
+        }
+        ClientsCommand::Notes { client } => {
+            let list = store.imports(known_client(store, &client)?.id)?;
+            let row = |i: &Import| {
+                vec![
+                    i.id.to_string(),
+                    local(i.imported_at),
+                    i.scans.to_string(),
+                    i.sender.clone(),
+                    i.note.replace('\n', " / "),
+                ]
+            };
+            print(&report::table(
+                &["ID", "RECEIVED", "SCANS", "SENDER", "NOTE"],
+                &list.iter().map(row).collect::<Vec<_>>(),
+            ))?;
+        }
+        ClientsCommand::SetNote { id, note } => store.set_note(id, &note)?,
+        ClientsCommand::Rename { client, name } => store.rename_client(known_client(store, &client)?.id, &name)?,
+        ClientsCommand::Remove { client, before, yes } => {
+            let client = known_client(store, &client)?;
+            let before = before.map(day_start).transpose()?;
+            let lost = match before {
+                Some(day) => format!("{} of {}", report::scans(store.count_older(Some(client.id), day)?), client.name),
+                None => format!("{} with {}", client.name, report::scans(client.scans as usize)),
+            };
+            if !yes {
+                bail!("this would delete {lost}. To do it, add --yes");
+            }
+            let backup = backups::new_name(&paths.database);
+            match before {
+                Some(day) => drop(store.delete_older(Some(client.id), day, &backup)?),
+                None => store.delete_client(client.id, &backup)?,
+            }
+            eprintln!("Deleted {lost}. Backup: {}", backup.display());
+        }
+    }
+    Ok(())
 }
 
 fn exit_code(finished: Finished) -> ExitCode {
@@ -871,6 +1092,24 @@ fn profile(command: ProfileCommand, paths: &Paths) -> Result<()> {
             eprintln!("Saved profile \"{}\" in {}.", profile_name.trim(), paths.config.display());
             Ok(())
         }
+        ProfileCommand::FromScan { profile_name, id } => {
+            let scan = Store::open(&paths.database)?.scan(id)?;
+            let mut settings = history::profile_from(&scan);
+            if scan.summary.client.is_some() {
+                let adapters = net::interfaces();
+                let fits = plan::adapter_for(&settings.targets, &adapters);
+                settings.interface = fits.map(|adapter| adapter.name.clone()).unwrap_or_default();
+                eprintln!("The adapter of the other computer is not used, because this computer has its own.");
+                match fits {
+                    Some(a) => eprintln!("\"{}\" is used, because these addresses are on its network.", a.name),
+                    None => eprintln!("No adapter here is on that network now, so the one with the gateway is used."),
+                }
+            }
+            plan::describe(&settings).context("this profile could not be scanned")?;
+            Config::update(&paths.config, |c| c.set_profile(&profile_name, settings))?;
+            eprintln!("Saved profile \"{}\" in {}.", profile_name.trim(), paths.config.display());
+            Ok(())
+        }
         ProfileCommand::Remove { name } => {
             Config::update(&paths.config, |c| c.remove_profile(&name))?;
             eprintln!("Removed profile \"{name}\".");
@@ -1003,14 +1242,21 @@ fn clear(command: ClearCommand, paths: &Paths, store: impl Fn() -> Result<Store>
             let copy = Config::clear(&paths.config)?;
             eprintln!("Removed {lost}.{}", copy.map_or(String::new(), |c| format!(" Backup: {}", c.display())));
         }
-        ClearCommand::History { yes } => {
+        ClearCommand::History { before, yes } => {
             let store = store()?;
-            let lost = report::erased(store.counts()?);
+            let before = before.map(day_start).transpose()?;
+            let lost = match before {
+                Some(day) => report::scans(store.count_older(None, day)?),
+                None => report::erased(store.counts()?),
+            };
             if !yes {
                 bail!("this would erase {lost}. To do it, add --yes");
             }
             let backup = backups::new_name(&paths.database);
-            store.erase_all(&backup)?;
+            match before {
+                Some(day) => drop(store.delete_older(None, day, &backup)?),
+                None => store.erase_all(&backup)?,
+            }
             eprintln!("Erased {lost}. Backup: {}", backup.display());
         }
     }

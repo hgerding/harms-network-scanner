@@ -27,6 +27,7 @@ button.danger { color: var(--bad); }
 input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 5px; background: var(--page); padding: 5px 8px; }
 input[type=checkbox] { width: auto; margin: 0 7px 0 0; accent-color: var(--accent); }
 textarea { font-family: var(--mono); resize: vertical; min-height: 64px; }
+textarea.words { font-family: inherit; }
 .app { display: flex; flex-direction: column; height: 100vh; }
 header { display: flex; align-items: center; gap: 24px; padding: 0 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
 nav { display: flex; gap: 2px; }
@@ -119,6 +120,11 @@ h3 { font-size: 13px; margin: 14px 0 6px; }
 .picks { display: flex; flex-wrap: wrap; gap: 5px; }
 button.chosen, button.chosen:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .file input { width: auto; }
+.switch { margin-bottom: 14px; }
+.choices { margin-bottom: 12px; }
+input[type=radio] { width: auto; margin: 0 7px 0 0; accent-color: var(--accent); }
+.dialog ol { margin: 0 0 16px; padding-left: 20px; }
+.dialog li { margin-bottom: 6px; }
 .guide { grid-template-columns: 210px minmax(0, 1fr); }
 .topics { display: flex; flex-direction: column; padding: 6px; }
 .topics button { border: 0; background: none; text-align: left; }

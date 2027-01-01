@@ -45,6 +45,47 @@ pub fn show_folder(folder: &Path) -> std::io::Result<()> {
     start(&program, &[std::path::absolute(folder)?.display().to_string()])
 }
 
+/// Shows a file in its folder, selected where the computer can do that.
+pub fn show_file(file: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        // Explorer wants the quotes around the file alone. A file name on Windows cannot hold any itself.
+        let file = format!("/select,\"{}\"", std::path::absolute(file)?.display());
+        Command::new(Path::new(&windows).join("explorer.exe")).raw_arg(file).spawn().map(drop)
+    }
+    #[cfg(target_os = "macos")]
+    return start(Path::new("/usr/bin/open"), &["-R".into(), std::path::absolute(file)?.display().to_string()]);
+    #[cfg(not(any(windows, target_os = "macos")))]
+    show_folder(file.parent().unwrap_or(Path::new(".")))
+}
+
+/// Opens a link for an email in the email program. The browser is not asked, because it may have another one.
+pub fn open_mail(link: &str) -> std::io::Result<()> {
+    debug_assert!(link.starts_with("mailto:") && !link.contains(['"', '\'', ' ']));
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (open, link) = (wide("open"), wide(link));
+        let none = std::ptr::null();
+        // SAFETY: both texts end with a zero and live until the call is over.
+        let done =
+            unsafe { ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), link.as_ptr(), none, none, SW_SHOWNORMAL) };
+        // Up to 32 is the number of an error.
+        if done as usize > 32 { Ok(()) } else { Err(std::io::Error::other(NO_MAIL)) }
+    }
+    #[cfg(not(windows))]
+    {
+        let program = if cfg!(target_os = "macos") { "/usr/bin/open" } else { "xdg-open" };
+        start(Path::new(program), &[link.to_string()]).map_err(|_| std::io::Error::other(NO_MAIL))
+    }
+}
+
+const NO_MAIL: &str = "No email program could be opened. Open your email yourself and add the file there.";
+
 fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
     let mut command = Command::new(path);
     command.args(arguments);

@@ -109,6 +109,9 @@ pub struct Config {
     /// after this computer has moved to another network.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub last_gateway: String,
+    /// Who sends scans, as the person typed it last.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sender_name: String,
     /// The web address to open for a TCP port instead of the usual one, by the number of the port.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub own_addresses: BTreeMap<String, String>,

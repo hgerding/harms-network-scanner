@@ -60,6 +60,7 @@ fn sample() -> ScanRecord {
         summary: ScanSummary {
             id: 7,
             name: format!("Office {EVIL}"),
+            client: None,
             site: "Main".into(),
             targets: "192.0.2.0/24, 2001:db8::5".into(),
             started_at: at,

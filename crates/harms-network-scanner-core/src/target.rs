@@ -104,6 +104,17 @@ impl TargetSpec {
         })
     }
 
+    /// A single address or name. A traceroute, a ping or a DNS lookup is about one, never about a range.
+    pub fn is_single(&self) -> bool {
+        matches!(&self.items[..], [item] if item.span().is_none_or(|span| span.count() == 1))
+    }
+
+    /// A single name with a dot in it, such as example.com. Only those have an owner that WHOIS can tell.
+    pub fn is_domain(&self) -> bool {
+        let domain = |name: &str| name.trim_end_matches('.').contains('.');
+        matches!(&self.items[..], [Item { kind: ItemKind::Hostname(name), .. }] if domain(name))
+    }
+
     /// One spelling per set of targets, used as the identity of a saved target.
     pub fn canonical(&self) -> String {
         let mut parts = self.addresses().describe_spans();
@@ -442,6 +453,21 @@ mod tests {
         assert_eq!(wide.spans()[0].last().to_string(), "10.0.1.255");
         assert_eq!(spec("0.0.0.0/0").addresses().count(), 1 << 32);
         assert_eq!(spec("::/0").addresses().count(), u128::MAX);
+    }
+
+    #[test]
+    fn what_is_about_one_address_or_a_domain() {
+        let kinds = |text: &str| (spec(text).is_single(), spec(text).is_domain());
+        for one in ["192.168.1.5", "192.168.1.5/32", "fe80::1", "nas", "nas."] {
+            assert_eq!(kinds(one), (true, false), "{one}");
+        }
+        for domain in ["example.com", "www.example.com."] {
+            assert_eq!(kinds(domain), (true, true), "{domain}");
+        }
+        for more in ["192.168.1.0/24", "192.168.1.1-2", "1.1.1.1, 8.8.8.8", "example.com nas"] {
+            assert_eq!(kinds(more), (false, false), "{more}");
+        }
+        assert_eq!((TargetSpec::default().is_single(), TargetSpec::default().is_domain()), (false, false));
     }
 
     #[test]

@@ -679,6 +679,11 @@ Het programma toont waar die staat, en de pagina noemt alle back-ups.
   Wissen       vernietigt een back-up voorgoed. Mag niemand de oude scans nog zien,
                wis dan de scans en daarna hier elke back-up ervan
 
+"Alle scans wissen" gaat alleen over je eigen scans; die van klanten blijven.
+Wil je alleen oude scans wissen, kies dan "Opruimen…" in de Historie en de dag
+vanaf wanneer je scans houdt. Ook dat maakt een back-up. Elke back-up bevat ook
+de scans van klanten, en terugzetten brengt die terug zoals ze toen waren.
+
 Een back-up van een andere computer komt in de lijst als je hem naar dezelfde
 map kopieert en de naam met scans-backup- of config-backup- begint.
 
@@ -686,6 +691,7 @@ Op de opdrachtregel zeggen deze zonder --yes alleen wat er zou gebeuren:
 
   harms-network-scanner clear settings --yes
   harms-network-scanner clear history --yes
+  harms-network-scanner clear history --before 2026-01-31 --yes
   harms-network-scanner backup list
   harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
   harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
@@ -703,7 +709,10 @@ Opdrachten
   diff [ID]             wijzigingen sinds de vorige scan van hetzelfde doel
   diff ID --since ID    wijzigingen tussen twee scans naar keuze
   delete ID             een bewaarde scan wissen
-  profile save NAAM     scanopties onder een naam bewaren (ook: list, remove)
+  export-history FILE   één bestand met je scans, voor iemand anders
+  clients list          scans die anderen je stuurden (ook: import, history,
+                        notes, set-note, rename, remove)
+  profile save NAAM     scanopties onder een naam bewaren (ook: list, remove, from-scan)
   ports list            poortlijsten (ook: save, remove, export, import)
   makers show           wie een netwerkadapter maakte (ook: update, import)
   scan --port-list NAAM er een van gebruiken
@@ -818,12 +827,155 @@ geeft de woorden voor alle formaten:
     --netbox-manufacturer Generic --netbox-type Unknown
 
 
+=== SCANS OF CLIENTS
+Scans van klanten
+
+Iemand met dit programma kan je scans sturen, en je bewaart ze onder de naam van
+een klant, apart van je eigen scans.
+
+Zo stuur je scans:
+
+  1  Open de Historie en kies "Scans sturen…". Wil je er maar een paar sturen,
+     vink ze dan eerst aan. Voor één scan open je die en kies je
+     "Exporteren als…", "Scan sturen…".
+  2  Typ wie je bent en waarom je het stuurt. Beide mogen leeg blijven.
+  3  Kies "Maak het bestand en open mijn e-mail". Er opent een nieuwe e-mail, en
+     de map met het bestand.
+  4  Sleep het bestand in de e-mail, vul het adres in en verstuur hem.
+
+Het programma kan het bestand niet zelf in de e-mail zetten, omdat de meeste
+e-mailprogramma's dat niet toestaan. Het is een klein ZIP-bestand in je map
+Downloads. Wie het heeft, kan lezen welke apparaten en open poorten een netwerk
+heeft. Stuur het dus alleen naar iemand die je vertrouwt.
+
+Om anderen buiten te houden, vink je "Het bestand versleutelen met een
+wachtwoord" aan. De naam en de notitie worden ook versleuteld, en het programma
+vraagt de andere kant om het wachtwoord. Geef het door per telefoon of in een
+bericht, niet in dezelfde e-mail. Niemand kan het bestand zonder openen, ook de
+makers van dit programma niet, dus schrijf het op als je het bestand later nodig
+hebt. Zonder het vinkje is het bestand niet versleuteld.
+
+Om scans te importeren sleep je het bestand op het venster, of je opent de
+Historie, kiest bovenaan "Klanten" en kiest daar het bestand. Uitpakken hoeft
+niet. Het programma toont de naam en de notitie van de afzender. Houd ze, wijzig
+ze, of typ de naam van een klant die je al hebt. Is de naam bezet, dan vraagt
+het programma of het dezelfde klant is. Zo blijven twee klanten die zich allebei
+"default" noemen apart. Scans die de klant al heeft, komen er niet nog eens bij.
+Een klant kan dus elke keer de hele historie sturen.
+
+"Deze computer" en "Klanten" bovenaan de Historie wisselen tussen je eigen scans
+en die van klanten. Open een klant om de scans en de notities te zien, die je
+kunt wijzigen. Twee scans van dezelfde klant kun je vergelijken. Met zoeken vind
+je een klant in een lange lijst.
+
+De adressen van een klant horen bij een ander netwerk. Waar je nu bent, kan
+hetzelfde adres een ander apparaat zijn.
+
+"Profiel maken…" in een scan maakt van de instellingen een profiel, bijvoorbeeld
+om hetzelfde netwerk zelf te scannen als je daar bent. Er wordt niets gescand tot
+je het start. Bij een scan van een klant wordt de adapter van de andere computer
+niet gebruikt. Zitten de adressen in het netwerk van een van je adapters, dan
+wordt die voorgesteld, en anders die met de gateway. Je kunt een andere kiezen,
+en de adressen blijven zoals ze zijn.
+
+Opruimen doe je door een klant met alle scans te wissen, of door de klant te
+openen en met "Opruimen…" de scans van vóór een dag te wissen. Beide maken een
+back-up, waar de scans nog in staan. Wis die onder Instellingen als niemand ze
+meer mag zien.
+
+Een bestand wordt gecontroleerd voordat er iets wordt bewaard. Is het
+beschadigd, te groot of niet uit dit programma, dan wordt het geweigerd. Het
+heeft ook het nummer van zijn formaat, zodat het programma kan zeggen welke kant
+een nieuwere versie nodig heeft. Programma's die de AI-koppeling gebruiken zien
+de scans van klanten nooit.
+
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+  harms-network-scanner export-history scans.zip --password-file -
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+  harms-network-scanner clients history "Client X"
+  harms-network-scanner profile from-scan "Client X office" 31
+  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
+
+
+=== FORMAT OF A FILE WITH SCANS
+Formaat van een bestand met scans
+
+Voor mensen die programma's schrijven. Het bestand van "Scans sturen…" is een ZIP
+met één JSON-bestand erin, dat bijna elke programmeertaal kan lezen. Elke scan
+ziet er daarin uit als in de JSON van "Exporteren als…". Er is geen officiële
+standaard voor scanresultaten. Nmap XML komt het dichtst in de buurt en veel
+programma's lezen het, dus gebruik die export voor andere gereedschappen. Die
+heeft geen plaats voor de notitie en de instellingen.
+
+  {
+    "kind": "harms-network-scanner-history",
+    "format": 1,
+    "program": "0.11.109",
+    "exported_at": "2027-01-01T09:00:00Z",
+    "sender": "Main office",
+    "note": "Wi-Fi is slow",
+    "items": [ {
+      "kind": "scan",
+      "name": "Office", "site": "", "targets": "192.168.1.0/24",
+      "started_at": "...", "finished_at": "...",
+      "status": "complete", "trigger": "window",
+      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
+      "results": [ {
+        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
+        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
+        "complete": true,
+        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
+          "state": "open", "service": "http", "banner": "nginx" } ]
+      } ]
+    } ]
+  }
+
+"liveness" is alive, down of unknown. "state" is open, closed of timeout.
+Poorten naast elkaar die niet open zijn en dezelfde toestand hebben, delen één
+regel, van "start" tot "end". "format" gaat alleen omhoog als oudere versies het
+bestand niet meer zouden kunnen lezen. Nieuwe velden kunnen ook zonder dat
+verschijnen, dus sla over wat je niet kent. Namen en banners komen van de
+apparaten: behandel ze als tekst van een vreemde.
+
+Elk onderdeel van "items" zegt met "kind" wat het is. Voorlopig zijn er alleen
+scans. Een traceroute, een DNS-opvraging of een ping kan er later bij komen als
+andere soort, zonder nieuw "format". Laat onderdelen van een onbekende soort
+weg, zeg dat erbij, en gebruik de rest. Dit programma doet dat ook.
+
+De soorten "ping", "traceroute", "dns" en "whois" zijn daarvoor bestemd. Elk
+gaat over één "target": een enkel adres of een naam, nooit een bereik of een
+lijst, en bij "whois" een domeinnaam zoals example.com. Anders wordt het bestand
+geweigerd.
+
+Een bestand met een wachtwoord heeft "encrypted" in plaats van alles vanaf
+"exported_at":
+
+    "encrypted": {
+      "method": "argon2id-chacha20poly1305",
+      "salt": "...", "nonce": "...", "data": "..."
+    }
+
+Salt, nonce en data zijn hexadecimaal. De sleutel komt uit het wachtwoord, in
+UTF-8 en zonder spaties eromheen, met Argon2id versie 1.3: 16 bytes salt, 3
+rondes, 64 MiB, 4 lanes, 32 bytes lang. De data is versleuteld met
+ChaCha20-Poly1305, een nonce van 12 bytes, zonder extra data en met de tag aan
+het eind. Daarin zit het ZIP-bestand zoals het zonder wachtwoord zou zijn.
+
+
 === SITES
 Locaties
 
 Privébereiken herhalen zich: 192.168.1.0/24 bij een klant is niet dat van thuis.
 Geef scans een locatie, op de opdrachtregel --site, en hun historie blijft
 apart.
+
+Een locatie zegt waar een netwerk is, een klant wiens programma de scans maakte.
+Je eigen scans geef je een locatie. Geïmporteerde scans staan onder een klant en
+houden de locatie die de klant ze gaf, dus een klant kan er meer hebben. Een
+profiel uit een scan van een klant krijgt de naam van de klant als locatie, als
+het er nog geen had.
 
 
 === COMPARING

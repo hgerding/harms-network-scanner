@@ -689,9 +689,6 @@ Windows 带有 Telnet 程序，但默认关闭。要启用，请打开“Windows
 = Alive
 在线
 
-= Compare scan {number}
-比较扫描 {number}
-
 = Open
 打开
 
@@ -884,6 +881,294 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 = Comparing…
 正在比较…
 
+
+# ----------------------------------------------------------------------
+# History page: sending scans, and those of clients
+
+= Whose scans
+谁的扫描
+
+= Clients
+客户
+
+= ← All clients
+← 所有客户
+
+= There are no scans of this client.
+这个客户没有扫描。
+
+= Tick scan {number}
+勾选扫描 {number}
+
+= Send scans…
+发送扫描…
+
+= Clean up…
+清理…
+
+= Delete the scans from before
+删除早于此日期的扫描
+
+= there are no scans from before that day
+没有早于那一天的扫描
+
+= Backups are listed under Settings, where you can restore or delete them.
+备份列在“设置”里，你可以在那里恢复或删除它们。
+
+= This deletes {SCANS}. A backup is saved first.
+这会删除 {SCANS}。会先保存一个备份。
+
+= Deleted {SCANS}. The backup is {file}.
+已删除 {SCANS}。备份是 {file}。
+
+= 1 scan
+1 次扫描
+
+= {number} scans
+{number} 次扫描
+
+= Send the scan…
+发送此扫描…
+
+= To somebody with this program, by email
+通过电子邮件发给有本程序的人
+
+= Make profile…
+创建配置…
+
+= This is the network of {client}. Where you are now, the same addresses can be other devices.
+这是 {client} 的网络。在你现在的地方，相同的地址可能是别的设备。
+
+= The profile gets all settings of this scan and scans {targets}. Nothing is scanned until you start it.
+此配置会得到这次扫描的所有设置，并扫描 {targets}。在你启动之前不会扫描任何东西。
+
+= The adapter of the other computer is not used, because this computer has its own.
+不使用另一台电脑的网卡，因为这台电脑有自己的网卡。
+
+= "{adapter}" is suggested, because these addresses are on its network.
+建议使用“{adapter}”，因为这些地址在它的网络上。
+
+= No adapter here is on that network now, so the one with the gateway is used: "{adapter}".
+这里现在没有网卡在那个网络上，所以使用带网关的那个：“{adapter}”。
+
+= No adapter here is on that network now.
+这里现在没有网卡在那个网络上。
+
+= You already have a profile with this name. Choose another one.
+你已经有一个同名的配置。请换一个名称。
+
+= Import scans of a client
+导入客户的扫描
+
+= Drag the file you received onto this window, or choose it here.
+把收到的文件拖到本窗口上，或在这里选择它。
+
+= Your client opens this program, chooses "Send scans…" in History and sends you the file. Scans you import stay here, apart from your own.
+你的客户打开本程序，在“历史”中选择“发送扫描…”，并把文件发给你。你导入的扫描留在这里，与你自己的分开。
+
+= Name of the client or site
+客户或地点的名称
+
+= The sender wrote: {sender}.
+发件人写的是：{sender}。
+
+= Keep this name, change it, or type the name of a client you already have.
+保留这个名称、修改它，或输入你已有客户的名称。
+
+= Note: what it is for and why you got it
+备注：用途以及你为什么收到它
+
+= You already have a client named {client}. Is this the same one?
+你已经有一个名为 {client} 的客户。是同一个吗？
+
+= Yes, add to {client}
+是，添加到 {client}
+
+= No, keep apart as {client}
+否，另存为 {client}
+
+= Import
+导入
+
+= Added {SCANS} under {client}.
+已在 {client} 下添加 {SCANS}。
+
+= Added {SCANS} under {client}. {KNOWN} in the file were there already.
+已在 {client} 下添加 {SCANS}。文件中的 {KNOWN} 早已存在。
+
+= Received
+已收到
+
+= Date
+日期
+
+= Sender
+发件人
+
+= Scans
+扫描
+
+= Last scan
+上次扫描
+
+= Note
+备注
+
+= Change note
+修改备注
+
+= {number} older ones are not shown.
+还有 {number} 个较早的没有显示。
+
+= Search the clients
+搜索客户
+
+= Delete with all scans
+连同所有扫描删除
+
+= Rename
+重命名
+
+= {client} is deleted. The backup is {file}.
+{client} 已删除。备份是 {file}。
+
+= {number} more clients are not shown. Search for a name to find them.
+还有 {number} 个客户没有显示。搜索名称即可找到。
+
+= Send scans
+发送扫描
+
+= Which scans
+哪些扫描
+
+= Only what I ticked: {SCANS}
+只发送我勾选的：{SCANS}
+
+= All scans in this list
+此列表中的所有扫描
+
+= All scans in this list go into one file. To send only a few, tick them first.
+此列表中的所有扫描会放进一个文件。如果只想发送几个，请先勾选它们。
+
+= Your name or company (optional)
+你的姓名或公司（可不填）
+
+= Why you send it (optional)
+你为什么发送（可不填）
+
+= Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
+任何拿到此文件的人都能读到这些网络的全部信息。只发给你信任的人。
+
+= Make the file and open my email
+生成文件并打开我的邮箱
+
+= Only make the file
+只生成文件
+
+= The file is ready: {file}
+文件已准备好：{file}
+
+= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
+你的邮件程序会打开一封新邮件。如果没有，请自己打开邮箱，网页邮箱也可以。
+
+= Drag the file from the folder into the email, or add it with the paper clip.
+把文件从文件夹拖进邮件，或用回形针按钮添加。
+
+= Fill in who it is for, and send it.
+填写收件人，然后发送。
+
+= The other side drags the file onto this program, or chooses it in History under Clients.
+对方把文件拖到本程序上，或在“历史”的“客户”下选择它。
+
+= Done
+完成
+
+= Show the file
+显示文件
+
+= Open my email
+打开我的邮箱
+
+= Scans from {program}
+来自 {program} 的扫描
+
+= The file {file} goes with this email. To open it, drag it onto {program}.
+文件 {file} 随此邮件发送。要打开它，请把它拖到 {program} 上。
+
+= No email program could be opened. Open your email yourself and add the file there.
+无法打开邮件程序。请自己打开邮箱并在那里添加文件。
+
+= there are no finished scans to export
+没有已完成的扫描可以导出
+
+= scan {number} is still running; export it when it is done
+扫描 {number} 仍在进行；完成后再导出
+
+= this is not a history from this program; make one with "Send scans…" in History
+这不是本程序的扫描文件；请在“历史”中用“发送扫描…”生成
+
+= this file was made by a newer version of the program; update the program here first
+此文件由较新版本的程序生成；请先更新这里的程序
+
+= this file was made by a version that is too old; update the program there and export again
+此文件由过旧的版本生成；请更新对方的程序并重新导出
+
+= this file is too large to be a history
+此文件太大，不可能是扫描历史
+
+= this history is damaged, so nothing was imported
+此扫描文件已损坏，所以没有导入任何内容
+
+= Left out because this version does not know them: {number}. Update the program and import the file again.
+已略过此版本不认识的内容：{number} 项。请更新程序后重新导入该文件。
+
+= this version cannot show anything in this file; update the program here first
+此版本无法显示此文件中的任何内容；请先更新这里的程序
+
+= Encrypt the file with a password
+用密码加密文件
+
+= Password
+密码
+
+= Password, at least {number} letters. A few words are easy to tell and hard to guess.
+密码，至少 {number} 个字符。几个词组合起来容易告诉别人，又难以猜到。
+
+= Nobody can open the file without the password, and nobody can find it back when it is forgotten.
+没有密码，谁也无法打开此文件；忘记密码后，谁也无法找回。
+
+= Tell the password by phone or in a message, not in the same email.
+请用电话或短信告知密码，不要写在同一封邮件里。
+
+= The file has a password. You get it separately.
+此文件有密码，密码会另行告知。
+
+= this file has a password; ask the sender for it
+此文件有密码；请向发送者索取
+
+= this password is not right, or the file is damaged
+密码不正确，或文件已损坏
+
+= the password needs {number} to {number} letters
+密码需要 {number} 到 {number} 个字符
+
+= there are no scans in this file
+此文件中没有扫描
+
+= this ZIP file is damaged or too large, or there is no history in it
+此 ZIP 文件已损坏或太大，或其中没有扫描
+
+= give the client a name
+请给客户一个名称
+
+= the name of a client can have up to 80 letters
+客户名称最多 80 个字
+
+= a note can have up to {number} letters
+备注最多 {number} 个字
+
+= there is already a client "{name}"
+已经有客户“{name}”
 
 # ----------------------------------------------------------------------
 # History page: comparing two scans
@@ -1426,8 +1711,8 @@ IEEE 的文件共约 5 MB。你的设备的 MAC 地址不会发送到任何地�
 = Erase all saved scans?
 删除所有已保存的扫描？
 
-= This erases {WHAT}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with.
-这会删除所有网络和所有客户的{WHAT}。你将不再能在本程序中看到它们，新扫描也没有可比较的对象。
+= This erases {WHAT}, for every network. You will not see them in this program any more, and there will be nothing to compare new scans with. The scans of clients stay.
+这会删除所有网络的{WHAT}。你将不再能在本程序中看到它们，新扫描也没有可比较的对象。客户的扫描会保留。
 
 = {SCANS} and {SCHEDULES}
 {SCANS}和{SCHEDULES}

@@ -454,7 +454,7 @@ fn StartOver() -> Element {
                         },
                         Question::Scans(lost) => rsx! {
                             h2 { {t("Erase all saved scans?")} }
-                            p { {t(format!("This erases {lost}, for every network and every client. You will not see them in this program any more, and there will be nothing to compare new scans with."))} }
+                            p { {t(format!("This erases {lost}, for every network. You will not see them in this program any more, and there will be nothing to compare new scans with. The scans of clients stay."))} }
                             p { {t("Your profiles, port lists and settings stay. A backup is saved first. If you are not sure, keep everything.")} }
                             div { class: "row",
                                 button { class: "primary", onmounted: focus, onclick: cancel, {t("No, keep everything")} }

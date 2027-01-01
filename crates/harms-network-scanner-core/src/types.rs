@@ -234,6 +234,9 @@ pub struct ScanSummary {
     pub id: i64,
     pub name: String,
     pub site: String,
+    /// Whose scan it is, when it was imported.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client: Option<String>,
     pub targets: String,
     pub started_at: DateTime<Utc>,
     pub finished_at: Option<DateTime<Utc>>,

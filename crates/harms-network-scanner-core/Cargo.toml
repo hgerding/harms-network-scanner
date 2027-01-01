@@ -1,6 +1,6 @@
 [package]
 name = "harms-network-scanner-core"
-version = "0.11.108"
+version = "0.11.109"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Scanning, storage and comparison logic for harms-network-scanner. No user interface."
@@ -8,6 +8,12 @@ description = "Scanning, storage and comparison logic for harms-network-scanner.
 [dependencies]
 # Dates and times.
 chrono = { version = "0.4.46", features = ["serde"] }
+# Makes the file with scans small, and reads it. The window needs this crate for its pictures anyway.
+flate2 = "1.1.11"
+# A password on a file with scans: turns it into a key, encrypts, and gives the random numbers for both.
+argon2 = { version = "0.6.0", default-features = false }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
+getrandom = "0.3.4"
 # Finds the folders for settings and history.
 directories = "6.0.0"
 # Waiting for the first of several answers.
@@ -21,7 +27,7 @@ csv = "1.4.0"
 # Turning data into text and back.
 serde = { version = "1.0.230", features = ["derive"] }
 # JSON output, and parts of the history.
-serde_json = "1.0.157"
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 # Network sockets with a chosen adapter.
 socket2 = "0.6.7"
 # Error messages of the scanner.

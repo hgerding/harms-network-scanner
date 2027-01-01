@@ -562,6 +562,10 @@ noto-cjk。
   删除    永久销毁一个备份。如果不应再有人看到旧的扫描，请先清除扫描，
           再在这里删除它们的每个备份
 
+“删除所有扫描”只涉及你自己的扫描；客户的会保留。要只删除旧的扫描，请在“历史”中选
+择“清理…”，并选择从哪一天起保留扫描。这也会做备份。每个备份也包含客户的扫描，恢复
+备份时它们会回到当时的样子。
+
 把另一台电脑的备份复制到同一个文件夹，它就会出现在列表里，只要名称以
 scans-backup- 或 config-backup- 开头。
 
@@ -569,6 +573,7 @@ scans-backup- 或 config-backup- 开头。
 
   harms-network-scanner clear settings --yes
   harms-network-scanner clear history --yes
+  harms-network-scanner clear history --before 2026-01-31 --yes
   harms-network-scanner backup list
   harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
   harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
@@ -586,7 +591,10 @@ scans-backup- 或 config-backup- 开头。
   diff [ID]             与同一目标的上一次扫描相比的变化
   diff ID --since ID    任意两次扫描之间的变化
   delete ID             删除一次保存的扫描
-  profile save 名称     用一个名称保存扫描选项（还有：list、remove）
+  export-history FILE   把你的扫描写入一个文件，发给别人
+  clients list          别人发给你的扫描（还有：import、history、notes、
+                        set-note、rename、remove）
+  profile save 名称     用一个名称保存扫描选项（还有：list、remove、from-scan）
   ports list            端口列表（还有：save、remove、export、import）
   makers show           谁制造了某个网卡（还有：update、import）
   scan --port-list 名称 使用其中一个
@@ -681,11 +689,128 @@ crontab。本程序及其安装包从不更改 crontab，只有你自己在其�
     --netbox-manufacturer Generic --netbox-type Unknown
 
 
+=== SCANS OF CLIENTS
+客户的扫描
+
+有本程序的人可以把扫描发给你，你把它们保存在客户的名称下，与你自己的扫描分开。
+
+发送扫描：
+
+  1  打开“历史”，选择“发送扫描…”。如果只想发送几个，请先勾选它们。只发送一个
+     扫描时，打开它并选择“导出为…”，再选“发送此扫描…”。
+  2  输入你是谁以及为什么发送。两项都可以留空。
+  3  选择“生成文件并打开我的邮箱”。会打开一封新邮件和文件所在的文件夹。
+  4  把文件拖进邮件，填写地址并发送。
+
+本程序不能自己把文件放进邮件，因为大多数邮件程序不允许这样做。它是“下载”文件夹里
+的一个小 ZIP 文件。任何拿到它的人都能看到网络里有哪些设备和开放端口，所以只发给你
+信任的人。
+
+若不想让其他人读取，请勾选“用密码加密文件”。名称和备注也会加密，程序会向对方询问
+密码。请用电话或短信告知密码，不要写在同一封邮件里。没有密码，谁也无法打开此文件，
+包括本程序的作者，所以如果以后还要用到该文件，请把密码记下来。不勾选时，文件不加
+密。
+
+导入扫描时，把文件拖到窗口上，或打开“历史”，在上方选择“客户”，再选择文件。不需要
+解压。程序会显示发件人的名称和备注。保留它们、修改它们，或输入你已有客户的名称。
+如果名称已被使用，程序会问是不是同一个客户，所以两个都自称“default”的客户会分开
+保存。客户已有的扫描不会再次添加，所以客户每次都可以发送全部历史。
+
+“历史”上方的“这台电脑”和“客户”在你自己的扫描与客户的扫描之间切换。打开一个客户可
+以看到其扫描和备注，备注可以修改。同一客户的两次扫描可以比较。搜索可以在长列表中找
+到客户。
+
+客户的地址属于另一个网络。在你现在的地方，相同的地址可能是别的设备。
+
+扫描中的“创建配置…”把它的设置变成一个配置，例如当你在现场时自己扫描同一个网络。
+在你启动之前不会扫描任何东西。对于客户的扫描，不使用另一台电脑的网卡。如果这些地址
+在你某个网卡的网络上，就建议使用那个网卡，否则使用带网关的那个。你可以选择别的网
+卡，地址保持不变。
+
+清理时，可以删除一个客户及其所有扫描，或打开客户并选择“清理…”，删除早于某一天的
+扫描。两者都会做备份，备份里仍有这些扫描。如果不应再有人看到它们，请在“设置”里删除
+备份。
+
+文件在保存任何内容之前会先经过检查。损坏的、太大的或不是来自本程序的文件会被拒绝。
+文件还带有格式编号，这样程序可以说明哪一方需要更新的版本。使用 AI 连接器的程序永远
+看不到客户的扫描。
+
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+  harms-network-scanner export-history scans.zip --password-file -
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+  harms-network-scanner clients history "Client X"
+  harms-network-scanner profile from-scan "Client X office" 31
+  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
+
+
+=== FORMAT OF A FILE WITH SCANS
+扫描文件的格式
+
+写给编写程序的人。“发送扫描…”生成的文件是一个 ZIP，里面有一个 JSON 文件，几乎所有
+编程语言都能读取。其中每次扫描的样子与“导出为…”的 JSON 相同。扫描结果没有官方标
+准。Nmap XML 最接近标准，很多程序都能读取，所以给其他工具时请用那种导出。它没有地方
+存放备注和设置。
+
+  {
+    "kind": "harms-network-scanner-history",
+    "format": 1,
+    "program": "0.11.109",
+    "exported_at": "2027-01-01T09:00:00Z",
+    "sender": "Main office",
+    "note": "Wi-Fi is slow",
+    "items": [ {
+      "kind": "scan",
+      "name": "Office", "site": "", "targets": "192.168.1.0/24",
+      "started_at": "...", "finished_at": "...",
+      "status": "complete", "trigger": "window",
+      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
+      "results": [ {
+        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
+        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
+        "complete": true,
+        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
+          "state": "open", "service": "http", "banner": "nginx" } ]
+      } ]
+    } ]
+  }
+
+“liveness” 是 alive、down 或 unknown。“state” 是 open、closed 或 timeout。相邻的、
+未开放且状态相同的端口共用一项，从 “start” 到 “end”。只有当旧版本无法再读取文件时，
+“format” 才会增加。新的字段可能在此之外出现，所以请忽略你不认识的字段。名称和横幅来
+自设备：请把它们当作陌生人写的文字。
+
+“items” 中的每一项都用 “kind” 说明自己是什么。目前只有扫描（scan）。以后可以加入
+路由跟踪、DNS 查询或 ping 等其他种类，而不需要新的 “format”。遇到不认识的种类，
+请略过该项并加以说明，然后使用其余内容。本程序也是这样做的。
+
+“ping”、“traceroute”、“dns” 和 “whois” 这几个种类为此保留。每项只针对一个 “
+target”：单个地址或名称，不能是范围或列表；“whois” 必须是域名，例如 example.com。
+否则文件会被拒绝。
+
+有密码的文件用 “encrypted” 代替从 “exported_at” 开始的所有内容：
+
+    "encrypted": {
+      "method": "argon2id-chacha20poly1305",
+      "salt": "...", "nonce": "...", "data": "..."
+    }
+
+salt、nonce 和 data 为十六进制。密钥由密码（UTF-8，去掉首尾空格）通过 Argon2id 1
+.3 版生成：salt 16 字节，3 轮，64 MiB，4 条通道，长度 32 字节。数据用 ChaCha20-P
+oly1305 加密，nonce 12 字节，没有附加数据，标签在末尾。里面就是没有密码时的那个
+ZIP 文件。
+
+
 === SITES
 地点
 
 私有地址范围会重复：客户那里的 192.168.1.0/24 不是你家里的那个。给扫描加上地点，
 在命令行上是 --site，它们的历史就会分开。
+
+地点说明网络在哪里，客户说明扫描是由谁的程序完成的。你给自己的扫描加上地点。导入
+的扫描归在客户下，并保留客户所给的地点，所以一个客户可以有多个地点。用客户的扫描
+创建的配置如果没有地点，就以客户名称作为地点。
 
 
 === COMPARING

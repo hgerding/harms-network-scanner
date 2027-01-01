@@ -1,6 +1,6 @@
 [package]
 name = "harms-network-scanner"
-version = "0.11.108"
+version = "0.11.109"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Network and port scanner with a desktop window, a scriptable command line and saved history."
@@ -34,10 +34,14 @@ tokio-util = "0.7.20"
 [workspace]
 members = ["crates/*"]
 
+# Slow on purpose, and far slower when not optimized.
+[profile.dev.package.argon2]
+opt-level = 3
+
 [profile.release]
 strip = true
 lto = "thin"
 
 [target."cfg(windows)".dependencies]
-# Direct calls to Windows: ping, ARP, administrator check.
-windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
+# Direct calls to Windows: the terminal, and opening the email program.
+windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

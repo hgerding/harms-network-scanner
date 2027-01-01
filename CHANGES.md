@@ -3,6 +3,22 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
+## 0.11.109, not released yet
+
+- Send scans to somebody else: "Send scans…" on the History page puts one, some or all of them in one ZIP file, with your
+  name and a note if you like, shows the file and opens your email program. You add the file to the email yourself.
+- The file can be encrypted with a password if you want that. Nobody can open it without the password.
+- Import scans from a client: drag the file onto the window, or choose it in History under "Clients". Keep the name that
+  the client gave, change it, or add the scans to a client you already have. They stay apart from your own scans.
+- A note goes with each file you received, and you can change it later.
+- "Make profile…" on a saved scan makes a profile with all its settings. It suggests the adapter that is on the same
+  network, or else the one with the gateway.
+- "Clean up…" deletes the scans from before a day, of yourself or of one client. A client can be deleted with all scans.
+  A backup is made first.
+- The same on the command line: `export-history`, `clients` and `profile from-scan`.
+- The guide describes the format of the file for other programs. It has a number, and room for more than scans.
+- This version adds to the history file. Older versions of the program cannot open it after that.
+
 ## 0.11.108, 2026-12-31
 
 - Downloads for the Raspberry Pi: a `.deb` with the window for the 64-bit system, and the command line only for the

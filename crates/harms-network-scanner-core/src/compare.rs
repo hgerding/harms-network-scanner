@@ -246,6 +246,7 @@ mod tests {
             summary: ScanSummary {
                 id,
                 name: String::new(),
+                client: None,
                 site: String::new(),
                 targets: String::new(),
                 started_at: Default::default(),
