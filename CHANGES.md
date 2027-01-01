@@ -3,7 +3,11 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.110, not released yet
+## 0.11.111, not released yet
+
+- When the window cannot open, the program says why, instead of staying invisible.
+
+## 0.11.110, released as part of 0.11.111
 
 - "Send scans…" puts the file into the new email by itself when your email program is eM Client, Thunderbird or the
   classic Outlook. The new Outlook and email on a web page do not allow that, so there the folder with the file opens,
@@ -12,7 +16,7 @@ The newest version is at the top. Downloads are under
 - Click port 53 (DNS) and the program asks that device which name belongs to its address, with `nslookup` in a command
   prompt, or with `dig` on Linux. The window stays open so you can read the answer.
 
-## 0.11.109, released as part of 0.11.110
+## 0.11.109, released as part of 0.11.111
 
 - Send scans to somebody else: "Send scans…" on the History page puts one, some or all of them in one ZIP file, with your
   name and a note if you like, and opens your email program.

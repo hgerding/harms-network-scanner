@@ -48,10 +48,8 @@ fn open_window(args: cli::Args) -> ExitCode {
     }
     match gui::launch(args.data_dir.as_deref()) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("error: {error:#}");
-            ExitCode::FAILURE
-        }
+        // It has been told already.
+        Err(_) => ExitCode::FAILURE,
     }
 }
 

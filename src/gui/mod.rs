@@ -10,6 +10,7 @@ mod other;
 mod scan;
 mod send;
 mod settings;
+mod start;
 mod table;
 mod worker;
 
@@ -386,6 +387,11 @@ impl App {
 }
 
 pub fn launch(folder: Option<&Path>) -> Result<()> {
+    start::watch();
+    prepare(folder).inspect_err(|error| start::report(&format!("{error:#}")))
+}
+
+fn prepare(folder: Option<&Path>) -> Result<()> {
     let paths = Paths::find(folder)?;
     let store = Store::open(&paths.database)
         .with_context(|| format!("could not open the scan history at {}", paths.database.display()))?;
@@ -399,6 +405,7 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
         .with_custom_head(format!("<style>{}</style>", include_str!("style.css")));
     // On a Mac the keys for copy, paste and quit only work with the menu they belong to.
     let config = if cfg!(target_os = "macos") { config } else { config.with_menu(None) };
+    start::read();
     LaunchBuilder::desktop().with_cfg(config).with_context(Services { store, paths }).launch(Root);
     Ok(())
 }
@@ -420,6 +427,7 @@ fn with_logo(window: WindowBuilder) -> WindowBuilder {
 
 #[component]
 fn Root() -> Element {
+    use_hook(start::opened);
     let services: Services = use_context();
     let loaded = use_hook(|| Config::read(&services.paths.config).map_err(|e| e.to_string()));
     let mistakes = use_signal(|| loaded.as_ref().map_or_else(|_| Report::default(), |(_, report)| report.clone()));
