@@ -6,7 +6,7 @@ use super::history::local;
 use super::language::{FEEDBACK, LANGUAGE_PAGE, WORDS, t};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab, device, own_folder};
-use crate::cli::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE};
+use crate::cli::{ABOUT_PAGE, PORT_PAGE, PORT_REGISTRY, SYN_PAGE, Topic, topics};
 use crate::outside;
 
 /// Names the profiles and port lists with a mistake in the settings file.
@@ -369,63 +369,55 @@ pub fn Adapters() -> Element {
 #[component]
 pub fn Guide() -> Element {
     let mut chosen = use_context::<App>().topic;
-    let topics = use_hook(crate::cli::topics);
-    let Some((title, text)) = topics.get(chosen()) else { return rsx! {} };
+    let topics = topics();
+    let Some(topic) = topics.get(chosen()) else { return rsx! {} };
     let words = WORDS.read();
     // The names of the topics stay the English ones inside the program, because the links use them.
-    let shown = |title: &str| words.topic(title).map_or_else(|| in_sentence(title), |topic| topic.0.clone());
-    let translated = words.topic(title).map(|topic| words.with_ports(&topic.1, text));
+    let shown = |topic: &Topic| words.topic(&topic.key).map_or_else(|| topic.title.to_string(), |own| own.0.clone());
+    let translated = words.topic(&topic.key).map(|own| words.with_ports(&own.1, &topic.text));
     let missing = translated.is_none() && !words.is_english();
     rsx! {
         div { class: "split guide",
             section { class: "panel topics",
                 for (index, topic) in topics.iter().enumerate() {
+                    if index == 0 || topics[index - 1].section != topic.section {
+                        h3 {
+                            span { class: "number", {topic.number.split('.').next().unwrap_or_default()} }
+                            span { {t(topic.section)} }
+                        }
+                    }
                     button {
                         class: if chosen() == index { "current" },
                         onclick: move |_| chosen.set(index),
-                        {shown(topic.0)}
+                        span { class: "number", {topic.number} }
+                        span { {shown(topic)} }
                     }
                 }
             }
             section { class: "panel",
                 div { class: "row",
-                    h2 { {shown(title)} }
-                    if *title == PORT_PAGE {
+                    h2 { "{topic.number} " {shown(topic)} }
+                    if topic.key == PORT_PAGE {
                         a { class: "button primary push", href: PORT_REGISTRY, {t("Open the official list")} }
                     }
-                    if *title == ABOUT_PAGE {
+                    if topic.key == ABOUT_PAGE {
                         a { class: "button primary push", href: COMPANY_SITE, "www.hstone.com" }
                     }
-                    if *title == SYN_PAGE {
+                    if topic.key == SYN_PAGE {
                         a { class: "button primary push", href: net::NPCAP_SITE, {t("Get Npcap")} }
                     }
-                    if *title == LANGUAGE_PAGE {
+                    if topic.key == LANGUAGE_PAGE {
                         a { class: "button primary push", href: FEEDBACK, {t("Suggest better words")} }
                     }
                 }
-                if *title == ABOUT_PAGE {
+                if topic.key == ABOUT_PAGE {
                     p { "{DISPLAY_NAME} {VERSION}" }
                 }
                 if missing {
                     p { class: "muted", {t("This page is not translated yet, so here it is in English.")} }
                 }
-                pre { {translated.unwrap_or_else(|| text.clone()).trim_matches('\n').to_string()} }
+                pre { {translated.unwrap_or_else(|| topic.text.clone())} }
             }
         }
     }
-}
-
-/// The guide has its titles in capitals, which are tiring to read in a list.
-fn in_sentence(title: &str) -> String {
-    let lower = title.to_lowercase();
-    let mut text: String = lower.chars().take(1).flat_map(char::to_uppercase).chain(lower.chars().skip(1)).collect();
-    for word in ["ARP", "SYN"] {
-        text = text.replace(&word.to_lowercase(), word);
-    }
-    text.replace("Arp", "ARP")
-        .replace("Syn", "SYN")
-        .replace("Ipv6", "IPv6")
-        .replace("Ai ", "AI ")
-        .replace("Mac addresses", "MAC addresses")
-        .replace("mac or apple", "Mac or Apple")
 }

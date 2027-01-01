@@ -1,6 +1,16 @@
 Le guide en français. languages/README.md explique comment l'améliorer.
 
 
+=== START
+Démarrer
+
+Lancez le programme sans commande, ou double-cliquez dessus, pour ouvrir la
+fenêtre. Donnez une commande pour l'utiliser dans un terminal. --help montre
+toutes les commandes. La ligne de commande parle anglais.
+
+  harms-network-scanner scan 192.168.1.0/24
+
+
 === CHECK THE RESULTS YOURSELF
 Vérifiez vous-même les résultats
 
@@ -47,14 +57,85 @@ s'y connaît. Au travail, prévenez d'abord le service informatique ou de
 sécurité, et laissez-lui l'appareil.
 
 
-=== START
-Démarrer
+=== RESPONSIBLE USE
+Utilisation responsable
 
-Lancez le programme sans commande, ou double-cliquez dessus, pour ouvrir la
-fenêtre. Donnez une commande pour l'utiliser dans un terminal. --help montre
-toutes les commandes. La ligne de commande parle anglais.
+C'est un outil pour s'occuper des réseaux qui sont à vous ou que vous avez le
+droit de scanner. Une autorisation écrite est la meilleure.
 
-  harms-network-scanner scan 192.168.1.0/24
+Comme la plupart des outils réseau, il peut aussi servir à de mauvaises fins. Ce
+qui le rend utile, trouver chaque appareil et chaque port ouvert, ne peut pas en
+être séparé. Le programme vous laisse donc le choix, et la responsabilité.
+
+Au travail, seules les personnes dont c'est le métier ont en général le droit de
+scanner. Sur la plupart des réseaux d'entreprise, personne d'autre ne peut le
+faire, même avec de bonnes intentions. Si ce n'est pas votre travail, demandez
+d'abord au service informatique ou de sécurité, et obtenez l'autorisation par
+écrit.
+
+Scanner sans autorisation peut être contraire à la loi, ou aux règles de votre
+employeur ou de votre fournisseur d'accès. Un scan peut aussi déclencher des
+alarmes, faire bloquer votre adresse, ou perturber du matériel fragile, comme de
+vieilles imprimantes et des commandes industrielles.
+
+Le programme est fourni tel quel, sans aucune garantie, et ses auteurs ne sont
+pas responsables des dommages causés par son utilisation.
+
+Vous pouvez l'utiliser, le modifier et le partager selon la GNU Affero General
+Public License (AGPL), version 3 ou plus récente. Si vous donnez le programme à
+d'autres, ou les laissez utiliser une version modifiée par un réseau, vous devez
+aussi leur donner son code source sous la même licence. Le texte anglais du
+fichier LICENSE fait foi.
+
+
+=== THE SCAN PAGE
+La page Scan
+
+La page s'ouvre comme vous l'avez laissée. « Réinitialiser » remet les valeurs
+d'origine, et dans les Réglages vous pouvez choisir de toujours commencer avec
+elles. Vos profils, listes de ports et scans enregistrés ne sont pas touchés.
+« Rescanner » dans l'Historique reprend les réglages d'un ancien scan.
+
+Choisir un autre adaptateur sous « Adaptateur d'envoi » inscrit toujours son
+réseau comme cible, à la place de ce qui s'y trouvait, et sa passerelle sous
+Exclure. Si l'adaptateur a plusieurs adresses, c'est le réseau affiché à côté de
+son nom. Certains VPN donnent à l'ordinateur une seule adresse, sans réseau.
+Pour une adresse privée, les 256 adresses autour sont alors inscrites ; c'est
+une supposition, vérifiez-la. Un adaptateur sans adresse IPv4 laisse les cibles
+inchangées. « Mon réseau », sous la case, inscrit le réseau de l'adaptateur déjà
+choisi.
+
+« Remettre les cibles d'avant » apparaît juste sous la case quand quelque chose
+a été remplacé. Les cibles que vous avez tapées reviennent avec l'adaptateur que
+vous venez de choisir ; le réseau d'un autre adaptateur revient avec cet
+adaptateur. Pour scanner un réseau derrière un VPN, choisissez d'abord le VPN,
+puis tapez son réseau. Un profil reprend toujours ses propres cibles.
+
+La fenêtre « Avant de scanner » apparaît chaque fois que le programme s'ouvre,
+jusqu'à ce que vous y cochiez « Ne plus afficher ». Une case dans les Réglages
+la fait revenir.
+
+Exclure contient des adresses à ne pas scanner. Au début, c'est votre
+passerelle : le routeur ou pare-feu qui relie votre réseau. Certains pare-feu
+bloquent un ordinateur qui les scanne, et il perd alors internet ou tout le
+réseau. Pour scanner aussi la passerelle, videz la case. Elle reste alors vide,
+aussi dans le profil. C'est la passerelle de l'adaptateur choisi sous
+« Adaptateur d'envoi », et elle change avec lui. Si aucune de vos cibles n'est
+la passerelle, elle disparaît de la case, et elle revient quand l'une d'elles
+l'est. Ce que vous y avez tapé vous-même reste. La passerelle d'un réseau
+derrière un autre routeur n'est pas connue ; tapez-la vous-même. Une comparaison
+ne dit pas qu'une adresse exclue a disparu.
+
+La ligne de commande laisse aussi la passerelle de côté, sauf quand vous scannez
+un profil. Une remarque le dit. --include-gateway la scanne, et ne nommer que
+son adresse aussi. Vous pouvez couper tout cela dans les Réglages. La case
+commence alors vide, et Tab y inscrit la passerelle.
+
+Quand votre ordinateur passe sur un autre réseau pendant que le programme est
+ouvert, le programme le remarque en moins d'une minute, souvent en quelques
+secondes. La nouvelle passerelle remplace alors l'ancienne qui était remplie.
+Les cibles changent aussi si elles étaient le réseau de l'adaptateur, mais pas
+dans un profil, et « Remettre les cibles d'avant » l'annule.
 
 
 === TARGETS
@@ -83,153 +164,6 @@ appareil, le programme les exclut donc sur vos propres réseaux. Il se fie à la
 vraie taille du réseau : avec /24 ce sont .0 et .255, avec d'autres tailles
 elles peuvent être différentes. La taille d'un réseau derrière un routeur n'est
 pas connue, toutes les adresses y sont donc scannées.
-
-
-=== ARP, FOR DEVICES THAT HIDE
-ARP, pour les appareils cachés
-
-Sur votre propre réseau, chaque appareil doit répondre à la question « qui a
-cette adresse ? », appelée ARP, même quand son pare-feu bloque le ping et tous
-les ports. La recherche normale d'appareils utilise déjà ARP, avec le ping et
-quelques ports. Un tel appareil apparaît comme actif, avec son adresse MAC. La
-question est posée à chaque scan : un appareil que l'on vient de débrancher ne
-compte pas.
-
-Un ordinateur Mac croit une réponse jusqu'à trois minutes avant de redemander.
-Un appareil débranché juste avant le scan peut donc encore y être actif. OpenBSD
-et FreeBSD ne redemande pas pendant 20 minutes. Un appareil qui a répondu à ARP
-avant le scan et se tait maintenant y apparaît donc comme inconnu, avec son
-adresse MAC.
-
-macOS vous demande si le programme peut trouver des appareils sur votre réseau
-local. Si vous refusez, tous les appareils y sont inconnus. Vous pouvez changer
-cela dans les Réglages Système, sous Confidentialité et sécurité, Réseau local.
-Lancé depuis le Terminal, le programme n'a pas besoin d'autorisation.
-
-  scan 192.168.1.0/24 -p none --discovery arp
-
-utilise seulement ARP et fait vite la liste de ce qui est branché. Dans la
-fenêtre, c'est « Détection : ARP seulement » sous Plus d'options.
-
-ARP ne traverse pas un routeur. Dans toute autre plage, comme celle d'une agence
-ou d'un réseau derrière un VPN, il ne trouve rien et les adresses MAC sont
-invisibles. Le programme vous en avertit. Pour utiliser ARP là-bas, lancez le
-programme sur un ordinateur de ce réseau.
-
-
-=== IPV6
-IPv6
-
-En plus d'une adresse comme 192.168.1.20, la plupart des appareils ont aussi des
-adresses IPv6. Un réseau IPv6 est bien trop grand pour essayer chaque adresse :
-cela prendrait plus d'une vie. « Chercher en IPv6 » sur la page Scan demande
-plutôt à tout le monde à la fois sur votre propre réseau, et inscrit une adresse
-de chaque appareil qui répond. Elles remplacent les cibles qui étaient là, donc
-seuls ces appareils sont scannés ; « Remettre les cibles d'avant » annule cela.
-Quelques secondes suffisent. L'adaptateur utilisé est choisi sous « Adaptateur
-d'envoi », car ces adresses en ont besoin.
-
-  harms-network-scanner find-ipv6
-  harms-network-scanner find-ipv6 -i Wi-Fi
-
-donne toutes leurs adresses IPv6, avec l'adresse MAC.
-
-Des appareils peuvent manquer. Les ordinateurs Windows, par exemple, ignorent
-une question posée à tous quand ils n'ont pas de service qui y répond, et
-certains réseaux Wi-Fi ne la transmettent pas. Faites un second scan de la plage
-habituelle pour être complet.
-
-Vous pouvez aussi taper une adresse IPv6 que vous connaissez. Sur votre propre
-réseau, le programme la demande avec Neighbor Discovery, qui est à IPv6 ce
-qu'ARP est à IPv4 : un appareil doit répondre, même quand son pare-feu bloque
-tout le reste, et la réponse contient son adresse MAC. Ni l'un ni l'autre ne
-traverse un routeur.
-
-Un appareil, plusieurs adresses
-Les adresses qui ont la même adresse MAC sont un seul appareil. Quand un scan
-contient les deux sortes, elles sont affichées ensemble, et les suivantes disent
-« même appareil que 192.168.1.20 ».
-
-Les adresses qui commencent par fe80
-Chaque appareil IPv6 en a une, mais elle n'a de sens que sur un adaptateur
-réseau. Les navigateurs et la plupart des programmes ne peuvent pas l'ouvrir.
-Utilisez une autre adresse de l'appareil, comme l'adresse IPv4 affichée avec
-elle.
-
-
-=== MAC ADDRESSES AND MAKERS
-Adresses MAC et fabricants
-
-Chaque adaptateur réseau a une adresse MAC, et sa première moitié dit qui l'a
-fabriqué. Cela aide à savoir quel appareil est lequel. Les résultats de la page
-Scan et de l'Historique montrent les deux. Décochez « Afficher les adresses
-MAC » pour les cacher ; le choix est retenu.
-
-  b8:27:eb:12:34:56  Raspberry Pi Foundation
-
-Certains appareils disent « adresse aléatoire ou virtuelle ». Les téléphones et
-beaucoup d'ordinateurs portables inventent une adresse pour ne pas être suivis,
-et les machines virtuelles n'en ont pas de vraie. Personne ne peut chercher leur
-fabricant.
-
-Seuls les appareils de votre propre réseau montrent une adresse MAC, car elle ne
-traverse pas un routeur. Quand il n'y en a pas, les résultats disent pourquoi :
-l'appareil est sur un autre réseau, il n'a pas répondu à ARP, « Détection » est
-réglé sur TCP seulement, ou Windows a signalé une erreur, avec son numéro.
-
-D'où vient la liste
-L'IEEE, qui attribue ces adresses, publie qui les a reçues. Le programme en a
-une copie. La recherche se fait sur cet ordinateur ; vos adresses ne sont
-envoyées nulle part.
-
-Mettre la liste à jour
-Sur la page Réglages, cliquez sur « Mettre à jour ». Le programme demande
-d'abord, puis télécharge la liste la plus récente. Il ne le fait jamais de
-lui-même. La nouvelle liste est vérifiée avant de remplacer l'ancienne.
-
-La case au-dessus du bouton montre les adresses de téléchargement. Si l'IEEE
-déplace un jour ses fichiers, changez les adresses à cet endroit, une par ligne,
-et cliquez sur « Enregistrer les adresses ». « Revenir aux adresses par défaut »
-annule cela. Elles doivent commencer par https://, et « makers update » sur la
-ligne de commande les utilise aussi.
-
-Sans internet, téléchargez ces fichiers sur un autre ordinateur et lisez-les
-avec « makers import ». Ce qu'un fichier ne cite pas reste comme avant.
-
-  https://standards-oui.ieee.org/oui/oui.csv
-  https://standards-oui.ieee.org/oui28/mam.csv
-  https://standards-oui.ieee.org/oui36/oui36.csv
-  https://standards-oui.ieee.org/iab/iab.csv
-
-Sur la ligne de commande :
-
-  harms-network-scanner makers show
-  harms-network-scanner makers show b8:27:eb:12:34:56
-  harms-network-scanner makers update
-  harms-network-scanner makers import oui.csv mam.csv oui36.csv iab.csv
-
-
-=== KIND OF DEVICE
-Type d'appareil
-
-Les résultats de la page Scan et de l'Historique ont une colonne « Type
-d'appareil ». C'est la meilleure supposition sur ce qui a répondu, comme
-« Imprimante » ou « Ordinateur Windows », avec sa raison. Le programme la déduit
-de ce que le scan a déjà trouvé :
-
-  ce que l'appareil dit de lui-même quand un port est ouvert
-  les ports ouverts que presque rien d'autre n'utilise, comme 9100 (imprimante)
-  son nom, comme « DESKTOP-... » ou « iPhone »
-  le fabricant de son adaptateur réseau
-
-Le premier qui désigne un seul type décide. Rien de plus n'est envoyé. Une
-supposition peut être fausse, et la case reste vide quand rien ne désigne un
-seul type.
-
-Un scan de plus de ports donne de meilleures suppositions. « Populaire :
-services courants » dans la liste de ports contient ceux des imprimantes,
-caméras, téléphones et stockages. Un téléphone avec une adresse aléatoire et
-sans port ouvert ne donne aucun indice.
 
 
 === PORTS
@@ -316,6 +250,96 @@ liste officielle de tous les ports est ici :
 {ports}
 
 
+=== IPV6
+IPv6
+
+En plus d'une adresse comme 192.168.1.20, la plupart des appareils ont aussi des
+adresses IPv6. Un réseau IPv6 est bien trop grand pour essayer chaque adresse :
+cela prendrait plus d'une vie. « Chercher en IPv6 » sur la page Scan demande
+plutôt à tout le monde à la fois sur votre propre réseau, et inscrit une adresse
+de chaque appareil qui répond. Elles remplacent les cibles qui étaient là, donc
+seuls ces appareils sont scannés ; « Remettre les cibles d'avant » annule cela.
+Quelques secondes suffisent. L'adaptateur utilisé est choisi sous « Adaptateur
+d'envoi », car ces adresses en ont besoin.
+
+  harms-network-scanner find-ipv6
+  harms-network-scanner find-ipv6 -i Wi-Fi
+
+donne toutes leurs adresses IPv6, avec l'adresse MAC.
+
+Des appareils peuvent manquer. Les ordinateurs Windows, par exemple, ignorent
+une question posée à tous quand ils n'ont pas de service qui y répond, et
+certains réseaux Wi-Fi ne la transmettent pas. Faites un second scan de la plage
+habituelle pour être complet.
+
+Vous pouvez aussi taper une adresse IPv6 que vous connaissez. Sur votre propre
+réseau, le programme la demande avec Neighbor Discovery, qui est à IPv6 ce
+qu'ARP est à IPv4 : un appareil doit répondre, même quand son pare-feu bloque
+tout le reste, et la réponse contient son adresse MAC. Ni l'un ni l'autre ne
+traverse un routeur.
+
+Un appareil, plusieurs adresses
+Les adresses qui ont la même adresse MAC sont un seul appareil. Quand un scan
+contient les deux sortes, elles sont affichées ensemble, et les suivantes disent
+« même appareil que 192.168.1.20 ».
+
+Les adresses qui commencent par fe80
+Chaque appareil IPv6 en a une, mais elle n'a de sens que sur un adaptateur
+réseau. Les navigateurs et la plupart des programmes ne peuvent pas l'ouvrir.
+Utilisez une autre adresse de l'appareil, comme l'adresse IPv4 affichée avec
+elle.
+
+
+=== SPEED AND ACCURACY
+Vitesse et exactitude
+
+  -t 1000    millisecondes d'attente d'une réponse
+  -r 1       essais en plus quand rien ne répond
+  -c 256     sondes à la fois ; à baisser si les résultats changent d'un scan à
+             l'autre
+  --rate N   au plus N sondes par seconde, pour les lignes lentes et les VPN
+  --skip-unknown   ne pas scanner les adresses muettes ; plus rapide, mais manque
+                   les appareils qui se cachent
+
+
+=== SYN SCAN
+Scan SYN
+
+Un scan SYN demande si un port est ouvert sans jamais finir la connexion.
+Choisissez-le sous Méthode TCP sur la page Scan, ou avec --technique syn.
+
+Vous en avez rarement besoin. La manière habituelle, Connect, trouve presque
+toujours les mêmes ports ouverts et ne demande rien de plus.
+
+Ce qu'il lui faut
+  Windows   Npcap, un programme à part qui envoie et reçoit ces paquets. Il n'est
+            pas inclus, car la licence de Npcap ne nous permet pas de le donner
+            avec d'autres programmes
+  Linux     les droits root : lancez le programme avec sudo. Pas de Npcap
+  Mac       les droits root : lancez-le dans le Terminal avec sudo. Pas de Npcap
+  OpenBSD   les droits root : lancez le programme avec doas. Pas de Npcap
+  FreeBSD   les droits root : lancez le programme comme root. Pas de Npcap
+
+Installer Npcap sous Windows
+  1  Lisez la licence de Npcap (voir plus bas)
+  2  Téléchargez le programme d'installation sur https://npcap.com et lancez-le.
+     Les choix proposés conviennent
+  3  Relancez le scan. Rien n'est à changer ni à recompiler dans ce programme
+
+Si vous y cochez « Restrict Npcap driver's access to Administrators only », ce
+programme doit aussi être lancé comme administrateur pour les scans SYN.
+
+Npcap a sa propre licence. Vérifiez que vous avez le droit de l'utiliser,
+surtout au travail :
+
+  https://github.com/nmap/npcap/blob/master/LICENSE
+
+Bon à savoir
+  Il marche en IPv4 sur Ethernet ou Wi-Fi. Les autres adresses, et cet ordinateur
+  lui-même, sont vérifiés avec Connect.
+  Il ne finit jamais une connexion, donc il ne lit pas les messages d'accueil.
+
+
 === WHAT THE RESULTS MEAN
 Ce que veulent dire les résultats
 
@@ -336,146 +360,79 @@ d'accueil est ce que le service a vraiment dit. Du texte n'est envoyé qu'aux
 ports web simples ; ailleurs, le programme ne fait qu'écouter.
 
 
-=== WHY A DEVICE DOES NOT SHOW UP
-Pourquoi un appareil n'apparaît pas
+=== KIND OF DEVICE
+Type d'appareil
 
-La liste ne contient que les appareils qui ont répondu. Un appareil manquant n'a
-pas répondu, ou le programme ne lui a rien demandé ou ne le montre pas. Voici
-les raisons habituelles.
+Les résultats de la page Scan et de l'Historique ont une colonne « Type
+d'appareil ». C'est la meilleure supposition sur ce qui a répondu, comme
+« Imprimante » ou « Ordinateur Windows », avec sa raison. Le programme la déduit
+de ce que le scan a déjà trouvé :
 
-L'appareil lui-même
-  - Il est éteint, débranché ou encore en train de démarrer. Allumez-le et
-    scannez à nouveau.
-  - Il dort. Les téléphones, tablettes, portables et appareils à batterie
-    cessent souvent de répondre pour économiser l'énergie. Réveillez-le et
-    scannez à nouveau.
-  - Son Wi-Fi est coupé, ou il est hors de portée ou sur un autre réseau Wi-Fi.
-  - Un mauvais câble, un mauvais mot de passe Wi-Fi ou une mauvaise adresse le
-    tient hors du réseau. Vérifiez que l'appareil lui-même atteint le réseau.
-  - Il n'accepte que quelques connexions, ou il est trop occupé. Scannez plus
-    tard.
+  ce que l'appareil dit de lui-même quand un port est ouvert
+  les ports ouverts que presque rien d'autre n'utilise, comme 9100 (imprimante)
+  son nom, comme « DESKTOP-... » ou « iPhone »
+  le fabricant de son adaptateur réseau
 
-L'adresse
-  - Son adresse est hors de la plage que vous scannez. Cherchez-la sur
-    l'appareil, ou dans la liste d'appareils que presque tous les routeurs ont.
-  - Le routeur lui a donné une nouvelle adresse. Scannez tout le réseau, pas une
-    seule adresse.
-  - Deux appareils utilisent la même adresse. Un seul apparaît alors, ou chacun
-    à son tour. Donnez une autre adresse à l'un d'eux.
-  - Il n'a qu'une adresse IPv6. Utilisez « Chercher en IPv6 » ; voir « IPv6 ».
+Le premier qui désigne un seul type décide. Rien de plus n'est envoyé. Une
+supposition peut être fausse, et la case reste vide quand rien ne désigne un
+seul type.
 
-Le réseau
-  - Il est sur un autre réseau : un Wi-Fi d'invités, un réseau à part pour les
-    caméras ou téléphones (un VLAN), ou derrière un second routeur. Ajoutez ce
-    réseau aux cibles, ou lancez le programme sur un ordinateur de ce réseau.
-  - Le Wi-Fi sépare ses appareils, comme le font la plupart des réseaux
-    d'invités. Ce réglage du routeur s'appelle souvent « isolation des clients »
-    ou « isolation AP ».
-  - Le scan part par le mauvais adaptateur, comme un VPN ou un adaptateur
-    virtuel. Choisissez le bon dans « Adaptateur d'envoi » sous Plus d'options,
-    ou coupez le VPN.
-  - Le réseau est lent ou perd des réponses, comme un Wi-Fi faible. Augmentez le
-    délai et les réessais, et baissez « Sondes simultanées » ; voir « Vitesse et
-    exactitude ».
-
-Un pare-feu
-  - L'appareil ignore les questions. Sur votre propre réseau, ARP le trouve
-    quand même ; voir « ARP, pour les appareils cachés ». Derrière un routeur ou
-    un VPN, il n'y a pas d'ARP, et l'appareil n'apparaît que s'il répond au ping
-    ou sur un port. Scannez-y plus de ports, et gardez « Scanner aussi les
-    adresses muettes ».
-  - Un pare-feu entre vous et l'appareil bloque le scan. Certains bloquent aussi
-    votre ordinateur un moment quand ils remarquent un scan.
-  - Un logiciel de sécurité sur votre ordinateur peut aussi arrêter le scan.
-  - macOS demande si le programme peut trouver des appareils sur votre réseau
-    local. Sans cette autorisation, tous les appareils y restent muets. Voir
-    « Un Mac ou ordinateur Apple ne trouve rien ».
-
-Les réglages de ce programme
-  - L'adresse est dans « Exclure ». Votre passerelle, c'est-à-dire votre routeur
-    ou pare-feu, y est dès le début. Voir « La page Scan ».
-  - « Seulement avec ports ouverts » est coché. Il est écrit combien sont
-    cachés. Un appareil sans port ouvert parmi ceux scannés est quand même là.
-  - Il reste quelque chose dans la case de recherche au-dessus des résultats.
-  - « Détection » est sur « ARP seulement » ou « TCP seulement », ce qui trouve
-    moins qu'« Automatique ». ARP seul ne trouve rien derrière un routeur.
-  - « Scanner aussi les adresses muettes » est décoché : une adresse muette n'a
-    pas de seconde chance.
-  - Le scan a été arrêté avant la fin.
-
-Pour savoir ce que c'est, scannez seulement cette adresse, avec « Scanner aussi
-les adresses muettes », et cherchez l'appareil dans la liste de votre routeur.
-Si d'autres appareils répondent et pas celui-là, la cause est sans doute
-l'appareil ou son adresse. Si rien ne répond, vérifiez d'abord le réseau et
-l'adaptateur.
+Un scan de plus de ports donne de meilleures suppositions. « Populaire :
+services courants » dans la liste de ports contient ceux des imprimantes,
+caméras, téléphones et stockages. Un téléphone avec une adresse aléatoire et
+sans port ouvert ne donne aucun indice.
 
 
-=== A MAC OR APPLE COMPUTER FINDS NOTHING
-Un Mac ou ordinateur Apple ne trouve rien
+=== MAC ADDRESSES AND MAKERS
+Adresses MAC et fabricants
 
-Depuis la version 15, macOS demande au premier scan si le programme peut trouver
-des appareils sur votre réseau local. Sans cette autorisation, tous les
-appareils semblent absents. Pour l'accorder :
+Chaque adaptateur réseau a une adresse MAC, et sa première moitié dit qui l'a
+fabriqué. Cela aide à savoir quel appareil est lequel. Les résultats de la page
+Scan et de l'Historique montrent les deux. Décochez « Afficher les adresses
+MAC » pour les cacher ; le choix est retenu.
 
-  1  Ouvrez le menu Pomme, « Réglages Système », et cliquez sur
-     « Confidentialité et sécurité » dans la barre latérale. Il faut parfois
-     faire défiler vers le bas.
-  2  Cliquez sur « Réseau local ».
-  3  Activez « Harm's Network Scanner ».
-  4  Quittez le programme, ouvrez-le à nouveau et relancez le scan.
+  b8:27:eb:12:34:56  Raspberry Pi Foundation
 
-Si le programme n'est pas dans cette liste, lancez d'abord un scan, et
-autorisez-le quand l'ordinateur le demande.
+Certains appareils disent « adresse aléatoire ou virtuelle ». Les téléphones et
+beaucoup d'ordinateurs portables inventent une adresse pour ne pas être suivis,
+et les machines virtuelles n'en ont pas de vraie. Personne ne peut chercher leur
+fabricant.
 
+Seuls les appareils de votre propre réseau montrent une adresse MAC, car elle ne
+traverse pas un routeur. Quand il n'y en a pas, les résultats disent pourquoi :
+l'appareil est sur un autre réseau, il n'a pas répondu à ARP, « Détection » est
+réglé sur TCP seulement, ou Windows a signalé une erreur, avec son numéro.
 
-=== THE SCAN PAGE
-La page Scan
+D'où vient la liste
+L'IEEE, qui attribue ces adresses, publie qui les a reçues. Le programme en a
+une copie. La recherche se fait sur cet ordinateur ; vos adresses ne sont
+envoyées nulle part.
 
-La page s'ouvre comme vous l'avez laissée. « Réinitialiser » remet les valeurs
-d'origine, et dans les Réglages vous pouvez choisir de toujours commencer avec
-elles. Vos profils, listes de ports et scans enregistrés ne sont pas touchés.
-« Rescanner » dans l'Historique reprend les réglages d'un ancien scan.
+Mettre la liste à jour
+Sur la page Réglages, cliquez sur « Mettre à jour ». Le programme demande
+d'abord, puis télécharge la liste la plus récente. Il ne le fait jamais de
+lui-même. La nouvelle liste est vérifiée avant de remplacer l'ancienne.
 
-Choisir un autre adaptateur sous « Adaptateur d'envoi » inscrit toujours son
-réseau comme cible, à la place de ce qui s'y trouvait, et sa passerelle sous
-Exclure. Si l'adaptateur a plusieurs adresses, c'est le réseau affiché à côté de
-son nom. Certains VPN donnent à l'ordinateur une seule adresse, sans réseau.
-Pour une adresse privée, les 256 adresses autour sont alors inscrites ; c'est
-une supposition, vérifiez-la. Un adaptateur sans adresse IPv4 laisse les cibles
-inchangées. « Mon réseau », sous la case, inscrit le réseau de l'adaptateur déjà
-choisi.
+La case au-dessus du bouton montre les adresses de téléchargement. Si l'IEEE
+déplace un jour ses fichiers, changez les adresses à cet endroit, une par ligne,
+et cliquez sur « Enregistrer les adresses ». « Revenir aux adresses par défaut »
+annule cela. Elles doivent commencer par https://, et « makers update » sur la
+ligne de commande les utilise aussi.
 
-« Remettre les cibles d'avant » apparaît juste sous la case quand quelque chose
-a été remplacé. Les cibles que vous avez tapées reviennent avec l'adaptateur que
-vous venez de choisir ; le réseau d'un autre adaptateur revient avec cet
-adaptateur. Pour scanner un réseau derrière un VPN, choisissez d'abord le VPN,
-puis tapez son réseau. Un profil reprend toujours ses propres cibles.
+Sans internet, téléchargez ces fichiers sur un autre ordinateur et lisez-les
+avec « makers import ». Ce qu'un fichier ne cite pas reste comme avant.
 
-La fenêtre « Avant de scanner » apparaît chaque fois que le programme s'ouvre,
-jusqu'à ce que vous y cochiez « Ne plus afficher ». Une case dans les Réglages
-la fait revenir.
+  https://standards-oui.ieee.org/oui/oui.csv
+  https://standards-oui.ieee.org/oui28/mam.csv
+  https://standards-oui.ieee.org/oui36/oui36.csv
+  https://standards-oui.ieee.org/iab/iab.csv
 
-Exclure contient des adresses à ne pas scanner. Au début, c'est votre
-passerelle : le routeur ou pare-feu qui relie votre réseau. Certains pare-feu
-bloquent un ordinateur qui les scanne, et il perd alors internet ou tout le
-réseau. Pour scanner aussi la passerelle, videz la case. Elle reste alors vide,
-aussi dans le profil. C'est la passerelle de l'adaptateur choisi sous
-« Adaptateur d'envoi », et elle change avec lui. Si aucune de vos cibles n'est
-la passerelle, elle disparaît de la case, et elle revient quand l'une d'elles
-l'est. Ce que vous y avez tapé vous-même reste. La passerelle d'un réseau
-derrière un autre routeur n'est pas connue ; tapez-la vous-même. Une comparaison
-ne dit pas qu'une adresse exclue a disparu.
+Sur la ligne de commande :
 
-La ligne de commande laisse aussi la passerelle de côté, sauf quand vous scannez
-un profil. Une remarque le dit. --include-gateway la scanne, et ne nommer que
-son adresse aussi. Vous pouvez couper tout cela dans les Réglages. La case
-commence alors vide, et Tab y inscrit la passerelle.
-
-Quand votre ordinateur passe sur un autre réseau pendant que le programme est
-ouvert, le programme le remarque en moins d'une minute, souvent en quelques
-secondes. La nouvelle passerelle remplace alors l'ancienne qui était remplie.
-Les cibles changent aussi si elles étaient le réseau de l'adaptateur, mais pas
-dans un profil, et « Remettre les cibles d'avant » l'annule.
+  harms-network-scanner makers show
+  harms-network-scanner makers show b8:27:eb:12:34:56
+  harms-network-scanner makers update
+  harms-network-scanner makers import oui.csv mam.csv oui36.csv iab.csv
 
 
 === GOING TO A DEVICE OR A PORT
@@ -611,6 +568,412 @@ ping, traceroute et nslookup. Linux utilise ping, traceroute ou tracepath, et
 dig ou nslookup, que vous devrez peut-être installer. Whois n'a besoin de rien.
 Pour des options spéciales, utilisez ces programmes vous-même dans une invite de
 commandes.
+
+
+=== SORTING
+Trier
+
+Cliquez sur un titre pour trier un tableau, et encore une fois pour l'inverser.
+Quand vous rouvrez le programme, le tri et la recherche sont remis à zéro.
+
+
+=== WHY A DEVICE DOES NOT SHOW UP
+Pourquoi un appareil n'apparaît pas
+
+La liste ne contient que les appareils qui ont répondu. Un appareil manquant n'a
+pas répondu, ou le programme ne lui a rien demandé ou ne le montre pas. Voici
+les raisons habituelles.
+
+L'appareil lui-même
+  - Il est éteint, débranché ou encore en train de démarrer. Allumez-le et
+    scannez à nouveau.
+  - Il dort. Les téléphones, tablettes, portables et appareils à batterie
+    cessent souvent de répondre pour économiser l'énergie. Réveillez-le et
+    scannez à nouveau.
+  - Son Wi-Fi est coupé, ou il est hors de portée ou sur un autre réseau Wi-Fi.
+  - Un mauvais câble, un mauvais mot de passe Wi-Fi ou une mauvaise adresse le
+    tient hors du réseau. Vérifiez que l'appareil lui-même atteint le réseau.
+  - Il n'accepte que quelques connexions, ou il est trop occupé. Scannez plus
+    tard.
+
+L'adresse
+  - Son adresse est hors de la plage que vous scannez. Cherchez-la sur
+    l'appareil, ou dans la liste d'appareils que presque tous les routeurs ont.
+  - Le routeur lui a donné une nouvelle adresse. Scannez tout le réseau, pas une
+    seule adresse.
+  - Deux appareils utilisent la même adresse. Un seul apparaît alors, ou chacun
+    à son tour. Donnez une autre adresse à l'un d'eux.
+  - Il n'a qu'une adresse IPv6. Utilisez « Chercher en IPv6 » ; voir « IPv6 ».
+
+Le réseau
+  - Il est sur un autre réseau : un Wi-Fi d'invités, un réseau à part pour les
+    caméras ou téléphones (un VLAN), ou derrière un second routeur. Ajoutez ce
+    réseau aux cibles, ou lancez le programme sur un ordinateur de ce réseau.
+  - Le Wi-Fi sépare ses appareils, comme le font la plupart des réseaux
+    d'invités. Ce réglage du routeur s'appelle souvent « isolation des clients »
+    ou « isolation AP ».
+  - Le scan part par le mauvais adaptateur, comme un VPN ou un adaptateur
+    virtuel. Choisissez le bon dans « Adaptateur d'envoi » sous Plus d'options,
+    ou coupez le VPN.
+  - Le réseau est lent ou perd des réponses, comme un Wi-Fi faible. Augmentez le
+    délai et les réessais, et baissez « Sondes simultanées » ; voir « Vitesse et
+    exactitude ».
+
+Un pare-feu
+  - L'appareil ignore les questions. Sur votre propre réseau, ARP le trouve
+    quand même ; voir « ARP, pour les appareils cachés ». Derrière un routeur ou
+    un VPN, il n'y a pas d'ARP, et l'appareil n'apparaît que s'il répond au ping
+    ou sur un port. Scannez-y plus de ports, et gardez « Scanner aussi les
+    adresses muettes ».
+  - Un pare-feu entre vous et l'appareil bloque le scan. Certains bloquent aussi
+    votre ordinateur un moment quand ils remarquent un scan.
+  - Un logiciel de sécurité sur votre ordinateur peut aussi arrêter le scan.
+  - macOS demande si le programme peut trouver des appareils sur votre réseau
+    local. Sans cette autorisation, tous les appareils y restent muets. Voir
+    « Un Mac ou ordinateur Apple ne trouve rien ».
+
+Les réglages de ce programme
+  - L'adresse est dans « Exclure ». Votre passerelle, c'est-à-dire votre routeur
+    ou pare-feu, y est dès le début. Voir « La page Scan ».
+  - « Seulement avec ports ouverts » est coché. Il est écrit combien sont
+    cachés. Un appareil sans port ouvert parmi ceux scannés est quand même là.
+  - Il reste quelque chose dans la case de recherche au-dessus des résultats.
+  - « Détection » est sur « ARP seulement » ou « TCP seulement », ce qui trouve
+    moins qu'« Automatique ». ARP seul ne trouve rien derrière un routeur.
+  - « Scanner aussi les adresses muettes » est décoché : une adresse muette n'a
+    pas de seconde chance.
+  - Le scan a été arrêté avant la fin.
+
+Pour savoir ce que c'est, scannez seulement cette adresse, avec « Scanner aussi
+les adresses muettes », et cherchez l'appareil dans la liste de votre routeur.
+Si d'autres appareils répondent et pas celui-là, la cause est sans doute
+l'appareil ou son adresse. Si rien ne répond, vérifiez d'abord le réseau et
+l'adaptateur.
+
+
+=== A MAC OR APPLE COMPUTER FINDS NOTHING
+Un Mac ou ordinateur Apple ne trouve rien
+
+Depuis la version 15, macOS demande au premier scan si le programme peut trouver
+des appareils sur votre réseau local. Sans cette autorisation, tous les
+appareils semblent absents. Pour l'accorder :
+
+  1  Ouvrez le menu Pomme, « Réglages Système », et cliquez sur
+     « Confidentialité et sécurité » dans la barre latérale. Il faut parfois
+     faire défiler vers le bas.
+  2  Cliquez sur « Réseau local ».
+  3  Activez « Harm's Network Scanner ».
+  4  Quittez le programme, ouvrez-le à nouveau et relancez le scan.
+
+Si le programme n'est pas dans cette liste, lancez d'abord un scan, et
+autorisez-le quand l'ordinateur le demande.
+
+
+=== ARP, FOR DEVICES THAT HIDE
+ARP, pour les appareils cachés
+
+Sur votre propre réseau, chaque appareil doit répondre à la question « qui a
+cette adresse ? », appelée ARP, même quand son pare-feu bloque le ping et tous
+les ports. La recherche normale d'appareils utilise déjà ARP, avec le ping et
+quelques ports. Un tel appareil apparaît comme actif, avec son adresse MAC. La
+question est posée à chaque scan : un appareil que l'on vient de débrancher ne
+compte pas.
+
+Un ordinateur Mac croit une réponse jusqu'à trois minutes avant de redemander.
+Un appareil débranché juste avant le scan peut donc encore y être actif. OpenBSD
+et FreeBSD ne redemande pas pendant 20 minutes. Un appareil qui a répondu à ARP
+avant le scan et se tait maintenant y apparaît donc comme inconnu, avec son
+adresse MAC.
+
+macOS vous demande si le programme peut trouver des appareils sur votre réseau
+local. Si vous refusez, tous les appareils y sont inconnus. Vous pouvez changer
+cela dans les Réglages Système, sous Confidentialité et sécurité, Réseau local.
+Lancé depuis le Terminal, le programme n'a pas besoin d'autorisation.
+
+  scan 192.168.1.0/24 -p none --discovery arp
+
+utilise seulement ARP et fait vite la liste de ce qui est branché. Dans la
+fenêtre, c'est « Détection : ARP seulement » sous Plus d'options.
+
+ARP ne traverse pas un routeur. Dans toute autre plage, comme celle d'une agence
+ou d'un réseau derrière un VPN, il ne trouve rien et les adresses MAC sont
+invisibles. Le programme vous en avertit. Pour utiliser ARP là-bas, lancez le
+programme sur un ordinateur de ce réseau.
+
+
+=== THE HISTORY PAGE
+La page Historique
+
+Chaque scan est enregistré tout seul, même s'il a été arrêté en route ou lancé
+par le planning. La page « Historique » les montre, les plus récents d'abord.
+Vous pouvez chercher par nom, lieu, cible ou date.
+
+  - « Ouvrir » montre les appareils et les ports que le scan a trouvés.
+    « Réglages utilisés » dit comment il a été fait.
+  - « Quoi de neuf ? » dans un scan ouvert le compare au scan précédent. Pour en
+    comparer deux autres, cochez-les dans la liste et appuyez sur « Comparer les
+    deux ». Voir « Comparer ».
+  - « Rescanner… » reprend les mêmes réglages sur la page Scan, et « Créer un
+    profil… » les garde sous un nom.
+  - « Exporter en… » enregistre le scan pour un autre programme ; voir
+    « Exporter un scan ».
+  - « Envoyer… » et « Clients » servent aux scans que vous envoyez à quelqu'un
+    ou que vous recevez ; voir « Scans de clients ».
+  - « Vérifications gardées », sous les appareils, contient les réponses de ping
+    et des autres questions que vous avez gardées ; voir « Ping, route et
+    recherches ».
+  - « Supprimer » enlève un scan, et « Nettoyer… » tous ceux d'avant un jour.
+
+Sur la ligne de commande, « history » montre les scans avec leurs numéros, et
+« show 12 » montre le numéro 12.
+
+
+=== COMPARING
+Comparer
+
+Seuls les ports que les deux scans ont vraiment vérifiés sont comparés. Scanner
+plus de ports ne crée donc pas de faux « nouveaux » ports. Les différences de
+réglages sont montrées en premier.
+
+Beaucoup de services envoient un texte à la connexion, comme le message
+d'accueil d'un serveur FTP, et certains y mettent l'heure ou un compteur. Un
+autre texte seul n'est donc pas montré comme un changement ; la comparaison dit
+seulement combien il y en a. Cochez « Montrer aussi les textes changés des
+services » pour les voir, ou ajoutez --texts sur la ligne de commande. Une
+nouvelle version d'un programme peut aussi s'y voir.
+
+Sont toujours montrés les ports qui s'ouvrent ou se ferment, les appareils qui
+arrivent ou disparaissent, et un port où répond un autre type de service
+qu'avant.
+
+
+=== EXPORTING A SCAN
+Exporter un scan
+
+Ouvrez un scan dans « Historique » et choisissez « Exporter en… ». Le fichier va
+dans votre dossier Téléchargements. Un export plus ancien du même scan n'est
+jamais remplacé ; le nouveau fichier reçoit un numéro. Le nombre entre
+parenthèses est la version de l'autre programme pour laquelle le fichier est
+fait.
+
+  - Excel : appareils, ports ouverts et réglages sur trois feuilles, avec
+    filtres. LibreOffice et d'autres programmes l'ouvrent aussi.
+  - PDF et page web : un rapport à imprimer ou à envoyer. La page web est un
+    seul fichier qui ne charge rien d'ailleurs.
+  - Markdown : le même rapport en tableau, pour les notes et les wikis.
+  - CSV et JSON : pour les tableurs et les scripts. JSON contient tout.
+  - Liste d'adresses : une adresse par ligne.
+  - Nmap XML : pour les nombreux programmes qui lisent les résultats de Nmap.
+  - NetBox : trois fichiers, à importer dans cet ordre. « IP addresses » et
+    « devices » vont sur les pages de ce nom, et « services » dans IPAM,
+    Application Services. NetBox exige pour chaque appareil un site, un rôle, un
+    fabricant et un type. Un scan ne peut pas les connaître, le programme les
+    demande donc, et ils doivent exister dans votre NetBox. Si le scan portait
+    sur un bloc comme 192.168.1.0/24, les adresses reçoivent son /24, sinon /32.
+  - Zabbix : à importer dans « Data collection », « Hosts ». Les hôtes arrivent
+    dans un groupe à eux, sans modèles ; ajoutez-les ensuite. Pour les appareils
+    qui répondent en SNMP, le fichier utilise la macro {$SNMP_COMMUNITY}, que
+    vous réglez dans Zabbix.
+  - Ansible : un inventaire, avec les groupes with_ssh, with_winrm et with_web
+    pour les appareils dont ces ports sont ouverts.
+
+Regardez un fichier avant de l'importer. Le type d'appareil est une supposition,
+et dans les trois derniers, un appareil au nom inhabituel figure sous son
+adresse. Les noms et les messages d'accueil viennent des appareils eux-mêmes ;
+chaque format empêche donc qu'ils s'exécutent comme formule, script ou modèle.
+
+En ligne de commande, -o choisit le format et --save le fichier. « show --help »
+donne les mots pour tous les formats :
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
+
+
+=== SCANS OF CLIENTS
+Scans de clients
+
+Quelqu'un qui a ce programme peut vous envoyer des scans, et vous les gardez
+sous le nom d'un client, séparés des vôtres.
+
+Pour envoyer des scans :
+
+  1  Ouvrez l'Historique et choisissez « Envoyer… ». Pour n'en envoyer que
+     quelques-uns, cochez-les d'abord. Pour un seul scan, ouvrez-le et choisissez
+     « Exporter en… », « Envoyer le scan… ».
+  2  Tapez qui vous êtes et pourquoi vous l'envoyez. Les deux peuvent rester
+     vides. Le programme les retient pour la prochaine fois, mais jamais le mot
+     de passe.
+  3  Choisissez « Ouvrir un e-mail avec les scans ». Dans eM Client, Thunderbird
+     et l'Outlook classique, un nouvel e-mail s'ouvre avec le fichier dedans.
+  4  Indiquez l'adresse et envoyez.
+
+Cela marche quand Windows ou Linux utilise l'un d'eux pour les e-mails. Avec
+tout autre programme, y compris le nouvel Outlook, et sur un Mac, l'e-mail
+s'ouvre sans le fichier, ainsi que le dossier qui le contient. Glissez-le dans
+l'e-mail, ou ajoutez-le avec le trombone. C'est un petit fichier ZIP dans votre
+dossier Téléchargements. Quiconque l'a peut lire quels appareils et ports
+ouverts un réseau possède : envoyez-le seulement à quelqu'un de confiance.
+
+Pour que personne d'autre ne la lise, cochez « Chiffrer le fichier avec un mot
+de passe ». Le nom et la note sont chiffrés aussi, et le programme demande le
+mot de passe à l'autre personne. Donnez-le par téléphone ou par message, pas
+dans le même e-mail. Personne ne peut ouvrir le fichier sans lui, même pas les
+auteurs de ce programme ; notez-le donc si vous avez besoin du fichier plus
+tard. Sans la coche, le fichier n'est pas chiffré.
+
+Pour importer des scans, glissez le fichier sur la fenêtre, ou ouvrez
+l'Historique, choisissez « Clients » en haut, puis le fichier. Inutile de le
+décompresser. Le programme montre le nom et la note de l'expéditeur. Gardez-les,
+changez-les, ou tapez le nom d'un client que vous avez déjà. Si le nom est pris,
+le programme demande si c'est le même client : deux clients qui s'appellent tous
+deux « default » restent donc séparés. Les scans que le client a déjà ne sont
+pas ajoutés de nouveau, un client peut donc envoyer chaque fois tout
+l'historique.
+
+« Cet ordinateur » et « Clients » en haut de l'Historique passent de vos propres
+scans à ceux des clients. Ouvrez un client pour voir ses scans et les notes, que
+vous pouvez changer. Deux scans du même client peuvent être comparés. La
+recherche trouve un client dans une longue liste.
+
+Les adresses d'un client sont celles d'un autre réseau. Là où vous êtes, la même
+adresse peut être un autre appareil.
+
+« Créer un profil… » dans un scan fait un profil de ses réglages, par exemple
+pour scanner vous-même le même réseau quand vous y êtes. Rien n'est scanné avant
+que vous le lanciez. Dans un scan de client, l'adaptateur de l'autre ordinateur
+n'est pas utilisé. Si les adresses sont sur le réseau d'un de vos adaptateurs,
+celui-là est proposé, sinon celui avec la passerelle. Vous pouvez en choisir un
+autre, et les adresses restent comme elles sont.
+
+Pour nettoyer, supprimez un client avec tous ses scans, ou ouvrez le client et
+choisissez « Nettoyer… » pour supprimer les scans d'avant un certain jour. Les
+deux font une sauvegarde, qui contient encore les scans. Supprimez-la dans
+Réglages si personne ne doit plus les voir.
+
+Un fichier est vérifié avant que quoi que ce soit soit enregistré. S'il est
+abîmé, trop grand ou ne vient pas de ce programme, il est refusé. Il porte aussi
+le numéro de son format, pour que le programme puisse dire quel côté a besoin
+d'une version plus récente. Les programmes qui utilisent le connecteur d'IA ne
+voient jamais les scans des clients.
+
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+  harms-network-scanner export-history scans.zip --password-file -
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+  harms-network-scanner clients history "Client X"
+  harms-network-scanner profile from-scan "Client X office" 31
+  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
+
+
+=== SITES
+Lieux
+
+Les plages privées se répètent : 192.168.1.0/24 chez un client n'est pas celui
+de chez vous. Donnez un lieu aux scans, --site sur la ligne de commande, et
+leurs historiques restent séparés.
+
+Un lieu dit où se trouve un réseau, un client dit de qui vient le programme qui
+a fait les scans. Vous donnez un lieu à vos propres scans. Les scans importés
+sont rangés sous un client et gardent le lieu que le client leur a donné, un
+client peut donc en avoir plusieurs. Un profil créé à partir du scan d'un client
+prend le nom du client comme lieu, s'il n'en avait pas.
+
+
+=== USING PROFILES AND SCHEDULES
+Utiliser les profils et le planning
+
+Un profil garde tous les réglages d'un scan sous un nom : les cibles, les ports,
+ce qui est exclu, etc. Préparez le scan sur la page Scan, tapez un nom sous
+« Profil » et enregistrez-le. Ensuite, choisissez-le au même endroit, ou appuyez
+sur « Charger » à la page « Profils et planning ». Un changement sur la page
+Scan n'entre dans le profil que si vous appuyez sur « Enregistrer ».
+
+Une planification répète le scan d'un profil. Sur la page « Profils et
+planning », choisissez le profil, tapez le nombre d'heures entre les scans et
+appuyez sur « Ajouter au planning ». Le premier scan commence tout de suite. Les
+résultats sont dans l'historique comme tous les autres. « Pause » arrête la
+planification jusqu'à ce que vous appuyiez sur « Reprendre ».
+
+Le planning ne fonctionne que si la fenêtre est ouverte, ou si « schedule run »
+tourne dans un terminal. Les tours manqués sont sautés. Pour répéter un scan
+quand la fenêtre est fermée, voir « Ligne de commande d'un profil ».
+
+  harms-network-scanner profile save office 192.168.1.0/24 -p common
+  harms-network-scanner scan --profile office
+  harms-network-scanner schedule add office --every 24h
+
+
+=== COMMAND LINE OF A PROFILE
+Ligne de commande d'un profil
+
+« Ligne de commande » à côté d'un profil, sur la page « Profils et planning »,
+montre ce qu'il faut taper pour le scanner sans la fenêtre, avec un bouton pour
+le copier. La première ligne contient tous les réglages en entier, vous pouvez
+donc changer chacun d'eux. La deuxième utilise le profil par son nom et suit
+donc vos changements ultérieurs du profil. Le même bouton à côté d'une
+planification montre comment répéter le scan quand la fenêtre est fermée :
+
+  - Sous Windows : ouvrez PowerShell, collez la ligne et appuyez sur Entrée.
+    Cela crée une tâche nommée « Harms Network Scanner » suivi du nom du profil.
+    Une fenêtre noire s'affiche pendant le scan. Pour l'arrêter, ouvrez le
+    Planificateur de tâches de Windows et supprimez la tâche.
+  - Ailleurs : tapez « crontab -e » dans un terminal et ajoutez la ligne.
+  - Sur un autre ordinateur : la dernière ligne contient tous les réglages en
+    entier, le profil n'y est donc pas nécessaire. L'adaptateur est omis, car
+    les adaptateurs y ont d'autres noms. Les résultats restent sur cet
+    ordinateur-là.
+
+Mettez la planification en pause dans la fenêtre dès qu'autre chose la répète,
+sinon elle s'exécute deux fois. Si vous déplacez le programme ou renommez le
+profil, copiez la ligne à nouveau.
+
+
+=== REPEATING A SCAN WITH CRON
+Répéter un scan avec cron
+
+Sous Linux, BSD et macOS, cron peut répéter un scan quand la fenêtre est fermée.
+Sa liste de lignes s'appelle la crontab. Ce programme et ses paquets ne
+modifient jamais la crontab. Vous seul y ajoutez ou supprimez des lignes :
+
+  1  Sur la page « Profils et planning », choisissez « Ligne de commande » à
+     côté de la planification et copiez la ligne pour cron.
+  2  Ouvrez un terminal et tapez « crontab -e ». Faites-le avec votre propre
+     compte et sans sudo, car un autre compte a d'autres profils et un autre
+     historique.
+  3  Collez la ligne sous les autres, enregistrez et fermez l'éditeur.
+  4  Mettez la planification en pause dans la fenêtre, sinon elle s'exécute deux
+     fois.
+
+Pour l'arrêter, tapez à nouveau « crontab -e » et supprimez la ligne. Ceci
+affiche les lignes présentes :
+
+  crontab -l | grep harms-network-scanner
+
+Une ligne pour cet ordinateur contient l'emplacement du programme. Les paquets
+pour Linux le mettent dans /usr/bin. S'il était ailleurs auparavant, par exemple
+dans /usr/local/bin, copiez la ligne à nouveau ou changez-y l'emplacement. Sinon
+le scan ne s'exécute plus, et la fenêtre ne vous le dit pas.
+
+
+=== THE ADAPTERS PAGE
+La page Adaptateurs
+
+Un adaptateur relie votre ordinateur à un réseau : un câble, le Wi-Fi, un VPN ou
+un adaptateur virtuel. La page « Adaptateurs » les montre avec leurs adresses,
+la taille de leur réseau et leur passerelle. « Route par défaut » indique celui
+qui mène à Internet.
+
+« Scanner ce réseau » ouvre la page Scan et y met le réseau de cet adaptateur.
+« Actualiser » cherche à nouveau, par exemple après la connexion d'un VPN. Les
+remarques sous la liste disent ce qui est possible sur cet ordinateur, comme les
+scans SYN.
+
+  harms-network-scanner interfaces
+
+montre la même chose dans un terminal.
 
 
 === LANGUAGES
@@ -759,416 +1122,6 @@ vides, installez une police pour cela : fonts-noto-cjk sur Debian et Ubuntu,
 google-noto-sans-cjk-fonts sur Fedora, noto-cjk sur OpenBSD.
 
 
-=== SORTING
-Trier
-
-Cliquez sur un titre pour trier un tableau, et encore une fois pour l'inverser.
-Quand vous rouvrez le programme, le tri et la recherche sont remis à zéro.
-
-
-=== START OVER AND BACKUPS
-Repartir à zéro et sauvegardes
-
-« Effacer les réglages » sur la page Réglages oublie vos profils, listes de
-ports et préférences. « Effacer tous les scans » vide l'historique et ses
-planifications. Les deux disent ce qui sera perdu, demandent d'abord et font une
-sauvegarde. Le programme montre où elle est, et la page donne toutes les
-sauvegardes.
-
-  Restaurer   remet une sauvegarde. Ce que vous avez à ce moment est remplacé, et
-              devient lui-même une sauvegarde : vous pouvez changer d'avis
-  Supprimer   détruit une sauvegarde pour toujours. Si personne ne doit plus voir
-              les anciens scans, effacez les scans, puis ici chaque sauvegarde
-
-« Effacer tous les scans » ne touche que vos propres scans ; ceux des clients
-restent. Pour supprimer seulement les vieux scans, choisissez « Nettoyer… » dans
-l'Historique et le jour à partir duquel les garder. Cela fait aussi une
-sauvegarde. Chaque sauvegarde contient aussi les scans des clients, et la
-restaurer les remet comme ils étaient alors.
-
-Une sauvegarde d'un autre ordinateur apparaît dans la liste quand vous la copiez
-dans le même dossier, si son nom commence par scans-backup- ou config-backup-.
-
-Sur la ligne de commande, ces commandes disent seulement ce qui se passerait,
-sauf avec --yes :
-
-  harms-network-scanner clear settings --yes
-  harms-network-scanner clear history --yes
-  harms-network-scanner clear history --before 2026-01-31 --yes
-  harms-network-scanner backup list
-  harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
-  harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
-
-
-=== COMMANDS
-Commandes
-
-  scan CIBLES           scanner et enregistrer ; --diff montre ce qui a changé
-  describe CIBLES       montrer ce qu'un scan ferait
-  interfaces            adaptateurs réseau, et ce que cet ordinateur permet
-  find-ipv6             les appareils IPv6 du réseau local
-  history               scans enregistrés
-  show [ID]             un scan enregistré
-  diff [ID]             changements depuis le scan précédent de la même cible
-  diff ID --since ID    changements entre deux scans au choix
-  delete ID             supprimer un scan enregistré
-  export-history FILE   un fichier avec vos scans, pour quelqu'un d'autre
-  clients list          scans que d'autres vous ont envoyés (aussi : import,
-                        history, notes, set-note, rename, remove)
-  profile save NOM      garder des options de scan sous un nom (aussi : list, remove, from-scan)
-  ports list            listes de ports (aussi : save, remove, export, import)
-  makers show           qui a fabriqué un adaptateur (aussi : update, import)
-  scan --port-list NOM  en utiliser une
-  scan --profile NOM    les réutiliser ; les autres options passent avant
-  schedule add NOM --every 6h
-  schedule run          lancer les planifications quand c'est l'heure
-  schedule run --once   lancer ce qui est dû et finir, pour le Planificateur de tâches
-  connector status      ce qu'un programme d'IA peut faire (aussi : on, off, approve, remove)
-  guide [SUJET]         ce guide en anglais, ou un sujet : guide arp
-
--o change la sortie de scan et show, par exemple en json, csv ou pdf ; voir
-« Exporter un scan ». La plupart des listes offrent json. Les résultats vont sur
-stdout et les messages sur stderr, ceci marche donc :
-
-  harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
-
-Ctrl-C arrête un scan et garde ce qui a été trouvé. Un second Ctrl-C quitte
-aussitôt. Codes de sortie : 0 fini, 1 échec, 2 mauvais usage, 130 arrêté.
-
-
-=== COMMAND LINE OF A PROFILE
-Ligne de commande d'un profil
-
-« Ligne de commande » à côté d'un profil, sur la page « Profils et planning »,
-montre ce qu'il faut taper pour le scanner sans la fenêtre, avec un bouton pour
-le copier. La première ligne contient tous les réglages en entier, vous pouvez
-donc changer chacun d'eux. La deuxième utilise le profil par son nom et suit
-donc vos changements ultérieurs du profil. Le même bouton à côté d'une
-planification montre comment répéter le scan quand la fenêtre est fermée :
-
-  - Sous Windows : ouvrez PowerShell, collez la ligne et appuyez sur Entrée.
-    Cela crée une tâche nommée « Harms Network Scanner » suivi du nom du profil.
-    Une fenêtre noire s'affiche pendant le scan. Pour l'arrêter, ouvrez le
-    Planificateur de tâches de Windows et supprimez la tâche.
-  - Ailleurs : tapez « crontab -e » dans un terminal et ajoutez la ligne.
-  - Sur un autre ordinateur : la dernière ligne contient tous les réglages en
-    entier, le profil n'y est donc pas nécessaire. L'adaptateur est omis, car
-    les adaptateurs y ont d'autres noms. Les résultats restent sur cet
-    ordinateur-là.
-
-Mettez la planification en pause dans la fenêtre dès qu'autre chose la répète,
-sinon elle s'exécute deux fois. Si vous déplacez le programme ou renommez le
-profil, copiez la ligne à nouveau.
-
-
-=== REPEATING A SCAN WITH CRON
-Répéter un scan avec cron
-
-Sous Linux, BSD et macOS, cron peut répéter un scan quand la fenêtre est fermée.
-Sa liste de lignes s'appelle la crontab. Ce programme et ses paquets ne
-modifient jamais la crontab. Vous seul y ajoutez ou supprimez des lignes :
-
-  1  Sur la page « Profils et planning », choisissez « Ligne de commande » à
-     côté de la planification et copiez la ligne pour cron.
-  2  Ouvrez un terminal et tapez « crontab -e ». Faites-le avec votre propre
-     compte et sans sudo, car un autre compte a d'autres profils et un autre
-     historique.
-  3  Collez la ligne sous les autres, enregistrez et fermez l'éditeur.
-  4  Mettez la planification en pause dans la fenêtre, sinon elle s'exécute deux
-     fois.
-
-Pour l'arrêter, tapez à nouveau « crontab -e » et supprimez la ligne. Ceci
-affiche les lignes présentes :
-
-  crontab -l | grep harms-network-scanner
-
-Une ligne pour cet ordinateur contient l'emplacement du programme. Les paquets
-pour Linux le mettent dans /usr/bin. S'il était ailleurs auparavant, par exemple
-dans /usr/local/bin, copiez la ligne à nouveau ou changez-y l'emplacement. Sinon
-le scan ne s'exécute plus, et la fenêtre ne vous le dit pas.
-
-
-=== EXPORTING A SCAN
-Exporter un scan
-
-Ouvrez un scan dans « Historique » et choisissez « Exporter en… ». Le fichier va
-dans votre dossier Téléchargements. Un export plus ancien du même scan n'est
-jamais remplacé ; le nouveau fichier reçoit un numéro. Le nombre entre
-parenthèses est la version de l'autre programme pour laquelle le fichier est
-fait.
-
-  - Excel : appareils, ports ouverts et réglages sur trois feuilles, avec
-    filtres. LibreOffice et d'autres programmes l'ouvrent aussi.
-  - PDF et page web : un rapport à imprimer ou à envoyer. La page web est un
-    seul fichier qui ne charge rien d'ailleurs.
-  - Markdown : le même rapport en tableau, pour les notes et les wikis.
-  - CSV et JSON : pour les tableurs et les scripts. JSON contient tout.
-  - Liste d'adresses : une adresse par ligne.
-  - Nmap XML : pour les nombreux programmes qui lisent les résultats de Nmap.
-  - NetBox : trois fichiers, à importer dans cet ordre. « IP addresses » et
-    « devices » vont sur les pages de ce nom, et « services » dans IPAM,
-    Application Services. NetBox exige pour chaque appareil un site, un rôle, un
-    fabricant et un type. Un scan ne peut pas les connaître, le programme les
-    demande donc, et ils doivent exister dans votre NetBox. Si le scan portait
-    sur un bloc comme 192.168.1.0/24, les adresses reçoivent son /24, sinon /32.
-  - Zabbix : à importer dans « Data collection », « Hosts ». Les hôtes arrivent
-    dans un groupe à eux, sans modèles ; ajoutez-les ensuite. Pour les appareils
-    qui répondent en SNMP, le fichier utilise la macro {$SNMP_COMMUNITY}, que
-    vous réglez dans Zabbix.
-  - Ansible : un inventaire, avec les groupes with_ssh, with_winrm et with_web
-    pour les appareils dont ces ports sont ouverts.
-
-Regardez un fichier avant de l'importer. Le type d'appareil est une supposition,
-et dans les trois derniers, un appareil au nom inhabituel figure sous son
-adresse. Les noms et les messages d'accueil viennent des appareils eux-mêmes ;
-chaque format empêche donc qu'ils s'exécutent comme formule, script ou modèle.
-
-En ligne de commande, -o choisit le format et --save le fichier. « show --help »
-donne les mots pour tous les formats :
-
-  harms-network-scanner show 12 -o xlsx --save office.xlsx
-  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
-    --netbox-site Main --netbox-role Server \
-    --netbox-manufacturer Generic --netbox-type Unknown
-
-
-=== SCANS OF CLIENTS
-Scans de clients
-
-Quelqu'un qui a ce programme peut vous envoyer des scans, et vous les gardez
-sous le nom d'un client, séparés des vôtres.
-
-Pour envoyer des scans :
-
-  1  Ouvrez l'Historique et choisissez « Envoyer… ». Pour n'en envoyer que
-     quelques-uns, cochez-les d'abord. Pour un seul scan, ouvrez-le et choisissez
-     « Exporter en… », « Envoyer le scan… ».
-  2  Tapez qui vous êtes et pourquoi vous l'envoyez. Les deux peuvent rester
-     vides. Le programme les retient pour la prochaine fois, mais jamais le mot
-     de passe.
-  3  Choisissez « Ouvrir un e-mail avec les scans ». Dans eM Client, Thunderbird
-     et l'Outlook classique, un nouvel e-mail s'ouvre avec le fichier dedans.
-  4  Indiquez l'adresse et envoyez.
-
-Cela marche quand Windows ou Linux utilise l'un d'eux pour les e-mails. Avec
-tout autre programme, y compris le nouvel Outlook, et sur un Mac, l'e-mail
-s'ouvre sans le fichier, ainsi que le dossier qui le contient. Glissez-le dans
-l'e-mail, ou ajoutez-le avec le trombone. C'est un petit fichier ZIP dans votre
-dossier Téléchargements. Quiconque l'a peut lire quels appareils et ports
-ouverts un réseau possède : envoyez-le seulement à quelqu'un de confiance.
-
-Pour que personne d'autre ne la lise, cochez « Chiffrer le fichier avec un mot
-de passe ». Le nom et la note sont chiffrés aussi, et le programme demande le
-mot de passe à l'autre personne. Donnez-le par téléphone ou par message, pas
-dans le même e-mail. Personne ne peut ouvrir le fichier sans lui, même pas les
-auteurs de ce programme ; notez-le donc si vous avez besoin du fichier plus
-tard. Sans la coche, le fichier n'est pas chiffré.
-
-Pour importer des scans, glissez le fichier sur la fenêtre, ou ouvrez
-l'Historique, choisissez « Clients » en haut, puis le fichier. Inutile de le
-décompresser. Le programme montre le nom et la note de l'expéditeur. Gardez-les,
-changez-les, ou tapez le nom d'un client que vous avez déjà. Si le nom est pris,
-le programme demande si c'est le même client : deux clients qui s'appellent tous
-deux « default » restent donc séparés. Les scans que le client a déjà ne sont
-pas ajoutés de nouveau, un client peut donc envoyer chaque fois tout
-l'historique.
-
-« Cet ordinateur » et « Clients » en haut de l'Historique passent de vos propres
-scans à ceux des clients. Ouvrez un client pour voir ses scans et les notes, que
-vous pouvez changer. Deux scans du même client peuvent être comparés. La
-recherche trouve un client dans une longue liste.
-
-Les adresses d'un client sont celles d'un autre réseau. Là où vous êtes, la même
-adresse peut être un autre appareil.
-
-« Créer un profil… » dans un scan fait un profil de ses réglages, par exemple
-pour scanner vous-même le même réseau quand vous y êtes. Rien n'est scanné avant
-que vous le lanciez. Dans un scan de client, l'adaptateur de l'autre ordinateur
-n'est pas utilisé. Si les adresses sont sur le réseau d'un de vos adaptateurs,
-celui-là est proposé, sinon celui avec la passerelle. Vous pouvez en choisir un
-autre, et les adresses restent comme elles sont.
-
-Pour nettoyer, supprimez un client avec tous ses scans, ou ouvrez le client et
-choisissez « Nettoyer… » pour supprimer les scans d'avant un certain jour. Les
-deux font une sauvegarde, qui contient encore les scans. Supprimez-la dans
-Réglages si personne ne doit plus les voir.
-
-Un fichier est vérifié avant que quoi que ce soit soit enregistré. S'il est
-abîmé, trop grand ou ne vient pas de ce programme, il est refusé. Il porte aussi
-le numéro de son format, pour que le programme puisse dire quel côté a besoin
-d'une version plus récente. Les programmes qui utilisent le connecteur d'IA ne
-voient jamais les scans des clients.
-
-  harms-network-scanner export-history scans.zip --sender "Main office"
-  harms-network-scanner export-history scans.zip --scan 12 --scan 15
-  harms-network-scanner export-history scans.zip --password-file -
-  harms-network-scanner clients import scans.zip --client "Client X"
-  harms-network-scanner clients import scans.zip --client "Client X" --add
-  harms-network-scanner clients history "Client X"
-  harms-network-scanner profile from-scan "Client X office" 31
-  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
-
-
-=== FORMAT OF A FILE WITH SCANS
-Format d'un fichier de scans
-
-Pour ceux qui écrivent des programmes. Le fichier de « Envoyer… » est un ZIP
-contenant un fichier JSON, que presque tous les langages de programmation savent
-lire. Chaque scan y est comme dans le JSON de « Exporter en… ». Il n'existe pas
-de norme officielle pour les résultats de scans. Nmap XML s'en approche le plus
-et beaucoup de programmes le lisent : utilisez donc cet export pour d'autres
-outils. Il n'a pas de place pour la note et les réglages.
-
-  {
-    "kind": "harms-network-scanner-history",
-    "format": 1,
-    "program": "0.11.110",
-    "exported_at": "2027-01-01T09:00:00Z",
-    "sender": "Main office",
-    "note": "Wi-Fi is slow",
-    "items": [ {
-      "kind": "scan",
-      "name": "Office", "site": "", "targets": "192.168.1.0/24",
-      "started_at": "...", "finished_at": "...",
-      "status": "complete", "trigger": "window",
-      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
-      "results": [ {
-        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
-        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
-        "complete": true,
-        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
-          "state": "open", "service": "http", "banner": "nginx" } ]
-      } ]
-    } ]
-  }
-
-« liveness » vaut alive, down ou unknown. « state » vaut open, closed ou
-timeout. Des ports voisins qui ne sont pas ouverts et ont le même état partagent
-une entrée, de « start » à « end ». « format » n'augmente que si des versions
-plus anciennes ne pouvaient plus lire le fichier. De nouveaux champs peuvent
-apparaître sans cela, ignorez donc ceux que vous ne connaissez pas. Les noms et
-bannières viennent des appareils : traitez-les comme le texte d'un inconnu.
-
-Chaque élément de « items » dit dans « kind » ce qu'il est. Pour l'instant, il
-n'y a que des scans. Un autre genre peut venir plus tard, sans nouveau « format
-». Laissez de côté les éléments d'un genre inconnu, dites-le, et utilisez le
-reste. Ce programme fait de même.
-
-Un scan peut avoir « checks » : ce que quelqu'un a demandé sur ses appareils et
-gardé. Leur « kind » est « ping », « traceroute », « dns » ou « whois ». Chacun
-concerne un seul « target » : une adresse ou un nom, jamais une plage ou une
-liste, et pour « whois » un nom de domaine comme example.com. Sinon, le fichier
-est refusé.
-
-    "checks": [ {
-      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
-      "at": "2027-01-01T09:00:00Z",
-      "summary": "...", "text": "..."
-    } ]
-
-« server » n'est là que si l'on a demandé à un serveur DNS s'il fonctionne, et «
-summary » quand le programme pouvait dire ce que la réponse signifie. « text »
-est ce qu'a dit le programme de l'ordinateur, dans la langue de cet ordinateur.
-
-Un fichier avec mot de passe contient « encrypted » à la place de tout ce qui
-suit à partir de « exported_at » :
-
-    "encrypted": {
-      "method": "argon2id-chacha20poly1305",
-      "salt": "...", "nonce": "...", "data": "..."
-    }
-
-Le sel, le nonce et les données sont en hexadécimal. La clé vient du mot de
-passe, en UTF-8 et sans espaces autour, avec Argon2id version 1.3 : 16 octets de
-sel, 3 tours, 64 Mio, 4 voies, 32 octets de long. Les données sont chiffrées
-avec ChaCha20-Poly1305, un nonce de 12 octets, sans données supplémentaires et
-l'étiquette à la fin. À l'intérieur se trouve le fichier ZIP tel qu'il serait
-sans mot de passe.
-
-
-=== SITES
-Lieux
-
-Les plages privées se répètent : 192.168.1.0/24 chez un client n'est pas celui
-de chez vous. Donnez un lieu aux scans, --site sur la ligne de commande, et
-leurs historiques restent séparés.
-
-Un lieu dit où se trouve un réseau, un client dit de qui vient le programme qui
-a fait les scans. Vous donnez un lieu à vos propres scans. Les scans importés
-sont rangés sous un client et gardent le lieu que le client leur a donné, un
-client peut donc en avoir plusieurs. Un profil créé à partir du scan d'un client
-prend le nom du client comme lieu, s'il n'en avait pas.
-
-
-=== COMPARING
-Comparer
-
-Seuls les ports que les deux scans ont vraiment vérifiés sont comparés. Scanner
-plus de ports ne crée donc pas de faux « nouveaux » ports. Les différences de
-réglages sont montrées en premier.
-
-Beaucoup de services envoient un texte à la connexion, comme le message
-d'accueil d'un serveur FTP, et certains y mettent l'heure ou un compteur. Un
-autre texte seul n'est donc pas montré comme un changement ; la comparaison dit
-seulement combien il y en a. Cochez « Montrer aussi les textes changés des
-services » pour les voir, ou ajoutez --texts sur la ligne de commande. Une
-nouvelle version d'un programme peut aussi s'y voir.
-
-Sont toujours montrés les ports qui s'ouvrent ou se ferment, les appareils qui
-arrivent ou disparaissent, et un port où répond un autre type de service
-qu'avant.
-
-
-=== SPEED AND ACCURACY
-Vitesse et exactitude
-
-  -t 1000    millisecondes d'attente d'une réponse
-  -r 1       essais en plus quand rien ne répond
-  -c 256     sondes à la fois ; à baisser si les résultats changent d'un scan à
-             l'autre
-  --rate N   au plus N sondes par seconde, pour les lignes lentes et les VPN
-  --skip-unknown   ne pas scanner les adresses muettes ; plus rapide, mais manque
-                   les appareils qui se cachent
-
-
-=== SYN SCAN
-Scan SYN
-
-Un scan SYN demande si un port est ouvert sans jamais finir la connexion.
-Choisissez-le sous Méthode TCP sur la page Scan, ou avec --technique syn.
-
-Vous en avez rarement besoin. La manière habituelle, Connect, trouve presque
-toujours les mêmes ports ouverts et ne demande rien de plus.
-
-Ce qu'il lui faut
-  Windows   Npcap, un programme à part qui envoie et reçoit ces paquets. Il n'est
-            pas inclus, car la licence de Npcap ne nous permet pas de le donner
-            avec d'autres programmes
-  Linux     les droits root : lancez le programme avec sudo. Pas de Npcap
-  Mac       les droits root : lancez-le dans le Terminal avec sudo. Pas de Npcap
-  OpenBSD   les droits root : lancez le programme avec doas. Pas de Npcap
-  FreeBSD   les droits root : lancez le programme comme root. Pas de Npcap
-
-Installer Npcap sous Windows
-  1  Lisez la licence de Npcap (voir plus bas)
-  2  Téléchargez le programme d'installation sur https://npcap.com et lancez-le.
-     Les choix proposés conviennent
-  3  Relancez le scan. Rien n'est à changer ni à recompiler dans ce programme
-
-Si vous y cochez « Restrict Npcap driver's access to Administrators only », ce
-programme doit aussi être lancé comme administrateur pour les scans SYN.
-
-Npcap a sa propre licence. Vérifiez que vous avez le droit de l'utiliser,
-surtout au travail :
-
-  https://github.com/nmap/npcap/blob/master/LICENSE
-
-Bon à savoir
-  Il marche en IPv4 sur Ethernet ou Wi-Fi. Les autres adresses, et cet ordinateur
-  lui-même, sont vérifiés avec Connect.
-  Il ne finit jamais une connexion, donc il ne lit pas les messages d'accueil.
-
-
 === AI CONNECTOR
 Connecteur IA
 
@@ -1251,6 +1204,89 @@ utilisés » y dit qu'un programme d'IA les a lancés. En ligne de commande :
 vous-même dans un terminal.
 
 
+=== START OVER AND BACKUPS
+Repartir à zéro et sauvegardes
+
+« Effacer les réglages » sur la page Réglages oublie vos profils, listes de
+ports et préférences. « Effacer tous les scans » vide l'historique et ses
+planifications. Les deux disent ce qui sera perdu, demandent d'abord et font une
+sauvegarde. Le programme montre où elle est, et la page donne toutes les
+sauvegardes.
+
+  Restaurer   remet une sauvegarde. Ce que vous avez à ce moment est remplacé, et
+              devient lui-même une sauvegarde : vous pouvez changer d'avis
+  Supprimer   détruit une sauvegarde pour toujours. Si personne ne doit plus voir
+              les anciens scans, effacez les scans, puis ici chaque sauvegarde
+
+« Effacer tous les scans » ne touche que vos propres scans ; ceux des clients
+restent. Pour supprimer seulement les vieux scans, choisissez « Nettoyer… » dans
+l'Historique et le jour à partir duquel les garder. Cela fait aussi une
+sauvegarde. Chaque sauvegarde contient aussi les scans des clients, et la
+restaurer les remet comme ils étaient alors.
+
+Une sauvegarde d'un autre ordinateur apparaît dans la liste quand vous la copiez
+dans le même dossier, si son nom commence par scans-backup- ou config-backup-.
+
+Sur la ligne de commande, ces commandes disent seulement ce qui se passerait,
+sauf avec --yes :
+
+  harms-network-scanner clear settings --yes
+  harms-network-scanner clear history --yes
+  harms-network-scanner clear history --before 2026-01-31 --yes
+  harms-network-scanner backup list
+  harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
+  harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
+
+
+=== COMMANDS
+Commandes
+
+  scan CIBLES           scanner et enregistrer ; --diff montre ce qui a changé
+  describe CIBLES       montrer ce qu'un scan ferait
+  interfaces            adaptateurs réseau, et ce que cet ordinateur permet
+  find-ipv6             les appareils IPv6 du réseau local
+  history               scans enregistrés
+  show [ID]             un scan enregistré
+  diff [ID]             changements depuis le scan précédent de la même cible
+  diff ID --since ID    changements entre deux scans au choix
+  delete ID             supprimer un scan enregistré
+  export-history FILE   un fichier avec vos scans, pour quelqu'un d'autre
+  clients list          scans que d'autres vous ont envoyés (aussi : import,
+                        history, notes, set-note, rename, remove)
+  profile save NOM      garder des options de scan sous un nom (aussi : list, remove, from-scan)
+  ports list            listes de ports (aussi : save, remove, export, import)
+  makers show           qui a fabriqué un adaptateur (aussi : update, import)
+  scan --port-list NOM  en utiliser une
+  scan --profile NOM    les réutiliser ; les autres options passent avant
+  schedule add NOM --every 6h
+  schedule run          lancer les planifications quand c'est l'heure
+  schedule run --once   lancer ce qui est dû et finir, pour le Planificateur de tâches
+  connector status      ce qu'un programme d'IA peut faire (aussi : on, off, approve, remove)
+  guide [SUJET]         ce guide en anglais, ou un sujet : guide 2.2
+
+-o change la sortie de scan et show, par exemple en json, csv ou pdf ; voir
+« Exporter un scan ». La plupart des listes offrent json. Les résultats vont sur
+stdout et les messages sur stderr, ceci marche donc :
+
+  harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
+
+Ctrl-C arrête un scan et garde ce qui a été trouvé. Un second Ctrl-C quitte
+aussitôt. Codes de sortie : 0 fini, 1 échec, 2 mauvais usage, 130 arrêté.
+
+
+=== FILES
+Fichiers
+
+  Windows   réglages     %APPDATA%\harms-network-scanner\config\config.toml
+            historique   %LOCALAPPDATA%\harms-network-scanner\data\scans.db
+  Linux     réglages     ~/.config/harms-network-scanner/config.toml
+            historique   ~/.local/share/harms-network-scanner/scans.db
+  OpenBSD   comme Linux, FreeBSD aussi
+  Mac       les deux     ~/Library/Application Support/harms-network-scanner/
+
+--data-dir DOSSIER garde plutôt les deux dans un seul dossier.
+
+
 === CHANGING THE SETTINGS FILE BY HAND
 Modifier le fichier de réglages à la main
 
@@ -1278,57 +1314,81 @@ Un scan lancé par la ligne de commande ou une planification ne s'arrête jamais
 pour demander. Il donne les erreurs et continue avec ce qui est utilisable.
 
 
-=== FILES
-Fichiers
+=== FORMAT OF A FILE WITH SCANS
+Format d'un fichier de scans
 
-  Windows   réglages     %APPDATA%\harms-network-scanner\config\config.toml
-            historique   %LOCALAPPDATA%\harms-network-scanner\data\scans.db
-  Linux     réglages     ~/.config/harms-network-scanner/config.toml
-            historique   ~/.local/share/harms-network-scanner/scans.db
-  OpenBSD   comme Linux, FreeBSD aussi
-  Mac       les deux     ~/Library/Application Support/harms-network-scanner/
+Pour ceux qui écrivent des programmes. Le fichier de « Envoyer… » est un ZIP
+contenant un fichier JSON, que presque tous les langages de programmation savent
+lire. Chaque scan y est comme dans le JSON de « Exporter en… ». Il n'existe pas
+de norme officielle pour les résultats de scans. Nmap XML s'en approche le plus
+et beaucoup de programmes le lisent : utilisez donc cet export pour d'autres
+outils. Il n'a pas de place pour la note et les réglages.
 
---data-dir DOSSIER garde plutôt les deux dans un seul dossier.
+  {
+    "kind": "harms-network-scanner-history",
+    "format": 1,
+    "program": "0.11.110",
+    "exported_at": "2027-01-01T09:00:00Z",
+    "sender": "Main office",
+    "note": "Wi-Fi is slow",
+    "items": [ {
+      "kind": "scan",
+      "name": "Office", "site": "", "targets": "192.168.1.0/24",
+      "started_at": "...", "finished_at": "...",
+      "status": "complete", "trigger": "window",
+      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
+      "results": [ {
+        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
+        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
+        "complete": true,
+        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
+          "state": "open", "service": "http", "banner": "nginx" } ]
+      } ]
+    } ]
+  }
 
+« liveness » vaut alive, down ou unknown. « state » vaut open, closed ou
+timeout. Des ports voisins qui ne sont pas ouverts et ont le même état partagent
+une entrée, de « start » à « end ». « format » n'augmente que si des versions
+plus anciennes ne pouvaient plus lire le fichier. De nouveaux champs peuvent
+apparaître sans cela, ignorez donc ceux que vous ne connaissez pas. Les noms et
+bannières viennent des appareils : traitez-les comme le texte d'un inconnu.
 
-=== RESPONSIBLE USE
-Utilisation responsable
+Chaque élément de « items » dit dans « kind » ce qu'il est. Pour l'instant, il
+n'y a que des scans. Un autre genre peut venir plus tard, sans nouveau « format
+». Laissez de côté les éléments d'un genre inconnu, dites-le, et utilisez le
+reste. Ce programme fait de même.
 
-C'est un outil pour s'occuper des réseaux qui sont à vous ou que vous avez le
-droit de scanner. Une autorisation écrite est la meilleure.
+Un scan peut avoir « checks » : ce que quelqu'un a demandé sur ses appareils et
+gardé. Leur « kind » est « ping », « traceroute », « dns » ou « whois ». Chacun
+concerne un seul « target » : une adresse ou un nom, jamais une plage ou une
+liste, et pour « whois » un nom de domaine comme example.com. Sinon, le fichier
+est refusé.
 
-Comme la plupart des outils réseau, il peut aussi servir à de mauvaises fins. Ce
-qui le rend utile, trouver chaque appareil et chaque port ouvert, ne peut pas en
-être séparé. Le programme vous laisse donc le choix, et la responsabilité.
+    "checks": [ {
+      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
+      "at": "2027-01-01T09:00:00Z",
+      "summary": "...", "text": "..."
+    } ]
 
-Au travail, seules les personnes dont c'est le métier ont en général le droit de
-scanner. Sur la plupart des réseaux d'entreprise, personne d'autre ne peut le
-faire, même avec de bonnes intentions. Si ce n'est pas votre travail, demandez
-d'abord au service informatique ou de sécurité, et obtenez l'autorisation par
-écrit.
+« server » n'est là que si l'on a demandé à un serveur DNS s'il fonctionne, et «
+summary » quand le programme pouvait dire ce que la réponse signifie. « text »
+est ce qu'a dit le programme de l'ordinateur, dans la langue de cet ordinateur.
 
-Scanner sans autorisation peut être contraire à la loi, ou aux règles de votre
-employeur ou de votre fournisseur d'accès. Un scan peut aussi déclencher des
-alarmes, faire bloquer votre adresse, ou perturber du matériel fragile, comme de
-vieilles imprimantes et des commandes industrielles.
+Un fichier avec mot de passe contient « encrypted » à la place de tout ce qui
+suit à partir de « exported_at » :
 
-Le programme est fourni tel quel, sans aucune garantie, et ses auteurs ne sont
-pas responsables des dommages causés par son utilisation.
+    "encrypted": {
+      "method": "argon2id-chacha20poly1305",
+      "salt": "...", "nonce": "...", "data": "..."
+    }
 
-Vous pouvez l'utiliser, le modifier et le partager selon la GNU Affero General
-Public License (AGPL), version 3 ou plus récente. Si vous donnez le programme à
-d'autres, ou les laissez utiliser une version modifiée par un réseau, vous devez
-aussi leur donner son code source sous la même licence. Le texte anglais du
-fichier LICENSE fait foi.
-
-
-=== LIMITS
-Limites
-
-  Un scan contient au plus 1 048 576 adresses.
-  Un réseau IPv6 ne peut pas être essayé adresse par adresse ; voir « IPv6 ».
-  Les adresses MAC sont montrées pour les appareils de votre propre réseau, sous
-  Windows, Linux, macOS, OpenBSD et FreeBSD.
+Le sel, le nonce et les données sont en hexadécimal. La clé vient du mot de
+passe, en UTF-8 et sans espaces autour, avec Argon2id version 1.3 : 16 octets de
+sel, 3 tours, 64 Mio, 4 voies, 32 octets de long. Les données sont chiffrées
+avec ChaCha20-Poly1305, un nonce de 12 octets, sans données supplémentaires et
+l'étiquette à la fin. À l'intérieur se trouve le fichier ZIP tel qu'il serait
+sans mot de passe.
 
 
 === HOW SCANNING WORKS
@@ -1478,6 +1538,15 @@ Pourquoi le même scan diffère d'un ordinateur à l'autre
 Une bonne façon d'apprendre est de scanner un appareil que vous connaissez bien,
 comme votre imprimante ou votre ordinateur, et de chercher chaque port trouvé
 sous « Ports connus ».
+
+
+=== LIMITS
+Limites
+
+  Un scan contient au plus 1 048 576 adresses.
+  Un réseau IPv6 ne peut pas être essayé adresse par adresse ; voir « IPv6 ».
+  Les adresses MAC sont montrées pour les appareils de votre propre réseau, sous
+  Windows, Linux, macOS, OpenBSD et FreeBSD.
 
 
 === ABOUT THIS PROGRAM

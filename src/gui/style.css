@@ -144,9 +144,15 @@ button.chosen, button.chosen:hover:not(:disabled) { background: var(--accent); b
 input[type=radio] { width: auto; margin: 0 7px 0 0; accent-color: var(--accent); }
 .dialog ol { margin: 0 0 16px; padding-left: 20px; }
 .dialog li { margin-bottom: 6px; }
-.guide { grid-template-columns: 210px minmax(0, 1fr); }
-.topics { display: flex; flex-direction: column; padding: 6px; }
-.topics button { border: 0; background: none; text-align: left; }
+.guide { grid-template-columns: 290px minmax(0, 1fr); }
+/* The list scrolls by itself, so that the text stays in sight when a topic further down is chosen. */
+.topics { display: flex; flex-direction: column; padding: 6px; position: sticky; top: 0; max-height: calc(100vh - 120px); overflow-y: auto; }
+.topics > * { flex: none; }
+@media (max-width: 820px) { .guide { grid-template-columns: minmax(0, 1fr); } .topics { position: static; max-height: 240px; } }
+.topics h3 { display: flex; margin: 12px 6px 2px; }
+.topics h3 .number { min-width: 16px; }
+.topics button { display: flex; gap: 6px; padding-left: 22px; border: 0; background: none; text-align: left; }
+.topics .number { flex: none; min-width: 26px; color: var(--muted); font-weight: 400; }
 .topics button:hover { background: var(--hover); }
 .topics button.current { background: var(--hover); font-weight: 600; box-shadow: inset 3px 0 var(--accent); }
 .small-text { font-size: 11px; }

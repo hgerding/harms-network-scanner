@@ -25,3 +25,7 @@ These rules are for the scanner in this folder. `harms-network-scanner-windows-g
 - Text inputs in the window use `initial_value`. Controlled inputs lose letters when typing fast.
 - Every text in the window goes through `t()` and stands in `languages/template.txt` and each language file
   there. `cargo test` names what is missing. Language files can come from anybody: show them only as text.
+- `GUIDE.md` has numbered sections, "## 2 Scan", and topics, "### 2.2 Targets". A new topic goes in the section of the
+  page it is about, in the list at the start, and in the places of the links at the end; `cargo test` checks that they
+  agree. Put a link as `[2.2 Targets]`, and a table or command with four spaces in front, so that it reads well on a web
+  page, in a text editor and in the program.

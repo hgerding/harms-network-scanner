@@ -1,6 +1,16 @@
 De handleiding in het Nederlands. languages/README.md zegt hoe je die verbetert.
 
 
+=== START
+Starten
+
+Start het programma zonder opdracht, of dubbelklik erop, om het venster te
+openen. Geef een opdracht om het vanuit een terminal te gebruiken. --help noemt
+alle opdrachten. De opdrachtregel spreekt Engels.
+
+  harms-network-scanner scan 192.168.1.0/24
+
+
 === CHECK THE RESULTS YOURSELF
 Controleer zelf de resultaten
 
@@ -46,14 +56,84 @@ van heeft. Meld het op het werk eerst bij de IT- of beveiligingsafdeling en laat
 het apparaat aan hen over.
 
 
-=== START
-Starten
+=== RESPONSIBLE USE
+Verantwoord gebruik
 
-Start het programma zonder opdracht, of dubbelklik erop, om het venster te
-openen. Geef een opdracht om het vanuit een terminal te gebruiken. --help noemt
-alle opdrachten. De opdrachtregel spreekt Engels.
+Dit is gereedschap om te zorgen voor netwerken die van jou zijn of die je mag
+scannen. Schriftelijke toestemming is het best.
 
-  harms-network-scanner scan 192.168.1.0/24
+Zoals de meeste netwerkprogramma's kan het ook worden misbruikt. Wat het nuttig
+maakt, elk apparaat en elke open poort vinden, is daar niet van te scheiden. Het
+programma laat de keuze, en de verantwoordelijkheid, daarom aan jou.
+
+Op het werk mogen meestal alleen de mensen scannen die daarvoor zijn aangesteld.
+In de meeste bedrijfsnetwerken mag niemand anders het, ook niet met goede
+bedoelingen. Is het niet jouw taak, vraag het dan eerst aan de IT- of
+beveiligingsafdeling en vraag de toestemming op papier.
+
+Scannen zonder toestemming kan tegen de wet zijn, of tegen de regels van je
+werkgever of internetprovider. Een scan kan ook alarm slaan, je adres laten
+blokkeren, of kwetsbare apparatuur verstoren, zoals oude printers en industriële
+besturingen.
+
+Het programma wordt geleverd zoals het is, zonder enige garantie, en de makers
+zijn niet aansprakelijk voor schade door het gebruik ervan.
+
+Je mag het gebruiken, wijzigen en delen onder de GNU Affero General Public
+License (AGPL), versie 3 of later. Geef je het programma door, of laat je
+anderen een gewijzigde versie via een netwerk gebruiken, dan moet je hun ook de
+broncode geven onder dezelfde licentie. De Engelse tekst in het bestand LICENSE
+geldt.
+
+
+=== THE SCAN PAGE
+De pagina Scan
+
+De pagina opent zoals je die achterliet. "Herstellen" zet de standaard terug, en
+onder Instellingen kun je kiezen om altijd met de standaard te beginnen. Je
+profielen, poortlijsten en bewaarde scans blijven daarbij. "Opnieuw scannen" in
+Historie vult de instellingen van een oude scan in.
+
+Kies je onder "Verzenden via adapter" een andere adapter, dan wordt altijd zijn
+netwerk als doel ingevuld, in plaats van wat er stond, en zijn gateway onder
+Overslaan. Heeft de adapter meer adressen, dan is het het netwerk naast zijn
+naam. Sommige VPN's geven je computer één adres en geen netwerk. Bij een
+privéadres worden dan de 256 adressen eromheen ingevuld; dat is een gok, dus
+controleer het. Een adapter zonder IPv4-adres laat de doelen zoals ze waren.
+"Mijn netwerk" onder het veld vult het netwerk in van de adapter die al gekozen
+is.
+
+"Vorige doelen terugzetten" verschijnt vlak onder het veld als er iets vervangen
+is. Doelen die je zelf typte komen terug bij de adapter die je net koos, en het
+netwerk van een andere adapter komt terug samen met die adapter. Wil je een
+netwerk achter een VPN scannen, kies dan eerst de VPN en typ daarna het netwerk.
+Een profiel laadt altijd zijn eigen doelen.
+
+Het venster "Voordat je scant" verschijnt elke keer dat het programma opent, tot
+je daarin "Niet meer tonen" aanvinkt. Een vinkje onder Instellingen haalt het
+terug.
+
+Onder Overslaan staan adressen die niet gescand mogen worden. In het begin staat
+daar je gateway: de router of firewall die je netwerk verbindt. Sommige
+firewalls blokkeren een computer die ze scant, en dan valt het internet of het
+hele netwerk weg. Wil je de gateway ook scannen, maak het veld dan leeg. Het
+blijft dan leeg, ook in het profiel. Het is de gateway van de adapter onder
+"Verzenden via adapter", en verandert mee. Is geen van je doelen de gateway, dan
+verdwijnt hij uit het veld, en hij komt terug zodra een van je doelen het wel
+is. Wat je er zelf typte, blijft staan. De gateway van een netwerk achter een
+andere router is niet bekend; typ die zelf. Een vergelijking noemt een
+overgeslagen adres niet verdwenen.
+
+Op de opdrachtregel wordt de gateway ook overgeslagen, behalve als je een
+profiel scant. Een opmerking meldt dat. --include-gateway scant hem, en dat
+gebeurt ook als je alleen zijn adres noemt. Onder Instellingen kun je dit alles
+uitzetten. Het veld begint dan leeg, en Tab vult de gateway in.
+
+Gaat je computer naar een ander netwerk terwijl het programma open is, dan merkt
+het dat binnen een minuut, meestal binnen enkele seconden. De nieuwe gateway
+komt dan in de plaats van de oude die was ingevuld. Ook de doelen veranderen als
+ze het netwerk van de adapter waren, maar niet in een profiel, en "Vorige doelen
+terugzetten" maakt het ongedaan.
 
 
 === TARGETS
@@ -81,149 +161,6 @@ eigen netwerken slaat het programma ze over. Het gaat uit van de echte grootte
 van het netwerk: bij /24 zijn het .0 en .255, bij andere groottes kunnen het
 andere zijn. De grootte van een netwerk achter een router is niet bekend, dus
 daar wordt elk adres gescand.
-
-
-=== ARP, FOR DEVICES THAT HIDE
-ARP, voor verborgen apparaten
-
-In je eigen netwerk moet elk apparaat antwoorden op de vraag "wie heeft dit
-adres?", die ARP heet, ook als de firewall ping en alle poorten blokkeert. De
-gewone manier om apparaten te vinden gebruikt ARP al, samen met ping en een paar
-poorten. Zo'n apparaat staat er als actief, met zijn MAC-adres. Bij elke scan
-wordt opnieuw gevraagd, dus een apparaat dat net is losgehaald telt niet mee.
-
-Een Mac-computer gelooft een antwoord tot drie minuten lang voordat hij het
-opnieuw vraagt. Een apparaat dat vlak voor de scan is losgehaald kan daar nog
-als actief staan. OpenBSD en FreeBSD vragen 20 minuten lang niet opnieuw. Een
-apparaat dat voor de scan op ARP antwoordde en nu stil is staat daar daarom als
-onbekend, met zijn MAC-adres.
-
-macOS vraagt of het programma apparaten in je lokale netwerk mag vinden. Sta je
-dat niet toe, dan is elk apparaat daar onbekend. Je kunt dat wijzigen in
-Systeeminstellingen onder Privacy en beveiliging, Lokaal netwerk. Vanuit
-Terminal gestart heeft het programma geen toestemming nodig.
-
-  scan 192.168.1.0/24 -p none --discovery arp
-
-gebruikt alleen ARP en maakt snel een lijst van wat er is aangesloten. In het
-venster is dat "Apparaten vinden: Alleen ARP" onder Meer opties.
-
-ARP gaat niet door een router. In elk ander bereik, zoals een filiaal of een
-netwerk achter een VPN, vindt het niets en zijn MAC-adressen niet te zien. Het
-programma waarschuwt daarvoor. Wil je daar ARP gebruiken, draai het programma
-dan op een computer in dat netwerk.
-
-
-=== IPV6
-IPv6
-
-Naast een adres als 192.168.1.20 hebben de meeste apparaten ook IPv6-adressen.
-Een IPv6-netwerk is veel te groot om elk adres te proberen: dat zou langer dan
-een mensenleven duren. "IPv6-apparaten zoeken" op de pagina Scan vraagt het in
-plaats daarvan aan iedereen in je eigen netwerk tegelijk, en vult één adres in
-van elk apparaat dat antwoordt. Die komen in de plaats van de doelen die er
-stonden, dus alleen deze apparaten worden gescand; "Vorige doelen terugzetten"
-maakt dat ongedaan. Het duurt een paar seconden. De gebruikte adapter wordt
-gekozen onder "Verzenden via adapter", omdat deze adressen die nodig hebben.
-
-  harms-network-scanner find-ipv6
-  harms-network-scanner find-ipv6 -i Wi-Fi
-
-noemt al hun IPv6-adressen, met het MAC-adres erbij.
-
-Het kan apparaten missen. Windows-computers negeren bijvoorbeeld een vraag aan
-iedereen als ze geen dienst hebben die erop antwoordt, en sommige wifi-netwerken
-geven die niet door. Doe voor de zekerheid een tweede scan van het gewone
-bereik.
-
-Je kunt ook een IPv6-adres typen dat je kent. In je eigen netwerk vraagt het
-programma ernaar met Neighbor Discovery, dat voor IPv6 is wat ARP is voor IPv4:
-een apparaat moet antwoorden, ook als de firewall al het andere blokkeert, en
-het antwoord bevat het MAC-adres. Geen van beide gaat door een router.
-
-Eén apparaat, meer adressen
-Adressen met hetzelfde MAC-adres horen bij één apparaat. Bevat een scan beide
-soorten, dan staan ze bij elkaar, en bij de andere staat "zelfde apparaat als
-192.168.1.20".
-
-Adressen die met fe80 beginnen
-Elk IPv6-apparaat heeft er een, maar het betekent alleen iets op één
-netwerkadapter. Browsers en de meeste programma's kunnen het niet openen.
-Gebruik een ander adres van het apparaat, zoals het IPv4-adres waar het bij
-staat.
-
-
-=== MAC ADDRESSES AND MAKERS
-MAC-adressen en makers
-
-Elke netwerkadapter heeft een MAC-adres, en de eerste helft zegt wie de adapter
-maakte. Dat helpt om apparaten uit elkaar te houden. De resultaten op de pagina
-Scan en in Historie tonen beide. Haal het vinkje weg bij "MAC-adressen tonen" om
-ze te verbergen; de keuze wordt onthouden.
-
-  b8:27:eb:12:34:56  Raspberry Pi Foundation
-
-Bij sommige apparaten staat "willekeurig of virtueel adres". Telefoons en veel
-laptops verzinnen een adres zodat ze niet gevolgd kunnen worden, en virtuele
-machines hebben geen echt adres. Daarvan kan niemand de maker opzoeken.
-
-Alleen apparaten in je eigen netwerk tonen een MAC-adres, omdat het niet door
-een router gaat. Waar het ontbreekt staat waarom: het apparaat zit in een ander
-netwerk, het antwoordde niet op ARP, "Apparaten vinden" staat op Alleen TCP, of
-Windows meldde een fout, met het nummer erbij.
-
-Waar de lijst vandaan komt
-IEEE, de organisatie die deze adressen uitgeeft, publiceert wie ze kreeg. Het
-programma heeft een kopie. Opzoeken gebeurt op deze computer; je adressen worden
-nergens heen gestuurd.
-
-De lijst bijwerken
-Druk op de pagina Instellingen op "Lijst bijwerken". Het programma vraagt het
-eerst en haalt dan de nieuwste lijst op. Uit zichzelf doet het dat nooit. De
-nieuwe lijst wordt gecontroleerd voordat hij de oude vervangt.
-
-Het vak boven de knop toont de adressen waar de lijst vandaan komt. Verplaatst
-IEEE ooit de bestanden, wijzig dan daar de adressen, één per regel, en druk op
-"Adressen opslaan". "Terug naar de standaardadressen" maakt dat ongedaan. Ze
-moeten met https:// beginnen, en "makers update" op de opdrachtregel gebruikt ze
-ook.
-
-Zonder internet haal je deze bestanden op met een andere computer en lees je ze
-in met "makers import". Wat een bestand niet noemt blijft zoals het was.
-
-  https://standards-oui.ieee.org/oui/oui.csv
-  https://standards-oui.ieee.org/oui28/mam.csv
-  https://standards-oui.ieee.org/oui36/oui36.csv
-  https://standards-oui.ieee.org/iab/iab.csv
-
-Op de opdrachtregel:
-
-  harms-network-scanner makers show
-  harms-network-scanner makers show b8:27:eb:12:34:56
-  harms-network-scanner makers update
-  harms-network-scanner makers import oui.csv mam.csv oui36.csv iab.csv
-
-
-=== KIND OF DEVICE
-Soort apparaat
-
-De resultaten op de pagina Scan en in Historie hebben een kolom "Soort
-apparaat". Dat is de beste gok wat er antwoordde, zoals "Printer" of
-"Windows-computer", met de reden erbij. Het programma leidt het af uit wat de
-scan al vond:
-
-  wat het apparaat over zichzelf zegt als een poort wordt geopend
-  open poorten die bijna niets anders gebruikt, zoals 9100 voor een printer
-  de naam, zoals "DESKTOP-..." of "iPhone"
-  de maker van de netwerkadapter
-
-De eerste die op één soort wijst beslist. Er wordt niets extra's verstuurd. Een
-gok kan fout zijn, en het vak blijft leeg als niets op één soort wijst.
-
-Een scan van meer poorten geeft betere gokken. "Populair: gewone diensten" in de
-lijst met poorten bevat die van printers, camera's, telefoons en opslag. Een
-telefoon met een willekeurig adres en zonder open poorten geeft geen
-aanknopingspunt.
 
 
 === PORTS
@@ -310,6 +247,95 @@ poorten staat op
 {ports}
 
 
+=== IPV6
+IPv6
+
+Naast een adres als 192.168.1.20 hebben de meeste apparaten ook IPv6-adressen.
+Een IPv6-netwerk is veel te groot om elk adres te proberen: dat zou langer dan
+een mensenleven duren. "IPv6-apparaten zoeken" op de pagina Scan vraagt het in
+plaats daarvan aan iedereen in je eigen netwerk tegelijk, en vult één adres in
+van elk apparaat dat antwoordt. Die komen in de plaats van de doelen die er
+stonden, dus alleen deze apparaten worden gescand; "Vorige doelen terugzetten"
+maakt dat ongedaan. Het duurt een paar seconden. De gebruikte adapter wordt
+gekozen onder "Verzenden via adapter", omdat deze adressen die nodig hebben.
+
+  harms-network-scanner find-ipv6
+  harms-network-scanner find-ipv6 -i Wi-Fi
+
+noemt al hun IPv6-adressen, met het MAC-adres erbij.
+
+Het kan apparaten missen. Windows-computers negeren bijvoorbeeld een vraag aan
+iedereen als ze geen dienst hebben die erop antwoordt, en sommige wifi-netwerken
+geven die niet door. Doe voor de zekerheid een tweede scan van het gewone
+bereik.
+
+Je kunt ook een IPv6-adres typen dat je kent. In je eigen netwerk vraagt het
+programma ernaar met Neighbor Discovery, dat voor IPv6 is wat ARP is voor IPv4:
+een apparaat moet antwoorden, ook als de firewall al het andere blokkeert, en
+het antwoord bevat het MAC-adres. Geen van beide gaat door een router.
+
+Eén apparaat, meer adressen
+Adressen met hetzelfde MAC-adres horen bij één apparaat. Bevat een scan beide
+soorten, dan staan ze bij elkaar, en bij de andere staat "zelfde apparaat als
+192.168.1.20".
+
+Adressen die met fe80 beginnen
+Elk IPv6-apparaat heeft er een, maar het betekent alleen iets op één
+netwerkadapter. Browsers en de meeste programma's kunnen het niet openen.
+Gebruik een ander adres van het apparaat, zoals het IPv4-adres waar het bij
+staat.
+
+
+=== SPEED AND ACCURACY
+Snelheid en nauwkeurigheid
+
+  -t 1000    milliseconden wachten op een antwoord
+  -r 1       extra pogingen als er niets antwoordt
+  -c 256     probes tegelijk; verlaag dit als resultaten per keer verschillen
+  --rate N   hoogstens N probes per seconde, voor trage lijnen en VPN's
+  --skip-unknown   stille adressen niet scannen; sneller, maar het mist apparaten
+                   die zich verbergen
+
+
+=== SYN SCAN
+SYN-scan
+
+Een SYN-scan vraagt of een poort open is, maar maakt de verbinding nooit af.
+Kies hem onder TCP-methode op de pagina Scan, of met --technique syn.
+
+Je hebt hem zelden nodig. De gewone manier, Connect, vindt bijna altijd dezelfde
+open poorten en heeft niets extra's nodig.
+
+Wat hij nodig heeft
+  Windows   Npcap, een apart programma dat zulke pakketten verstuurt en ontvangt.
+            Het zit er niet bij, omdat de licentie van Npcap niet toestaat dat we
+            het met andere programma's meegeven
+  Linux     rootrechten: start het programma met sudo. Geen Npcap
+  Mac       rootrechten: start het programma in Terminal met sudo. Geen Npcap
+  OpenBSD   rootrechten: start het programma met doas. Geen Npcap
+  FreeBSD   rootrechten: start het programma als root. Geen Npcap
+
+Npcap installeren op Windows
+  1  Lees de licentie van Npcap (zie hieronder)
+  2  Haal het installatieprogramma op van https://npcap.com en voer het uit. De
+     voorgestelde keuzes zijn goed
+  3  Start de scan opnieuw. In dit programma hoeft niets gewijzigd of opnieuw
+     gecompileerd te worden
+
+Vink je daar "Restrict Npcap driver's access to Administrators only" aan, dan
+moet ook dit programma voor SYN-scans als beheerder worden gestart.
+
+Npcap heeft een eigen licentie. Kijk daarin of je het mag gebruiken, vooral op
+het werk:
+
+  https://github.com/nmap/npcap/blob/master/LICENSE
+
+Goed om te weten
+  Hij werkt voor IPv4 via Ethernet of wifi. Andere adressen, en deze computer zelf,
+  worden met Connect bekeken.
+  Hij maakt nooit een verbinding af en leest dus geen begroetingen van open poorten.
+
+
 === WHAT THE RESULTS MEAN
 Wat de resultaten betekenen
 
@@ -330,143 +356,77 @@ begroeting is wat de dienst echt zei. Er wordt alleen tekst gestuurd naar gewone
 webpoorten; bij andere poorten luistert het programma alleen.
 
 
-=== WHY A DEVICE DOES NOT SHOW UP
-Waarom een apparaat ontbreekt
+=== KIND OF DEVICE
+Soort apparaat
 
-Alleen apparaten die antwoordden staan in de lijst. Een ontbrekend apparaat
-antwoordde niet, of het programma vroeg het niet of toont het niet. Dit zijn de
-gewone redenen.
+De resultaten op de pagina Scan en in Historie hebben een kolom "Soort
+apparaat". Dat is de beste gok wat er antwoordde, zoals "Printer" of
+"Windows-computer", met de reden erbij. Het programma leidt het af uit wat de
+scan al vond:
 
-Het apparaat zelf
-  - Het staat uit, is losgekoppeld of start nog op. Zet het aan en scan opnieuw.
-  - Het slaapt. Telefoons, tablets, laptops en apparaten met een accu antwoorden
-    vaak niet meer om stroom te sparen. Maak het wakker en scan opnieuw.
-  - De wifi staat uit, of het is buiten bereik of op een ander wifi-netwerk.
-  - Een slechte kabel, een verkeerd wifi-wachtwoord of een verkeerd adres houdt
-    het van het netwerk. Kijk of het apparaat zelf het netwerk kan bereiken.
-  - Het staat maar een paar verbindingen toe of heeft het te druk. Scan later
-    opnieuw.
+  wat het apparaat over zichzelf zegt als een poort wordt geopend
+  open poorten die bijna niets anders gebruikt, zoals 9100 voor een printer
+  de naam, zoals "DESKTOP-..." of "iPhone"
+  de maker van de netwerkadapter
 
-Het adres
-  - Het adres valt buiten het bereik dat je scant. Zoek het op in het apparaat,
-    of in de lijst met apparaten die de meeste routers hebben.
-  - De router gaf het een nieuw adres. Scan het hele netwerk, niet één adres.
-  - Twee apparaten gebruiken hetzelfde adres. Dan staat er maar één, of ze
-    wisselen elkaar af. Geef een van beide een ander adres.
-  - Het heeft alleen een IPv6-adres. Gebruik "IPv6-apparaten zoeken"; zie
-    "IPv6".
+De eerste die op één soort wijst beslist. Er wordt niets extra's verstuurd. Een
+gok kan fout zijn, en het vak blijft leeg als niets op één soort wijst.
 
-Het netwerk
-  - Het zit in een ander netwerk: een gastennetwerk, een apart netwerk voor
-    camera's of telefoons (een VLAN), of achter een tweede router. Zet dat
-    netwerk bij de doelen, of draai het programma op een computer in dat
-    netwerk.
-  - De wifi houdt de apparaten uit elkaar, zoals gastennetwerken meestal doen.
-    De instelling in de router heet vaak "client isolation" of "AP-isolatie".
-  - De scan gaat via de verkeerde adapter, zoals een VPN of een virtuele. Kies
-    de juiste in "Verzenden via adapter" onder Meer opties, of zet de VPN uit.
-  - Het netwerk is traag of raakt antwoorden kwijt, zoals zwakke wifi. Verhoog
-    de wachttijd en de herhalingen, en verlaag "Probes tegelijk"; zie "Snelheid
-    en nauwkeurigheid".
-
-Een firewall
-  - Het apparaat negeert vragen. In je eigen netwerk vindt ARP het toch; zie
-    "ARP, voor verborgen apparaten". Achter een router of een VPN is er geen
-    ARP, en staat het apparaat er alleen als het op ping of op een poort
-    antwoordt. Scan daar meer poorten, en laat "Ook stille adressen scannen"
-    aan.
-  - Een firewall tussen jou en het apparaat blokkeert de scan. Sommige blokkeren
-    ook je computer een tijdje als ze een scan merken.
-  - Beveiligingssoftware op je eigen computer kan de scan ook tegenhouden.
-  - macOS vraagt of het programma apparaten in je lokale netwerk mag vinden.
-    Zonder die toestemming blijft elk apparaat daar stil. Zie "Een Mac of
-    Apple-computer vindt niets".
-
-De instellingen van dit programma
-  - Het adres staat in "Overslaan". Je gateway, dus je router of firewall, staat
-    daar vanaf het begin. Zie "De pagina Scan".
-  - "Alleen apparaten met open poorten" staat aan. Er staat bij hoeveel er
-    verborgen zijn. Een apparaat zonder open poorten onder de gescande is er nog
-    steeds.
-  - Er staat nog iets in het zoekvak boven de resultaten.
-  - "Apparaten vinden" staat op "Alleen ARP" of "Alleen TCP", wat minder vindt
-    dan "Automatisch". ARP alleen vindt niets achter een router.
-  - "Ook stille adressen scannen" staat uit, dus een stil adres krijgt geen
-    tweede kans.
-  - De scan is gestopt voordat hij klaar was.
-
-Om erachter te komen wat het is, scan je alleen dat adres, met "Ook stille
-adressen scannen" aan, en zoek je het apparaat in de lijst van je router.
-Antwoorden andere apparaten wel en dit niet, dan ligt het waarschijnlijk aan het
-apparaat of zijn adres. Antwoordt er niets, kijk dan eerst naar het netwerk en
-de adapter.
+Een scan van meer poorten geeft betere gokken. "Populair: gewone diensten" in de
+lijst met poorten bevat die van printers, camera's, telefoons en opslag. Een
+telefoon met een willekeurig adres en zonder open poorten geeft geen
+aanknopingspunt.
 
 
-=== A MAC OR APPLE COMPUTER FINDS NOTHING
-Een Mac of Apple-computer vindt niets
+=== MAC ADDRESSES AND MAKERS
+MAC-adressen en makers
 
-Sinds versie 15 vraagt macOS bij de eerste scan of het programma apparaten in je
-lokale netwerk mag vinden. Zonder die toestemming lijkt elk apparaat te
-ontbreken. Zo sta je het toe:
+Elke netwerkadapter heeft een MAC-adres, en de eerste helft zegt wie de adapter
+maakte. Dat helpt om apparaten uit elkaar te houden. De resultaten op de pagina
+Scan en in Historie tonen beide. Haal het vinkje weg bij "MAC-adressen tonen" om
+ze te verbergen; de keuze wordt onthouden.
 
-  1  Open het Apple-menu, "Systeeminstellingen", en klik in de zijbalk op
-     "Privacy en beveiliging". Misschien moet je naar beneden scrollen.
-  2  Klik op "Lokaal netwerk".
-  3  Zet "Harm's Network Scanner" aan.
-  4  Sluit het programma af, open het weer en start de scan opnieuw.
+  b8:27:eb:12:34:56  Raspberry Pi Foundation
 
-Staat het programma niet in die lijst, start dan eerst een scan en sta het toe
-als de computer erom vraagt.
+Bij sommige apparaten staat "willekeurig of virtueel adres". Telefoons en veel
+laptops verzinnen een adres zodat ze niet gevolgd kunnen worden, en virtuele
+machines hebben geen echt adres. Daarvan kan niemand de maker opzoeken.
 
+Alleen apparaten in je eigen netwerk tonen een MAC-adres, omdat het niet door
+een router gaat. Waar het ontbreekt staat waarom: het apparaat zit in een ander
+netwerk, het antwoordde niet op ARP, "Apparaten vinden" staat op Alleen TCP, of
+Windows meldde een fout, met het nummer erbij.
 
-=== THE SCAN PAGE
-De pagina Scan
+Waar de lijst vandaan komt
+IEEE, de organisatie die deze adressen uitgeeft, publiceert wie ze kreeg. Het
+programma heeft een kopie. Opzoeken gebeurt op deze computer; je adressen worden
+nergens heen gestuurd.
 
-De pagina opent zoals je die achterliet. "Herstellen" zet de standaard terug, en
-onder Instellingen kun je kiezen om altijd met de standaard te beginnen. Je
-profielen, poortlijsten en bewaarde scans blijven daarbij. "Opnieuw scannen" in
-Historie vult de instellingen van een oude scan in.
+De lijst bijwerken
+Druk op de pagina Instellingen op "Lijst bijwerken". Het programma vraagt het
+eerst en haalt dan de nieuwste lijst op. Uit zichzelf doet het dat nooit. De
+nieuwe lijst wordt gecontroleerd voordat hij de oude vervangt.
 
-Kies je onder "Verzenden via adapter" een andere adapter, dan wordt altijd zijn
-netwerk als doel ingevuld, in plaats van wat er stond, en zijn gateway onder
-Overslaan. Heeft de adapter meer adressen, dan is het het netwerk naast zijn
-naam. Sommige VPN's geven je computer één adres en geen netwerk. Bij een
-privéadres worden dan de 256 adressen eromheen ingevuld; dat is een gok, dus
-controleer het. Een adapter zonder IPv4-adres laat de doelen zoals ze waren.
-"Mijn netwerk" onder het veld vult het netwerk in van de adapter die al gekozen
-is.
+Het vak boven de knop toont de adressen waar de lijst vandaan komt. Verplaatst
+IEEE ooit de bestanden, wijzig dan daar de adressen, één per regel, en druk op
+"Adressen opslaan". "Terug naar de standaardadressen" maakt dat ongedaan. Ze
+moeten met https:// beginnen, en "makers update" op de opdrachtregel gebruikt ze
+ook.
 
-"Vorige doelen terugzetten" verschijnt vlak onder het veld als er iets vervangen
-is. Doelen die je zelf typte komen terug bij de adapter die je net koos, en het
-netwerk van een andere adapter komt terug samen met die adapter. Wil je een
-netwerk achter een VPN scannen, kies dan eerst de VPN en typ daarna het netwerk.
-Een profiel laadt altijd zijn eigen doelen.
+Zonder internet haal je deze bestanden op met een andere computer en lees je ze
+in met "makers import". Wat een bestand niet noemt blijft zoals het was.
 
-Het venster "Voordat je scant" verschijnt elke keer dat het programma opent, tot
-je daarin "Niet meer tonen" aanvinkt. Een vinkje onder Instellingen haalt het
-terug.
+  https://standards-oui.ieee.org/oui/oui.csv
+  https://standards-oui.ieee.org/oui28/mam.csv
+  https://standards-oui.ieee.org/oui36/oui36.csv
+  https://standards-oui.ieee.org/iab/iab.csv
 
-Onder Overslaan staan adressen die niet gescand mogen worden. In het begin staat
-daar je gateway: de router of firewall die je netwerk verbindt. Sommige
-firewalls blokkeren een computer die ze scant, en dan valt het internet of het
-hele netwerk weg. Wil je de gateway ook scannen, maak het veld dan leeg. Het
-blijft dan leeg, ook in het profiel. Het is de gateway van de adapter onder
-"Verzenden via adapter", en verandert mee. Is geen van je doelen de gateway, dan
-verdwijnt hij uit het veld, en hij komt terug zodra een van je doelen het wel
-is. Wat je er zelf typte, blijft staan. De gateway van een netwerk achter een
-andere router is niet bekend; typ die zelf. Een vergelijking noemt een
-overgeslagen adres niet verdwenen.
+Op de opdrachtregel:
 
-Op de opdrachtregel wordt de gateway ook overgeslagen, behalve als je een
-profiel scant. Een opmerking meldt dat. --include-gateway scant hem, en dat
-gebeurt ook als je alleen zijn adres noemt. Onder Instellingen kun je dit alles
-uitzetten. Het veld begint dan leeg, en Tab vult de gateway in.
-
-Gaat je computer naar een ander netwerk terwijl het programma open is, dan merkt
-het dat binnen een minuut, meestal binnen enkele seconden. De nieuwe gateway
-komt dan in de plaats van de oude die was ingevuld. Ook de doelen veranderen als
-ze het netwerk van de adapter waren, maar niet in een profiel, en "Vorige doelen
-terugzetten" maakt het ongedaan.
+  harms-network-scanner makers show
+  harms-network-scanner makers show b8:27:eb:12:34:56
+  harms-network-scanner makers update
+  harms-network-scanner makers import oui.csv mam.csv oui36.csv iab.csv
 
 
 === GOING TO A DEVICE OR A PORT
@@ -596,6 +556,401 @@ heeft ping, traceroute en nslookup. Linux gebruikt ping, traceroute of
 tracepath, en dig of nslookup; die moet je misschien installeren. Whois heeft
 niets nodig. Gebruik voor bijzondere opties die programma's zelf in een
 opdrachtprompt.
+
+
+=== SORTING
+Sorteren
+
+Klik op een kopje om een tabel te sorteren, en nog eens om hem om te draaien.
+Als je het programma opnieuw opent zijn sorteren en zoeken weer weg.
+
+
+=== WHY A DEVICE DOES NOT SHOW UP
+Waarom een apparaat ontbreekt
+
+Alleen apparaten die antwoordden staan in de lijst. Een ontbrekend apparaat
+antwoordde niet, of het programma vroeg het niet of toont het niet. Dit zijn de
+gewone redenen.
+
+Het apparaat zelf
+  - Het staat uit, is losgekoppeld of start nog op. Zet het aan en scan opnieuw.
+  - Het slaapt. Telefoons, tablets, laptops en apparaten met een accu antwoorden
+    vaak niet meer om stroom te sparen. Maak het wakker en scan opnieuw.
+  - De wifi staat uit, of het is buiten bereik of op een ander wifi-netwerk.
+  - Een slechte kabel, een verkeerd wifi-wachtwoord of een verkeerd adres houdt
+    het van het netwerk. Kijk of het apparaat zelf het netwerk kan bereiken.
+  - Het staat maar een paar verbindingen toe of heeft het te druk. Scan later
+    opnieuw.
+
+Het adres
+  - Het adres valt buiten het bereik dat je scant. Zoek het op in het apparaat,
+    of in de lijst met apparaten die de meeste routers hebben.
+  - De router gaf het een nieuw adres. Scan het hele netwerk, niet één adres.
+  - Twee apparaten gebruiken hetzelfde adres. Dan staat er maar één, of ze
+    wisselen elkaar af. Geef een van beide een ander adres.
+  - Het heeft alleen een IPv6-adres. Gebruik "IPv6-apparaten zoeken"; zie
+    "IPv6".
+
+Het netwerk
+  - Het zit in een ander netwerk: een gastennetwerk, een apart netwerk voor
+    camera's of telefoons (een VLAN), of achter een tweede router. Zet dat
+    netwerk bij de doelen, of draai het programma op een computer in dat
+    netwerk.
+  - De wifi houdt de apparaten uit elkaar, zoals gastennetwerken meestal doen.
+    De instelling in de router heet vaak "client isolation" of "AP-isolatie".
+  - De scan gaat via de verkeerde adapter, zoals een VPN of een virtuele. Kies
+    de juiste in "Verzenden via adapter" onder Meer opties, of zet de VPN uit.
+  - Het netwerk is traag of raakt antwoorden kwijt, zoals zwakke wifi. Verhoog
+    de wachttijd en de herhalingen, en verlaag "Probes tegelijk"; zie "Snelheid
+    en nauwkeurigheid".
+
+Een firewall
+  - Het apparaat negeert vragen. In je eigen netwerk vindt ARP het toch; zie
+    "ARP, voor verborgen apparaten". Achter een router of een VPN is er geen
+    ARP, en staat het apparaat er alleen als het op ping of op een poort
+    antwoordt. Scan daar meer poorten, en laat "Ook stille adressen scannen"
+    aan.
+  - Een firewall tussen jou en het apparaat blokkeert de scan. Sommige blokkeren
+    ook je computer een tijdje als ze een scan merken.
+  - Beveiligingssoftware op je eigen computer kan de scan ook tegenhouden.
+  - macOS vraagt of het programma apparaten in je lokale netwerk mag vinden.
+    Zonder die toestemming blijft elk apparaat daar stil. Zie "Een Mac of
+    Apple-computer vindt niets".
+
+De instellingen van dit programma
+  - Het adres staat in "Overslaan". Je gateway, dus je router of firewall, staat
+    daar vanaf het begin. Zie "De pagina Scan".
+  - "Alleen apparaten met open poorten" staat aan. Er staat bij hoeveel er
+    verborgen zijn. Een apparaat zonder open poorten onder de gescande is er nog
+    steeds.
+  - Er staat nog iets in het zoekvak boven de resultaten.
+  - "Apparaten vinden" staat op "Alleen ARP" of "Alleen TCP", wat minder vindt
+    dan "Automatisch". ARP alleen vindt niets achter een router.
+  - "Ook stille adressen scannen" staat uit, dus een stil adres krijgt geen
+    tweede kans.
+  - De scan is gestopt voordat hij klaar was.
+
+Om erachter te komen wat het is, scan je alleen dat adres, met "Ook stille
+adressen scannen" aan, en zoek je het apparaat in de lijst van je router.
+Antwoorden andere apparaten wel en dit niet, dan ligt het waarschijnlijk aan het
+apparaat of zijn adres. Antwoordt er niets, kijk dan eerst naar het netwerk en
+de adapter.
+
+
+=== A MAC OR APPLE COMPUTER FINDS NOTHING
+Een Mac of Apple-computer vindt niets
+
+Sinds versie 15 vraagt macOS bij de eerste scan of het programma apparaten in je
+lokale netwerk mag vinden. Zonder die toestemming lijkt elk apparaat te
+ontbreken. Zo sta je het toe:
+
+  1  Open het Apple-menu, "Systeeminstellingen", en klik in de zijbalk op
+     "Privacy en beveiliging". Misschien moet je naar beneden scrollen.
+  2  Klik op "Lokaal netwerk".
+  3  Zet "Harm's Network Scanner" aan.
+  4  Sluit het programma af, open het weer en start de scan opnieuw.
+
+Staat het programma niet in die lijst, start dan eerst een scan en sta het toe
+als de computer erom vraagt.
+
+
+=== ARP, FOR DEVICES THAT HIDE
+ARP, voor verborgen apparaten
+
+In je eigen netwerk moet elk apparaat antwoorden op de vraag "wie heeft dit
+adres?", die ARP heet, ook als de firewall ping en alle poorten blokkeert. De
+gewone manier om apparaten te vinden gebruikt ARP al, samen met ping en een paar
+poorten. Zo'n apparaat staat er als actief, met zijn MAC-adres. Bij elke scan
+wordt opnieuw gevraagd, dus een apparaat dat net is losgehaald telt niet mee.
+
+Een Mac-computer gelooft een antwoord tot drie minuten lang voordat hij het
+opnieuw vraagt. Een apparaat dat vlak voor de scan is losgehaald kan daar nog
+als actief staan. OpenBSD en FreeBSD vragen 20 minuten lang niet opnieuw. Een
+apparaat dat voor de scan op ARP antwoordde en nu stil is staat daar daarom als
+onbekend, met zijn MAC-adres.
+
+macOS vraagt of het programma apparaten in je lokale netwerk mag vinden. Sta je
+dat niet toe, dan is elk apparaat daar onbekend. Je kunt dat wijzigen in
+Systeeminstellingen onder Privacy en beveiliging, Lokaal netwerk. Vanuit
+Terminal gestart heeft het programma geen toestemming nodig.
+
+  scan 192.168.1.0/24 -p none --discovery arp
+
+gebruikt alleen ARP en maakt snel een lijst van wat er is aangesloten. In het
+venster is dat "Apparaten vinden: Alleen ARP" onder Meer opties.
+
+ARP gaat niet door een router. In elk ander bereik, zoals een filiaal of een
+netwerk achter een VPN, vindt het niets en zijn MAC-adressen niet te zien. Het
+programma waarschuwt daarvoor. Wil je daar ARP gebruiken, draai het programma
+dan op een computer in dat netwerk.
+
+
+=== THE HISTORY PAGE
+De pagina Historie
+
+Elke scan wordt vanzelf bewaard, ook als hij halverwege is gestopt of door een
+planning is gestart. De pagina "Historie" toont ze, met de nieuwste bovenaan. Je
+kunt zoeken op naam, locatie, doel of datum.
+
+  - "Openen" toont de apparaten en poorten die de scan vond. "Gebruikte
+    instellingen" zegt hoe er is gescand.
+  - "Wat is er anders?" in een geopende scan vergelijkt hem met de scan ervoor.
+    Om twee andere te vergelijken, vink je ze in de lijst aan en druk je op
+    "Deze twee vergelijken". Zie "Vergelijken".
+  - "Opnieuw scannen…" vult dezelfde instellingen in op de pagina Scan, en
+    "Profiel maken…" bewaart ze onder een naam.
+  - "Exporteren als…" slaat de scan op voor een ander programma; zie "Een scan
+    exporteren".
+  - "Scans sturen…" en "Klanten" zijn voor scans die je naar iemand stuurt of
+    krijgt; zie "Scans van klanten".
+  - "Bewaarde controles" onder de apparaten bevat de antwoorden van ping en
+    andere vragen die je hebt bewaard; zie "Ping, route en opzoeken".
+  - "Wissen" verwijdert een scan, en "Opruimen…" alle scans van voor een dag.
+
+Op de opdrachtregel toont "history" de scans met hun nummers, en "show 12" toont
+nummer 12.
+
+
+=== COMPARING
+Vergelijken
+
+Alleen poorten die beide scans echt bekeken worden vergeleken, dus meer poorten
+scannen geeft geen valse "nieuwe" poorten. Verschillen in instellingen staan
+vooraan.
+
+Veel diensten sturen een tekst zodra een programma verbinding maakt, zoals de
+begroeting van een FTP-server, en sommige zetten er de tijd of een teller in.
+Alleen een andere tekst telt daarom niet als verandering; de vergelijking zegt
+alleen hoeveel het er waren. Vink "Ook veranderde teksten van diensten tonen"
+aan om ze te zien, of voeg op de opdrachtregel --texts toe. Ook een nieuwe
+versie van een programma kan daar te zien zijn.
+
+Altijd getoond worden poorten die open- of dichtgaan, apparaten die komen of
+gaan, en een poort waar een ander soort dienst antwoordt dan eerst.
+
+
+=== EXPORTING A SCAN
+Een scan exporteren
+
+Open een scan onder "Historie" en kies "Exporteren als…". Het bestand komt in je
+map Downloads. Een eerdere export van dezelfde scan wordt nooit vervangen; het
+nieuwe bestand krijgt een nummer. Het getal tussen haakjes is de versie van het
+andere programma waarvoor het bestand is gemaakt.
+
+  - Excel: apparaten, open poorten en de instellingen op drie bladen, met
+    filters. LibreOffice en andere programma's openen het ook.
+  - PDF en webpagina: een rapport om af te drukken of te versturen. De webpagina
+    is één bestand dat niets van elders laadt.
+  - Markdown: hetzelfde rapport als tabel voor notities en wiki's.
+  - CSV en JSON: voor rekenbladen en scripts. In JSON staat alles.
+  - Lijst met adressen: één adres per regel.
+  - Nmap XML: voor de vele programma's die resultaten van Nmap lezen.
+  - NetBox: drie bestanden, te importeren in deze volgorde. "IP addresses" en
+    "devices" horen op de pagina's met die namen, en "services" onder IPAM,
+    Application Services. NetBox wil voor elk apparaat een locatie, rol,
+    fabrikant en type. Die kan een scan niet weten, dus het programma vraagt
+    ernaar, en ze moeten in je NetBox bestaan. Was de scan van een blok zoals
+    192.168.1.0/24, dan krijgen de adressen die /24, anders /32.
+  - Zabbix: importeer het onder "Data collection", "Hosts". De hosts komen in
+    een eigen groep, zonder sjablonen; die voeg je daarna toe. Voor apparaten
+    die op SNMP antwoorden gebruikt het bestand de macro {$SNMP_COMMUNITY}, die
+    je in Zabbix instelt.
+  - Ansible: een inventaris met de groepen with_ssh, with_winrm en with_web voor
+    de apparaten waar die poorten open zijn.
+
+Bekijk een bestand voordat je het importeert. Het soort apparaat is een gok, en
+in de laatste drie staat een apparaat met een ongewone naam onder zijn adres.
+Namen en begroetingen komen van de apparaten zelf, dus elk formaat voorkomt dat
+ze als formule, script of sjabloon worden uitgevoerd.
+
+Op de opdrachtregel kiest -o het formaat en --save het bestand. "show --help"
+geeft de woorden voor alle formaten:
+
+  harms-network-scanner show 12 -o xlsx --save office.xlsx
+  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
+    --netbox-site Main --netbox-role Server \
+    --netbox-manufacturer Generic --netbox-type Unknown
+
+
+=== SCANS OF CLIENTS
+Scans van klanten
+
+Iemand met dit programma kan je scans sturen, en je bewaart ze onder de naam van
+een klant, apart van je eigen scans.
+
+Zo stuur je scans:
+
+  1  Open de Historie en kies "Scans sturen…". Wil je er maar een paar sturen,
+     vink ze dan eerst aan. Voor één scan open je die en kies je
+     "Exporteren als…", "Scan sturen…".
+  2  Typ wie je bent en waarom je het stuurt. Beide mogen leeg blijven. Het
+     programma onthoudt ze voor de volgende keer, maar nooit het wachtwoord.
+  3  Kies "Open een e-mail met de scans". In eM Client, Thunderbird en de
+     klassieke Outlook opent een nieuwe e-mail met het bestand erin.
+  4  Vul het adres in en verstuur hem.
+
+Dat werkt als Windows of Linux een van die programma's voor e-mail gebruikt. Bij
+elk ander, ook de nieuwe Outlook, en op een Mac opent de e-mail zonder het
+bestand, en ook de map met het bestand. Sleep het in de e-mail, of voeg het toe
+met de paperclip. Het is een klein ZIP-bestand in je map Downloads. Wie het
+heeft, kan lezen welke apparaten en open poorten een netwerk heeft. Stuur het
+dus alleen naar iemand die je vertrouwt.
+
+Om anderen buiten te houden, vink je "Het bestand versleutelen met een
+wachtwoord" aan. De naam en de notitie worden ook versleuteld, en het programma
+vraagt de andere kant om het wachtwoord. Geef het door per telefoon of in een
+bericht, niet in dezelfde e-mail. Niemand kan het bestand zonder openen, ook de
+makers van dit programma niet, dus schrijf het op als je het bestand later nodig
+hebt. Zonder het vinkje is het bestand niet versleuteld.
+
+Om scans te importeren sleep je het bestand op het venster, of je opent de
+Historie, kiest bovenaan "Klanten" en kiest daar het bestand. Uitpakken hoeft
+niet. Het programma toont de naam en de notitie van de afzender. Houd ze, wijzig
+ze, of typ de naam van een klant die je al hebt. Is de naam bezet, dan vraagt
+het programma of het dezelfde klant is. Zo blijven twee klanten die zich allebei
+"default" noemen apart. Scans die de klant al heeft, komen er niet nog eens bij.
+Een klant kan dus elke keer de hele historie sturen.
+
+"Deze computer" en "Klanten" bovenaan de Historie wisselen tussen je eigen scans
+en die van klanten. Open een klant om de scans en de notities te zien, die je
+kunt wijzigen. Twee scans van dezelfde klant kun je vergelijken. Met zoeken vind
+je een klant in een lange lijst.
+
+De adressen van een klant horen bij een ander netwerk. Waar je nu bent, kan
+hetzelfde adres een ander apparaat zijn.
+
+"Profiel maken…" in een scan maakt van de instellingen een profiel, bijvoorbeeld
+om hetzelfde netwerk zelf te scannen als je daar bent. Er wordt niets gescand tot
+je het start. Bij een scan van een klant wordt de adapter van de andere computer
+niet gebruikt. Zitten de adressen in het netwerk van een van je adapters, dan
+wordt die voorgesteld, en anders die met de gateway. Je kunt een andere kiezen,
+en de adressen blijven zoals ze zijn.
+
+Opruimen doe je door een klant met alle scans te wissen, of door de klant te
+openen en met "Opruimen…" de scans van vóór een dag te wissen. Beide maken een
+back-up, waar de scans nog in staan. Wis die onder Instellingen als niemand ze
+meer mag zien.
+
+Een bestand wordt gecontroleerd voordat er iets wordt bewaard. Is het
+beschadigd, te groot of niet uit dit programma, dan wordt het geweigerd. Het
+heeft ook het nummer van zijn formaat, zodat het programma kan zeggen welke kant
+een nieuwere versie nodig heeft. Programma's die de AI-koppeling gebruiken zien
+de scans van klanten nooit.
+
+  harms-network-scanner export-history scans.zip --sender "Main office"
+  harms-network-scanner export-history scans.zip --scan 12 --scan 15
+  harms-network-scanner export-history scans.zip --password-file -
+  harms-network-scanner clients import scans.zip --client "Client X"
+  harms-network-scanner clients import scans.zip --client "Client X" --add
+  harms-network-scanner clients history "Client X"
+  harms-network-scanner profile from-scan "Client X office" 31
+  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
+
+
+=== SITES
+Locaties
+
+Privébereiken herhalen zich: 192.168.1.0/24 bij een klant is niet dat van thuis.
+Geef scans een locatie, op de opdrachtregel --site, en hun historie blijft
+apart.
+
+Een locatie zegt waar een netwerk is, een klant wiens programma de scans maakte.
+Je eigen scans geef je een locatie. Geïmporteerde scans staan onder een klant en
+houden de locatie die de klant ze gaf, dus een klant kan er meer hebben. Een
+profiel uit een scan van een klant krijgt de naam van de klant als locatie, als
+het er nog geen had.
+
+
+=== USING PROFILES AND SCHEDULES
+Profielen en planning gebruiken
+
+Een profiel bewaart alle instellingen van een scan onder een naam: de doelen, de
+poorten, wat wordt overgeslagen, enzovoort. Stel de scan in op de pagina Scan,
+typ een naam onder "Profiel" en sla hem op. Daarna kun je hem daar kiezen, of op
+de pagina "Profielen en planning" op "Laden" drukken. Een wijziging op de pagina
+Scan komt pas in het profiel als je op "Opslaan" drukt.
+
+Een planning herhaalt de scan van een profiel. Kies op de pagina "Profielen en
+planning" het profiel, typ het aantal uren tussen de scans en druk op "Planning
+toevoegen". De eerste scan begint meteen. De resultaten staan in de historie,
+net als alle andere. "Pauzeren" stopt de planning tot je op "Hervatten" drukt.
+
+Een planning loopt alleen als het venster open is, of als "schedule run" in een
+terminal loopt. Gemiste beurten worden overgeslagen. Om een scan te herhalen
+terwijl het venster dicht is, zie "Opdrachtregel van een profiel".
+
+  harms-network-scanner profile save office 192.168.1.0/24 -p common
+  harms-network-scanner scan --profile office
+  harms-network-scanner schedule add office --every 24h
+
+
+=== COMMAND LINE OF A PROFILE
+Opdrachtregel van een profiel
+
+"Opdrachtregel" naast een profiel, op de pagina "Profielen en planning", laat
+zien wat je typt om het zonder het venster te scannen, met een knop om het te
+kopiëren. In de eerste regel staan alle instellingen uitgeschreven, dus je kunt
+ze allemaal veranderen. De tweede gebruikt het profiel bij naam en volgt zo
+latere wijzigingen in het profiel. Dezelfde knop naast een planning laat zien
+hoe je de scan herhaalt terwijl het venster dicht is:
+
+  - Op Windows: open PowerShell, plak de regel en druk op Enter. Dat maakt een
+    taak met de naam "Harms Network Scanner" en daarachter de naam van het
+    profiel. Tijdens het scannen zie je een zwart venster. Om te stoppen open je
+    Taakplanner van Windows en verwijder je de taak.
+  - Elders: typ "crontab -e" in een terminal en voeg de regel toe.
+  - Op een andere computer: in de laatste regel staan alle instellingen
+    uitgeschreven, dus het profiel is daar niet nodig. De netwerkadapter staat
+    er niet in, omdat die daar anders heet. De resultaten blijven op die
+    computer.
+
+Pauzeer de planning in het venster zodra iets anders haar herhaalt, anders loopt
+ze dubbel. Kopieer de regel opnieuw als je het programma verplaatst of het
+profiel een andere naam geeft.
+
+
+=== REPEATING A SCAN WITH CRON
+Een scan herhalen met cron
+
+Op Linux, BSD en macOS kan cron een scan herhalen terwijl het venster dicht is.
+De lijst met regels heet de crontab. Dit programma en zijn pakketten veranderen
+de crontab nooit. Alleen jij voegt daar regels toe of haalt ze weg:
+
+  1  Kies op de pagina "Profielen en planning" naast de planning "Opdrachtregel"
+     en kopieer de regel voor cron.
+  2  Open een terminal en typ "crontab -e". Doe dit met je eigen account en
+     zonder sudo, want een ander account heeft andere profielen en een andere
+     Historie.
+  3  Plak de regel onder de andere, sla op en sluit de editor.
+  4  Pauzeer de planning in het venster, anders loopt ze dubbel.
+
+Om te stoppen typ je weer "crontab -e" en haal je de regel weg. Dit laat zien
+welke regels er zijn:
+
+  crontab -l | grep harms-network-scanner
+
+Een regel voor deze computer bevat de plaats van het programma. De pakketten
+voor Linux zetten het in /usr/bin. Stond het eerst ergens anders, zoals in
+/usr/local/bin, kopieer de regel dan opnieuw of verander de plaats erin. Anders
+loopt de scan niet meer, en het venster zegt dat niet.
+
+
+=== THE ADAPTERS PAGE
+De pagina Adapters
+
+Een adapter verbindt je computer met een netwerk: een kabel, wifi, een VPN of
+een virtuele. De pagina "Adapters" toont ze met hun adressen, de grootte van hun
+netwerk en hun gateway. "Standaardroute" staat bij de adapter die naar het
+internet leidt.
+
+"Dit netwerk scannen" gaat naar de pagina Scan en vult het netwerk van die
+adapter in. "Vernieuwen" kijkt opnieuw, bijvoorbeeld nadat je een VPN hebt
+verbonden. De opmerkingen onder de lijst zeggen wat op deze computer kan, zoals
+SYN-scans.
+
+  harms-network-scanner interfaces
+
+toont hetzelfde in een terminal.
 
 
 === LANGUAGES
@@ -747,406 +1102,6 @@ dan een lettertype ervoor: fonts-noto-cjk op Debian en Ubuntu,
 google-noto-sans-cjk-fonts op Fedora, noto-cjk op OpenBSD.
 
 
-=== SORTING
-Sorteren
-
-Klik op een kopje om een tabel te sorteren, en nog eens om hem om te draaien.
-Als je het programma opnieuw opent zijn sorteren en zoeken weer weg.
-
-
-=== START OVER AND BACKUPS
-Opnieuw beginnen en back-ups
-
-"Instellingen wissen" op de pagina Instellingen vergeet je profielen,
-poortlijsten en voorkeuren. "Alle scans wissen" maakt de historie en de planning
-leeg. Beide zeggen wat er verloren gaat, vragen het eerst en maken een back-up.
-Het programma toont waar die staat, en de pagina noemt alle back-ups.
-
-  Terugzetten  zet een back-up terug. Wat je op dat moment hebt wordt vervangen en
-               wordt zelf een back-up, dus je kunt je bedenken
-  Wissen       vernietigt een back-up voorgoed. Mag niemand de oude scans nog zien,
-               wis dan de scans en daarna hier elke back-up ervan
-
-"Alle scans wissen" gaat alleen over je eigen scans; die van klanten blijven.
-Wil je alleen oude scans wissen, kies dan "Opruimen…" in de Historie en de dag
-vanaf wanneer je scans houdt. Ook dat maakt een back-up. Elke back-up bevat ook
-de scans van klanten, en terugzetten brengt die terug zoals ze toen waren.
-
-Een back-up van een andere computer komt in de lijst als je hem naar dezelfde
-map kopieert en de naam met scans-backup- of config-backup- begint.
-
-Op de opdrachtregel zeggen deze zonder --yes alleen wat er zou gebeuren:
-
-  harms-network-scanner clear settings --yes
-  harms-network-scanner clear history --yes
-  harms-network-scanner clear history --before 2026-01-31 --yes
-  harms-network-scanner backup list
-  harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
-  harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
-
-
-=== COMMANDS
-Opdrachten
-
-  scan DOELEN           scannen en bewaren; --diff toont wat er veranderde
-  describe DOELEN       tonen wat een scan zou doen
-  interfaces            netwerkadapters, en wat er op deze computer mogelijk is
-  find-ipv6             de IPv6-apparaten in het lokale netwerk
-  history               bewaarde scans
-  show [ID]             één bewaarde scan
-  diff [ID]             wijzigingen sinds de vorige scan van hetzelfde doel
-  diff ID --since ID    wijzigingen tussen twee scans naar keuze
-  delete ID             een bewaarde scan wissen
-  export-history FILE   één bestand met je scans, voor iemand anders
-  clients list          scans die anderen je stuurden (ook: import, history,
-                        notes, set-note, rename, remove)
-  profile save NAAM     scanopties onder een naam bewaren (ook: list, remove, from-scan)
-  ports list            poortlijsten (ook: save, remove, export, import)
-  makers show           wie een netwerkadapter maakte (ook: update, import)
-  scan --port-list NAAM er een van gebruiken
-  scan --profile NAAM   ze opnieuw gebruiken; andere opties gaan voor
-  schedule add NAAM --every 6h
-  schedule run          de planning uitvoeren als het tijd is
-  schedule run --once   uitvoeren wat aan de beurt is en stoppen, voor Taakplanner
-  connector status      wat een AI-programma mag (ook: on, off, approve, remove)
-  guide [ONDERWERP]     deze handleiding in het Engels, of een onderwerp: guide arp
-
--o wijzigt de uitvoer van scan en show, bijvoorbeeld in json, csv of pdf; zie
-"Een scan exporteren". De meeste lijsten bieden json. Resultaten gaan naar
-stdout en berichten naar stderr, dus dit werkt:
-
-  harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
-
-Ctrl-C stopt een scan en bewaart wat er is gevonden. Een tweede Ctrl-C stopt
-meteen. Exitcodes: 0 klaar, 1 mislukt, 2 verkeerd gebruikt, 130 gestopt.
-
-
-=== COMMAND LINE OF A PROFILE
-Opdrachtregel van een profiel
-
-"Opdrachtregel" naast een profiel, op de pagina "Profielen en planning", laat
-zien wat je typt om het zonder het venster te scannen, met een knop om het te
-kopiëren. In de eerste regel staan alle instellingen uitgeschreven, dus je kunt
-ze allemaal veranderen. De tweede gebruikt het profiel bij naam en volgt zo
-latere wijzigingen in het profiel. Dezelfde knop naast een planning laat zien
-hoe je de scan herhaalt terwijl het venster dicht is:
-
-  - Op Windows: open PowerShell, plak de regel en druk op Enter. Dat maakt een
-    taak met de naam "Harms Network Scanner" en daarachter de naam van het
-    profiel. Tijdens het scannen zie je een zwart venster. Om te stoppen open je
-    Taakplanner van Windows en verwijder je de taak.
-  - Elders: typ "crontab -e" in een terminal en voeg de regel toe.
-  - Op een andere computer: in de laatste regel staan alle instellingen
-    uitgeschreven, dus het profiel is daar niet nodig. De netwerkadapter staat
-    er niet in, omdat die daar anders heet. De resultaten blijven op die
-    computer.
-
-Pauzeer de planning in het venster zodra iets anders haar herhaalt, anders loopt
-ze dubbel. Kopieer de regel opnieuw als je het programma verplaatst of het
-profiel een andere naam geeft.
-
-
-=== REPEATING A SCAN WITH CRON
-Een scan herhalen met cron
-
-Op Linux, BSD en macOS kan cron een scan herhalen terwijl het venster dicht is.
-De lijst met regels heet de crontab. Dit programma en zijn pakketten veranderen
-de crontab nooit. Alleen jij voegt daar regels toe of haalt ze weg:
-
-  1  Kies op de pagina "Profielen en planning" naast de planning "Opdrachtregel"
-     en kopieer de regel voor cron.
-  2  Open een terminal en typ "crontab -e". Doe dit met je eigen account en
-     zonder sudo, want een ander account heeft andere profielen en een andere
-     Historie.
-  3  Plak de regel onder de andere, sla op en sluit de editor.
-  4  Pauzeer de planning in het venster, anders loopt ze dubbel.
-
-Om te stoppen typ je weer "crontab -e" en haal je de regel weg. Dit laat zien
-welke regels er zijn:
-
-  crontab -l | grep harms-network-scanner
-
-Een regel voor deze computer bevat de plaats van het programma. De pakketten
-voor Linux zetten het in /usr/bin. Stond het eerst ergens anders, zoals in
-/usr/local/bin, kopieer de regel dan opnieuw of verander de plaats erin. Anders
-loopt de scan niet meer, en het venster zegt dat niet.
-
-
-=== EXPORTING A SCAN
-Een scan exporteren
-
-Open een scan onder "Historie" en kies "Exporteren als…". Het bestand komt in je
-map Downloads. Een eerdere export van dezelfde scan wordt nooit vervangen; het
-nieuwe bestand krijgt een nummer. Het getal tussen haakjes is de versie van het
-andere programma waarvoor het bestand is gemaakt.
-
-  - Excel: apparaten, open poorten en de instellingen op drie bladen, met
-    filters. LibreOffice en andere programma's openen het ook.
-  - PDF en webpagina: een rapport om af te drukken of te versturen. De webpagina
-    is één bestand dat niets van elders laadt.
-  - Markdown: hetzelfde rapport als tabel voor notities en wiki's.
-  - CSV en JSON: voor rekenbladen en scripts. In JSON staat alles.
-  - Lijst met adressen: één adres per regel.
-  - Nmap XML: voor de vele programma's die resultaten van Nmap lezen.
-  - NetBox: drie bestanden, te importeren in deze volgorde. "IP addresses" en
-    "devices" horen op de pagina's met die namen, en "services" onder IPAM,
-    Application Services. NetBox wil voor elk apparaat een locatie, rol,
-    fabrikant en type. Die kan een scan niet weten, dus het programma vraagt
-    ernaar, en ze moeten in je NetBox bestaan. Was de scan van een blok zoals
-    192.168.1.0/24, dan krijgen de adressen die /24, anders /32.
-  - Zabbix: importeer het onder "Data collection", "Hosts". De hosts komen in
-    een eigen groep, zonder sjablonen; die voeg je daarna toe. Voor apparaten
-    die op SNMP antwoorden gebruikt het bestand de macro {$SNMP_COMMUNITY}, die
-    je in Zabbix instelt.
-  - Ansible: een inventaris met de groepen with_ssh, with_winrm en with_web voor
-    de apparaten waar die poorten open zijn.
-
-Bekijk een bestand voordat je het importeert. Het soort apparaat is een gok, en
-in de laatste drie staat een apparaat met een ongewone naam onder zijn adres.
-Namen en begroetingen komen van de apparaten zelf, dus elk formaat voorkomt dat
-ze als formule, script of sjabloon worden uitgevoerd.
-
-Op de opdrachtregel kiest -o het formaat en --save het bestand. "show --help"
-geeft de woorden voor alle formaten:
-
-  harms-network-scanner show 12 -o xlsx --save office.xlsx
-  harms-network-scanner show 12 -o netbox-devices --save devices.csv \
-    --netbox-site Main --netbox-role Server \
-    --netbox-manufacturer Generic --netbox-type Unknown
-
-
-=== SCANS OF CLIENTS
-Scans van klanten
-
-Iemand met dit programma kan je scans sturen, en je bewaart ze onder de naam van
-een klant, apart van je eigen scans.
-
-Zo stuur je scans:
-
-  1  Open de Historie en kies "Scans sturen…". Wil je er maar een paar sturen,
-     vink ze dan eerst aan. Voor één scan open je die en kies je
-     "Exporteren als…", "Scan sturen…".
-  2  Typ wie je bent en waarom je het stuurt. Beide mogen leeg blijven. Het
-     programma onthoudt ze voor de volgende keer, maar nooit het wachtwoord.
-  3  Kies "Open een e-mail met de scans". In eM Client, Thunderbird en de
-     klassieke Outlook opent een nieuwe e-mail met het bestand erin.
-  4  Vul het adres in en verstuur hem.
-
-Dat werkt als Windows of Linux een van die programma's voor e-mail gebruikt. Bij
-elk ander, ook de nieuwe Outlook, en op een Mac opent de e-mail zonder het
-bestand, en ook de map met het bestand. Sleep het in de e-mail, of voeg het toe
-met de paperclip. Het is een klein ZIP-bestand in je map Downloads. Wie het
-heeft, kan lezen welke apparaten en open poorten een netwerk heeft. Stuur het
-dus alleen naar iemand die je vertrouwt.
-
-Om anderen buiten te houden, vink je "Het bestand versleutelen met een
-wachtwoord" aan. De naam en de notitie worden ook versleuteld, en het programma
-vraagt de andere kant om het wachtwoord. Geef het door per telefoon of in een
-bericht, niet in dezelfde e-mail. Niemand kan het bestand zonder openen, ook de
-makers van dit programma niet, dus schrijf het op als je het bestand later nodig
-hebt. Zonder het vinkje is het bestand niet versleuteld.
-
-Om scans te importeren sleep je het bestand op het venster, of je opent de
-Historie, kiest bovenaan "Klanten" en kiest daar het bestand. Uitpakken hoeft
-niet. Het programma toont de naam en de notitie van de afzender. Houd ze, wijzig
-ze, of typ de naam van een klant die je al hebt. Is de naam bezet, dan vraagt
-het programma of het dezelfde klant is. Zo blijven twee klanten die zich allebei
-"default" noemen apart. Scans die de klant al heeft, komen er niet nog eens bij.
-Een klant kan dus elke keer de hele historie sturen.
-
-"Deze computer" en "Klanten" bovenaan de Historie wisselen tussen je eigen scans
-en die van klanten. Open een klant om de scans en de notities te zien, die je
-kunt wijzigen. Twee scans van dezelfde klant kun je vergelijken. Met zoeken vind
-je een klant in een lange lijst.
-
-De adressen van een klant horen bij een ander netwerk. Waar je nu bent, kan
-hetzelfde adres een ander apparaat zijn.
-
-"Profiel maken…" in een scan maakt van de instellingen een profiel, bijvoorbeeld
-om hetzelfde netwerk zelf te scannen als je daar bent. Er wordt niets gescand tot
-je het start. Bij een scan van een klant wordt de adapter van de andere computer
-niet gebruikt. Zitten de adressen in het netwerk van een van je adapters, dan
-wordt die voorgesteld, en anders die met de gateway. Je kunt een andere kiezen,
-en de adressen blijven zoals ze zijn.
-
-Opruimen doe je door een klant met alle scans te wissen, of door de klant te
-openen en met "Opruimen…" de scans van vóór een dag te wissen. Beide maken een
-back-up, waar de scans nog in staan. Wis die onder Instellingen als niemand ze
-meer mag zien.
-
-Een bestand wordt gecontroleerd voordat er iets wordt bewaard. Is het
-beschadigd, te groot of niet uit dit programma, dan wordt het geweigerd. Het
-heeft ook het nummer van zijn formaat, zodat het programma kan zeggen welke kant
-een nieuwere versie nodig heeft. Programma's die de AI-koppeling gebruiken zien
-de scans van klanten nooit.
-
-  harms-network-scanner export-history scans.zip --sender "Main office"
-  harms-network-scanner export-history scans.zip --scan 12 --scan 15
-  harms-network-scanner export-history scans.zip --password-file -
-  harms-network-scanner clients import scans.zip --client "Client X"
-  harms-network-scanner clients import scans.zip --client "Client X" --add
-  harms-network-scanner clients history "Client X"
-  harms-network-scanner profile from-scan "Client X office" 31
-  harms-network-scanner clients remove "Client X" --before 2026-01-31 --yes
-
-
-=== FORMAT OF A FILE WITH SCANS
-Formaat van een bestand met scans
-
-Voor mensen die programma's schrijven. Het bestand van "Scans sturen…" is een ZIP
-met één JSON-bestand erin, dat bijna elke programmeertaal kan lezen. Elke scan
-ziet er daarin uit als in de JSON van "Exporteren als…". Er is geen officiële
-standaard voor scanresultaten. Nmap XML komt het dichtst in de buurt en veel
-programma's lezen het, dus gebruik die export voor andere gereedschappen. Die
-heeft geen plaats voor de notitie en de instellingen.
-
-  {
-    "kind": "harms-network-scanner-history",
-    "format": 1,
-    "program": "0.11.110",
-    "exported_at": "2027-01-01T09:00:00Z",
-    "sender": "Main office",
-    "note": "Wi-Fi is slow",
-    "items": [ {
-      "kind": "scan",
-      "name": "Office", "site": "", "targets": "192.168.1.0/24",
-      "started_at": "...", "finished_at": "...",
-      "status": "complete", "trigger": "window",
-      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
-      "results": [ {
-        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
-        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
-        "complete": true,
-        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
-          "state": "open", "service": "http", "banner": "nginx" } ]
-      } ]
-    } ]
-  }
-
-"liveness" is alive, down of unknown. "state" is open, closed of timeout.
-Poorten naast elkaar die niet open zijn en dezelfde toestand hebben, delen één
-regel, van "start" tot "end". "format" gaat alleen omhoog als oudere versies het
-bestand niet meer zouden kunnen lezen. Nieuwe velden kunnen ook zonder dat
-verschijnen, dus sla over wat je niet kent. Namen en banners komen van de
-apparaten: behandel ze als tekst van een vreemde.
-
-Elk onderdeel van "items" zegt met "kind" wat het is. Voorlopig zijn er alleen
-scans. Een andere soort kan er later bij komen, zonder nieuw "format". Laat
-onderdelen van een onbekende soort weg, zeg dat erbij, en gebruik de rest. Dit
-programma doet dat ook.
-
-Een scan kan "checks" hebben: wat iemand over de apparaten heeft gevraagd en
-bewaard. Hun "kind" is "ping", "traceroute", "dns" of "whois". Elk gaat over één
-"target": een enkel adres of een naam, nooit een bereik of een lijst, en bij
-"whois" een domeinnaam zoals example.com. Anders wordt het bestand geweigerd.
-
-    "checks": [ {
-      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
-      "at": "2027-01-01T09:00:00Z",
-      "summary": "...", "text": "..."
-    } ]
-
-"server" is er alleen als een DNS-server is gevraagd of hij werkt, en "summary"
-als het programma kon zeggen wat het antwoord betekent. "text" is wat het
-programma van de computer zei, in de taal van die computer.
-
-Een bestand met een wachtwoord heeft "encrypted" in plaats van alles vanaf
-"exported_at":
-
-    "encrypted": {
-      "method": "argon2id-chacha20poly1305",
-      "salt": "...", "nonce": "...", "data": "..."
-    }
-
-Salt, nonce en data zijn hexadecimaal. De sleutel komt uit het wachtwoord, in
-UTF-8 en zonder spaties eromheen, met Argon2id versie 1.3: 16 bytes salt, 3
-rondes, 64 MiB, 4 lanes, 32 bytes lang. De data is versleuteld met
-ChaCha20-Poly1305, een nonce van 12 bytes, zonder extra data en met de tag aan
-het eind. Daarin zit het ZIP-bestand zoals het zonder wachtwoord zou zijn.
-
-
-=== SITES
-Locaties
-
-Privébereiken herhalen zich: 192.168.1.0/24 bij een klant is niet dat van thuis.
-Geef scans een locatie, op de opdrachtregel --site, en hun historie blijft
-apart.
-
-Een locatie zegt waar een netwerk is, een klant wiens programma de scans maakte.
-Je eigen scans geef je een locatie. Geïmporteerde scans staan onder een klant en
-houden de locatie die de klant ze gaf, dus een klant kan er meer hebben. Een
-profiel uit een scan van een klant krijgt de naam van de klant als locatie, als
-het er nog geen had.
-
-
-=== COMPARING
-Vergelijken
-
-Alleen poorten die beide scans echt bekeken worden vergeleken, dus meer poorten
-scannen geeft geen valse "nieuwe" poorten. Verschillen in instellingen staan
-vooraan.
-
-Veel diensten sturen een tekst zodra een programma verbinding maakt, zoals de
-begroeting van een FTP-server, en sommige zetten er de tijd of een teller in.
-Alleen een andere tekst telt daarom niet als verandering; de vergelijking zegt
-alleen hoeveel het er waren. Vink "Ook veranderde teksten van diensten tonen"
-aan om ze te zien, of voeg op de opdrachtregel --texts toe. Ook een nieuwe
-versie van een programma kan daar te zien zijn.
-
-Altijd getoond worden poorten die open- of dichtgaan, apparaten die komen of
-gaan, en een poort waar een ander soort dienst antwoordt dan eerst.
-
-
-=== SPEED AND ACCURACY
-Snelheid en nauwkeurigheid
-
-  -t 1000    milliseconden wachten op een antwoord
-  -r 1       extra pogingen als er niets antwoordt
-  -c 256     probes tegelijk; verlaag dit als resultaten per keer verschillen
-  --rate N   hoogstens N probes per seconde, voor trage lijnen en VPN's
-  --skip-unknown   stille adressen niet scannen; sneller, maar het mist apparaten
-                   die zich verbergen
-
-
-=== SYN SCAN
-SYN-scan
-
-Een SYN-scan vraagt of een poort open is, maar maakt de verbinding nooit af.
-Kies hem onder TCP-methode op de pagina Scan, of met --technique syn.
-
-Je hebt hem zelden nodig. De gewone manier, Connect, vindt bijna altijd dezelfde
-open poorten en heeft niets extra's nodig.
-
-Wat hij nodig heeft
-  Windows   Npcap, een apart programma dat zulke pakketten verstuurt en ontvangt.
-            Het zit er niet bij, omdat de licentie van Npcap niet toestaat dat we
-            het met andere programma's meegeven
-  Linux     rootrechten: start het programma met sudo. Geen Npcap
-  Mac       rootrechten: start het programma in Terminal met sudo. Geen Npcap
-  OpenBSD   rootrechten: start het programma met doas. Geen Npcap
-  FreeBSD   rootrechten: start het programma als root. Geen Npcap
-
-Npcap installeren op Windows
-  1  Lees de licentie van Npcap (zie hieronder)
-  2  Haal het installatieprogramma op van https://npcap.com en voer het uit. De
-     voorgestelde keuzes zijn goed
-  3  Start de scan opnieuw. In dit programma hoeft niets gewijzigd of opnieuw
-     gecompileerd te worden
-
-Vink je daar "Restrict Npcap driver's access to Administrators only" aan, dan
-moet ook dit programma voor SYN-scans als beheerder worden gestart.
-
-Npcap heeft een eigen licentie. Kijk daarin of je het mag gebruiken, vooral op
-het werk:
-
-  https://github.com/nmap/npcap/blob/master/LICENSE
-
-Goed om te weten
-  Hij werkt voor IPv4 via Ethernet of wifi. Andere adressen, en deze computer zelf,
-  worden met Connect bekeken.
-  Hij maakt nooit een verbinding af en leest dus geen begroetingen van open poorten.
-
-
 === AI CONNECTOR
 AI-koppeling
 
@@ -1228,6 +1183,86 @@ instellingen" zegt daar dat een AI-programma ze startte. Op de opdrachtregel:
 terminal typt.
 
 
+=== START OVER AND BACKUPS
+Opnieuw beginnen en back-ups
+
+"Instellingen wissen" op de pagina Instellingen vergeet je profielen,
+poortlijsten en voorkeuren. "Alle scans wissen" maakt de historie en de planning
+leeg. Beide zeggen wat er verloren gaat, vragen het eerst en maken een back-up.
+Het programma toont waar die staat, en de pagina noemt alle back-ups.
+
+  Terugzetten  zet een back-up terug. Wat je op dat moment hebt wordt vervangen en
+               wordt zelf een back-up, dus je kunt je bedenken
+  Wissen       vernietigt een back-up voorgoed. Mag niemand de oude scans nog zien,
+               wis dan de scans en daarna hier elke back-up ervan
+
+"Alle scans wissen" gaat alleen over je eigen scans; die van klanten blijven.
+Wil je alleen oude scans wissen, kies dan "Opruimen…" in de Historie en de dag
+vanaf wanneer je scans houdt. Ook dat maakt een back-up. Elke back-up bevat ook
+de scans van klanten, en terugzetten brengt die terug zoals ze toen waren.
+
+Een back-up van een andere computer komt in de lijst als je hem naar dezelfde
+map kopieert en de naam met scans-backup- of config-backup- begint.
+
+Op de opdrachtregel zeggen deze zonder --yes alleen wat er zou gebeuren:
+
+  harms-network-scanner clear settings --yes
+  harms-network-scanner clear history --yes
+  harms-network-scanner clear history --before 2026-01-31 --yes
+  harms-network-scanner backup list
+  harms-network-scanner backup restore scans-backup-2026-12-27.db --yes
+  harms-network-scanner backup delete scans-backup-2026-12-27.db --yes
+
+
+=== COMMANDS
+Opdrachten
+
+  scan DOELEN           scannen en bewaren; --diff toont wat er veranderde
+  describe DOELEN       tonen wat een scan zou doen
+  interfaces            netwerkadapters, en wat er op deze computer mogelijk is
+  find-ipv6             de IPv6-apparaten in het lokale netwerk
+  history               bewaarde scans
+  show [ID]             één bewaarde scan
+  diff [ID]             wijzigingen sinds de vorige scan van hetzelfde doel
+  diff ID --since ID    wijzigingen tussen twee scans naar keuze
+  delete ID             een bewaarde scan wissen
+  export-history FILE   één bestand met je scans, voor iemand anders
+  clients list          scans die anderen je stuurden (ook: import, history,
+                        notes, set-note, rename, remove)
+  profile save NAAM     scanopties onder een naam bewaren (ook: list, remove, from-scan)
+  ports list            poortlijsten (ook: save, remove, export, import)
+  makers show           wie een netwerkadapter maakte (ook: update, import)
+  scan --port-list NAAM er een van gebruiken
+  scan --profile NAAM   ze opnieuw gebruiken; andere opties gaan voor
+  schedule add NAAM --every 6h
+  schedule run          de planning uitvoeren als het tijd is
+  schedule run --once   uitvoeren wat aan de beurt is en stoppen, voor Taakplanner
+  connector status      wat een AI-programma mag (ook: on, off, approve, remove)
+  guide [ONDERWERP]     deze handleiding in het Engels, of een onderwerp: guide 2.2
+
+-o wijzigt de uitvoer van scan en show, bijvoorbeeld in json, csv of pdf; zie
+"Een scan exporteren". De meeste lijsten bieden json. Resultaten gaan naar
+stdout en berichten naar stderr, dus dit werkt:
+
+  harms-network-scanner scan 192.168.1.0/24 -q -o json | jq .
+
+Ctrl-C stopt een scan en bewaart wat er is gevonden. Een tweede Ctrl-C stopt
+meteen. Exitcodes: 0 klaar, 1 mislukt, 2 verkeerd gebruikt, 130 gestopt.
+
+
+=== FILES
+Bestanden
+
+  Windows   instellingen  %APPDATA%\harms-network-scanner\config\config.toml
+            historie      %LOCALAPPDATA%\harms-network-scanner\data\scans.db
+  Linux     instellingen  ~/.config/harms-network-scanner/config.toml
+            historie      ~/.local/share/harms-network-scanner/scans.db
+  OpenBSD   hetzelfde als Linux, FreeBSD ook
+  Mac       beide         ~/Library/Application Support/harms-network-scanner/
+
+--data-dir MAP houdt beide in plaats daarvan in één map.
+
+
 === CHANGING THE SETTINGS FILE BY HAND
 Het instellingenbestand met de hand wijzigen
 
@@ -1255,56 +1290,79 @@ Een scan van de opdrachtregel of een planning stopt nooit om iets te vragen. Hij
 noemt de fouten en gaat door met wat bruikbaar is.
 
 
-=== FILES
-Bestanden
+=== FORMAT OF A FILE WITH SCANS
+Formaat van een bestand met scans
 
-  Windows   instellingen  %APPDATA%\harms-network-scanner\config\config.toml
-            historie      %LOCALAPPDATA%\harms-network-scanner\data\scans.db
-  Linux     instellingen  ~/.config/harms-network-scanner/config.toml
-            historie      ~/.local/share/harms-network-scanner/scans.db
-  OpenBSD   hetzelfde als Linux, FreeBSD ook
-  Mac       beide         ~/Library/Application Support/harms-network-scanner/
+Voor mensen die programma's schrijven. Het bestand van "Scans sturen…" is een ZIP
+met één JSON-bestand erin, dat bijna elke programmeertaal kan lezen. Elke scan
+ziet er daarin uit als in de JSON van "Exporteren als…". Er is geen officiële
+standaard voor scanresultaten. Nmap XML komt het dichtst in de buurt en veel
+programma's lezen het, dus gebruik die export voor andere gereedschappen. Die
+heeft geen plaats voor de notitie en de instellingen.
 
---data-dir MAP houdt beide in plaats daarvan in één map.
+  {
+    "kind": "harms-network-scanner-history",
+    "format": 1,
+    "program": "0.11.110",
+    "exported_at": "2027-01-01T09:00:00Z",
+    "sender": "Main office",
+    "note": "Wi-Fi is slow",
+    "items": [ {
+      "kind": "scan",
+      "name": "Office", "site": "", "targets": "192.168.1.0/24",
+      "started_at": "...", "finished_at": "...",
+      "status": "complete", "trigger": "window",
+      "snapshot": { "settings": { ... }, "tcp_ports": "22,80", ... },
+      "results": [ {
+        "ip": "192.168.1.5", "hostname": "nas", "liveness": "alive",
+        "reason": "...", "latency_ms": 1.5, "mac": "00:11:22:aa:bb:cc",
+        "complete": true,
+        "ports": [ { "proto": "tcp", "start": 80, "end": 80,
+          "state": "open", "service": "http", "banner": "nginx" } ]
+      } ]
+    } ]
+  }
 
+"liveness" is alive, down of unknown. "state" is open, closed of timeout.
+Poorten naast elkaar die niet open zijn en dezelfde toestand hebben, delen één
+regel, van "start" tot "end". "format" gaat alleen omhoog als oudere versies het
+bestand niet meer zouden kunnen lezen. Nieuwe velden kunnen ook zonder dat
+verschijnen, dus sla over wat je niet kent. Namen en banners komen van de
+apparaten: behandel ze als tekst van een vreemde.
 
-=== RESPONSIBLE USE
-Verantwoord gebruik
+Elk onderdeel van "items" zegt met "kind" wat het is. Voorlopig zijn er alleen
+scans. Een andere soort kan er later bij komen, zonder nieuw "format". Laat
+onderdelen van een onbekende soort weg, zeg dat erbij, en gebruik de rest. Dit
+programma doet dat ook.
 
-Dit is gereedschap om te zorgen voor netwerken die van jou zijn of die je mag
-scannen. Schriftelijke toestemming is het best.
+Een scan kan "checks" hebben: wat iemand over de apparaten heeft gevraagd en
+bewaard. Hun "kind" is "ping", "traceroute", "dns" of "whois". Elk gaat over één
+"target": een enkel adres of een naam, nooit een bereik of een lijst, en bij
+"whois" een domeinnaam zoals example.com. Anders wordt het bestand geweigerd.
 
-Zoals de meeste netwerkprogramma's kan het ook worden misbruikt. Wat het nuttig
-maakt, elk apparaat en elke open poort vinden, is daar niet van te scheiden. Het
-programma laat de keuze, en de verantwoordelijkheid, daarom aan jou.
+    "checks": [ {
+      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
+      "at": "2027-01-01T09:00:00Z",
+      "summary": "...", "text": "..."
+    } ]
 
-Op het werk mogen meestal alleen de mensen scannen die daarvoor zijn aangesteld.
-In de meeste bedrijfsnetwerken mag niemand anders het, ook niet met goede
-bedoelingen. Is het niet jouw taak, vraag het dan eerst aan de IT- of
-beveiligingsafdeling en vraag de toestemming op papier.
+"server" is er alleen als een DNS-server is gevraagd of hij werkt, en "summary"
+als het programma kon zeggen wat het antwoord betekent. "text" is wat het
+programma van de computer zei, in de taal van die computer.
 
-Scannen zonder toestemming kan tegen de wet zijn, of tegen de regels van je
-werkgever of internetprovider. Een scan kan ook alarm slaan, je adres laten
-blokkeren, of kwetsbare apparatuur verstoren, zoals oude printers en industriële
-besturingen.
+Een bestand met een wachtwoord heeft "encrypted" in plaats van alles vanaf
+"exported_at":
 
-Het programma wordt geleverd zoals het is, zonder enige garantie, en de makers
-zijn niet aansprakelijk voor schade door het gebruik ervan.
+    "encrypted": {
+      "method": "argon2id-chacha20poly1305",
+      "salt": "...", "nonce": "...", "data": "..."
+    }
 
-Je mag het gebruiken, wijzigen en delen onder de GNU Affero General Public
-License (AGPL), versie 3 of later. Geef je het programma door, of laat je
-anderen een gewijzigde versie via een netwerk gebruiken, dan moet je hun ook de
-broncode geven onder dezelfde licentie. De Engelse tekst in het bestand LICENSE
-geldt.
-
-
-=== LIMITS
-Grenzen
-
-  Een scan bevat hoogstens 1.048.576 adressen.
-  Een IPv6-netwerk is niet adres voor adres te proberen; zie "IPv6".
-  MAC-adressen staan er voor apparaten in je eigen netwerk, op Windows, Linux,
-  macOS, OpenBSD en FreeBSD.
+Salt, nonce en data zijn hexadecimaal. De sleutel komt uit het wachtwoord, in
+UTF-8 en zonder spaties eromheen, met Argon2id versie 1.3: 16 bytes salt, 3
+rondes, 64 MiB, 4 lanes, 32 bytes lang. De data is versleuteld met
+ChaCha20-Poly1305, een nonce van 12 bytes, zonder extra data en met de tag aan
+het eind. Daarin zit het ZIP-bestand zoals het zonder wachtwoord zou zijn.
 
 
 === HOW SCANNING WORKS
@@ -1450,6 +1508,15 @@ Waarom dezelfde scan per computer verschilt
 Een goede manier om te leren is een apparaat te scannen dat je goed kent, zoals
 je eigen printer of computer, en elke gevonden poort op te zoeken onder "Bekende
 poorten".
+
+
+=== LIMITS
+Grenzen
+
+  Een scan bevat hoogstens 1.048.576 adressen.
+  Een IPv6-netwerk is niet adres voor adres te proberen; zie "IPv6".
+  MAC-adressen staan er voor apparaten in je eigen netwerk, op Windows, Linux,
+  macOS, OpenBSD en FreeBSD.
 
 
 === ABOUT THIS PROGRAM

@@ -258,16 +258,16 @@ pub fn read_guide(text: &str) -> (Pages, Lines) {
         if text.trim().is_empty() {
             continue;
         }
-        let problem = match topics().iter().find(|topic| topic.0 == name) {
+        let problem = match topics().iter().find(|topic| topic.key == name) {
             None => Some((start, Wrong::NoPage)),
             Some(_) if pages.contains_key(name) => Some((start, Wrong::Again)),
-            Some((english, words)) => page
+            Some(topic) => page
                 .iter()
                 .position(|line| odd(line).is_some())
                 .and_then(|at| Some((start + 1 + at, Wrong::Odd(odd(page[at])?))))
-                .or_else(|| Some((start + 1 + titled, unfit(english, title)?)))
+                .or_else(|| Some((start + 1 + titled, unfit(topic.title, title)?)))
                 .or_else(|| (width(title) > MOST_TITLE).then_some((start + 1 + titled, Wrong::TooLong)))
-                .or_else(|| Some((start, unfit(words, text)?))),
+                .or_else(|| Some((start, unfit(&topic.text, text)?))),
         };
         match problem {
             Some((line, why)) => wrong.push((line + 1, why)),

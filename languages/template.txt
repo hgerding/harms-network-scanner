@@ -102,6 +102,30 @@ Checked by a person: no
 = Suggest better words
 
 
+# At most 32 letters.
+= Getting started
+
+
+# At most 32 letters.
+= Results and devices
+
+
+# At most 32 letters.
+= When something is missing
+
+
+# At most 32 letters.
+= Adapters and settings
+
+
+# At most 32 letters.
+= Command line and files
+
+
+# At most 32 letters.
+= Background
+
+
 = This page is not translated yet, so here it is in English.
 
 

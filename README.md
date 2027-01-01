@@ -38,7 +38,8 @@ device may not show up.
 - The window and guide in English, French, German, Dutch and Chinese. Most translations were made by AI, so
   [help with the words is welcome](languages/README.md), and adding a language takes no programming
 
-[GUIDE.md](GUIDE.md) explains all of it, and is built into the program (`guide`, or the Guide tab).
+[GUIDE.md](GUIDE.md) explains all of it, with a list of topics to click. It is built into the program too (`guide`, or the
+Guide tab).
 
 ## Download it
 

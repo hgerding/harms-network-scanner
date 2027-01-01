@@ -178,7 +178,8 @@ impl Words {
 
 /// A line of the table of ports: number with kind, and what it is for.
 fn port_row(line: &str) -> Option<(&str, &str)> {
-    let (start, purpose) = line.split_at_checked(10)?;
+    // The guide moves the table in, so that it stays a table on a web page.
+    let (start, purpose) = line.strip_prefix("    ")?.split_at_checked(10)?;
     let mut words = start.split_whitespace();
     let port = words.next()?.parse::<u16>().is_ok() && matches!(words.next()?, "TCP" | "UDP" | "both");
     (port && !purpose.trim().is_empty()).then_some((start, purpose.trim()))
@@ -199,15 +200,15 @@ pub fn all(folder: &Path) -> Vec<Language> {
 /// The English guide in the form that translations have.
 fn guide_template() -> String {
     let mut text = include_str!("../../languages/guide-steps.txt").trim_end().to_string();
-    for (title, page) in topics() {
+    for topic in topics() {
         let mut lines: Vec<&str> = Vec::new();
-        for line in page.trim_matches('\n').lines() {
+        for line in topic.text.lines() {
             let line = if port_row(line).is_some() { PORT_TABLE } else { line };
             if line != PORT_TABLE || lines.last() != Some(&PORT_TABLE) {
                 lines.push(line);
             }
         }
-        text.push_str(&format!("\n\n\n=== {title}\n{title}\n\n{}", lines.join("\n")));
+        text.push_str(&format!("\n\n\n=== {}\n{}\n\n{}", topic.key, topic.title, lines.join("\n")));
     }
     text + "\n"
 }
@@ -327,8 +328,8 @@ mod tests {
             assert_eq!(ROOMS.keys().find(|text| !there.contains(*text)), None, "{code}.txt");
             let (guide, wrong) = read_guide(guide);
             assert_eq!(wrong, [], "{code}.guide.txt");
-            for (title, _) in topics() {
-                assert!(guide.contains_key(title), "{code}.guide.txt lacks {title}");
+            for topic in topics() {
+                assert!(guide.contains_key(&topic.key), "{code}.guide.txt lacks {}", topic.key);
             }
             assert_eq!(guide.len(), topics().len(), "{code}.guide.txt has a page that the guide does not have");
         }

@@ -144,7 +144,7 @@ impl App {
 
     /// Opens the guide at the topic with this title.
     fn open_guide(mut self, title: &str) {
-        self.topic.set(crate::cli::topics().iter().position(|topic| topic.0 == title).unwrap_or(0));
+        self.topic.set(crate::cli::topics().iter().position(|topic| topic.key == title).unwrap_or(0));
         self.tab.set(Tab::Guide);
     }
 

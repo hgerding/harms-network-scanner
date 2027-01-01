@@ -1395,25 +1395,63 @@ async fn run_schedules(once: bool, config: &Path, store: &Store) -> Result<ExitC
 /// What `--version` prints after the name.
 static LONG_VERSION: LazyLock<String> = LazyLock::new(|| format!("{}\n{TERMS}", env!("CARGO_PKG_VERSION")));
 
-/// The topics of the guide with their text. A topic starts with a line in capitals.
-pub fn topics() -> Vec<(&'static str, String)> {
-    let mut found: Vec<(&str, String)> = Vec::new();
-    let mut after_gap = false;
-    for line in GUIDE.lines().skip(1) {
-        let heading = after_gap
-            && line.starts_with(|c: char| c.is_ascii_uppercase())
-            && !line.contains(|c: char| c.is_ascii_lowercase());
-        match found.last_mut() {
-            _ if heading => found.push((line, String::new())),
-            Some((_, text)) => {
-                text.push_str(line);
-                text.push('\n');
+/// One topic of the guide.
+#[derive(Debug, Default)]
+pub struct Topic {
+    /// The place in the guide, such as 2.3.
+    pub number: &'static str,
+    pub section: &'static str,
+    pub title: &'static str,
+    /// The title in capitals. Links in the program and the files of translations go by it.
+    pub key: String,
+    pub text: String,
+}
+
+/// The topics of the guide in their order. A section starts with "## 2 Name" and a topic with "### 2.3 Name".
+pub fn topics() -> &'static [Topic] {
+    static TOPICS: LazyLock<Vec<Topic>> = LazyLock::new(|| {
+        let mut found: Vec<Topic> = Vec::new();
+        let mut section = "";
+        for line in GUIDE.lines() {
+            if let Some(name) = line.strip_prefix("## ") {
+                section = name.split_once(' ').map_or(name, |(_, name)| name);
+            } else if let Some((number, title)) = line.strip_prefix("### ").and_then(|line| line.split_once(' ')) {
+                found.push(Topic { number, section, title, key: title.to_uppercase(), text: String::new() });
+            } else if let Some(topic) = found.last_mut()
+                && !(line.starts_with('[') && line.contains("]: #"))
+            {
+                topic.text.push_str(line.strip_prefix("#### ").unwrap_or(line));
+                topic.text.push('\n');
             }
-            None => {}
         }
-        after_gap = line.is_empty();
+        for topic in &mut found {
+            topic.text = without_links(topic.text.trim_matches('\n'));
+        }
+        found
+    });
+    &TOPICS
+}
+
+/// Makes `"Targets"` of the link `[2.2 Targets]`, which can go on in the next line.
+fn without_links(text: &str) -> String {
+    let (mut plain, mut rest) = (String::new(), text);
+    while let Some((before, after)) = rest.split_once('[') {
+        plain.push_str(before);
+        let link = after.split_once(']').and_then(|(link, after)| Some((link.split_once(' ')?, after)));
+        match link {
+            Some(((number, title), after))
+                if number.contains('.') && number.chars().all(|c| c.is_ascii_digit() || c == '.') =>
+            {
+                plain.push_str(&format!("\"{title}\""));
+                rest = after;
+            }
+            _ => {
+                plain.push('[');
+                rest = after;
+            }
+        }
     }
-    found
+    plain + rest
 }
 
 /// The official list of all ports, for what the guide does not name.
@@ -1435,8 +1473,7 @@ pub const ABOUT_PAGE: &str = "ABOUT THIS PROGRAM";
 /// What a port is for in plain words, from the table in the guide.
 #[cfg(any(feature = "gui", test))]
 pub fn purpose(proto: Proto, port: u16) -> Option<String> {
-    let (_, page) = topics().into_iter().find(|(title, _)| *title == PORT_PAGE)?;
-    page.lines().find_map(|line| {
+    topics().iter().find(|topic| topic.key == PORT_PAGE)?.text.lines().find_map(|line| {
         let (number, rest) = line.trim_start().split_once(' ')?;
         let (kind, text) = rest.trim_start().split_once(' ')?;
         let fits = number.parse() == Ok(port) && (kind == "both" || kind == proto.to_string().to_uppercase());
@@ -1445,22 +1482,47 @@ pub fn purpose(proto: Proto, port: u16) -> Option<String> {
 }
 
 fn guide(wanted: &str) -> anyhow::Result<String> {
-    let wanted = wanted.trim().to_uppercase();
+    let wanted = wanted.trim().trim_end_matches('.').to_uppercase();
     let topics = topics();
+    let page = |topic: &Topic| format!("{} {}\n\n{}\n", topic.number, topic.key, topic.text);
+    let pages = |some: &[&Topic]| some.iter().map(|topic| page(topic)).collect::<Vec<_>>().join("\n\n");
     if wanted == "ALL" {
-        return Ok(GUIDE.to_string());
+        return Ok(format!("{}\n\n{}", contents(), pages(&topics.iter().collect::<Vec<_>>())));
     }
     if wanted.is_empty() {
-        let list: String = topics.iter().map(|(title, _)| format!("  {}\n", title.to_lowercase())).collect();
-        let example = "Read one with its name or the start of it, such as:  guide targets\nEverything:  guide all\n";
-        return Ok(format!("The guide has these topics:\n\n{list}\n{example}"));
+        let example = "Read one with its number, its name or the start of it, such as:  guide 2.2  or  guide targets\n\
+                       A whole section:  guide 2\nEverything:  guide all\n";
+        return Ok(format!("{}\n{example}", contents()));
     }
-    let found =
-        topics.iter().find(|t| t.0.starts_with(&wanted)).or_else(|| topics.iter().find(|t| t.0.contains(&wanted)));
-    let (title, text) = found.ok_or_else(|| {
+    let section: Vec<&Topic> =
+        topics.iter().filter(|topic| topic.number.split('.').next() == Some(wanted.as_str())).collect();
+    if !section.is_empty() {
+        return Ok(pages(&section));
+    }
+    let found = topics
+        .iter()
+        .find(|topic| topic.number == wanted)
+        .or_else(|| topics.iter().find(|topic| topic.key.starts_with(&wanted)))
+        .or_else(|| topics.iter().find(|topic| topic.key.contains(&wanted)));
+    let topic = found.ok_or_else(|| {
         anyhow::anyhow!("the guide has no topic \"{}\"; type \"guide\" to see them", wanted.to_lowercase())
     })?;
-    Ok(format!("{title}\n\n{}\n", text.trim_matches('\n')))
+    Ok(page(topic))
+}
+
+/// The sections of the guide with their topics below them.
+fn contents() -> String {
+    let mut list = String::from("The guide has these topics:\n");
+    let mut section = "";
+    for topic in topics() {
+        if topic.section != section {
+            section = topic.section;
+            let number = topic.number.split('.').next().unwrap_or_default();
+            list.push_str(&format!("\n{number} {section}\n"));
+        }
+        list.push_str(&format!("    {} {}\n", topic.number, topic.title));
+    }
+    list
 }
 
 #[cfg(test)]
@@ -1479,8 +1541,50 @@ mod tests {
     fn the_guide_is_found_by_topic() {
         assert!(guide("arp").unwrap().contains("--discovery arp"));
         assert!(guide("").unwrap().lines().count() > 8);
-        assert_eq!(guide("all").unwrap(), GUIDE);
-        assert!(guide("cooking").is_err());
+        assert!(topics().iter().all(|topic| guide("all").unwrap().contains(&topic.text)));
+        assert!(guide("cooking").is_err() && guide("2.99").is_err());
+        assert_eq!(guide("2.2").unwrap(), guide("targets").unwrap());
+        assert!(guide("2").unwrap().contains(&guide("2.2").unwrap()));
+    }
+
+    /// The links only work when the list at the start, the headings and the places at the end agree.
+    #[test]
+    fn the_guide_is_numbered_and_linked() {
+        let mut headings = Vec::new();
+        let (mut section, mut topic) = (0, 0);
+        for line in GUIDE.lines() {
+            if let Some(name) = line.strip_prefix("### ") {
+                topic += 1;
+                assert!(name.starts_with(&format!("{section}.{topic} ")), "{name}");
+                headings.push(name);
+            } else if let Some(name) = line.strip_prefix("## ").filter(|name| *name != "Contents") {
+                (section, topic) = (section + 1, 0);
+                assert!(name.starts_with(&format!("{section} ")), "{name}");
+                headings.push(name);
+            }
+        }
+        let listed: Vec<&str> = GUIDE
+            .lines()
+            .filter_map(|line| line.trim_start().strip_prefix("- [")?.strip_suffix(']'))
+            .filter(|name| name.starts_with(|c: char| c.is_ascii_digit()))
+            .collect();
+        assert_eq!(listed, headings);
+        let places: Vec<String> = headings
+            .iter()
+            .map(|name| {
+                let place = name.to_lowercase().replace(' ', "-");
+                format!("[{name}]: #{}", place.replace(|c: char| !c.is_alphanumeric() && c != '-', ""))
+            })
+            .collect();
+        assert_eq!(GUIDE.lines().filter(|line| line.contains("]: #")).collect::<Vec<_>>(), places);
+        // Every link in the text goes to one of them.
+        for link in GUIDE.split('[').skip(1).filter_map(|rest| rest.split_once(']')).map(|(link, _)| link) {
+            let link = link.split_whitespace().collect::<Vec<_>>().join(" ");
+            if link.split(' ').next().is_some_and(|number| number.parse::<f32>().is_ok()) {
+                assert!(headings.contains(&link.as_str()), "{link}");
+            }
+        }
+        assert!(topics().iter().all(|topic| !topic.text.contains("]: #") && !topic.text.contains("####")));
     }
 
     #[test]

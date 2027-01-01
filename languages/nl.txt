@@ -42,6 +42,24 @@ Deze vertaling is door AI gemaakt en kan fouten bevatten. Laat ons weten welke w
 = Suggest better words
 Betere woorden voorstellen
 
+= Getting started
+Eerste stappen
+
+= Results and devices
+Resultaten en apparaten
+
+= When something is missing
+Als er iets ontbreekt
+
+= Adapters and settings
+Adapters en instellingen
+
+= Command line and files
+Opdrachtregel en bestanden
+
+= Background
+Achtergrond
+
 = This page is not translated yet, so here it is in English.
 Deze pagina is nog niet vertaald en staat hier daarom in het Engels.
 

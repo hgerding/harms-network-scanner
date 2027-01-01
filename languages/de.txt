@@ -42,6 +42,24 @@ Diese Übersetzung stammt von einer KI und kann Fehler enthalten. Bitte sagen Si
 = Suggest better words
 Bessere Wörter vorschlagen
 
+= Getting started
+Erste Schritte
+
+= Results and devices
+Ergebnisse und Geräte
+
+= When something is missing
+Wenn etwas fehlt
+
+= Adapters and settings
+Adapter und Einstellungen
+
+= Command line and files
+Befehlszeile und Dateien
+
+= Background
+Hintergrund
+
 = This page is not translated yet, so here it is in English.
 Diese Seite ist noch nicht übersetzt, deshalb steht sie hier auf Englisch.
 

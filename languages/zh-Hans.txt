@@ -42,6 +42,24 @@ Checked by a person: no
 = Suggest better words
 提出更好的译法
 
+= Getting started
+入门
+
+= Results and devices
+结果和设备
+
+= When something is missing
+缺少设备时
+
+= Adapters and settings
+网卡和设置
+
+= Command line and files
+命令行和文件
+
+= Background
+背景知识
+
 = This page is not translated yet, so here it is in English.
 此页尚未翻译，因此显示英文。
 
