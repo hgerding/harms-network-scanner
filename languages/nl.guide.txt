@@ -886,6 +886,10 @@ het programma of het dezelfde klant is. Zo blijven twee klanten die zich allebei
 "default" noemen apart. Scans die de klant al heeft, komen er niet nog eens bij.
 Een klant kan dus elke keer de hele historie sturen.
 
+Onder Windows kun je de bijlage rechtstreeks uit de geopende e-mail op het
+venster slepen. Staat je e-mailprogramma dat niet toe, sla de bijlage dan eerst
+op.
+
 Een bestand wordt gecontroleerd voordat er iets wordt bewaard. Is het
 beschadigd, te groot of niet uit dit programma, dan wordt het geweigerd. Het
 heeft ook het nummer van zijn formaat, zodat het programma kan zeggen welke kant

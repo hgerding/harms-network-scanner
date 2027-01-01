@@ -869,6 +869,9 @@ program asks whether it is the same client, so two clients that both call
 themselves "default" stay apart. Scans that the client has already are not added
 again, so a client can send the whole history every time.
 
+On Windows you can drag the attachment straight out of the open email onto the
+window. When your email program does not allow that, save the attachment first.
+
 A file is checked before anything is saved. One that is damaged, too large or
 not from this program is refused. It also has the number of its format, so the
 program can say when one side needs a newer version. Programs that use the AI

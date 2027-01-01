@@ -2126,7 +2126,7 @@ dependencies = [
 
 [[package]]
 name = "harms-network-scanner"
-version = "0.11.119"
+version = "0.11.120"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2138,12 +2138,14 @@ dependencies = [
  "serde_json",
  "tokio",
  "tokio-util",
+ "windows",
+ "windows-core",
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "harms-network-scanner-core"
-version = "0.11.119"
+version = "0.11.120"
 dependencies = [
  "argon2",
  "chacha20poly1305",

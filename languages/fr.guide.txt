@@ -907,6 +907,10 @@ deux « default » restent donc séparés. Les scans que le client a déjà ne s
 pas ajoutés de nouveau, un client peut donc envoyer chaque fois tout
 l'historique.
 
+Sous Windows, vous pouvez glisser la pièce jointe directement de l'e-mail ouvert
+sur la fenêtre. Si votre programme d'e-mail ne le permet pas, enregistrez
+d'abord la pièce jointe.
+
 Un fichier est vérifié avant que quoi que ce soit soit enregistré. S'il est
 abîmé, trop grand ou ne vient pas de ce programme, il est refusé. Il porte aussi
 le numéro de son format, pour que le programme puisse dire quel côté a besoin

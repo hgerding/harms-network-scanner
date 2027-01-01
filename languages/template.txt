@@ -1485,6 +1485,9 @@ Checked by a person: no
 = Import scans of a client
 
 
+= The email program did not hand over the file. Save it first, and drag it from there.
+
+
 = Drag the file you received onto this window, or choose it here.
 
 

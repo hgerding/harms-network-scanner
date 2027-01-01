@@ -909,6 +909,10 @@ die sich beide „default“ nennen, bleiben so getrennt. Scans, die der Kunde s
 hat, kommen nicht noch einmal dazu. Ein Kunde kann also jedes Mal den ganzen
 Verlauf senden.
 
+Unter Windows können Sie den Anhang direkt aus der geöffneten E-Mail auf das
+Fenster ziehen. Lässt Ihr E-Mail-Programm das nicht zu, speichern Sie den Anhang
+zuerst.
+
 Eine Datei wird geprüft, bevor etwas gespeichert wird. Ist sie beschädigt, zu
 groß oder nicht aus diesem Programm, wird sie abgelehnt. Sie trägt auch die
 Nummer ihres Formats, damit das Programm sagen kann, welche Seite eine neuere

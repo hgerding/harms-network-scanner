@@ -1194,6 +1194,9 @@ Vous avez déjà un profil avec ce nom. Choisissez-en un autre.
 = Import scans of a client
 Importer d'un client
 
+= The email program did not hand over the file. Save it first, and drag it from there.
+Le programme d'e-mail n'a pas transmis le fichier. Enregistrez-le d'abord, puis glissez-le depuis son dossier.
+
 = Drag the file you received onto this window, or choose it here.
 Glissez le fichier reçu sur cette fenêtre, ou choisissez-le ici.
 

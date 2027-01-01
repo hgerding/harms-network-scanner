@@ -4,6 +4,8 @@ mod ai;
 mod browser;
 mod clients;
 mod device;
+#[cfg(windows)]
+mod dropped;
 mod history;
 mod language;
 mod mail;
@@ -356,18 +358,46 @@ impl App {
         if file.size() > MOST_BYTES {
             return self.report(too_large());
         }
-        let bytes = match file.read_bytes().await {
-            Ok(bytes) => bytes,
-            Err(error) => return self.report(error),
-        };
-        let bytes = Arc::new(bytes.to_vec());
+        match file.read_bytes().await {
+            Ok(bytes) => self.receive_content(file.name(), bytes.to_vec()).await,
+            Err(error) => self.report(error),
+        }
+    }
+
+    #[cfg(windows)]
+    async fn receive_dropped(mut self, dropped: dropped::Dropped) {
+        self.waiting.set(None);
+        self.message.set(None);
+        match dropped {
+            dropped::Dropped::Attachment { name, content } => self.receive_content(name, content).await,
+            dropped::Dropped::Unreadable => {
+                self.report(t("The email program did not hand over the file. Save it first, and drag it from there."));
+            }
+            dropped::Dropped::File(path) => {
+                let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                let content = blocking(move || {
+                    if std::fs::metadata(&path)?.len() > MOST_BYTES {
+                        return Err(too_large());
+                    }
+                    Ok(std::fs::read(&path)?)
+                });
+                match content.await {
+                    Ok(content) => self.receive_content(name, content).await,
+                    Err(error) => self.report(error),
+                }
+            }
+        }
+    }
+
+    async fn receive_content(mut self, file: String, bytes: Vec<u8>) {
+        let bytes = Arc::new(bytes);
         let again = bytes.clone();
         let content = match blocking(move || History::read(&bytes, None)).await {
             Ok(history) => clients::Content::History(Arc::new(history)),
             Err(harms_network_scanner_core::Error::Locked) => clients::Content::Locked(again),
             Err(error) => return self.report(error),
         };
-        self.waiting.set(Some(clients::Waiting { file: file.name(), content }));
+        self.waiting.set(Some(clients::Waiting { file, content }));
         self.received += 1;
         self.client.set(None);
         self.of_clients.set(true);
@@ -538,6 +568,17 @@ fn Root() -> Element {
         }
     });
     use_coroutine(move |requests: UnboundedReceiver<Request>| worker::run(app, services.clone(), requests));
+    #[cfg(windows)]
+    use_hook(|| {
+        use dioxus::desktop::tao::platform::windows::WindowExtWindows;
+        let (to, mut from) = tokio::sync::mpsc::unbounded_channel();
+        dropped::take(dioxus::desktop::window().hwnd(), to);
+        spawn(async move {
+            while let Some(dropped) = from.recv().await {
+                app.receive_dropped(dropped).await;
+            }
+        })
+    });
 
     let mut tab = app.tab;
     let mut message = app.message;
@@ -555,7 +596,7 @@ fn Root() -> Element {
     rsx! {
         div {
             class: "app",
-            // Without this the page would show the file itself.
+            // Without this the page would show the file itself. On Windows, `dropped` takes the file before this.
             ondragover: move |e| e.prevent_default(),
             ondrop: move |e| {
                 e.prevent_default();

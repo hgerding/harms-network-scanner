@@ -1194,6 +1194,9 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 = Import scans of a client
 导入客户的扫描
 
+= The email program did not hand over the file. Save it first, and drag it from there.
+邮件程序没有交出文件。请先保存文件，再从那里拖过来。
+
 = Drag the file you received onto this window, or choose it here.
 把收到的文件拖到本窗口上，或在这里选择它。
 

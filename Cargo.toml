@@ -1,6 +1,6 @@
 [package]
 name = "harms-network-scanner"
-version = "0.11.119"
+version = "0.11.120"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Network and port scanner with a desktop window, a scriptable command line and saved history."
@@ -8,7 +8,7 @@ default-run = "harms-network-scanner"
 
 [features]
 default = ["gui"]
-gui = ["dep:dioxus"]
+gui = ["dep:dioxus", "dep:windows", "dep:windows-core"]
 
 [dependencies]
 # Error messages of the command line.
@@ -43,5 +43,8 @@ strip = true
 lto = "thin"
 
 [target."cfg(windows)".dependencies]
+# Taking what is dropped on the window. The window library uses these two as well.
+windows = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"], optional = true }
+windows-core = { version = "0.61", optional = true }
 # Direct calls to Windows: the terminal, and opening the email program.
 windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
