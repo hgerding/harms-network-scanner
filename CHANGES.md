@@ -3,19 +3,26 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.116, not released yet
+## 0.11.117, not released yet
+
+- A choice in the menu of the right mouse button does its work at once and shows only the answer. The menu can also open
+  the device in the browser or in the program that fits the port. "More…" opens the whole box.
+- A DNS server can be asked with a recursive query, for google.com, or with an iterative one, for a domain that it looks
+  after itself. The answer says whether it looks after that domain and whether it offers recursion to this computer.
+
+## 0.11.116, released as part of 0.11.117
 
 - The new email also comes in front of the scanner when Windows refuses to switch to it. "Show the email" does the same.
 - Opening the email, and ping and the other checks, no longer fail now and then with "The request is not supported
   (os error 50)" when the program was started with a double-click.
 
-## 0.11.115, released as part of 0.11.116
+## 0.11.115, released as part of 0.11.117
 
 - The certificate of a port always has a line for its alternative names, which says "none" when it has none.
 - The box for an address or port shows when the answer came, so you see that pressing the button again did something. For
   a port the button then says "Check again".
 
-## 0.11.114, released as part of 0.11.116
+## 0.11.114, released as part of 0.11.117
 
 - "Send scans…" is one box. After that a note above the page says what happened to the file, and where the email is.
 - The new email comes to the front on Windows, also when the email program starts slowly. "Show the email" in the note
@@ -24,7 +31,7 @@ The newest version is at the top. Downloads are under
 - Several scans after each other stay fast on Windows. Looking up names of devices that have none kept running in the
   background, which took memory and made the next scans slower and slower.
 
-## 0.11.113, released as part of 0.11.116
+## 0.11.113, released as part of 0.11.117
 
 - Click the address of a device to ping it, trace the route to it, look up its name, or see who owns its domain (whois).
   The answer shows in the same box, and "Keep with the scan" saves it in History. It goes along when you send the scan.
@@ -35,7 +42,7 @@ The newest version is at the top. Downloads are under
 - Click port 53 (DNS) and the program asks that server for google.com and says whether it answers.
 - This version adds to the history file. Older versions of the program cannot open it after that.
 
-## 0.11.112, released as part of 0.11.116
+## 0.11.112, released as part of 0.11.117
 
 - The window opens again when the browser part of Windows behind it got stuck or its folder is damaged. Each window now
   uses a folder that is free, and starts with an empty one when it did not open the last time. Your scans and settings are
@@ -44,14 +51,14 @@ The newest version is at the top. Downloads are under
   window also opens while another window imports a large file.
 - When the window cannot open, the program says why, instead of staying invisible.
 
-## 0.11.110, released as part of 0.11.116
+## 0.11.110, released as part of 0.11.117
 
 - "Send scans…" puts the file into the new email by itself when your email program is eM Client, Thunderbird or the
   classic Outlook. The new Outlook and email on a web page do not allow that, so there the folder with the file opens,
   and you drag it in.
 - "Send scans…" remembers your note as well as your name for the next time. It never keeps the password.
 
-## 0.11.109, released as part of 0.11.116
+## 0.11.109, released as part of 0.11.117
 
 - Send scans to somebody else: "Send scans…" on the History page puts one, some or all of them in one ZIP file, with your
   name and a note if you like, and opens your email program.

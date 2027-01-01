@@ -24,6 +24,7 @@ use crate::{Error, Result, invalid, net};
 
 /// Far more than any of these programs says.
 pub const MOST_TEXT: usize = 20_000;
+const MOST_SUMMARY: usize = 1000;
 /// The name that a DNS server is asked for.
 pub const KNOWN_NAME: &str = "google.com";
 /// A route of 30 steps that all stay silent takes three minutes.
@@ -55,10 +56,17 @@ pub enum Question {
     Route(IpAddr),
     /// The name that belongs to this address.
     Name(IpAddr),
-    /// Whether the DNS server at this address answers.
-    Server(IpAddr),
+    /// What the DNS server at this address says about a name from `dns_name`, asked with or without recursion.
+    Server(IpAddr, String, Recursion),
     /// A domain from `domain_of`.
     Whois(String),
+}
+
+/// Whether a DNS server is asked to find the answer itself, or only for what it knows already.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Recursion {
+    Wanted,
+    Without,
 }
 
 /// The answer, which can be kept with a scan.
@@ -73,7 +81,7 @@ pub struct Check {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<IpAddr>,
     pub at: DateTime<Utc>,
-    /// What it means in a sentence, when the program can tell.
+    /// What it means, when the program can tell, with one sentence or more on each line.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub summary: String,
     #[serde(default)]
@@ -85,7 +93,7 @@ impl Question {
         match self {
             Self::Ping(_) => Kind::Ping,
             Self::Route(_) => Kind::Traceroute,
-            Self::Name(_) | Self::Server(_) => Kind::Dns,
+            Self::Name(_) | Self::Server(..) => Kind::Dns,
             Self::Whois(_) => Kind::Whois,
         }
     }
@@ -93,7 +101,7 @@ impl Question {
     fn target(&self) -> String {
         match self {
             Self::Ping(ip) | Self::Route(ip) | Self::Name(ip) => ip.to_string(),
-            Self::Server(_) => KNOWN_NAME.into(),
+            Self::Server(_, name, _) => name.clone(),
             Self::Whois(domain) => domain.clone(),
         }
     }
@@ -115,9 +123,12 @@ impl Question {
                     }
                 }
             }
-            Self::Server(ip) => {
+            Self::Server(ip, name, recursion) => {
+                if dns_name(name).as_ref() != Some(name) {
+                    return Err(invalid("type a name such as example.com"));
+                }
                 server = Some(*ip);
-                summary = ask_server(*ip, DNS_PORT, zone).await.say();
+                summary = ask_server(*ip, DNS_PORT, name, *recursion, zone).await.say(name, *recursion);
                 // The answer is known already, so this only shows the details.
                 match self.command(OWN, &installed, &zone) {
                     Some((path, arguments)) => run(path, &arguments, &mut so_far).await?,
@@ -148,7 +159,7 @@ impl Question {
         installed: &dyn Fn(&[&str]) -> Option<PathBuf>,
         zone: &dyn Fn(IpAddr) -> Option<u32>,
     ) -> Option<(PathBuf, Vec<String>)> {
-        let (Self::Ping(ip) | Self::Route(ip) | Self::Name(ip) | Self::Server(ip)) = self else { return None };
+        let (Self::Ping(ip) | Self::Route(ip) | Self::Name(ip) | Self::Server(ip, ..)) = self else { return None };
         let host = match ip {
             IpAddr::V6(v6) if v6.is_unicast_link_local() => zone(*ip).map(|zone| format!("{ip}%{zone}")),
             _ => None,
@@ -169,9 +180,16 @@ impl Question {
             _ => {
                 let dig = system == System::Linux;
                 let nslookup: &[&str] = if windows { &["System32\\nslookup.exe"] } else { &["nslookup"] };
-                if let Self::Server(_) = self {
-                    let asked = dig.then(|| with(&["dig"], &[KNOWN_NAME, &format!("@{host}")])).flatten();
-                    asked.or_else(|| with(nslookup, &[KNOWN_NAME, &host]))
+                if let Self::Server(_, name, recursion) = self {
+                    // The dot keeps nslookup from adding the domain of this computer.
+                    let whole = format!("{name}.");
+                    let server = format!("@{host}");
+                    let (for_dig, for_nslookup): (&[&str], &[&str]) = match recursion {
+                        Recursion::Wanted => (&[name, &server], &[&whole, &host]),
+                        Recursion::Without => (&[name, &server, "+norecurse"], &["-norecurse", &whole, &host]),
+                    };
+                    let asked = dig.then(|| with(&["dig"], for_dig)).flatten();
+                    asked.or_else(|| with(nslookup, for_nslookup))
                 } else {
                     // The name of an address says nothing about the adapter.
                     let ip = ip.to_string();
@@ -182,12 +200,32 @@ impl Question {
     }
 }
 
+/// A few sentences at most, without anything that could harm.
+pub fn short_summary(text: &str) -> String {
+    clean_lines(text).chars().take(MOST_SUMMARY).collect()
+}
+
 pub const NO_WHOIS: &str = "No whois service is known for this ending. Some registries have closed theirs; look \
                             the domain up on the web page of ICANN instead.";
 
 /// As much as is kept, without anything that could harm.
 pub fn short(text: &str) -> String {
     clean_lines(text).chars().take(MOST_TEXT).collect()
+}
+
+/// A name that a DNS server can be asked for, and that no program takes for an option.
+pub fn dns_name(typed: &str) -> Option<String> {
+    let name = typed.trim().trim_end_matches('.').to_ascii_lowercase();
+    let good = |label: &str| {
+        (1..=63).contains(&label.len()) && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    };
+    let whole = name.len() <= 250 && !name.starts_with('-') && name.split('.').all(good);
+    (whole && name.parse::<IpAddr>().is_err() && Kind::Dns.suits(&name)).then_some(name)
+}
+
+/// The domain that a DNS server with this name most likely looks after, also on an own network.
+pub fn own_domain(name: &str) -> Option<String> {
+    domain_of(name).or_else(|| dns_name(name)?.split_once('.').map(|(_, domain)| domain.to_string()))
 }
 
 /// The domain that a name belongs to, or nothing when no registry knows it. `www.example.co.uk` is part of
@@ -352,20 +390,69 @@ fn decoded(bytes: &[u8]) -> String {
     String::from_utf16_lossy(&wide[..count.max(0) as usize])
 }
 
+/// What a DNS server said, and whether it offers recursion to who asked. That is unknown when it said nothing.
+#[derive(Debug, Clone, PartialEq)]
+struct Reply {
+    heard: Heard,
+    offers: Option<bool>,
+    /// It looks after the domain itself.
+    own: bool,
+}
+
+const SILENCE: Reply = Reply { heard: Heard::Silence, offers: None, own: false };
+
+impl Reply {
+    fn say(&self, name: &str, asked: Recursion) -> String {
+        let question = match asked {
+            Recursion::Wanted => "Recursive query: it was asked to find the answer itself, also on the internet.",
+            Recursion::Without => {
+                "Iterative query: it was asked only for what it knows already. That works for the domains of this \
+                 server itself, and not necessarily for others."
+            }
+        };
+        let offers = self.offers.map(|offers| match offers {
+            true => {
+                "It offers recursion to this computer. That is right for a DNS server of your own network. One that \
+                 answers everybody on the internet should not offer it, because others can abuse it."
+            }
+            false => {
+                "It does not offer recursion to this computer. That is right for a server that answers everybody on \
+                 the internet. A DNS server of your own network needs it."
+            }
+        });
+        let own = match self.heard {
+            _ if self.own => Some("It looks after this domain itself."),
+            Heard::Address(_) | Heard::Others | Heard::Nothing => Some("It does not look after this domain itself."),
+            Heard::Error(_) | Heard::Silence => None,
+        };
+        let own = own.filter(|_| asked == Recursion::Without);
+        [Some(question.to_string()), Some(self.heard.say(name)), own.map(str::to_string), offers.map(str::to_string)]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
 /// What a DNS server made of the question.
 #[derive(Debug, Clone, PartialEq)]
 enum Heard {
     Address(IpAddr),
+    /// No address, but servers that know more.
+    Others,
     Nothing,
     Error(&'static str),
     Silence,
 }
 
 impl Heard {
-    fn say(&self) -> String {
+    fn say(&self, name: &str) -> String {
         match self {
-            Self::Address(ip) => format!("The DNS server works: it says that {KNOWN_NAME} is at {ip}."),
-            Self::Nothing => format!("The DNS server is alive, but it gave no address for {KNOWN_NAME}."),
+            Self::Address(ip) => format!("The DNS server works: it says that {name} is at {ip}."),
+            Self::Others => {
+                format!("The DNS server is alive. It gave no address for {name}, but named other DNS servers to ask.")
+            }
+            Self::Nothing => format!("The DNS server is alive, but it gave no address for {name}."),
             Self::Error(error) => format!(
                 "The DNS server is alive, but it answered with an error: {error}. That is usual for a server without \
                  internet access, or one that does not answer everybody."
@@ -376,23 +463,29 @@ impl Heard {
 }
 
 /// Once by UDP as usual, once more because a packet can get lost, and then by TCP, where the scan found the port.
-async fn ask_server(ip: IpAddr, port: u16, zone: impl Fn(IpAddr) -> Option<u32>) -> Heard {
+async fn ask_server(
+    ip: IpAddr,
+    port: u16,
+    name: &str,
+    recursion: Recursion,
+    zone: impl Fn(IpAddr) -> Option<u32>,
+) -> Reply {
     let at = match ip {
         IpAddr::V6(v6) if v6.is_unicast_link_local() => {
             SocketAddrV6::new(v6, port, 0, zone(ip).unwrap_or_default()).into()
         }
         _ => SocketAddr::new(ip, port),
     };
-    let question = question();
+    let question = question(name, recursion);
     for _ in 0..2 {
-        if let Ok(Ok(heard)) = timeout(DNS_LIMIT, by_udp(at, &question)).await {
-            return heard;
+        if let Ok(Ok(reply)) = timeout(DNS_LIMIT, by_udp(at, &question)).await {
+            return reply;
         }
     }
-    timeout(DNS_LIMIT * 2, by_tcp(at, &question)).await.ok().and_then(io::Result::ok).unwrap_or(Heard::Silence)
+    timeout(DNS_LIMIT * 2, by_tcp(at, &question)).await.ok().and_then(io::Result::ok).unwrap_or(SILENCE)
 }
 
-async fn by_udp(at: SocketAddr, question: &[u8]) -> io::Result<Heard> {
+async fn by_udp(at: SocketAddr, question: &[u8]) -> io::Result<Reply> {
     let any: IpAddr = if at.is_ipv6() { [0u16; 8].into() } else { [0u8; 4].into() };
     let socket = UdpSocket::bind((any, 0)).await?;
     socket.connect(at).await?;
@@ -400,13 +493,13 @@ async fn by_udp(at: SocketAddr, question: &[u8]) -> io::Result<Heard> {
     let mut buffer = [0; 4096];
     loop {
         let count = socket.recv(&mut buffer).await?;
-        if let Some(heard) = understand(&buffer[..count], question) {
-            return Ok(heard);
+        if let Some(reply) = understand(&buffer[..count], question) {
+            return Ok(reply);
         }
     }
 }
 
-async fn by_tcp(at: SocketAddr, question: &[u8]) -> io::Result<Heard> {
+async fn by_tcp(at: SocketAddr, question: &[u8]) -> io::Result<Reply> {
     let mut stream = TcpStream::connect(at).await?;
     let mut packet = (question.len() as u16).to_be_bytes().to_vec();
     packet.extend(question);
@@ -414,16 +507,16 @@ async fn by_tcp(at: SocketAddr, question: &[u8]) -> io::Result<Heard> {
     let length = stream.read_u16().await?;
     let mut answer = vec![0; length.into()];
     stream.read_exact(&mut answer).await?;
-    Ok(understand(&answer, question).unwrap_or(Heard::Silence))
+    Ok(understand(&answer, question).unwrap_or(SILENCE))
 }
 
-/// Asks for the IPv4 address of the known name.
-fn question() -> Vec<u8> {
+/// Asks for the IPv4 address of a name from `dns_name`.
+fn question(name: &str, recursion: Recursion) -> Vec<u8> {
     // Another number each time, so that an answer to somebody else's question is not taken for this one.
     let number = Utc::now().timestamp_subsec_micros() as u16;
     let mut packet = number.to_be_bytes().to_vec();
-    packet.extend([1, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
-    for label in KNOWN_NAME.split('.') {
+    packet.extend([u8::from(recursion == Recursion::Wanted), 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+    for label in name.split('.') {
         packet.push(label.len() as u8);
         packet.extend(label.as_bytes());
     }
@@ -432,21 +525,23 @@ fn question() -> Vec<u8> {
 }
 
 /// Nothing when this is no answer to the question.
-fn understand(answer: &[u8], question: &[u8]) -> Option<Heard> {
+fn understand(answer: &[u8], question: &[u8]) -> Option<Reply> {
     let head = answer.get(..12)?;
     if head[..2] != question[..2] || head[2] & 0x80 == 0 {
         return None;
     }
-    Some(match head[3] & 0x0f {
-        0 => first_address(answer).map_or(Heard::Nothing, Heard::Address),
+    let heard = match head[3] & 0x0f {
+        0 => found(answer).unwrap_or(Heard::Nothing),
         2 => Heard::Error("server failed"),
         3 => Heard::Error("name not found"),
         5 => Heard::Error("refused"),
         _ => Heard::Error("it could not handle the question"),
-    })
+    };
+    Some(Reply { heard, offers: Some(head[3] & 0x80 != 0), own: head[2] & 0x04 != 0 })
 }
 
-fn first_address(answer: &[u8]) -> Option<IpAddr> {
+/// The first address in the answer, or else whether it names other servers.
+fn found(answer: &[u8]) -> Option<Heard> {
     let number = |at: usize| Some(u16::from_be_bytes(answer.get(at..at + 2)?.try_into().ok()?));
     let after_name = |mut at: usize| loop {
         match *answer.get(at)? {
@@ -460,12 +555,15 @@ fn first_address(answer: &[u8]) -> Option<IpAddr> {
     for _ in 0..number(4)? {
         at = after_name(at)? + 4;
     }
-    for _ in 0..number(6)? {
+    let answers = number(6)?;
+    for count in 0..u32::from(answers) + u32::from(number(8)?) {
         at = after_name(at)?;
         let (kind, length) = (number(at)?, usize::from(number(at + 8)?));
         let data = answer.get(at + 10..at + 10 + length)?;
-        if let (1, Ok(ip)) = (kind, <[u8; 4]>::try_from(data)) {
-            return Some(ip.into());
+        match (kind, <[u8; 4]>::try_from(data)) {
+            (1, Ok(ip)) if count < answers.into() => return Some(Heard::Address(ip.into())),
+            (2, _) if count >= answers.into() && answers == 0 => return Some(Heard::Others),
+            _ => {}
         }
         at += 10 + length;
     }
@@ -522,7 +620,9 @@ mod tests {
 
     #[test]
     fn each_system_uses_its_own_programs() {
-        use Question::{Name, Ping, Route, Server};
+        use Question::{Name, Ping, Route};
+        let server = |ip| Question::Server(ip, KNOWN_NAME.into(), Recursion::Wanted);
+        let without = |ip| Question::Server(ip, "example.com".into(), Recursion::Without);
         let all = ["System32\\PING.EXE", "System32\\TRACERT.EXE", "System32\\nslookup.exe", "ping", "ping6"];
         let all = [&all[..], &["traceroute", "traceroute6", "tracepath", "nslookup", "dig"]].concat();
         let (v4, v6, near): (IpAddr, IpAddr, IpAddr) =
@@ -538,16 +638,18 @@ mod tests {
             (Name(v4), System::Windows, "System32\\nslookup.exe 10.0.0.5"),
             (Name(v4), System::Linux, "dig -x 10.0.0.5"),
             (Name(near), System::Mac, "nslookup fe80::5"),
-            (Server(v4), System::Windows, "System32\\nslookup.exe google.com 10.0.0.5"),
-            (Server(v4), System::Other, "nslookup google.com 10.0.0.5"),
-            (Server(near), System::Linux, "dig google.com @fe80::5%7"),
+            (server(v4), System::Windows, "System32\\nslookup.exe google.com. 10.0.0.5"),
+            (without(v4), System::Windows, "System32\\nslookup.exe -norecurse example.com. 10.0.0.5"),
+            (without(v4), System::Linux, "dig example.com @10.0.0.5 +norecurse"),
+            (server(v4), System::Other, "nslookup google.com. 10.0.0.5"),
+            (server(near), System::Linux, "dig google.com @fe80::5%7"),
             (Question::Whois("a.b".into()), System::Linux, ""),
         ] {
             assert_eq!(told(question, system, &all), wanted);
         }
         assert_eq!(told(Route(v4), System::Linux, &["tracepath"]), "tracepath 10.0.0.5");
         assert_eq!(told(Route(v4), System::Mac, &["tracepath"]), "");
-        assert_eq!(told(Server(v4), System::Linux, &["nslookup"]), "nslookup google.com 10.0.0.5");
+        assert_eq!(told(server(v4), System::Linux, &["nslookup"]), "nslookup google.com. 10.0.0.5");
     }
 
     #[test]
@@ -572,6 +674,31 @@ mod tests {
             assert_eq!(domain_of(name).unwrap_or_default(), domain, "{name}");
         }
         assert!(Kind::Ping.suits("10.0.0.5") && !Kind::Ping.suits("10.0.0.0/24") && !Kind::Dns.suits("a, b"));
+    }
+
+    #[test]
+    fn a_dns_server_is_asked_for_names_only() {
+        for (typed, name) in [
+            (" Example.COM. ", "example.com"),
+            ("office.lan", "office.lan"),
+            ("lan", "lan"),
+            ("_ldap._tcp.office.lan", "_ldap._tcp.office.lan"),
+            ("-type=any", ""),
+            ("a b", ""),
+            ("a..b", ""),
+            ("@10.0.0.1", ""),
+            ("+trace", ""),
+            ("10.0.0.5", ""),
+            ("a.com\r\nb", ""),
+            ("", ""),
+        ] {
+            assert_eq!(dns_name(typed).unwrap_or_default(), name, "{typed}");
+        }
+        for (name, domain) in
+            [("ns1.example.com", "example.com"), ("dc1.office.lan", "office.lan"), ("nas", ""), ("", "")]
+        {
+            assert_eq!(own_domain(name).unwrap_or_default(), domain, "{name}");
+        }
     }
 
     #[test]
@@ -621,15 +748,29 @@ mod tests {
 
     #[test]
     fn answers_of_dns_servers_are_understood() {
-        let asked = question();
-        let heard = |packet: &[u8]| understand(packet, &asked);
+        let asked = question(KNOWN_NAME, Recursion::Wanted);
+        assert_eq!((asked[2], question(KNOWN_NAME, Recursion::Without)[2]), (1, 0));
+        let heard = |packet: &[u8]| understand(packet, &asked).map(|reply| reply.heard);
         let good = answer(&asked, 0, &[(5, b"\x01a\x00"), (1, &[142, 250, 1, 2])]);
         assert_eq!(heard(&good), Some(Heard::Address([142, 250, 1, 2].into())));
         assert_eq!(heard(&answer(&asked, 0, &[])), Some(Heard::Nothing));
         for (error, said) in [(2, "server failed"), (3, "name not found"), (5, "refused")] {
             let heard = heard(&answer(&asked, error, &[])).unwrap();
-            assert!(heard.say().contains(said) && heard.say().contains("is alive"));
+            assert!(heard.say("a.b").contains(said) && heard.say("a.b").contains("is alive"));
         }
+        // The same record, but as a server to ask instead of an answer.
+        let mut others = answer(&asked, 0, &[(2, b"\x01a\x00")]);
+        (others[7], others[9]) = (0, 1);
+        assert_eq!(heard(&others), Some(Heard::Others));
+        let offers = understand(&others, &asked).unwrap();
+        assert!(offers.say("a.b", Recursion::Without).contains("It does not look after"));
+        (others[2], others[3]) = (0x85, 0);
+        let not = understand(&others, &asked).unwrap();
+        assert!(not.say("a.b", Recursion::Without).contains("\nIt looks after this domain itself.\n"));
+        assert!(!not.say("a.b", Recursion::Wanted).contains("looks after"));
+        assert!(offers.say("a.b", Recursion::Wanted).starts_with("Recursive") && not.offers == Some(false));
+        assert!(offers.say("a.b", Recursion::Without).contains("\nIt offers recursion") && offers.offers == Some(true));
+        assert_eq!(SILENCE.say("a.b", Recursion::Without).lines().count(), 2);
         // Somebody else's answer, and the question itself.
         let mut other = good.clone();
         other[0] ^= 1;
@@ -655,7 +796,8 @@ mod tests {
             let (count, from) = server.recv_from(&mut buffer).await.unwrap();
             server.send_to(&answer(&buffer[..count], 0, &[(1, &[1, 2, 3, 4])]), from).await.unwrap();
         });
-        assert_eq!(ask_server(local, port, |_| None).await, Heard::Address([1, 2, 3, 4].into()));
+        let ask = async || ask_server(local, port, KNOWN_NAME, Recursion::Wanted, |_| None).await.heard;
+        assert_eq!(ask().await, Heard::Address([1, 2, 3, 4].into()));
 
         let server = TcpListener::bind((local, 0)).await.unwrap();
         let port = server.local_addr().unwrap().port();
@@ -668,9 +810,10 @@ mod tests {
             stream.write_u16(refused.len() as u16).await.unwrap();
             stream.write_all(&refused).await.unwrap();
         });
-        assert_eq!(ask_server(local, port, |_| None).await, Heard::Error("refused"));
+        let ask = async || ask_server(local, port, KNOWN_NAME, Recursion::Without, |_| None).await.heard;
+        assert_eq!(ask().await, Heard::Error("refused"));
         // Nobody is there any more.
-        assert_eq!(ask_server(local, port, |_| None).await, Heard::Silence);
+        assert_eq!(ask().await, Heard::Silence);
     }
 
     #[tokio::test]

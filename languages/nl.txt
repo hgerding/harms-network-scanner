@@ -553,8 +553,8 @@ Klik op een adres, ook met de rechtermuisknop, om het te openen, te pingen, de r
 = Wake on LAN
 Wake on LAN
 
-= Open…
-Openen…
+= More…
+Meer…
 
 = The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
 De wekoproep is verstuurd. Opstarten kan een minuut of langer duren; ping het apparaat daarna. Het werkt alleen als Wake on LAN in dat apparaat aan staat, en meestal alleen via een kabel.
@@ -658,8 +658,41 @@ Whois
 = Whois {domain}
 Whois {domain}
 
-= Ask it for {name}
-Vraag naar {name}
+= Recursive query
+Recursieve vraag
+
+= Iterative query
+Iteratieve vraag
+
+= A domain of this DNS server
+Een domein van deze DNS-server
+
+= An iterative query asks the server only for what it knows already. That works for its own domains. For other domains it can refuse, name other servers, or answer from its memory.
+Een iteratieve vraag vraagt de server alleen naar wat hij al weet. Dat werkt voor zijn eigen domeinen. Voor andere domeinen kan hij weigeren, andere servers noemen of uit zijn geheugen antwoorden.
+
+= type a name such as example.com
+typ een naam zoals example.com
+
+= Recursive query: it was asked to find the answer itself, also on the internet.
+Recursieve vraag: hij moest het antwoord zelf zoeken, ook op het internet.
+
+= Iterative query: it was asked only for what it knows already. That works for the domains of this server itself, and not necessarily for others.
+Iteratieve vraag: er is alleen gevraagd wat hij al weet. Dat werkt voor de eigen domeinen van deze server, en niet per se voor andere.
+
+= The DNS server is alive. It gave no address for {name}, but named other DNS servers to ask.
+De DNS-server is actief. Hij gaf geen adres voor {name}, maar noemde andere DNS-servers om te vragen.
+
+= It looks after this domain itself.
+Hij beheert dit domein zelf.
+
+= It does not look after this domain itself.
+Hij beheert dit domein niet zelf.
+
+= It offers recursion to this computer. That is right for a DNS server of your own network. One that answers everybody on the internet should not offer it, because others can abuse it.
+Hij biedt deze computer recursie aan. Dat hoort zo bij een DNS-server van je eigen netwerk. Een server die iedereen op het internet antwoord geeft, moet het niet aanbieden, omdat anderen er misbruik van kunnen maken.
+
+= It does not offer recursion to this computer. That is right for a server that answers everybody on the internet. A DNS server of your own network needs it.
+Hij biedt deze computer geen recursie aan. Dat hoort zo bij een server die iedereen op het internet antwoord geeft. Een DNS-server van je eigen netwerk heeft het nodig.
 
 = The program can ask it for a well-known name, to see whether it answers.
 Het programma kan hem naar een bekende naam vragen, om te zien of hij antwoordt.

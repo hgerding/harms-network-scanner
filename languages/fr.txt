@@ -553,8 +553,8 @@ Cliquez sur une adresse, aussi avec le bouton droit, pour l'ouvrir, lui envoyer 
 = Wake on LAN
 Wake on LAN
 
-= Open…
-Ouvrir…
+= More…
+Plus…
 
 = The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
 L'appel de réveil est envoyé. Le démarrage peut prendre une minute ou plus ; envoyez ensuite un ping. Cela ne marche que si Wake on LAN est activé dans cet appareil, et le plus souvent seulement par câble.
@@ -658,8 +658,41 @@ Whois
 = Whois {domain}
 Whois {domain}
 
-= Ask it for {name}
-Lui demander {name}
+= Recursive query
+Requête récursive
+
+= Iterative query
+Requête itérative
+
+= A domain of this DNS server
+Un domaine de ce serveur DNS
+
+= An iterative query asks the server only for what it knows already. That works for its own domains. For other domains it can refuse, name other servers, or answer from its memory.
+Une requête itérative ne demande au serveur que ce qu'il sait déjà. Cela marche pour ses propres domaines. Pour d'autres domaines, il peut refuser, nommer d'autres serveurs ou répondre de mémoire.
+
+= type a name such as example.com
+tapez un nom comme example.com
+
+= Recursive query: it was asked to find the answer itself, also on the internet.
+Requête récursive : il devait chercher la réponse lui-même, aussi sur Internet.
+
+= Iterative query: it was asked only for what it knows already. That works for the domains of this server itself, and not necessarily for others.
+Requête itérative : on ne lui a demandé que ce qu'il sait déjà. Cela marche pour les propres domaines de ce serveur, et pas forcément pour d'autres.
+
+= The DNS server is alive. It gave no address for {name}, but named other DNS servers to ask.
+Le serveur DNS est actif. Il n'a donné aucune adresse pour {name}, mais a nommé d'autres serveurs DNS à interroger.
+
+= It looks after this domain itself.
+Il gère lui-même ce domaine.
+
+= It does not look after this domain itself.
+Il ne gère pas lui-même ce domaine.
+
+= It offers recursion to this computer. That is right for a DNS server of your own network. One that answers everybody on the internet should not offer it, because others can abuse it.
+Il offre la récursion à cet ordinateur. C'est bien pour un serveur DNS de votre propre réseau. Un serveur qui répond à tout le monde sur Internet ne devrait pas l'offrir, car d'autres peuvent en abuser.
+
+= It does not offer recursion to this computer. That is right for a server that answers everybody on the internet. A DNS server of your own network needs it.
+Il n'offre pas la récursion à cet ordinateur. C'est bien pour un serveur qui répond à tout le monde sur Internet. Un serveur DNS de votre propre réseau en a besoin.
 
 = The program can ask it for a well-known name, to see whether it answers.
 Le programme peut lui demander un nom bien connu, pour voir s'il répond.

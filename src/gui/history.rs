@@ -575,7 +575,7 @@ fn Checks(checks: Vec<tools::Check>) -> Element {
                         if let Some(server) = check.server { " " {t(format!("asked at {server}"))} }
                         span { class: "muted", " {local(check.at)}" }
                     }
-                    if !check.summary.is_empty() { p { {t(&check.summary)} } }
+                    if !check.summary.is_empty() { p { class: "lines", {super::device::each_line(&check.summary)} } }
                     if !check.text.is_empty() { pre { class: "answer", "{check.text}" } }
                     div { class: "row",
                         if deleting() == Some(check.id) {

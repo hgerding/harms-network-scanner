@@ -548,12 +548,28 @@ Historie. In het venster dat opengaat kun je meer over dat ene apparaat vragen:
   Whois                 wie het domein van zijn naam heeft geregistreerd
   Wake on LAN           zet het apparaat aan, als dat daarin is ingeschakeld
 
-De rechtermuisknop op een adres toont dezelfde keuzes in een menu.
+De rechtermuisknop op een adres of poort toont dezelfde keuzes in een menu. Een
+keuze daar wordt meteen uitgevoerd. "Meer…" opent het hele venster.
 
 Het antwoord staat in hetzelfde venster. "Stoppen" beëindigt een vraag die te
 lang duurt; een route kan een paar minuten duren als routers zwijgen. Veel
 apparaten, en Windows zelf, antwoorden niet op een ping terwijl ze wel aan
 staan.
+
+Een DNS-server (poort 53) kun je op twee manieren vragen:
+
+  Recursieve vraag   zoek google.com voor mij, ook op het internet
+  Iteratieve vraag   vertel me alleen wat je al weet
+
+Een iteratieve vraag heeft een domein nodig dat deze server zelf beheert, zoals
+het domein van je kantoor. Voor andere domeinen werkt het niet per se: de server
+kan dan weigeren, andere servers noemen of uit zijn geheugen antwoorden.
+
+Het antwoord zegt ook of de server deze computer recursie aanbiedt. Een
+DNS-server van je eigen netwerk hoort dat te doen. Een server die iedereen op
+het internet antwoord geeft niet, omdat anderen er misbruik van kunnen maken.
+Een server kan je netwerk anders behandelen dan het internet, dus deze controle
+toont niet wat vreemden krijgen.
 
 Whois is er alleen als de naam van het apparaat bij een domein hoort, zoals
 example.com. Een adres heeft hier niet zo'n eigenaar, en een naam die alleen in

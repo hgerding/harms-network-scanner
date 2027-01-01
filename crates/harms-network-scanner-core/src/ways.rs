@@ -12,8 +12,6 @@ pub enum Action {
     Page(String),
     /// Always a full path, so that no other program of the same name runs. On Windows no argument has spaces.
     Program { path: PathBuf, arguments: Vec<String> },
-    /// The program itself asks this DNS server a question, and shows the answer.
-    AskDns,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -190,7 +188,7 @@ impl Finder<'_> {
             }
             Service::Dns => {
                 add("The program can ask it for a well-known name, to see whether it answers.");
-                Some(("Ask it for google.com".into(), Action::AskDns))
+                None
             }
             Service::Other => {
                 add("No program on this computer is known to go with it.");
@@ -338,7 +336,6 @@ mod tests {
         match &way.main {
             Some((_, Action::Page(address))) => address.clone(),
             Some((_, Action::Program { path, arguments })) => format!("{} {}", path.display(), arguments.join(" ")),
-            Some((_, Action::AskDns)) => "ask".into(),
             None => String::new(),
         }
     }
@@ -358,7 +355,7 @@ mod tests {
             (3389, "", "System32\\mstsc.exe /v:10.0.0.5:3389"),
             (445, "", "explorer.exe \\\\10.0.0.5"),
             (5901, "", "TightVNC\\tvnviewer.exe 10.0.0.5::5901"),
-            (53, "", "ask"),
+            (53, "", ""),
             (9100, "", ""),
             // What it says counts more than the number.
             (4022, "SSH-2.0-dropbear", "PuTTY\\putty.exe -ssh -P 4022 10.0.0.5"),
@@ -458,8 +455,8 @@ mod tests {
             (System::Mac, "10.0.0.5", 3389, ""),
             (System::Mac, "fe80::5", 22, ""),
             (System::Mac, "10.0.0.5", 80, "http://10.0.0.5:80/"),
-            (System::Mac, "10.0.0.5", 53, "ask"),
-            (System::Linux, "fe80::5", 53, "ask"),
+            (System::Mac, "10.0.0.5", 53, ""),
+            (System::Linux, "fe80::5", 53, ""),
             (System::Other, "10.0.0.5", 22, ""),
             (System::Other, "10.0.0.5", 80, "http://10.0.0.5:80/"),
         ] {

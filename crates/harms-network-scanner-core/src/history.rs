@@ -337,7 +337,7 @@ fn checked(scan: Scan) -> Result<ScanRecord> {
         if !check.kind.suits(&check.target) || !sane(&check.at) {
             return Err(damaged());
         }
-        (check.summary, check.text) = (short(&check.summary), tools::short(&check.text));
+        (check.summary, check.text) = (tools::short_summary(&check.summary), tools::short(&check.text));
         Ok(check)
     });
     let checks = checks.collect::<Result<_>>()?;
@@ -507,7 +507,7 @@ mod tests {
             target: target.into(),
             server: server.map(|ip| ip.parse().unwrap()),
             at: "2027-01-01T09:00:00Z".parse().unwrap(),
-            summary: "It works.".into(),
+            summary: "It works.\nReally.".into(),
             text: "one\n  two".into(),
         };
         theirs.keep_check(id, &check(Kind::Ping, "192.168.1.5", None)).unwrap();

@@ -11,8 +11,10 @@ use dioxus::html::input_data::MouseButton;
 use dioxus::prelude::*;
 use harms_network_scanner_core::Proto;
 use harms_network_scanner_core::certificate::{self, Certificate};
-use harms_network_scanner_core::tools::{Check, KNOWN_NAME, NO_WHOIS, Question, WOKEN, domain_of, wake};
-use harms_network_scanner_core::ways::{Action, fits, may_have_certificate, own_address, way_to};
+use harms_network_scanner_core::tools::{
+    Check, KNOWN_NAME, NO_WHOIS, Question, Recursion, WOKEN, dns_name, domain_of, own_domain, wake,
+};
+use harms_network_scanner_core::ways::{Action, Way, fits, may_have_certificate, own_address, way_to};
 
 use super::language::t;
 use super::{App, Services};
@@ -29,7 +31,7 @@ pub struct Place {
     pub name: String,
     pub mac: String,
     pub list: List,
-    /// Asked as soon as the box is open.
+    /// Chosen in the menu. The box asks this at once and shows nothing else.
     pub start: Option<Ask>,
 }
 
@@ -235,6 +237,15 @@ pub fn Dialog(place: Place) -> Element {
     let mut changing = use_signal(|| false);
     let wide = use_signal(|| false);
     let asks = !choices(&place).is_empty();
+    // Chosen in the menu, so there is nothing more to ask. The words are those of the menu.
+    let alone = place
+        .start
+        .as_ref()
+        .and_then(|start| choices(&place).into_iter().find(|(_, ask)| ask == start).map(|(label, _)| t(label)));
+    let only = alone.is_some();
+    // When nothing else takes the focus. Without it, Escape does not reach the box.
+    let to_close =
+        if only { !matches!(place.start, Some(Ask::OwnDomain(..))) } else { own.is_none() && way.main.is_none() };
     let client = if let List::Client(client) = &place.list { Some(client.clone()) } else { None };
     // Only one button is the first choice.
     let usual = if own.is_some() { "button" } else { "button primary" };
@@ -252,12 +263,19 @@ pub fn Dialog(place: Place) -> Element {
         div {
             class: "veil",
             // Not a click, which also ends here when somebody selects text and lets go outside of the box.
-            onmousedown: move |_| asked.set(None),
+            onmousedown: move |e| if e.trigger_button() == Some(MouseButton::Primary) { asked.set(None) },
+            // The browser's own menu has nothing for here.
+            oncontextmenu: move |e| { e.prevent_default(); asked.set(None); },
             onkeydown: move |e| if e.key() == Key::Escape { asked.set(None) },
             div {
                 class: if wide() { "dialog wide asking" } else { "dialog" }, role: "dialog", aria_modal: "true", aria_labelledby: "place-title",
                 onmousedown: move |e| e.stop_propagation(),
-                h2 { id: "place-title", class: "mono", "{place}" }
+                oncontextmenu: move |e| e.stop_propagation(),
+                h2 { id: "place-title",
+                    if let Some(label) = alone.clone() { "{label} " }
+                    span { class: "mono", "{place}" }
+                }
+                if !only {
                 for text in way.text.split("\n\n") {
                     p { {t(text)} }
                 }
@@ -284,8 +302,8 @@ pub fn Dialog(place: Place) -> Element {
                             {t(&button)}
                         }
                     },
-                    // Further down, with its answer.
-                    Some((_, Action::AskDns)) | None => rsx! {},
+                    None => rsx! {},
+                }
                 }
                 if let Some(client) = client {
                     p { class: "note spaced", {t(format!("This is the network of {client}. Where you are now, the same addresses can be other devices."))} }
@@ -294,17 +312,25 @@ pub fn Dialog(place: Place) -> Element {
                     Questions { place: place.clone(), wide }
                 }
                 div { class: "row spaced",
-                    if let Some(address) = way.maybe {
+                    if let Some(address) = way.maybe.filter(|_| !only) {
                         a { class: "button", href: "{address}", {t("Try in browser")} }
                     }
-                    button { onclick: move |_| copy_text(ip.to_string()), {t("Copy address")} }
-                    if port.is_some() {
+                    if !only {
+                        button { onclick: move |_| copy_text(ip.to_string()), {t("Copy address")} }
+                    }
+                    if port.is_some() && !only {
                         button { onclick: move |_| copy_text(whole.clone()), {t("Copy address and port")} }
                     }
-                    if port.is_some() {
+                    if port.is_some() && !only {
                         button { aria_expanded: changing(), onclick: move |_| changing.toggle(), {t("Own address…")} }
                     }
-                    button { class: "push", onclick: move |_| asked.set(None), {t("Close")} }
+                    button {
+                        class: "push",
+                        // For the keyboard, and so that Escape works.
+                        onmounted: move |e| async move { if to_close { focus(e).await } },
+                        onclick: move |_| asked.set(None),
+                        {t("Close")}
+                    }
                 }
                 if let Some(port) = port.filter(|_| changing()) {
                     OwnAddress { port, done: move |()| changing.set(false) }
@@ -324,6 +350,8 @@ pub enum Ask {
     Wake(IpAddr, String),
     /// Of this port, and for this name.
     Certificate(IpAddr, u16, String),
+    /// A DNS server about a domain of its own, which may still have to be typed.
+    OwnDomain(IpAddr, String),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -339,7 +367,13 @@ fn choices(place: &Place) -> Vec<(String, Ask)> {
     let ip = place.ip;
     if let Some(port) = place.port {
         return if port == 53 {
-            vec![(format!("Ask it for {KNOWN_NAME}"), Ask::Question(Question::Server(ip)))]
+            vec![
+                (
+                    "Recursive query".to_string(),
+                    Ask::Question(Question::Server(ip, KNOWN_NAME.into(), Recursion::Wanted)),
+                ),
+                ("Iterative query".to_string(), Ask::OwnDomain(ip, own_domain(&place.name).unwrap_or_default())),
+            ]
         } else if may_have_certificate(port, &place.banner) {
             vec![("Certificate".to_string(), Ask::Certificate(ip, port, place.name.clone()))]
         } else {
@@ -360,17 +394,37 @@ fn choices(place: &Place) -> Vec<(String, Ask)> {
     list
 }
 
-/// The same choices as in the box, for who uses the right mouse button.
+/// Sentences that are translated one line at a time.
+pub fn each_line(text: &str) -> String {
+    text.lines().map(t).collect::<Vec<_>>().join("\n")
+}
+
+/// The same choices as in the box, for who uses the right mouse button. Each does its work at once.
 #[component]
 pub fn Menu(place: Place, x: f64, y: f64) -> Element {
     let app: App = use_context();
     let (mut menu, mut asked) = (app.menu, app.place);
     let list = choices(&place);
     let box_of = place.clone();
+    let (ip, port) = (place.ip, place.port);
+    // At a client the same address is another device, and the box says so.
+    let way = use_hook(|| match &place.list {
+        List::Client(_) => Way::default(),
+        _ => way_to(ip, port, &place.banner, port.and_then(|port| purpose(Proto::Tcp, port)).as_deref()),
+    });
+    let own = port.filter(|_| !matches!(place.list, List::Client(_))).and_then(|port| {
+        let config = app.config.read();
+        let typed = config.own_address(port).filter(|typed| fits(typed, ip))?;
+        own_address(typed, ip, port).ok()
+    });
+    let about = each_line(&way.text.replace("\n\n", "\n"));
+    let more = [own.is_some(), way.main.is_some(), way.maybe.is_some()].iter().filter(|there| **there).count();
     let whole = place.to_string();
     // Kept inside of the window, also near its edges.
-    let style =
-        format!("left: min({x}px, calc(100vw - 250px)); top: min({y}px, calc(100vh - {}px));", list.len() * 32 + 90);
+    let style = format!(
+        "left: min({x}px, calc(100vw - 350px)); top: min({y}px, calc(100vh - {}px));",
+        (list.len() + more) * 32 + 90
+    );
     rsx! {
         div {
             class: "menu-veil",
@@ -379,7 +433,31 @@ pub fn Menu(place: Place, x: f64, y: f64) -> Element {
             oncontextmenu: move |e| { e.prevent_default(); menu.set(None); },
             onkeydown: move |e| if e.key() == Key::Escape { menu.set(None) },
             div { class: "menu", role: "menu", style, onmousedown: move |e| e.stop_propagation(),
-                button { role: "menuitem", onmounted: focus, onclick: move |_| { menu.set(None); asked.set(Some(box_of.clone())); }, {t("Open…")} }
+                if let Some(address) = own {
+                    a { role: "menuitem", href: "{address}", onclick: move |_| menu.set(None), {t(format!("Open {address}"))} }
+                }
+                match way.main {
+                    Some((button, Action::Page(address))) => rsx! {
+                        a { role: "menuitem", href: "{address}", title: "{about}", onclick: move |_| menu.set(None), {t(button)} }
+                    },
+                    Some((button, Action::Program { path, arguments })) => rsx! {
+                        button {
+                            role: "menuitem",
+                            title: "{about}",
+                            onclick: move |_| {
+                                menu.set(None);
+                                if let Err(error) = start(&path, &arguments) {
+                                    app.report(format!("{} could not be started: {error}", path.display()));
+                                }
+                            },
+                            {t(&button)}
+                        }
+                    },
+                    None => rsx! {},
+                }
+                if let Some(address) = way.maybe {
+                    a { role: "menuitem", href: "{address}", title: "{about}", onclick: move |_| menu.set(None), {t("Try in browser")} }
+                }
                 for (label, chosen) in list {
                     button {
                         key: "{label}",
@@ -402,6 +480,7 @@ pub fn Menu(place: Place, x: f64, y: f64) -> Element {
                     } },
                     if place.port.is_some() { {t("Copy address and port")} } else { {t("Copy address")} }
                 }
+                button { role: "menuitem", onmounted: focus, onclick: move |_| { menu.set(None); asked.set(Some(box_of.clone())); }, {t("More…")} }
             }
         }
     }
@@ -469,8 +548,29 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
     let mut copied = use_signal(|| false);
     // When the answer came. The same answer again would look as if the button did nothing.
     let mut answered = use_signal(|| None::<String>);
-    let choices = choices(&place);
+    let mut choices = choices(&place);
+    if let Some(start) = &place.start {
+        choices.retain(|(_, ask)| ask == start);
+    }
+    let alone = place.start.is_some();
+    // This one has a field, so it is not in the row of buttons.
+    let domain = choices.iter().find_map(|(_, ask)| match ask {
+        Ask::OwnDomain(ip, domain) => Some((*ip, domain.clone())),
+        _ => None,
+    });
+    choices.retain(|(_, ask)| !matches!(ask, Ask::OwnDomain(..)));
+    let mut typed = use_signal(|| domain.as_ref().map(|(_, domain)| domain.clone()).unwrap_or_default());
+    // With only one choice, the button under the answer can only mean this.
+    let again = domain.is_none() && choices.len() == 1 && !matches!(choices[0].1, Ask::Wake(..));
     let mut ask = move |ask: Ask| {
+        let ask = match ask {
+            Ask::OwnDomain(ip, typed) => match dns_name(&typed) {
+                Some(name) => Ask::Question(Question::Server(ip, name, Recursion::Without)),
+                // Nothing to ask for yet.
+                None => return wide.set(true),
+            },
+            ask => ask,
+        };
         text.set(String::new());
         answer.set(None);
         kept.set(None);
@@ -486,6 +586,8 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
                     check.map(Answer::Check)
                 }
                 Ask::Wake(ip, mac) => wake(ip, &mac).await.map(|()| Answer::Woken),
+                // Became a question above.
+                Ask::OwnDomain(..) => return running.set(None),
                 Ask::Certificate(ip, port, name) => certificate::read(ip, port, &name).await.map(|found| {
                     let problems = found.problems(ip, &name, Utc::now());
                     Answer::Certificate(found, problems)
@@ -514,19 +616,18 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
         app.changed();
     };
     rsx! {
-        div { class: "questions",
-            if place.port.is_none() {
+        div { class: if alone { "questions alone" } else { "questions" },
+            if place.port.is_none() && !alone {
                 h3 { {t("Check this device")} }
             }
             div { class: "row",
                 for (label, chosen) in choices {
                     button {
                         key: "{label}",
-                        class: if place.port == Some(53) { "primary" },
+                        class: if !alone && matches!(chosen, Ask::Question(Question::Server(..))) { "primary" },
                         disabled: running.read().is_some(),
                         onclick: move |_| ask(chosen.clone()),
-                        // A port has only this one.
-                        if place.port.is_some() && answered.read().is_some() { {t("Check again")} } else { {t(&label)} }
+                        if again && answered.read().is_some() { {t("Check again")} } else { {t(&label)} }
                     }
                 }
                 if let Some(task) = running() {
@@ -536,9 +637,36 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
                     span { class: "muted", role: "status", {t(format!("Answered at {time}"))} }
                 }
             }
+            if let Some((ip, _)) = domain {
+                div { class: "ask",
+                    label { class: "field",
+                        span { {t("A domain of this DNS server")} }
+                        input {
+                            class: "mono",
+                            initial_value: "{typed.peek()}",
+                            placeholder: "example.com",
+                            spellcheck: "false",
+                            onmounted: move |e| async move { if alone { focus(e).await } },
+                            oninput: move |e| typed.set(e.value()),
+                            onkeydown: move |e| if e.key() == Key::Enter && running.peek().is_none() {
+                                ask(Ask::OwnDomain(ip, typed.peek().clone()));
+                            },
+                        }
+                    }
+                    p { class: "muted", {t(OWN_DOMAIN_HELP)} }
+                    div { class: "row",
+                        button {
+                            class: if alone { "primary" },
+                            disabled: running.read().is_some() || dns_name(&typed.read()).is_none(),
+                            onclick: move |_| ask(Ask::OwnDomain(ip, typed.peek().clone())),
+                            {t("Iterative query")}
+                        }
+                    }
+                }
+            }
             match &*answer.read() {
                 Some(Ok(Answer::Check(check))) if !check.summary.is_empty() => rsx! {
-                    p { class: "note info", role: "status", {t(&check.summary)} }
+                    p { class: "note info lines", role: "status", {each_line(&check.summary)} }
                     if check.summary == NO_WHOIS {
                         p { a { href: "https://lookup.icann.org/", "lookup.icann.org" } }
                     }
@@ -612,6 +740,8 @@ fn OwnAddress(port: u16, done: EventHandler) -> Element {
         }
     }
 }
+
+const OWN_DOMAIN_HELP: &str = "An iterative query asks the server only for what it knows already. That works for its own domains. For other domains it can refuse, name other servers, or answer from its memory.";
 
 pub const OWN_ADDRESS_HELP: &str = "{address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.";
 

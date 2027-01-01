@@ -540,11 +540,26 @@ the box that opens you can ask more about that one device:
   Whois             who registered the domain that its name belongs to
   Wake on LAN       turns the device on, when that is turned on in it
 
-The right mouse button on an address shows the same choices in a menu.
+The right mouse button on an address or a port shows the same choices in a menu.
+A choice there does its work at once. "More…" opens the whole box.
 
 The answer shows in the same box. "Stop" ends a question that takes too long; a
 trace route can take a few minutes when routers stay silent. Many devices, and
 Windows itself, do not answer a ping although they are on.
+
+A DNS server (port 53) can be asked in two ways:
+
+  Recursive query   find google.com for me, also on the internet
+  Iterative query   tell me only what you know already
+
+An iterative query needs a domain that this server looks after itself, such as
+the domain of your office. It does not necessarily work for other domains: the
+server can then refuse, name other servers, or answer from its memory.
+
+The answer also says whether the server offers recursion to this computer. A DNS
+server of your own network should. One that answers everybody on the internet
+should not, because others can abuse it. A server can treat your network
+differently from the internet, so this check does not show what strangers get.
 
 Whois is only there when the name of the device belongs to a domain, such as
 example.com. An address has no such owner here, and neither has a name that only

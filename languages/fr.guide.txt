@@ -560,13 +560,30 @@ appareil :
   Whois                 qui a enregistré le domaine de son nom
   Wake on LAN           allume l'appareil, si c'est activé dans celui-ci
 
-Le bouton droit de la souris sur une adresse montre les mêmes choix dans un
-menu.
+Le bouton droit de la souris sur une adresse ou un port montre les mêmes choix
+dans un menu. Un choix y est exécuté tout de suite. « Plus… » ouvre toute la
+fenêtre.
 
 La réponse s'affiche dans la même fenêtre. « Arrêter » met fin à une demande
 trop longue ; suivre une route peut prendre quelques minutes quand des routeurs
 restent silencieux. Beaucoup d'appareils, et Windows lui-même, ne répondent pas
 à un ping alors qu'ils sont allumés.
+
+Un serveur DNS (port 53) peut être interrogé de deux façons :
+
+  Requête récursive   cherche google.com pour moi, aussi sur Internet
+  Requête itérative   dis-moi seulement ce que tu sais déjà
+
+Une requête itérative a besoin d'un domaine que ce serveur gère lui-même, comme
+le domaine de votre bureau. Pour d'autres domaines, cela ne marche pas forcément
+: le serveur peut alors refuser, nommer d'autres serveurs ou répondre de
+mémoire.
+
+La réponse dit aussi si le serveur offre la récursion à cet ordinateur. Un
+serveur DNS de votre propre réseau devrait le faire. Un serveur qui répond à
+tout le monde sur Internet ne devrait pas, car d'autres peuvent en abuser. Un
+serveur peut traiter votre réseau autrement qu'Internet ; cette vérification ne
+montre donc pas ce que reçoivent les inconnus.
 
 Whois n'est là que si le nom de l'appareil appartient à un domaine, comme
 example.com. Une adresse n'a pas de tel propriétaire ici, ni un nom qui n'existe

@@ -559,13 +559,30 @@ Gerät fragen:
   Whois                 wer die Domain seines Namens registriert hat
   Wake on LAN           schaltet das Gerät ein, wenn das darin aktiviert ist
 
-Die rechte Maustaste auf einer Adresse zeigt dieselben Möglichkeiten in einem
-Menü.
+Die rechte Maustaste auf einer Adresse oder einem Port zeigt dieselben
+Möglichkeiten in einem Menü. Was Sie dort wählen, geschieht sofort. „Mehr…“
+öffnet das ganze Feld.
 
 Die Antwort erscheint im selben Feld. „Stoppen“ beendet eine Frage, die zu lange
 dauert; eine Route kann einige Minuten brauchen, wenn Router schweigen. Viele
 Geräte, und Windows selbst, antworten nicht auf einen Ping, obwohl sie
 eingeschaltet sind.
+
+Einen DNS-Server (Port 53) können Sie auf zwei Arten fragen:
+
+  Rekursive Abfrage   suche google.com für mich, auch im Internet
+  Iterative Abfrage   sage mir nur, was du schon weißt
+
+Eine iterative Abfrage braucht eine Domain, die dieser Server selbst verwaltet,
+etwa die Domain Ihres Büros. Bei anderen Domains klappt es nicht unbedingt: Der
+Server kann dann ablehnen, andere Server nennen oder aus seinem Speicher
+antworten.
+
+Die Antwort sagt auch, ob der Server diesem Computer Rekursion anbietet. Ein
+DNS-Server Ihres eigenen Netzwerks sollte das tun. Einer, der jedem im Internet
+antwortet, sollte es nicht, weil andere es missbrauchen können. Ein Server kann
+Ihr Netzwerk anders behandeln als das Internet; diese Prüfung zeigt also nicht,
+was Fremde bekommen.
 
 Whois gibt es nur, wenn der Name des Geräts zu einer Domain gehört, etwa
 example.com. Eine Adresse hat hier keinen solchen Besitzer, und ein Name, den es

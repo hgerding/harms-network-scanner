@@ -488,7 +488,7 @@ impl Store {
                     target: harmless(row, "target")?.unwrap_or_default(),
                     server: server.map(|_| parsed(row, "server")).transpose()?,
                     at: parsed(row, "checked_at")?,
-                    summary: harmless(row, "summary")?.unwrap_or_default(),
+                    summary: crate::tools::short_summary(&row.get::<_, String>("summary")?),
                     text: short(&row.get::<_, String>("said")?),
                 })
             })?

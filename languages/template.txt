@@ -734,7 +734,7 @@ Checked by a person: no
 
 
 # At most 12 letters.
-= Open…
+= More…
 
 
 = The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
@@ -854,7 +854,40 @@ Checked by a person: no
 = Whois {domain}
 
 
-= Ask it for {name}
+= Recursive query
+
+
+= Iterative query
+
+
+= A domain of this DNS server
+
+
+= An iterative query asks the server only for what it knows already. That works for its own domains. For other domains it can refuse, name other servers, or answer from its memory.
+
+
+= type a name such as example.com
+
+
+= Recursive query: it was asked to find the answer itself, also on the internet.
+
+
+= Iterative query: it was asked only for what it knows already. That works for the domains of this server itself, and not necessarily for others.
+
+
+= The DNS server is alive. It gave no address for {name}, but named other DNS servers to ask.
+
+
+= It looks after this domain itself.
+
+
+= It does not look after this domain itself.
+
+
+= It offers recursion to this computer. That is right for a DNS server of your own network. One that answers everybody on the internet should not offer it, because others can abuse it.
+
+
+= It does not offer recursion to this computer. That is right for a server that answers everybody on the internet. A DNS server of your own network needs it.
 
 
 = The program can ask it for a well-known name, to see whether it answers.

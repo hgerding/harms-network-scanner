@@ -553,8 +553,8 @@ Npcap 有自己的许可证。请查看你是否可以使用它，尤其是在�
 = Wake on LAN
 网络唤醒
 
-= Open…
-打开…
+= More…
+更多…
 
 = The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
 唤醒信号已发送。启动可能需要一分钟或更久，之后可以 ping 该设备。只有当该设备开启了网络唤醒时才有效，而且通常只能通过网线。
@@ -658,8 +658,41 @@ Whois
 = Whois {domain}
 Whois {domain}
 
-= Ask it for {name}
-向它查询 {name}
+= Recursive query
+递归查询
+
+= Iterative query
+迭代查询
+
+= A domain of this DNS server
+此 DNS 服务器的域名
+
+= An iterative query asks the server only for what it knows already. That works for its own domains. For other domains it can refuse, name other servers, or answer from its memory.
+迭代查询只问服务器已经知道的内容。这适用于它自己的域名。对于其他域名，它可能拒绝、给出其他服务器，或用缓存中的内容回答。
+
+= type a name such as example.com
+请输入一个名称，例如 example.com
+
+= Recursive query: it was asked to find the answer itself, also on the internet.
+递归查询：要求它自己去找答案，包括在互联网上查找。
+
+= Iterative query: it was asked only for what it knows already. That works for the domains of this server itself, and not necessarily for others.
+迭代查询：只问了它已经知道的内容。这适用于此服务器自己的域名，对其他域名不一定有效。
+
+= The DNS server is alive. It gave no address for {name}, but named other DNS servers to ask.
+DNS 服务器在运行。它没有给出 {name} 的地址，但给出了可以查询的其他 DNS 服务器。
+
+= It looks after this domain itself.
+它自己管理这个域名。
+
+= It does not look after this domain itself.
+它自己不管理这个域名。
+
+= It offers recursion to this computer. That is right for a DNS server of your own network. One that answers everybody on the internet should not offer it, because others can abuse it.
+它向这台电脑提供递归。对于你自己网络的 DNS 服务器，这是正确的。回答互联网上所有人的服务器不应提供递归，因为别人可能滥用它。
+
+= It does not offer recursion to this computer. That is right for a server that answers everybody on the internet. A DNS server of your own network needs it.
+它不向这台电脑提供递归。对于回答互联网上所有人的服务器，这是正确的。你自己网络的 DNS 服务器则需要它。
 
 = The program can ask it for a well-known name, to see whether it answers.
 程序可以向它查询一个众所周知的名称，看它是否回答。
