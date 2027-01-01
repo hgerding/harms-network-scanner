@@ -13,13 +13,17 @@ use harms_network_scanner_core::{
     Discovery, HostReport, PortRun, Proto, ScanSettings, ScanStatus, Technique, net, report,
 };
 
-use super::device::Address;
+use super::device::{Address, List};
 use super::history::View;
 use super::language::t;
 use super::table::{Heads, Search, use_sorting};
 use super::worker::Request;
 use super::{App, Before, Tab};
 use crate::cli::{PORT_PAGE, SYN_PAGE};
+
+/// Above the lists of devices, because nothing else shows what a click can do.
+pub const CLICK_HINT: &str =
+    "Click an address, also with the right mouse button, to open it, ping it, trace the route to it and more.";
 
 /// More rows than this make the window slow; the saved scan always has all of them.
 const MOST_ROWS: usize = 300;
@@ -790,13 +794,13 @@ fn PlanSummary(text: String, warnings: Vec<String>) -> Element {
 }
 
 #[component]
-pub fn Ports(ip: IpAddr, open: Vec<PortRun>) -> Element {
+pub fn Ports(ip: IpAddr, open: Vec<PortRun>, #[props(default)] name: String, #[props(default)] list: List) -> Element {
     rsx! {
         for port in open {
             div { key: "{port.label()}", class: "port mono",
                 span { class: "open",
                     if port.proto == Proto::Tcp {
-                        Address { ip, port: port.start, proto: port.proto, banner: port.banner.clone().unwrap_or_default() }
+                        Address { ip, port: port.start, proto: port.proto, banner: port.banner.clone().unwrap_or_default(), name: name.clone(), list: list.clone() }
                     } else {
                         "{port.label()}"
                     }
@@ -968,12 +972,13 @@ fn Results() -> Element {
                     ShowMacs {}
                     Search { sorting, hint: t("Search these devices") }
                 }
+                p { class: "muted", {t(CLICK_HINT)} }
                 table {
                     Heads { sorting, names: if hide { &["Address", "Name", "Kind of device", "Open ports"] } else { &["Address", "Name", "Kind of device", "MAC address", "Open ports"] } }
                     tbody {
                         for (ip, host) in shown.iter().take(MOST_ROWS) {
                             tr { key: "{ip}",
-                                td { class: "mono", Address { ip: **ip } SameDevice { first: report::device_key(**ip, &same).0, ip: **ip } }
+                                td { class: "mono", Address { ip: **ip, name: host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default(), mac: host.report.as_ref().and_then(|r| r.mac.clone()).unwrap_or_default() } SameDevice { first: report::device_key(**ip, &same).0, ip: **ip } }
                                 td { class: "wrap", {host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default()} }
                                 DeviceKind { host: host.report.clone() }
                                 if !hide {
@@ -986,7 +991,7 @@ fn Results() -> Element {
                                     if host.open.is_empty() {
                                         span { class: "muted", if host.report.is_some() { {t("none found")} } else { "…" } }
                                     }
-                                    Ports { ip: **ip, open: host.open.clone() }
+                                    Ports { ip: **ip, open: host.open.clone() , name: host.report.as_ref().and_then(|r| r.hostname.clone()).unwrap_or_default() }
                                 }
                             }
                         }

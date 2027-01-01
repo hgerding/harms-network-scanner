@@ -3,6 +3,7 @@
 pub mod backups;
 #[cfg(any(target_os = "macos", target_os = "openbsd", target_os = "freebsd", test))]
 mod bsd;
+pub mod certificate;
 pub mod check;
 pub mod compare;
 pub mod config;
@@ -26,6 +27,7 @@ pub mod runner;
 pub mod services;
 pub mod store;
 pub mod target;
+pub mod tools;
 pub mod types;
 pub mod ways;
 mod zip;

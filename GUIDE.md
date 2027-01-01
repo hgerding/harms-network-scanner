@@ -608,16 +608,16 @@ for and offers what fits. It never goes anywhere without your click.
   Shared folders    File Explorer
   FTP               FileZilla or WinSCP when installed, or else File Explorer
   VNC               TightVNC, RealVNC, UltraVNC or TigerVNC, when installed
-  DNS               nslookup in a command prompt
+  DNS               this program asks it for google.com
 
-That is how it goes on Windows. A Mac computer opens web pages, SSH and nslookup
-in Terminal, shared folders in Finder and VNC in Screen Sharing. On Linux and
-OpenBSD the program opens web pages, and dig or nslookup in a terminal; for the
-rest, copy the address.
+That is how it goes on Windows. A Mac computer opens web pages, SSH in Terminal,
+shared folders in Finder and VNC in Screen Sharing. On Linux and OpenBSD the
+program opens web pages; for the rest, copy the address. DNS works everywhere.
 
-For DNS (port 53) the program asks the device itself which name belongs to its
-address, which is called a reverse lookup. The window stays open, so you can
-read the answer and type another command.
+For DNS (port 53) the program asks that server for the address of google.com and
+says whether it answers. A server without internet access may answer with an
+error, and that still shows that it is alive. Below that stands what nslookup
+says, or dig on Linux.
 
 What the port said in the scan counts more than its number, so an SSH server on
 port 4022 opens with SSH. For a service without such a program, such as a
@@ -641,6 +641,68 @@ Your address then comes first in the box, on every device with that port open.
 The usual way stays below it, and ports without an address of your own open as
 before. Only addresses that begin with http:// or https:// work, because others
 could start a program.
+
+
+THE CERTIFICATE OF A PORT
+
+Click a port, or use the right mouse button on it, and choose "Certificate". It
+shows until when the certificate is valid, who issued it, who it is made out to,
+and all names and addresses that it is for. Above that stands what is wrong with
+it: expired or about to, made by the device itself, made out to another name, or
+too weak. On your own network that is often the case, and the certificate is
+shown all the same.
+
+The choice is there for web pages with https, Remote Desktop, secure email and
+every port that could have one. A port that does not use TLS says so. The
+program only reads the certificate. It does not check whether your computer
+trusts the issuer, and it sends nothing else to the device.
+
+A device that only speaks TLS 1.3 hides its certificate from this program. Most
+devices still speak TLS 1.2 too. When a server has more than one website, you
+see the certificate for the name in the results.
+
+
+PING, TRACE ROUTE AND LOOKUPS
+
+Click the address of a device in the results, on the Scan page or in History. In
+the box that opens you can ask more about that one device:
+
+  Ping              does it answer, and how fast
+  Trace route       which routers are on the way to it
+  DNS lookup        which name belongs to the address
+  Whois             who registered the domain that its name belongs to
+  Wake on LAN       turns the device on, when that is turned on in it
+
+The right mouse button on an address shows the same choices in a menu.
+
+The answer shows in the same box. "Stop" ends a question that takes too long; a
+trace route can take a few minutes when routers stay silent. Many devices, and
+Windows itself, do not answer a ping although they are on.
+
+Whois is only there when the name of the device belongs to a domain, such as
+example.com. An address has no such owner here, and neither has a name that only
+exists on your own network, such as nas.local. Whois sends the domain to IANA
+and to the registry of that ending, over the internet. Some registries have
+closed their whois service; the program then says so and shows the web page of
+ICANN.
+
+Wake on LAN needs the MAC address, which a scan finds on your own network, so it
+is not there for other devices. The device has to be on the network that you are
+on now. In the device it has to be turned on first, usually in the BIOS and in
+the settings of the network adapter, and with Wi-Fi it mostly does not work. A
+device that is off is not in a new scan: open an older one in History. Nothing
+says whether it worked, so ping the device after a minute.
+
+"Keep with the scan" saves the answer. It is then in History, when you open that
+scan, under "Kept checks". It goes along when you send the scan to somebody, and
+is in the JSON of "Export as…". The other exports do not have it. Nothing can be
+added to a scan of a client, because where you are now the same address can be
+another device.
+
+The program starts ping, tracert and nslookup of Windows for this. A Mac has
+ping, traceroute and nslookup. Linux uses ping, traceroute or tracepath, and dig
+or nslookup, and you may have to install those. Whois needs nothing. For special
+options, use those programs yourself in a command prompt.
 
 
 LANGUAGES
@@ -1045,14 +1107,24 @@ the file any more. New fields can appear without that, so ignore the ones you do
 not know. Names and banners come from the devices: treat them as text from a
 stranger.
 
-Each item says in "kind" what it is. For now there are only scans. A traceroute,
-a DNS lookup or a ping can come later as another kind, without a new "format".
-Leave out items of a kind you do not know, say so, and use the rest. This
-program does the same.
+Each item says in "kind" what it is. For now there are only scans. Another kind
+can come later without a new "format". Leave out items of a kind you do not
+know, say so, and use the rest. This program does the same.
 
-The kinds "ping", "traceroute", "dns" and "whois" are kept for that. Each is
-about one "target": a single address or name, never a range or a list, and for
-"whois" a domain name such as example.com. Otherwise the file is refused.
+A scan can have "checks": what somebody asked about its devices and kept. Their
+"kind" is "ping", "traceroute", "dns" or "whois". Each is about one "target": a
+single address or name, never a range or a list, and for "whois" a domain name
+such as example.com. Otherwise the file is refused.
+
+    "checks": [ {
+      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
+      "at": "2027-01-01T09:00:00Z",
+      "summary": "...", "text": "..."
+    } ]
+
+"server" is only there when a DNS server was asked whether it works, and
+"summary" when the program could say what the answer means. "text" is what the
+program of the computer said, in the language of that computer.
 
 A file with a password has "encrypted" instead of everything from "exported_at"
 on:

@@ -243,6 +243,7 @@ mod tests {
 
     fn scan(id: i64, tcp: &str, results: Vec<HostReport>) -> ScanRecord {
         ScanRecord {
+            checks: Vec::new(),
             summary: ScanSummary {
                 id,
                 name: String::new(),

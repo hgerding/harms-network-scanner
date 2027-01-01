@@ -14,6 +14,7 @@ use crate::locked::{self, Locked};
 use crate::probe::{clean_lines, invisible};
 use crate::store::Store;
 use crate::target::TargetSpec;
+use crate::tools::{self, Check, Kind};
 use crate::{
     APP_NAME, Error, HostReport, PortState, Result, ScanRecord, ScanSettings, ScanStatus, ScanSummary, Snapshot,
     VERSION, invalid, zip,
@@ -35,6 +36,8 @@ const SCAN: &str = "scan";
 const OLDEST_FORMAT: u32 = 1;
 /// A long list of targets or ports. Cutting one would change what it says, so a longer one is refused.
 const MOST_TEXT: usize = 200_000;
+/// Nobody asks this often about the devices of one scan.
+const MOST_CHECKS: usize = 10_000;
 
 #[derive(Serialize)]
 struct Written<'a> {
@@ -81,14 +84,10 @@ struct ItemHead {
 }
 
 impl ItemHead {
-    /// What a tool for one address can be about. The tools come later, but the rule holds for every version.
+    /// One that stands beside the scans and not in one. Nothing makes those yet, but the rule holds for every version.
     fn fits(&self) -> bool {
-        let target = || whole(self.target.as_deref()?).ok()?.parse::<TargetSpec>().ok();
-        match self.kind.as_str() {
-            "ping" | "traceroute" | "dns" => target().is_some_and(|target| target.is_single()),
-            "whois" => target().is_some_and(|target| target.is_domain()),
-            _ => true,
-        }
+        let Ok(kind) = self.kind.parse::<Kind>() else { return true };
+        self.target.as_deref().and_then(|target| whole(target).ok()).is_some_and(|target| kind.suits(&target))
     }
 }
 
@@ -114,6 +113,8 @@ struct Scan {
     trigger: String,
     snapshot: Settings,
     results: Vec<HostReport>,
+    #[serde(default)]
+    checks: Vec<Check>,
 }
 
 #[derive(Deserialize)]
@@ -328,6 +329,18 @@ fn checked(scan: Scan) -> Result<ScanRecord> {
     if !sane(&scan.started_at) || !scan.finished_at.iter().all(sane) {
         return Err(damaged());
     }
+    if scan.checks.len() > MOST_CHECKS {
+        return Err(damaged());
+    }
+    let checks = scan.checks.into_iter().map(|mut check| {
+        check.target = whole(&check.target)?;
+        if !check.kind.suits(&check.target) || !sane(&check.at) {
+            return Err(damaged());
+        }
+        (check.summary, check.text) = (short(&check.summary), tools::short(&check.text));
+        Ok(check)
+    });
+    let checks = checks.collect::<Result<_>>()?;
     let mut seen = HashSet::new();
     let results = scan.results.into_iter().map(|host| {
         if !seen.insert(host.ip) {
@@ -353,6 +366,7 @@ fn checked(scan: Scan) -> Result<ScanRecord> {
         },
         results: results.collect::<Result<_>>()?,
         snapshot: checked_snapshot(scan.snapshot)?,
+        checks,
     })
 }
 
@@ -481,6 +495,55 @@ mod tests {
         let again = mine.import("client x", true, "", &all(&theirs)).unwrap();
         assert_eq!((again.added, again.known, again.client.id, again.client.scans), (1, 2, done.client.id, 3));
         assert_eq!(mine.import("Client Y", false, "", &all(&theirs)).unwrap().added, 3);
+    }
+
+    #[tokio::test]
+    async fn what_was_asked_about_a_device_goes_along() {
+        let (theirs, mine) = (Store::in_memory().unwrap(), Store::in_memory().unwrap());
+        let id = scan(&theirs, "", 80).await;
+        let check = |kind, target: &str, server: Option<&str>| Check {
+            id: 0,
+            kind,
+            target: target.into(),
+            server: server.map(|ip| ip.parse().unwrap()),
+            at: "2027-01-01T09:00:00Z".parse().unwrap(),
+            summary: "It works.".into(),
+            text: "one\n  two".into(),
+        };
+        theirs.keep_check(id, &check(Kind::Ping, "192.168.1.5", None)).unwrap();
+        let client = mine.import("X", false, "", &all(&theirs)).unwrap().client.id;
+        theirs.keep_check(id, &check(Kind::Dns, "google.com", Some("192.168.1.5"))).unwrap();
+        mine.import("X", true, "", &all(&theirs)).unwrap();
+        mine.import("X", true, "", &all(&theirs)).unwrap();
+        let there = mine.client_scans(client, 9).unwrap();
+        let plain = |store: &Store, id| {
+            store.scan(id).unwrap().checks.into_iter().map(|c| Check { id: 0, ..c }).collect::<Vec<_>>()
+        };
+        assert_eq!((there.len(), plain(&mine, there[0].id)), (1, plain(&theirs, id)));
+        assert_eq!(plain(&mine, there[0].id).len(), 2);
+        assert!(mine.keep_check(there[0].id, &check(Kind::Ping, "192.168.1.5", None)).is_err());
+        assert!(mine.keep_check(99, &check(Kind::Ping, "192.168.1.5", None)).is_err());
+        theirs.delete_check(theirs.scan(id).unwrap().checks[0].id).unwrap();
+        assert_eq!(plain(&theirs, id).len(), 1);
+
+        let file = export(&theirs, &[id], "", "", None).unwrap();
+        let good: Value = serde_json::from_slice(&zip::unpack(&file, ".json", MOST_BYTES).unwrap()).unwrap();
+        let read = |place: &str, value: Value| {
+            let mut file = good.clone();
+            *file.pointer_mut(place).unwrap() = value;
+            History::read(&serde_json::to_vec(&file).unwrap(), None)
+        };
+        let evil = read("/items/0/checks/0/text", "a\u{1b}[2J\u{202e}\nb".into()).unwrap();
+        assert_eq!(evil.scans()[0].checks[0].text, "a [2J\nb");
+        for (place, value) in [
+            ("/items/0/checks/0/target", json!("10.0.0.0/24")),
+            ("/items/0/checks/0/kind", json!("whois2")),
+            ("/items/0/checks/0/server", json!("; rm")),
+            ("/items/0/checks/0/at", json!("+99999-01-01T00:00:00Z")),
+        ] {
+            assert!(read(place, value).is_err(), "{place}");
+        }
+        theirs.delete_scan(id).unwrap();
     }
 
     #[tokio::test]

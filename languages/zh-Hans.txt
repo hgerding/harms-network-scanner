@@ -544,8 +544,185 @@ Npcap 有自己的许可证。请查看你是否可以使用它，尤其是在�
 # ----------------------------------------------------------------------
 # The box after a click on an address or a port
 
-= Click to open or copy {address}, or drag over it to select
-点击可打开或复制 {address}，拖动可选中
+= Click to open, check or copy {address}, or drag over it to select
+点击可打开、检查或复制 {address}，拖动可选中
+
+= Click an address, also with the right mouse button, to open it, ping it, trace the route to it and more.
+点击一个地址（也可以用鼠标右键），可以打开它、ping 它、跟踪到它的路由等。
+
+= Wake on LAN
+网络唤醒
+
+= Open…
+打开…
+
+= The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
+唤醒信号已发送。启动可能需要一分钟或更久，之后可以 ping 该设备。只有当该设备开启了网络唤醒时才有效，而且通常只能通过网线。
+
+= {ip} is not on your own network now, and Wake on LAN does not go further
+{ip} 现在不在你自己的网络中，网络唤醒无法到达更远的地方
+
+= Certificate
+证书
+
+= Valid until
+有效期至
+
+= Valid from
+生效日期
+
+= Issued by
+颁发者
+
+= Made out to
+颁发给
+
+= Alternative names
+备用名称
+
+= Came along
+随附证书
+
+= Key
+密钥
+
+= Signature
+签名
+
+= Serial number
+序列号
+
+= It expired {AGO} ago.
+它已过期 {AGO}。
+
+= It expires in {TIME}.
+它将在 {TIME} 后过期。
+
+= 1 day
+1 天
+
+= {days} days
+{days} 天
+
+= It is not valid yet. Check the clock of the device, too.
+它尚未生效。也请检查设备的时钟。
+
+= It is self-signed: the device made it itself, so nobody else vouches for it.
+它是自签名的：由设备自己生成，没有其他人为它担保。
+
+= It has no alternative names, and browsers want those.
+它没有备用名称，而浏览器需要备用名称。
+
+= It is not made out to {ip}.
+它不是颁发给 {ip} 的。
+
+= It is not made out to {ip} or {name}.
+它不是颁发给 {ip} 或 {name} 的。
+
+= Its key or its signature is too weak for today.
+它的密钥或签名以今天的标准来看太弱。
+
+= The program only reads the certificate. It does not check whether the issuer can be trusted.
+程序只读取证书，不检查颁发者是否可信。
+
+= this port shows no certificate, so it probably does not use TLS
+此端口没有显示证书，所以可能不使用 TLS
+
+= this port only speaks TLS 1.3, which hides its certificate from this program
+此端口只使用 TLS 1.3，它对本程序隐藏证书
+
+= the port is closed now
+端口现在已关闭
+
+= no certificate came back in time
+没有及时收到证书
+
+= the certificate could not be read
+无法读取证书
+
+= Check this device
+检查此设备
+
+= Ping
+Ping
+
+= Trace route
+跟踪路由
+
+= DNS lookup
+DNS 查询
+
+= Whois
+Whois
+
+= Whois {domain}
+Whois {domain}
+
+= Ask it for {name}
+向它查询 {name}
+
+= The program can ask it for a well-known name, to see whether it answers.
+程序可以向它查询一个众所周知的名称，看它是否回答。
+
+= Asking…
+正在查询…
+
+= Keep with the scan
+与扫描一起保存
+
+= Copy the answer
+复制结果
+
+= Copied
+已复制
+
+= Kept. It is under this scan in History.
+已保存。可在“历史”中的此扫描下找到。
+
+= You can keep it once the scan is finished.
+扫描完成后可以保存。
+
+= Kept checks
+已保存的检查
+
+= asked at {server}
+查询服务器 {server}
+
+= The DNS server works: it says that {name} is at {ip}.
+DNS 服务器工作正常：它说 {name} 的地址是 {ip}。
+
+= The DNS server is alive, but it gave no address for {name}.
+DNS 服务器在运行，但没有给出 {name} 的地址。
+
+= The DNS server is alive, but it answered with an error: {ERROR}. That is usual for a server without internet access, or one that does not answer everybody.
+DNS 服务器在运行，但回答了一个错误：{ERROR}。没有互联网连接的服务器，或不回答所有人的服务器，通常会这样。
+
+= server failed
+服务器失败
+
+= name not found
+找不到名称
+
+= refused
+被拒绝
+
+= it could not handle the question
+它无法处理此查询
+
+= The port is open, but no DNS answer came back.
+端口是开放的，但没有收到 DNS 回答。
+
+= No whois service is known for this ending. Some registries have closed theirs; look the domain up on the web page of ICANN instead.
+没有找到此后缀的 whois 服务。一些注册局已关闭该服务；请改在 ICANN 的网页上查询该域名。
+
+= the program "{name}" is not on this computer; install it and try again
+此电脑上没有程序“{name}”；请安装后重试
+
+= {server} could not be asked: {error}
+无法查询 {server}：{error}
+
+= {server} did not answer in time
+{server} 没有及时回答
 
 = Go to this device in your browser?
 在浏览器中打开此设备？
@@ -1073,15 +1250,6 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 
 = A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
 会打开一封已附上文件的新邮件。如果没有文件，请选择“显示文件”并把它拖进去。
-
-= Ask for its name with nslookup
-用 nslookup 查询它的名称
-
-= Ask for its name with dig
-用 dig 查询它的名称
-
-= The device is asked which name belongs to its own address (a reverse lookup).
-程序会询问该设备：它自己的地址对应什么名称（反向查询）。
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
 扫描历史已损坏，因此新建了一个。旧的历史保存为 {file}。

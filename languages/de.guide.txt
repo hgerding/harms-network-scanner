@@ -489,16 +489,17 @@ nirgendwohin.
   Freigegebene Ordner   der Explorer
   FTP                   FileZilla oder WinSCP, wenn installiert, sonst der Explorer
   VNC                   TightVNC, RealVNC, UltraVNC oder TigerVNC, wenn installiert
-  DNS                   nslookup in der Eingabeaufforderung
+  DNS                   dieses Programm fragt ihn nach google.com
 
-So ist es unter Windows. Ein Mac-Computer öffnet Webseiten, SSH und nslookup im
-Terminal, freigegebene Ordner im Finder und VNC in der Bildschirmfreigabe. Unter
-Linux und OpenBSD öffnet das Programm Webseiten, und dig oder nslookup in einem
-Terminal; für den Rest kopieren Sie die Adresse.
+So ist es unter Windows. Ein Mac-Computer öffnet Webseiten, SSH im Terminal,
+freigegebene Ordner im Finder und VNC in der Bildschirmfreigabe. Unter Linux und
+OpenBSD öffnet das Programm Webseiten; für den Rest kopieren Sie die Adresse.
+DNS geht überall.
 
-Bei DNS (Port 53) fragt das Programm das Gerät selbst, welcher Name zu seiner
-Adresse gehört. Das heißt Reverse-Lookup. Das Fenster bleibt offen, damit Sie
-die Antwort lesen und einen weiteren Befehl eingeben können.
+Bei DNS (Port 53) fragt das Programm diesen Server nach der Adresse von
+google.com und sagt, ob er antwortet. Ein Server ohne Internetzugang antwortet
+vielleicht mit einem Fehler, und auch das zeigt, dass er aktiv ist. Darunter
+steht, was nslookup sagt, unter Linux dig.
 
 Was der Port im Scan sagte, zählt mehr als seine Nummer: Ein SSH-Server auf Port
 4022 öffnet sich mit SSH. Bei einem Dienst ohne solches Programm, etwa einer
@@ -523,6 +524,76 @@ Ihre Adresse steht dann im Feld zuerst, bei jedem Gerät, auf dem dieser Port
 offen ist. Der übliche Weg bleibt darunter, und Ports ohne eigene Adresse öffnen
 sich wie bisher. Nur Adressen, die mit http:// oder https:// beginnen,
 funktionieren, denn andere könnten ein Programm starten.
+
+
+=== THE CERTIFICATE OF A PORT
+Das Zertifikat eines Ports
+
+Klicken Sie auf einen Port, auch mit der rechten Maustaste, und wählen Sie
+„Zertifikat“. Sie sehen, bis wann das Zertifikat gültig ist, wer es ausgestellt
+hat, für wen es ausgestellt ist, und alle Namen und Adressen, für die es gilt.
+Darüber steht, was damit nicht stimmt: abgelaufen oder bald, vom Gerät selbst
+erstellt, für einen anderen Namen ausgestellt oder zu schwach. Im eigenen
+Netzwerk ist das oft so, und das Zertifikat wird trotzdem gezeigt.
+
+Die Wahl gibt es bei Webseiten mit https, Remotedesktop, sicherer E-Mail und
+jedem Port, der eines haben könnte. Ein Port ohne TLS sagt das. Das Programm
+liest das Zertifikat nur. Es prüft nicht, ob Ihr Computer dem Aussteller
+vertraut, und sendet dem Gerät sonst nichts.
+
+Ein Gerät, das nur TLS 1.3 spricht, verbirgt sein Zertifikat vor diesem
+Programm. Die meisten sprechen auch noch TLS 1.2. Hat ein Server mehrere
+Webseiten, sehen Sie das Zertifikat für den Namen in den Ergebnissen.
+
+
+=== PING, TRACE ROUTE AND LOOKUPS
+Ping, Route und Abfragen
+
+Klicken Sie in den Ergebnissen auf die Adresse eines Geräts, auf der Scan-Seite
+oder im Verlauf. In dem Feld, das sich öffnet, können Sie mehr über dieses eine
+Gerät fragen:
+
+  Ping                  ob es antwortet, und wie schnell
+  Route verfolgen       welche Router auf dem Weg dorthin liegen
+  DNS-Abfrage           welcher Name zu der Adresse gehört
+  Whois                 wer die Domain seines Namens registriert hat
+  Wake on LAN           schaltet das Gerät ein, wenn das darin aktiviert ist
+
+Die rechte Maustaste auf einer Adresse zeigt dieselben Möglichkeiten in einem
+Menü.
+
+Die Antwort erscheint im selben Feld. „Stoppen“ beendet eine Frage, die zu lange
+dauert; eine Route kann einige Minuten brauchen, wenn Router schweigen. Viele
+Geräte, und Windows selbst, antworten nicht auf einen Ping, obwohl sie
+eingeschaltet sind.
+
+Whois gibt es nur, wenn der Name des Geräts zu einer Domain gehört, etwa
+example.com. Eine Adresse hat hier keinen solchen Besitzer, und ein Name, den es
+nur in Ihrem eigenen Netzwerk gibt, etwa nas.local, auch nicht. Whois sendet die
+Domain über das Internet an die IANA und an die Registrierungsstelle dieser
+Endung. Manche haben ihren Whois-Dienst geschlossen; das Programm sagt das dann
+und zeigt die Webseite der ICANN.
+
+Wake on LAN braucht die MAC-Adresse, die ein Scan in Ihrem eigenen Netzwerk
+findet; bei anderen Geräten gibt es das also nicht. Das Gerät muss in dem
+Netzwerk sein, in dem Sie jetzt sind. Im Gerät muss es zuerst eingeschaltet
+werden, meist im BIOS und in den Einstellungen des Netzwerkadapters, und über
+WLAN geht es meist nicht. Ein ausgeschaltetes Gerät steht nicht in einem neuen
+Scan: Öffnen Sie einen älteren im Verlauf. Nichts sagt, ob es geklappt hat,
+pingen Sie das Gerät also nach einer Minute an.
+
+„Beim Scan aufbewahren“ speichert die Antwort. Sie steht dann im Verlauf, wenn
+Sie diesen Scan öffnen, unter „Aufbewahrte Prüfungen“. Sie geht mit, wenn Sie
+den Scan jemandem senden, und steht im JSON von „Exportieren als…“. Die anderen
+Exporte haben sie nicht. Zu einem Scan eines Kunden kann nichts hinzugefügt
+werden, denn dieselbe Adresse kann dort, wo Sie jetzt sind, ein anderes Gerät
+sein.
+
+Das Programm startet dafür ping, tracert und nslookup von Windows. Ein Mac hat
+ping, traceroute und nslookup. Linux nimmt ping, traceroute oder tracepath, und
+dig oder nslookup; diese müssen Sie vielleicht installieren. Whois braucht
+nichts. Für besondere Optionen benutzen Sie diese Programme selbst in einer
+Eingabeaufforderung.
 
 
 === LANGUAGES
@@ -977,14 +1048,25 @@ die Datei nicht mehr lesen könnten. Neue Felder können auch ohne das erscheine
 behandeln Sie sie wie Text von einem Fremden.
 
 Jeder Eintrag in „items“ sagt mit „kind“, was er ist. Bisher gibt es nur Scans.
-Ein Traceroute, eine DNS-Abfrage oder ein Ping kann später als andere Art
-dazukommen, ohne neues „format“. Lassen Sie Einträge einer unbekannten Art weg,
-sagen Sie das, und verwenden Sie den Rest. Dieses Programm macht es auch so.
+Eine andere Art kann später dazukommen, ohne neues „format“. Lassen Sie Einträge
+einer unbekannten Art weg, sagen Sie das, und verwenden Sie den Rest. Dieses
+Programm macht es auch so.
 
-Dafür sind die Arten „ping“, „traceroute“, „dns“ und „whois“ vorgesehen. Jede
+Ein Scan kann „checks“ haben: was jemand über seine Geräte gefragt und
+aufbewahrt hat. Deren „kind“ ist „ping“, „traceroute“, „dns“ oder „whois“. Jede
 betrifft ein „target“: eine einzelne Adresse oder einen Namen, nie einen Bereich
 oder eine Liste, und bei „whois“ einen Domainnamen wie example.com. Sonst wird
 die Datei abgelehnt.
+
+    "checks": [ {
+      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
+      "at": "2027-01-01T09:00:00Z",
+      "summary": "...", "text": "..."
+    } ]
+
+„server“ gibt es nur, wenn ein DNS-Server gefragt wurde, ob er funktioniert, und
+„summary“, wenn das Programm sagen konnte, was die Antwort bedeutet. „text“ ist,
+was das Programm des Computers sagte, in der Sprache dieses Computers.
 
 Eine Datei mit Passwort hat „encrypted“ anstelle von allem ab „exported_at“:
 

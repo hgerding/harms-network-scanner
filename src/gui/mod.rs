@@ -105,6 +105,8 @@ struct App {
     received: Signal<u64>,
     /// The address the person clicked.
     place: Signal<Option<device::Place>>,
+    /// The address under the right mouse button, and where that was.
+    menu: Signal<Option<(device::Place, f64, f64)>>,
     /// Who made which network adapter.
     makers: Signal<Makers>,
     /// Read once, because Windows can take a while to list them.
@@ -490,6 +492,7 @@ fn Root() -> Element {
         waiting: use_signal(|| None),
         received: use_signal(|| 0),
         place: use_signal(|| None),
+        menu: use_signal(|| None),
         adapters: use_signal(Vec::new),
         languages: use_signal(Vec::new),
         makers: use_signal(|| Makers::load(services.paths.data_folder())),
@@ -600,6 +603,9 @@ fn Root() -> Element {
                 {t(NOTICE)} " "
                 button { class: "link", onclick: move |_| app.open_guide(USE_PAGE), {t("Responsible use")} }
             }
+        }
+        if let Some((place, x, y)) = (app.menu)() {
+            device::Menu { place, x, y }
         }
         if let Some(place) = (app.place)() {
             device::Dialog { key: "{place}", place }

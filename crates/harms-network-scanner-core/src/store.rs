@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use crate::history::{History, MOST_NOTE};
 use crate::plan::Prepared;
+use crate::tools::{Check, short};
 use crate::{Error, HostReport, PortRun, Result, ScanRecord, ScanStatus, ScanSummary};
 
 /// Applied in order, once each. Append only: a released entry never changes.
@@ -89,6 +90,20 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX scans_by_import ON scans(import_id);
     CREATE INDEX scans_by_client ON scans(client_id, started_at);
 ",
+    "
+    -- What a person asked about a device afterwards, such as a ping, and kept with the scan.
+    CREATE TABLE checks (
+        id          INTEGER PRIMARY KEY,
+        scan_id     INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+        kind        TEXT NOT NULL,
+        target      TEXT NOT NULL,              -- one address or name
+        server      TEXT,                       -- the DNS server that was asked
+        checked_at  TEXT NOT NULL,
+        summary     TEXT NOT NULL,
+        said        TEXT NOT NULL,
+        UNIQUE (scan_id, kind, target, checked_at)
+    );
+",
 ];
 
 /// A running scan writes at least this often, so an older heartbeat means its program is gone.
@@ -108,7 +123,7 @@ const TIDY: &str = "DELETE FROM targets WHERE id NOT IN (SELECT target_id FROM s
 fn replace_all(connection: &mut Connection) -> Result<()> {
     let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute_batch(EMPTY)?;
-    for table in ["clients", "imports", "targets", "scans", "host_results", "port_results", "schedules"] {
+    for table in ["clients", "imports", "targets", "scans", "host_results", "port_results", "checks", "schedules"] {
         tx.execute_batch(&format!("INSERT INTO main.{table} SELECT * FROM old.{table}"))?;
     }
     Ok(tx.commit()?)
@@ -236,6 +251,20 @@ fn add_hosts(tx: &Transaction, scan: i64, hosts: &[HostReport]) -> Result<()> {
                 run.banner
             ])?;
         }
+    }
+    Ok(())
+}
+
+/// The same one twice, such as from a file that is imported again, is kept once.
+fn add_checks(connection: &Connection, scan: i64, checks: &[Check]) -> Result<()> {
+    let mut add = connection.prepare_cached(
+        "INSERT INTO checks (scan_id, kind, target, server, checked_at, summary, said)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT DO NOTHING",
+    )?;
+    for check in checks {
+        let server = check.server.map(|ip| ip.to_string());
+        let (kind, at) = (check.kind.as_str(), stamp(check.at));
+        add.execute(params![scan, kind, check.target, server, at, check.summary, check.text])?;
     }
     Ok(())
 }
@@ -449,11 +478,44 @@ impl Store {
                 })?
                 .collect::<rusqlite::Result<_>>()?;
         }
+        let checks = connection
+            .prepare("SELECT * FROM checks WHERE scan_id = ?1 ORDER BY checked_at, id")?
+            .query_map([id], |row| {
+                let server: Option<String> = row.get("server")?;
+                Ok(Check {
+                    id: row.get("id")?,
+                    kind: parsed(row, "kind")?,
+                    target: harmless(row, "target")?.unwrap_or_default(),
+                    server: server.map(|_| parsed(row, "server")).transpose()?,
+                    at: parsed(row, "checked_at")?,
+                    summary: harmless(row, "summary")?.unwrap_or_default(),
+                    text: short(&row.get::<_, String>("said")?),
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
         Ok(ScanRecord {
             summary,
+            checks,
             snapshot: serde_json::from_str(&snapshot)?,
             results: hosts.into_iter().map(|(_, host)| host).collect(),
         })
+    }
+
+    /// Keeps the answer to a question about a device with a scan of the person's own. Those of clients stay as they
+    /// were sent, because the same address can be another device here.
+    pub fn keep_check(&self, scan: i64, check: &Check) -> Result<()> {
+        let connection = self.lock();
+        let own = "SELECT client_id IS NULL FROM scans WHERE id = ?1";
+        match connection.query_row(own, [scan], |r| r.get(0)).optional()? {
+            Some(true) => add_checks(&connection, scan, std::slice::from_ref(check)),
+            Some(false) => Err(crate::invalid("nothing can be added to a scan of a client")),
+            None => Err(Error::NotFound(format!("scan {scan}"))),
+        }
+    }
+
+    pub fn delete_check(&self, id: i64) -> Result<()> {
+        self.lock().execute("DELETE FROM checks WHERE id = ?1", [id])?;
+        Ok(())
     }
 
     /// The last complete scan of the same target before this one, of the same client or the person's own.
@@ -583,12 +645,16 @@ impl Store {
                     params![s.targets, s.site],
                     |r| r.get(0),
                 )?;
-                let there: bool = tx.query_row(
-                    "SELECT EXISTS (SELECT 1 FROM scans WHERE client_id = ?1 AND target_id = ?2 AND started_at = ?3)",
-                    params![id, target, started],
-                    |r| r.get(0),
-                )?;
-                if there {
+                let known: Option<i64> = tx
+                    .query_row(
+                        "SELECT id FROM scans WHERE client_id = ?1 AND target_id = ?2 AND started_at = ?3",
+                        params![id, target, started],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                // More can have been asked about its devices since the last file.
+                if let Some(known) = known {
+                    add_checks(&tx, known, &scan.checks)?;
                     continue;
                 }
                 let finished = s.finished_at.map(stamp);
@@ -609,7 +675,9 @@ impl Store {
                         import
                     ],
                 )?;
-                add_hosts(&tx, tx.last_insert_rowid(), &scan.results)?;
+                let scan_id = tx.last_insert_rowid();
+                add_hosts(&tx, scan_id, &scan.results)?;
+                add_checks(&tx, scan_id, &scan.checks)?;
                 added += 1;
             }
             // The same file again, without anything new to say.

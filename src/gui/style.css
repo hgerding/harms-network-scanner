@@ -78,6 +78,19 @@ td button { padding: 2px 9px; }
 .alive, .open, .complete { color: var(--good); }
 .unknown, .timeout, .cancelled, .interrupted { color: var(--warn); }
 .down, .failed { color: var(--bad); }
+.questions h3 { margin: 0 0 8px; }
+/* Stays in its place while the answer grows. */
+.dialog.asking { width: min(760px, 100%); align-self: start; margin-top: 5vh; }
+.menu-veil { position: fixed; inset: 0; }
+.menu { position: fixed; display: flex; flex-direction: column; min-width: 180px; max-width: 240px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
+.menu button { border: 0; background: none; text-align: left; padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.questions { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.questions > * + .row, .questions > h3 + .row { margin-top: 0; }
+.questions .note, .questions .answer { margin: 12px 0; }
+.answer { padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; max-height: 42vh; overflow: auto; user-select: text; -webkit-user-select: text; }
+.kept { padding: 6px 0; }
+.kept summary { cursor: pointer; }
+.kept > * + * { margin-top: 8px; }
 pre { font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .command + .row { margin-bottom: 12px; }
 .command { padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; margin-bottom: 8px; user-select: text; -webkit-user-select: text; }
@@ -95,7 +108,7 @@ pre { font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere
 .dialog.wide { max-width: 760px; max-height: 84vh; overflow: auto; }
 .mistakes { margin: 0 0 16px; padding-left: 20px; }
 .mistakes li { margin-bottom: 6px; overflow-wrap: anywhere; }
-.address { cursor: pointer; user-select: text; -webkit-user-select: text; border-radius: 3px; }
+.address { color: var(--accent); cursor: pointer; user-select: text; -webkit-user-select: text; border-radius: 3px; }
 .address:hover { text-decoration: underline; }
 main { user-select: text; -webkit-user-select: text; }
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 12px; color: var(--muted); }
@@ -150,3 +163,5 @@ input[type=radio] { width: auto; margin: 0 7px 0 0; accent-color: var(--accent);
 
 /* Easy to see, because it takes back something the program did by itself. */
 .back { display: block; margin: 0 0 8px; border-color: currentColor; color: var(--accent); font-weight: 600; }
+.certificate { margin: 12px 0; }
+.certificate td:last-child { max-height: 30vh; }

@@ -57,6 +57,7 @@ fn sample() -> ScanRecord {
     results.push(HostReport { liveness: Liveness::Down, ports: vec![], ..host("192.0.2.20", None, None, &[]) });
     results.push(HostReport { liveness: Liveness::Unknown, ports: vec![], ..host("192.0.2.21", None, None, &[]) });
     ScanRecord {
+        checks: Vec::new(),
         summary: ScanSummary {
             id: 7,
             name: format!("Office {EVIL}"),

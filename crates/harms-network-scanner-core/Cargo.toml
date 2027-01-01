@@ -1,6 +1,6 @@
 [package]
 name = "harms-network-scanner-core"
-version = "0.11.112"
+version = "0.11.113"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Scanning, storage and comparison logic for harms-network-scanner. No user interface."
@@ -33,7 +33,7 @@ socket2 = "0.6.7"
 # Error messages of the scanner.
 thiserror = "2.0.24"
 # Runs thousands of connections at once.
-tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "process", "sync", "time", "io-util"] }
 # Stopping a scan everywhere at once.
 tokio-util = "0.7.20"
 # The settings file.
@@ -51,7 +51,7 @@ socket2 = { version = "0.6.7", features = ["all"] }
 
 [target."cfg(windows)".dependencies]
 # Direct calls to Windows: ping, ARP, administrator check, finding Npcap.
-windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Foundation", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_UI_Shell"] }
+windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Foundation", "Win32_Globalization", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_UI_Shell"] }
 
 [dev-dependencies]
 # Only for the tests.

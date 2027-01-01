@@ -481,16 +481,16 @@ poort voor is en biedt aan wat past. Zonder jouw klik gaat het nergens heen.
   Gedeelde mappen       Verkenner
   FTP                   FileZilla of WinSCP als ze er zijn, anders Verkenner
   VNC                   TightVNC, RealVNC, UltraVNC of TigerVNC, als ze er zijn
-  DNS                   nslookup in een opdrachtprompt
+  DNS                   dit programma vraagt hem naar google.com
 
-Zo gaat het op Windows. Een Mac-computer opent webpagina's, SSH en nslookup in
-Terminal, gedeelde mappen in Finder en VNC in Schermdeling. Op Linux en OpenBSD
-opent het programma webpagina's, en dig of nslookup in een terminal; kopieer
-voor de rest het adres.
+Zo gaat het op Windows. Een Mac-computer opent webpagina's, SSH in Terminal,
+gedeelde mappen in Finder en VNC in Schermdeling. Op Linux en OpenBSD opent het
+programma webpagina's; kopieer voor de rest het adres. DNS werkt overal.
 
-Bij DNS (poort 53) vraagt het programma aan het apparaat zelf welke naam bij
-zijn adres hoort. Dat heet een reverse lookup. Het venster blijft open, zodat je
-het antwoord kunt lezen en nog een opdracht kunt typen.
+Bij DNS (poort 53) vraagt het programma die server naar het adres van google.com
+en zegt het of hij antwoordt. Een server zonder internet antwoordt misschien met
+een fout, en ook dat laat zien dat hij actief is. Daaronder staat wat nslookup
+zegt, of dig op Linux.
 
 Wat de poort in de scan zei telt zwaarder dan het nummer, dus een SSH-server op
 poort 4022 opent met SSH. Bij een dienst zonder zo'n programma, zoals een
@@ -514,6 +514,72 @@ Je eigen adres staat dan vooraan in het venster, bij elk apparaat waar die poort
 open is. De gewone manier blijft eronder staan, en poorten zonder eigen adres
 openen zoals eerst. Alleen adressen die met http:// of https:// beginnen werken,
 omdat andere een programma zouden kunnen starten.
+
+
+=== THE CERTIFICATE OF A PORT
+Het certificaat van een poort
+
+Klik op een poort, ook met de rechtermuisknop, en kies "Certificaat". Je ziet
+tot wanneer het certificaat geldig is, wie het heeft uitgegeven, op wiens naam
+het staat, en alle namen en adressen waarvoor het geldt. Daarboven staat wat er
+niet klopt: verlopen of bijna, door het apparaat zelf gemaakt, op een andere
+naam, of te zwak. In je eigen netwerk is dat vaak zo, en het certificaat wordt
+toch getoond.
+
+De keuze is er bij webpagina's met https, Extern bureaublad, beveiligde e-mail
+en elke poort die er een kan hebben. Een poort zonder TLS zegt dat. Het
+programma leest het certificaat alleen. Het controleert niet of je computer de
+uitgever vertrouwt, en stuurt verder niets naar het apparaat.
+
+Een apparaat dat alleen TLS 1.3 spreekt, verbergt zijn certificaat voor dit
+programma. De meeste spreken ook nog TLS 1.2. Heeft een server meer websites,
+dan zie je het certificaat voor de naam in de resultaten.
+
+
+=== PING, TRACE ROUTE AND LOOKUPS
+Ping, route en opzoeken
+
+Klik in de resultaten op het adres van een apparaat, op de Scan-pagina of in de
+Historie. In het venster dat opengaat kun je meer over dat ene apparaat vragen:
+
+  Ping                  of het antwoordt, en hoe snel
+  Route volgen          welke routers er onderweg zijn
+  DNS opzoeken          welke naam bij het adres hoort
+  Whois                 wie het domein van zijn naam heeft geregistreerd
+  Wake on LAN           zet het apparaat aan, als dat daarin is ingeschakeld
+
+De rechtermuisknop op een adres toont dezelfde keuzes in een menu.
+
+Het antwoord staat in hetzelfde venster. "Stoppen" beëindigt een vraag die te
+lang duurt; een route kan een paar minuten duren als routers zwijgen. Veel
+apparaten, en Windows zelf, antwoorden niet op een ping terwijl ze wel aan
+staan.
+
+Whois is er alleen als de naam van het apparaat bij een domein hoort, zoals
+example.com. Een adres heeft hier niet zo'n eigenaar, en een naam die alleen in
+je eigen netwerk bestaat, zoals nas.local, ook niet. Whois stuurt het domein
+over het internet naar IANA en naar het register van die extensie. Sommige
+registers hebben hun whois-dienst gesloten; het programma zegt dat dan en toont
+de webpagina van ICANN.
+
+Wake on LAN heeft het MAC-adres nodig, dat een scan in je eigen netwerk vindt;
+bij andere apparaten is het er dus niet. Het apparaat moet in het netwerk zitten
+waar je nu bent. In het apparaat moet het eerst aan staan, meestal in de BIOS en
+in de instellingen van de netwerkadapter, en via wifi werkt het meestal niet.
+Een apparaat dat uit staat zit niet in een nieuwe scan: open een oudere in de
+Historie. Niets zegt of het is gelukt, dus ping het apparaat na een minuut.
+
+"Bij de scan bewaren" slaat het antwoord op. Het staat dan in de Historie, als
+je die scan opent, onder "Bewaarde controles". Het gaat mee als je de scan naar
+iemand stuurt, en staat in de JSON van "Exporteren als…". De andere exports
+hebben het niet. Aan een scan van een klant kan niets worden toegevoegd, want
+waar je nu bent kan hetzelfde adres een ander apparaat zijn.
+
+Het programma start hiervoor ping, tracert en nslookup van Windows. Een Mac
+heeft ping, traceroute en nslookup. Linux gebruikt ping, traceroute of
+tracepath, en dig of nslookup; die moet je misschien installeren. Whois heeft
+niets nodig. Gebruik voor bijzondere opties die programma's zelf in een
+opdrachtprompt.
 
 
 === LANGUAGES
@@ -949,14 +1015,24 @@ verschijnen, dus sla over wat je niet kent. Namen en banners komen van de
 apparaten: behandel ze als tekst van een vreemde.
 
 Elk onderdeel van "items" zegt met "kind" wat het is. Voorlopig zijn er alleen
-scans. Een traceroute, een DNS-opvraging of een ping kan er later bij komen als
-andere soort, zonder nieuw "format". Laat onderdelen van een onbekende soort
-weg, zeg dat erbij, en gebruik de rest. Dit programma doet dat ook.
+scans. Een andere soort kan er later bij komen, zonder nieuw "format". Laat
+onderdelen van een onbekende soort weg, zeg dat erbij, en gebruik de rest. Dit
+programma doet dat ook.
 
-De soorten "ping", "traceroute", "dns" en "whois" zijn daarvoor bestemd. Elk
-gaat over één "target": een enkel adres of een naam, nooit een bereik of een
-lijst, en bij "whois" een domeinnaam zoals example.com. Anders wordt het bestand
-geweigerd.
+Een scan kan "checks" hebben: wat iemand over de apparaten heeft gevraagd en
+bewaard. Hun "kind" is "ping", "traceroute", "dns" of "whois". Elk gaat over één
+"target": een enkel adres of een naam, nooit een bereik of een lijst, en bij
+"whois" een domeinnaam zoals example.com. Anders wordt het bestand geweigerd.
+
+    "checks": [ {
+      "kind": "dns", "target": "google.com", "server": "192.168.1.1",
+      "at": "2027-01-01T09:00:00Z",
+      "summary": "...", "text": "..."
+    } ]
+
+"server" is er alleen als een DNS-server is gevraagd of hij werkt, en "summary"
+als het programma kon zeggen wat het antwoord betekent. "text" is wat het
+programma van de computer zei, in de taal van die computer.
 
 Een bestand met een wachtwoord heeft "encrypted" in plaats van alles vanaf
 "exported_at":

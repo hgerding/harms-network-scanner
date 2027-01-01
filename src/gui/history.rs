@@ -10,12 +10,13 @@ use harms_network_scanner_core::makers::Makers;
 use harms_network_scanner_core::plan;
 use harms_network_scanner_core::runner::blocking;
 use harms_network_scanner_core::store::Client;
+use harms_network_scanner_core::tools;
 use harms_network_scanner_core::{Error, HostReport, Liveness, PortState, ScanRecord, ScanSettings, compare, report};
 
 use super::clients;
-use super::device::Address;
+use super::device::{Address, List as Devices};
 use super::language::t;
-use super::scan::{Check, DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
+use super::scan::{CLICK_HINT, Check, DeviceKind, Mac, OnlyOpen, Ports, SameDevice, ShowMacs, kind_text, mac_text};
 use super::send::{Choice, Send};
 use super::table::{Heads, Search, use_sorting};
 use super::{App, Services, Tab};
@@ -419,6 +420,8 @@ fn Details(id: i64, viewing: Signal<Option<View>>) -> Element {
     let services: Services = use_context();
     let store = services.store.clone();
     let record = use_resource(move || {
+        // Something may have been kept with the scan.
+        (app.revision)();
         let store = store.clone();
         async move { blocking(move || Ok((store.scan(id)?, store.previous_scan(id)?))).await.map_err(|e| e.to_string()) }
     });
@@ -434,6 +437,7 @@ fn Details(id: i64, viewing: Signal<Option<View>>) -> Element {
     };
     let s = &scan.summary;
     let options = &scan.snapshot.settings;
+    let devices = s.client.clone().map_or(Devices::Saved(id), Devices::Client);
     let alive: Vec<_> = scan.results.iter().filter(|h| h.liveness == Liveness::Alive).collect();
     let only_open = app.config.read().only_open;
     let hide = app.config.read().hide_makers;
@@ -516,6 +520,9 @@ fn Details(id: i64, viewing: Signal<Option<View>>) -> Element {
                 }
             }
         }
+        if !scan.checks.is_empty() {
+            Checks { checks: scan.checks.clone() }
+        }
         section { class: "panel table",
             if alive.is_empty() {
                 p { class: "muted", {t("No host answered.")} }
@@ -525,16 +532,17 @@ fn Details(id: i64, viewing: Signal<Option<View>>) -> Element {
                     ShowMacs {}
                     Search { sorting, hint: t("Search these devices") }
                 }
+                p { class: "muted", {t(CLICK_HINT)} }
                 table {
                     Heads { sorting, names: if hide { &["Address", "Name", "Kind of device", "Open ports", "Other ports"] } else { &["Address", "Name", "Kind of device", "MAC address", "Open ports", "Other ports"] } }
                     tbody {
                         for host in shown.iter().take(MOST_ROWS) {
                             tr { key: "{host.ip}",
-                                td { class: "mono", title: t(&host.reason), Address { ip: host.ip } SameDevice { first: report::device_key(host.ip, &same).0, ip: host.ip } }
+                                td { class: "mono", title: t(&host.reason), Address { ip: host.ip, name: host.hostname.clone().unwrap_or_default(), mac: host.mac.clone().unwrap_or_default(), list: devices.clone() } SameDevice { first: report::device_key(host.ip, &same).0, ip: host.ip } }
                                 td { class: "wrap", {host.hostname.clone().unwrap_or_default()} }
                                 DeviceKind { host: Some((**host).clone()) }
                                 if !hide { Mac { mac: host.mac.clone(), reason: host.reason.clone() } }
-                                td { Ports { ip: host.ip, open: host.open().cloned().collect::<Vec<_>>() } }
+                                td { Ports { ip: host.ip, open: host.open().cloned().collect::<Vec<_>>(), name: host.hostname.clone().unwrap_or_default(), list: devices.clone() } }
                                 td { class: "muted",
                                     {others(host)}
                                 }
@@ -547,6 +555,59 @@ fn Details(id: i64, viewing: Signal<Option<View>>) -> Element {
                 p { class: "muted", {t(format!("{hidden} more hosts are not shown. The exports contain all of them."))} }
             }
         }
+    }
+}
+
+/// What was asked about the devices of a scan and kept.
+#[component]
+fn Checks(checks: Vec<tools::Check>) -> Element {
+    let app: App = use_context();
+    let store = use_context::<Services>().store;
+    let mut deleting = use_signal(|| None::<i64>);
+    rsx! {
+        section { class: "panel",
+            h2 { {t("Kept checks")} }
+            for check in checks {
+                details { key: "{check.id}", class: "kept",
+                    summary {
+                        b { {t(check_name(check.kind))} } " "
+                        span { class: "mono", "{check.target}" }
+                        if let Some(server) = check.server { " " {t(format!("asked at {server}"))} }
+                        span { class: "muted", " {local(check.at)}" }
+                    }
+                    if !check.summary.is_empty() { p { {t(&check.summary)} } }
+                    if !check.text.is_empty() { pre { class: "answer", "{check.text}" } }
+                    div { class: "row",
+                        if deleting() == Some(check.id) {
+                            button {
+                                class: "danger",
+                                onclick: { let store = store.clone(); move |_| {
+                                    deleting.set(None);
+                                    match store.delete_check(check.id) {
+                                        Ok(()) => app.changed(),
+                                        Err(error) => app.report(error),
+                                    }
+                                } },
+                                {t("Really delete")}
+                            }
+                            button { onclick: move |_| deleting.set(None), {t("Keep")} }
+                        } else {
+                            button { onclick: move |_| deleting.set(Some(check.id)), {t("Delete")} }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn check_name(kind: tools::Kind) -> &'static str {
+    match kind {
+        tools::Kind::Ping => "Ping",
+        tools::Kind::Traceroute => "Trace route",
+        tools::Kind::Dns => "DNS lookup",
+        tools::Kind::Whois => "Whois",
+        _ => "",
     }
 }
 

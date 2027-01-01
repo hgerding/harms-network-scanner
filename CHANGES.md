@@ -3,7 +3,18 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.112, not released yet
+## 0.11.113, not released yet
+
+- Click the address of a device to ping it, trace the route to it, look up its name, or see who owns its domain (whois).
+  The answer shows in the same box, and "Keep with the scan" saves it in History. It goes along when you send the scan.
+- Wake on LAN turns on a device that is off, when the scan found its MAC address and the device allows it.
+- Certificate: click a port to see until when its certificate is valid, who issued it, its alternative names, and what is
+  wrong with it.
+- The right mouse button on an address or a port shows the same choices in a menu.
+- Click port 53 (DNS) and the program asks that server for google.com and says whether it answers.
+- This version adds to the history file. Older versions of the program cannot open it after that.
+
+## 0.11.112, released as part of 0.11.113
 
 - The window opens again when the browser part of Windows behind it got stuck or its folder is damaged. Each window now
   uses a folder that is free, and starts with an empty one when it did not open the last time. Your scans and settings are
@@ -12,16 +23,14 @@ The newest version is at the top. Downloads are under
   window also opens while another window imports a large file.
 - When the window cannot open, the program says why, instead of staying invisible.
 
-## 0.11.110, released as part of 0.11.112
+## 0.11.110, released as part of 0.11.113
 
 - "Send scans…" puts the file into the new email by itself when your email program is eM Client, Thunderbird or the
   classic Outlook. The new Outlook and email on a web page do not allow that, so there the folder with the file opens,
   and you drag it in.
 - "Send scans…" remembers your note as well as your name for the next time. It never keeps the password.
-- Click port 53 (DNS) and the program asks that device which name belongs to its address, with `nslookup` in a command
-  prompt, or with `dig` on Linux. The window stays open so you can read the answer.
 
-## 0.11.109, released as part of 0.11.112
+## 0.11.109, released as part of 0.11.113
 
 - Send scans to somebody else: "Send scans…" on the History page puts one, some or all of them in one ZIP file, with your
   name and a note if you like, and opens your email program.

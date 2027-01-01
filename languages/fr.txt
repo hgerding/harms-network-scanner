@@ -544,8 +544,185 @@ Utiliser Connect
 # ----------------------------------------------------------------------
 # The box after a click on an address or a port
 
-= Click to open or copy {address}, or drag over it to select
-Cliquez pour ouvrir ou copier {address}, ou glissez dessus pour le sélectionner
+= Click to open, check or copy {address}, or drag over it to select
+Cliquez pour ouvrir, vérifier ou copier {address}, ou glissez dessus pour le sélectionner
+
+= Click an address, also with the right mouse button, to open it, ping it, trace the route to it and more.
+Cliquez sur une adresse, aussi avec le bouton droit, pour l'ouvrir, lui envoyer un ping, suivre la route jusqu'à elle et plus encore.
+
+= Wake on LAN
+Wake on LAN
+
+= Open…
+Ouvrir…
+
+= The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
+L'appel de réveil est envoyé. Le démarrage peut prendre une minute ou plus ; envoyez ensuite un ping. Cela ne marche que si Wake on LAN est activé dans cet appareil, et le plus souvent seulement par câble.
+
+= {ip} is not on your own network now, and Wake on LAN does not go further
+{ip} n'est pas sur votre propre réseau en ce moment, et Wake on LAN ne va pas plus loin
+
+= Certificate
+Certificat
+
+= Valid until
+Valable jusqu'au
+
+= Valid from
+Valable depuis le
+
+= Issued by
+Émis par
+
+= Made out to
+Établi pour
+
+= Alternative names
+Autres noms
+
+= Came along
+Joints
+
+= Key
+Clé
+
+= Signature
+Signature
+
+= Serial number
+Numéro de série
+
+= It expired {AGO} ago.
+Il a expiré il y a {AGO}.
+
+= It expires in {TIME}.
+Il expire dans {TIME}.
+
+= 1 day
+1 jour
+
+= {days} days
+{days} jours
+
+= It is not valid yet. Check the clock of the device, too.
+Il n'est pas encore valable. Vérifiez aussi l'horloge de l'appareil.
+
+= It is self-signed: the device made it itself, so nobody else vouches for it.
+Il est auto-signé : l'appareil l'a fait lui-même, donc personne d'autre ne s'en porte garant.
+
+= It has no alternative names, and browsers want those.
+Il n'a pas d'autres noms, et les navigateurs en veulent.
+
+= It is not made out to {ip}.
+Il n'est pas établi pour {ip}.
+
+= It is not made out to {ip} or {name}.
+Il n'est établi ni pour {ip} ni pour {name}.
+
+= Its key or its signature is too weak for today.
+Sa clé ou sa signature est trop faible aujourd'hui.
+
+= The program only reads the certificate. It does not check whether the issuer can be trusted.
+Le programme ne fait que lire le certificat. Il ne vérifie pas si l'émetteur est digne de confiance.
+
+= this port shows no certificate, so it probably does not use TLS
+ce port ne montre pas de certificat, il n'utilise donc probablement pas TLS
+
+= this port only speaks TLS 1.3, which hides its certificate from this program
+ce port ne parle que TLS 1.3, qui cache son certificat à ce programme
+
+= the port is closed now
+le port est fermé maintenant
+
+= no certificate came back in time
+aucun certificat n'est revenu à temps
+
+= the certificate could not be read
+le certificat n'a pas pu être lu
+
+= Check this device
+Vérifier cet appareil
+
+= Ping
+Ping
+
+= Trace route
+Suivre la route
+
+= DNS lookup
+Recherche DNS
+
+= Whois
+Whois
+
+= Whois {domain}
+Whois {domain}
+
+= Ask it for {name}
+Lui demander {name}
+
+= The program can ask it for a well-known name, to see whether it answers.
+Le programme peut lui demander un nom bien connu, pour voir s'il répond.
+
+= Asking…
+Demande…
+
+= Keep with the scan
+Garder avec le scan
+
+= Copy the answer
+Copier la réponse
+
+= Copied
+Copié
+
+= Kept. It is under this scan in History.
+Gardé. Vous le trouvez sous ce scan dans l'historique.
+
+= You can keep it once the scan is finished.
+Vous pourrez le garder une fois le scan terminé.
+
+= Kept checks
+Vérifications gardées
+
+= asked at {server}
+demandé à {server}
+
+= The DNS server works: it says that {name} is at {ip}.
+Le serveur DNS fonctionne : il dit que {name} est à {ip}.
+
+= The DNS server is alive, but it gave no address for {name}.
+Le serveur DNS est actif, mais il n'a donné aucune adresse pour {name}.
+
+= The DNS server is alive, but it answered with an error: {ERROR}. That is usual for a server without internet access, or one that does not answer everybody.
+Le serveur DNS est actif, mais il a répondu par une erreur : {ERROR}. C'est habituel pour un serveur sans accès à Internet, ou qui ne répond pas à tout le monde.
+
+= server failed
+échec du serveur
+
+= name not found
+nom introuvable
+
+= refused
+refusé
+
+= it could not handle the question
+il n'a pas pu traiter la question
+
+= The port is open, but no DNS answer came back.
+Le port est ouvert, mais aucune réponse DNS n'est revenue.
+
+= No whois service is known for this ending. Some registries have closed theirs; look the domain up on the web page of ICANN instead.
+Aucun service whois n'est connu pour cette terminaison. Certains registres ont fermé le leur ; cherchez plutôt le domaine sur la page web de l'ICANN.
+
+= the program "{name}" is not on this computer; install it and try again
+le programme « {name} » n'est pas sur cet ordinateur ; installez-le et réessayez
+
+= {server} could not be asked: {error}
+impossible d'interroger {server} : {error}
+
+= {server} did not answer in time
+{server} n'a pas répondu à temps
 
 = Go to this device in your browser?
 Ouvrir cet appareil dans votre navigateur ?
@@ -1073,15 +1250,6 @@ Votre programme d'e-mail s'ouvre avec un nouveau message. Sinon, ouvrez votre me
 
 = A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
 Un nouvel e-mail s'ouvre avec le fichier dedans. S'il manque, choisissez « Montrer le fichier » et glissez-le dedans.
-
-= Ask for its name with nslookup
-Demander son nom avec nslookup
-
-= Ask for its name with dig
-Demander son nom avec dig
-
-= The device is asked which name belongs to its own address (a reverse lookup).
-L'appareil est interrogé sur le nom qui correspond à sa propre adresse (recherche inverse).
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
 L'historique des scans était endommagé, un nouveau a donc été commencé. L'ancien est conservé ici : {file}.

@@ -32,7 +32,7 @@ macro_rules! word_enum {
         impl FromStr for $name {
             type Err = Error;
 
-            fn from_str(text: &str) -> Result<Self, Error> {
+            fn from_str(text: &str) -> std::result::Result<Self, Error> {
                 match text {
                     $($word => Ok($name::$variant),)+
                     _ => Err(invalid(format!("\"{text}\" is not one of: {}", [$($word),+].join(", ")))),
@@ -41,6 +41,8 @@ macro_rules! word_enum {
         }
     };
 }
+
+pub(crate) use word_enum;
 
 word_enum!(Proto { Tcp = "tcp", Udp = "udp" });
 
@@ -253,4 +255,7 @@ pub struct ScanRecord {
     pub summary: ScanSummary,
     pub snapshot: Snapshot,
     pub results: Vec<HostReport>,
+    /// What a person asked about its devices afterwards, and kept.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<crate::tools::Check>,
 }

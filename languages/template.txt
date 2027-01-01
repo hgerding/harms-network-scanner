@@ -105,7 +105,6 @@ Checked by a person: no
 = This page is not translated yet, so here it is in English.
 
 
-
 # ----------------------------------------------------------------------
 # Words on many buttons
 
@@ -162,7 +161,6 @@ Checked by a person: no
 = Checking…
 
 
-
 # ----------------------------------------------------------------------
 # The box "Before you scan"
 
@@ -180,7 +178,6 @@ Checked by a person: no
 
 # At most 24 letters.
 = Do not show this again
-
 
 
 # ----------------------------------------------------------------------
@@ -222,7 +219,6 @@ Checked by a person: no
 
 # At most 29 letters.
 = Name for a new profile
-
 
 
 # ----------------------------------------------------------------------
@@ -340,7 +336,6 @@ Checked by a person: no
 = Add gateway
 
 
-
 # ----------------------------------------------------------------------
 # Scan page: ports
 
@@ -407,7 +402,6 @@ Checked by a person: no
 
 # At most 34 letters.
 = Save these ports as a list…
-
 
 
 # ----------------------------------------------------------------------
@@ -551,7 +545,6 @@ Checked by a person: no
 = Set this page back to the defaults? Profiles, port lists and saved scans stay.
 
 
-
 # ----------------------------------------------------------------------
 # Scan page: what the scan will do
 
@@ -588,7 +581,6 @@ Checked by a person: no
 
 
 = Leaves through {adapter}.
-
 
 
 # ----------------------------------------------------------------------
@@ -694,7 +686,6 @@ Checked by a person: no
 = {number} more hosts are not shown here. Export the scan from History to see all.
 
 
-
 # ----------------------------------------------------------------------
 # The box about Npcap
 
@@ -729,11 +720,208 @@ Checked by a person: no
 = Use Connect
 
 
-
 # ----------------------------------------------------------------------
 # The box after a click on an address or a port
 
-= Click to open or copy {address}, or drag over it to select
+= Click to open, check or copy {address}, or drag over it to select
+
+
+= Click an address, also with the right mouse button, to open it, ping it, trace the route to it and more.
+
+
+# At most 20 letters.
+= Wake on LAN
+
+
+# At most 12 letters.
+= Open…
+
+
+= The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
+
+
+= {ip} is not on your own network now, and Wake on LAN does not go further
+
+
+# At most 16 letters.
+= Certificate
+
+
+# At most 22 letters.
+= Valid until
+
+
+# At most 22 letters.
+= Valid from
+
+
+# At most 22 letters.
+= Issued by
+
+
+# At most 22 letters.
+= Made out to
+
+
+# At most 24 letters.
+= Alternative names
+
+
+# At most 22 letters.
+= Came along
+
+
+# At most 16 letters.
+= Key
+
+
+# At most 16 letters.
+= Signature
+
+
+# At most 22 letters.
+= Serial number
+
+
+= It expired {AGO} ago.
+
+
+= It expires in {TIME}.
+
+
+= 1 day
+
+
+= {days} days
+
+
+= It is not valid yet. Check the clock of the device, too.
+
+
+= It is self-signed: the device made it itself, so nobody else vouches for it.
+
+
+= It has no alternative names, and browsers want those.
+
+
+= It is not made out to {ip}.
+
+
+= It is not made out to {ip} or {name}.
+
+
+= Its key or its signature is too weak for today.
+
+
+= The program only reads the certificate. It does not check whether the issuer can be trusted.
+
+
+= this port shows no certificate, so it probably does not use TLS
+
+
+= this port only speaks TLS 1.3, which hides its certificate from this program
+
+
+= the port is closed now
+
+
+= no certificate came back in time
+
+
+= the certificate could not be read
+
+
+# At most 30 letters.
+= Check this device
+
+
+# At most 12 letters.
+= Ping
+
+
+# At most 20 letters.
+= Trace route
+
+
+# At most 18 letters.
+= DNS lookup
+
+
+# At most 12 letters.
+= Whois
+
+
+= Whois {domain}
+
+
+= Ask it for {name}
+
+
+= The program can ask it for a well-known name, to see whether it answers.
+
+
+# At most 16 letters.
+= Asking…
+
+
+# At most 28 letters.
+= Keep with the scan
+
+
+# At most 24 letters.
+= Copy the answer
+
+
+= Copied
+
+
+= Kept. It is under this scan in History.
+
+
+= You can keep it once the scan is finished.
+
+
+# At most 30 letters.
+= Kept checks
+
+
+= asked at {server}
+
+
+= The DNS server works: it says that {name} is at {ip}.
+
+
+= The DNS server is alive, but it gave no address for {name}.
+
+
+= The DNS server is alive, but it answered with an error: {ERROR}. That is usual for a server without internet access, or one that does not answer everybody.
+
+
+= server failed
+
+
+= name not found
+
+
+= refused
+
+
+= it could not handle the question
+
+
+= The port is open, but no DNS answer came back.
+
+
+= No whois service is known for this ending. Some registries have closed theirs; look the domain up on the web page of ICANN instead.
+
+
+= the program "{name}" is not on this computer; install it and try again
+
+
+= {server} could not be asked: {error}
+
+
+= {server} did not answer in time
 
 
 = Go to this device in your browser?
@@ -854,7 +1042,6 @@ Checked by a person: no
 
 
 = {address} and {port} stand for those of the device. Only addresses that begin with http:// or https:// work, and they open in your browser.
-
 
 
 # ----------------------------------------------------------------------
@@ -1150,7 +1337,6 @@ Checked by a person: no
 = Comparing…
 
 
-
 # ----------------------------------------------------------------------
 # History page: sending scans, and those of clients
 
@@ -1360,15 +1546,6 @@ Checked by a person: no
 
 
 = A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
-
-
-= Ask for its name with nslookup
-
-
-= Ask for its name with dig
-
-
-= The device is asked which name belongs to its own address (a reverse lookup).
 
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
@@ -1631,7 +1808,6 @@ Checked by a person: no
 = {port} service
 
 
-
 # ----------------------------------------------------------------------
 # Page with profiles and schedules
 
@@ -1776,7 +1952,6 @@ Checked by a person: no
 = port list
 
 
-
 # ----------------------------------------------------------------------
 # Adapters page
 
@@ -1865,7 +2040,6 @@ Checked by a person: no
 = Npcap, which is not installed
 
 
-
 # ----------------------------------------------------------------------
 # Guide page
 
@@ -1876,7 +2050,6 @@ Checked by a person: no
 # In the table of ports: TCP and UDP. At most four letters keep the table straight.
 # At most 8 letters.
 = both
-
 
 
 # ----------------------------------------------------------------------
@@ -2228,7 +2401,6 @@ Checked by a person: no
 = A click on a port opens what usually belongs to it. For any port you can have your own web address first, such as the page of a program that you use there.
 
 
-
 # ----------------------------------------------------------------------
 # Settings page: port lists
 
@@ -2310,7 +2482,6 @@ Checked by a person: no
 = UDP services, for "Other ports for UDP"
 
 
-
 # ----------------------------------------------------------------------
 # Names of the ready-made port lists
 
@@ -2384,7 +2555,6 @@ Checked by a person: no
 
 
 = No UDP ports
-
 
 
 # ----------------------------------------------------------------------
@@ -2525,7 +2695,6 @@ Checked by a person: no
 = unknown maker
 
 
-
 # ----------------------------------------------------------------------
 # AI connector, on the Settings page
 
@@ -2604,7 +2773,6 @@ Checked by a person: no
 = this is too large for one approved network; the largest are /8 and, for IPv6, /32
 
 
-
 # ----------------------------------------------------------------------
 # Why a device is listed, or has no MAC address
 
@@ -2643,7 +2811,6 @@ Checked by a person: no
 
 
 = asking by {protocol} went wrong: {error}
-
 
 
 # ----------------------------------------------------------------------
@@ -2698,7 +2865,6 @@ Checked by a person: no
 
 
 = macOS does not let this program reach the local network. Allow it in System Settings under Privacy & Security, Local Network, and scan again
-
 
 
 # ----------------------------------------------------------------------
@@ -2822,7 +2988,6 @@ Checked by a person: no
 = type the number of one port, from 1 to 65535
 
 
-
 # ----------------------------------------------------------------------
 # Other messages
 
@@ -2881,7 +3046,6 @@ Checked by a person: no
 
 
 = could not fetch {address}: {reason}
-
 
 
 # ----------------------------------------------------------------------
@@ -2977,7 +3141,6 @@ Checked by a person: no
 
 
 = it must be text in quotes
-
 
 
 # ----------------------------------------------------------------------

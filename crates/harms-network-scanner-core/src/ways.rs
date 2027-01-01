@@ -12,8 +12,8 @@ pub enum Action {
     Page(String),
     /// Always a full path, so that no other program of the same name runs. On Windows no argument has spaces.
     Program { path: PathBuf, arguments: Vec<String> },
-    /// A line for the shell in Terminal on a Mac. Nothing that a device said gets in here.
-    Script(String),
+    /// The program itself asks this DNS server a question, and shows the answer.
+    AskDns,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -52,20 +52,6 @@ const VNC: &[&str] = &[
     "TigerVNC\\vncviewer.exe",
 ];
 
-/// Programs for a command line, and what comes before the command in each.
-const TERMINALS: &[(&str, &str)] = &[
-    ("x-terminal-emulator", "-e"),
-    ("gnome-terminal", "--"),
-    ("ptyxis", "--"),
-    ("konsole", "-e"),
-    ("xfce4-terminal", "-x"),
-    ("mate-terminal", "-x"),
-    ("alacritty", "-e"),
-    ("kitty", "-e"),
-    ("foot", "-e"),
-    ("xterm", "-e"),
-];
-
 /// What the device said counts more than the number of the port.
 fn service(port: u16, banner: &str, known: bool) -> Service {
     match services::spoken(banner) {
@@ -95,6 +81,16 @@ fn service(port: u16, banner: &str, known: bool) -> Service {
 /// `banner` is what the port said in the scan, and `purpose` what it is usually for.
 pub fn way_to(ip: IpAddr, port: Option<u16>, banner: &str, purpose: Option<&str>) -> Way {
     Finder { system: OWN, installed: &installed, zone: &zone }.way_to(ip, port, banner, purpose)
+}
+
+/// Whether it makes sense to ask this port for a certificate: not when it is known to speak without TLS.
+pub fn may_have_certificate(port: u16, banner: &str) -> bool {
+    match service(port, banner, true) {
+        Service::Ssh | Service::Telnet | Service::Ftp | Service::Shares | Service::Vnc | Service::Dns => false,
+        // Web servers that say something without TLS can still have it on a port of its own.
+        Service::Web => port != 80 && banner.is_empty(),
+        _ => true,
+    }
 }
 
 /// The web address that the person wants for a port, for this device. `{address}` and `{port}` stand for those
@@ -131,14 +127,14 @@ pub fn fits(typed: &str, ip: IpAddr) -> bool {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum System {
+pub(crate) enum System {
     Windows,
     Mac,
     Linux,
     Other,
 }
 
-const OWN: System = if cfg!(windows) {
+pub(crate) const OWN: System = if cfg!(windows) {
     System::Windows
 } else if cfg!(target_os = "macos") {
     System::Mac
@@ -174,7 +170,9 @@ impl Finder<'_> {
         };
         let unprotected = "Passwords are sent unprotected, so others on the network could read them.";
         // Browsers and most programs have no place for the adapter that such an address needs.
-        if link_local && !matches!(service, Service::Ssh | Service::Telnet | Service::Shares | Service::Other) {
+        if link_local
+            && !matches!(service, Service::Ssh | Service::Telnet | Service::Shares | Service::Dns | Service::Other)
+        {
             add(OTHER_ADDRESS);
             return Way { text, ..Way::default() };
         }
@@ -190,13 +188,13 @@ impl Finder<'_> {
                 add("This port is not in the list of well-known ports, so it is not clear which program fits.");
                 return Way { text, main: None, maybe: Some(format!("http://{at}/")) };
             }
-            Service::Dns | Service::Other => {
-                let lookup = if service == Service::Dns { self.reverse_lookup(ip) } else { None };
-                add(match lookup {
-                    Some(_) => "The device is asked which name belongs to its own address (a reverse lookup).",
-                    None => "No program on this computer is known to go with it.",
-                });
-                lookup
+            Service::Dns => {
+                add("The program can ask it for a well-known name, to see whether it answers.");
+                Some(("Ask it for google.com".into(), Action::AskDns))
+            }
+            Service::Other => {
+                add("No program on this computer is known to go with it.");
+                None
             }
             // These come with every Mac, and it knows which program belongs to such an address.
             Service::Ssh if self.system == System::Mac && !link_local => {
@@ -267,29 +265,6 @@ impl Finder<'_> {
         };
         Way { text, main, maybe: None }
     }
-
-    /// Asks a DNS server for the name of its own address, in a command line that stays open.
-    fn reverse_lookup(&self, ip: IpAddr) -> Option<(String, Action)> {
-        let nslookup = "Ask for its name with nslookup";
-        if self.system == System::Windows {
-            let prompt = (self.installed)(&["System32\\cmd.exe"])?;
-            let path = (self.installed)(&["System32\\nslookup.exe"])?;
-            let ip = ip.to_string();
-            return program(nslookup, prompt, &["/k", &path.to_string_lossy(), &ip, &ip]);
-        }
-        let dig = if self.system == System::Linux { (self.installed)(&["dig"]) } else { None };
-        let (button, command) = match dig {
-            Some(path) => ("Ask for its name with dig", format!("{} -x {ip} @{ip}", path.display())),
-            None => (nslookup, format!("{} {ip} {ip}", (self.installed)(&["nslookup"])?.display())),
-        };
-        let script = format!("{command}; exec \"${{SHELL:-/bin/sh}}\"");
-        if self.system == System::Mac {
-            return Some((button.into(), Action::Script(script)));
-        }
-        let (terminal, before) =
-            TERMINALS.iter().find_map(|(name, before)| Some(((self.installed)(&[name])?, before)))?;
-        program(button, terminal, &[before, "/bin/sh", "-c", &script])
-    }
 }
 
 const OTHER_ADDRESS: &str = "Browsers and most programs cannot open an address that starts with fe80, because it only \
@@ -318,14 +293,15 @@ fn in_address(ip: IpAddr) -> String {
 }
 
 #[cfg(not(windows))]
-fn installed(names: &[&str]) -> Option<PathBuf> {
-    const FOLDERS: &[&str] = &["/usr/bin", "/bin", "/usr/local/bin", "/usr/X11R6/bin", "/run/current-system/sw/bin"];
+pub(crate) fn installed(names: &[&str]) -> Option<PathBuf> {
+    const FOLDERS: &[&str] =
+        &["/usr/bin", "/bin", "/usr/local/bin", "/sbin", "/usr/sbin", "/usr/X11R6/bin", "/run/current-system/sw/bin"];
     let paths = names.iter().flat_map(|name| FOLDERS.iter().map(move |folder| PathBuf::from(folder).join(name)));
     paths.into_iter().find(|path| path.is_file())
 }
 
 #[cfg(windows)]
-fn installed(names: &[&str]) -> Option<PathBuf> {
+pub(crate) fn installed(names: &[&str]) -> Option<PathBuf> {
     let folder = |variable: &str| std::env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute());
     let folders = [
         folder("SystemRoot"),
@@ -337,7 +313,7 @@ fn installed(names: &[&str]) -> Option<PathBuf> {
     paths.into_iter().find(|path| path.is_file())
 }
 
-fn zone(ip: IpAddr) -> Option<u32> {
+pub(crate) fn zone(ip: IpAddr) -> Option<u32> {
     crate::neighbours::table().into_iter().find(|(other, ..)| IpAddr::V6(*other) == ip).map(|(_, index, _)| index)
 }
 
@@ -362,7 +338,7 @@ mod tests {
         match &way.main {
             Some((_, Action::Page(address))) => address.clone(),
             Some((_, Action::Program { path, arguments })) => format!("{} {}", path.display(), arguments.join(" ")),
-            Some((_, Action::Script(line))) => line.clone(),
+            Some((_, Action::AskDns)) => "ask".into(),
             None => String::new(),
         }
     }
@@ -382,7 +358,7 @@ mod tests {
             (3389, "", "System32\\mstsc.exe /v:10.0.0.5:3389"),
             (445, "", "explorer.exe \\\\10.0.0.5"),
             (5901, "", "TightVNC\\tvnviewer.exe 10.0.0.5::5901"),
-            (53, "", "System32\\cmd.exe /k System32\\nslookup.exe 10.0.0.5 10.0.0.5"),
+            (53, "", "ask"),
             (9100, "", ""),
             // What it says counts more than the number.
             (4022, "SSH-2.0-dropbear", "PuTTY\\putty.exe -ssh -P 4022 10.0.0.5"),
@@ -431,6 +407,23 @@ mod tests {
     }
 
     #[test]
+    fn a_certificate_is_only_offered_where_one_can_be() {
+        for (port, banner, wanted) in [
+            (443, "", true),
+            (3389, "", true),
+            (8006, "", true),
+            (993, "", true),
+            (50000, "", true),
+            (80, "", false),
+            (22, "", false),
+            (4022, "SSH-2.0-x", false),
+            (445, "", false),
+        ] {
+            assert_eq!(may_have_certificate(port, banner), wanted, "{port}");
+        }
+    }
+
+    #[test]
     fn a_missing_program_is_explained() {
         let telnet = way(WINDOWS, "10.0.0.5", 23, "");
         assert_eq!(opens(&telnet), "explorer.exe System32\\OptionalFeatures.exe");
@@ -465,20 +458,8 @@ mod tests {
             (System::Mac, "10.0.0.5", 3389, ""),
             (System::Mac, "fe80::5", 22, ""),
             (System::Mac, "10.0.0.5", 80, "http://10.0.0.5:80/"),
-            (System::Mac, "10.0.0.5", 53, "nslookup 10.0.0.5 10.0.0.5; exec \"${SHELL:-/bin/sh}\""),
-            (
-                System::Linux,
-                "fd00::5",
-                53,
-                "x-terminal-emulator -e /bin/sh -c dig -x fd00::5 @fd00::5; exec \"${SHELL:-/bin/sh}\"",
-            ),
-            (
-                System::Other,
-                "10.0.0.5",
-                53,
-                "x-terminal-emulator -e /bin/sh -c nslookup 10.0.0.5 10.0.0.5; exec \"${SHELL:-/bin/sh}\"",
-            ),
-            (System::Linux, "fe80::5", 53, ""),
+            (System::Mac, "10.0.0.5", 53, "ask"),
+            (System::Linux, "fe80::5", 53, "ask"),
             (System::Other, "10.0.0.5", 22, ""),
             (System::Other, "10.0.0.5", 80, "http://10.0.0.5:80/"),
         ] {
@@ -486,12 +467,5 @@ mod tests {
             let way = finder.way_to(ip.parse().unwrap(), Some(port), "", Some("test"));
             assert_eq!(opens(&way), wanted, "{system:?} {ip} {port}");
         }
-        let none: fn(&[&str]) -> Option<PathBuf> = |names| (names[0] != "dig").then(|| PathBuf::from(names[0]));
-        let finder = Finder { system: System::Linux, installed: &none, zone: &|_| None };
-        let way = finder.way_to("10.0.0.5".parse().unwrap(), Some(53), "", Some("DNS"));
-        assert!(opens(&way).contains("nslookup 10.0.0.5"));
-        let finder = Finder { system: System::Linux, installed: &|_| None, zone: &|_| None };
-        let way = finder.way_to("10.0.0.5".parse().unwrap(), Some(53), "", Some("DNS"));
-        assert!(way.main.is_none() && way.text.contains("No program"));
     }
 }

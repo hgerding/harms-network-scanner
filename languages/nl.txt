@@ -544,8 +544,185 @@ Connect gebruiken
 # ----------------------------------------------------------------------
 # The box after a click on an address or a port
 
-= Click to open or copy {address}, or drag over it to select
-Klik om {address} te openen of te kopiëren, of sleep eroverheen om te selecteren
+= Click to open, check or copy {address}, or drag over it to select
+Klik om {address} te openen, te controleren of te kopiëren, of sleep eroverheen om te selecteren
+
+= Click an address, also with the right mouse button, to open it, ping it, trace the route to it and more.
+Klik op een adres, ook met de rechtermuisknop, om het te openen, te pingen, de route ernaartoe te volgen en meer.
+
+= Wake on LAN
+Wake on LAN
+
+= Open…
+Openen…
+
+= The wake-up call is sent. Starting can take a minute or more; ping the device then. It only works when Wake on LAN is turned on in that device, and mostly only by cable.
+De wekoproep is verstuurd. Opstarten kan een minuut of langer duren; ping het apparaat daarna. Het werkt alleen als Wake on LAN in dat apparaat aan staat, en meestal alleen via een kabel.
+
+= {ip} is not on your own network now, and Wake on LAN does not go further
+{ip} zit nu niet in je eigen netwerk, en Wake on LAN gaat niet verder
+
+= Certificate
+Certificaat
+
+= Valid until
+Geldig tot
+
+= Valid from
+Geldig vanaf
+
+= Issued by
+Uitgegeven door
+
+= Made out to
+Op naam van
+
+= Alternative names
+Alternatieve namen
+
+= Came along
+Meegestuurd
+
+= Key
+Sleutel
+
+= Signature
+Handtekening
+
+= Serial number
+Serienummer
+
+= It expired {AGO} ago.
+Het is {AGO} geleden verlopen.
+
+= It expires in {TIME}.
+Het verloopt over {TIME}.
+
+= 1 day
+1 dag
+
+= {days} days
+{days} dagen
+
+= It is not valid yet. Check the clock of the device, too.
+Het is nog niet geldig. Controleer ook de klok van het apparaat.
+
+= It is self-signed: the device made it itself, so nobody else vouches for it.
+Het is zelfondertekend: het apparaat heeft het zelf gemaakt, dus niemand anders staat ervoor in.
+
+= It has no alternative names, and browsers want those.
+Het heeft geen alternatieve namen, en browsers willen die.
+
+= It is not made out to {ip}.
+Het staat niet op naam van {ip}.
+
+= It is not made out to {ip} or {name}.
+Het staat niet op naam van {ip} of {name}.
+
+= Its key or its signature is too weak for today.
+De sleutel of de handtekening is te zwak voor deze tijd.
+
+= The program only reads the certificate. It does not check whether the issuer can be trusted.
+Het programma leest het certificaat alleen. Het controleert niet of de uitgever te vertrouwen is.
+
+= this port shows no certificate, so it probably does not use TLS
+deze poort toont geen certificaat, dus gebruikt waarschijnlijk geen TLS
+
+= this port only speaks TLS 1.3, which hides its certificate from this program
+deze poort spreekt alleen TLS 1.3, dat het certificaat voor dit programma verbergt
+
+= the port is closed now
+de poort is nu dicht
+
+= no certificate came back in time
+er kwam niet op tijd een certificaat terug
+
+= the certificate could not be read
+het certificaat kon niet worden gelezen
+
+= Check this device
+Dit apparaat controleren
+
+= Ping
+Ping
+
+= Trace route
+Route volgen
+
+= DNS lookup
+DNS opzoeken
+
+= Whois
+Whois
+
+= Whois {domain}
+Whois {domain}
+
+= Ask it for {name}
+Vraag naar {name}
+
+= The program can ask it for a well-known name, to see whether it answers.
+Het programma kan hem naar een bekende naam vragen, om te zien of hij antwoordt.
+
+= Asking…
+Bezig…
+
+= Keep with the scan
+Bij de scan bewaren
+
+= Copy the answer
+Antwoord kopiëren
+
+= Copied
+Gekopieerd
+
+= Kept. It is under this scan in History.
+Bewaard. Het staat bij deze scan in de Historie.
+
+= You can keep it once the scan is finished.
+Je kunt het bewaren zodra de scan klaar is.
+
+= Kept checks
+Bewaarde controles
+
+= asked at {server}
+gevraagd aan {server}
+
+= The DNS server works: it says that {name} is at {ip}.
+De DNS-server werkt: hij zegt dat {name} op {ip} staat.
+
+= The DNS server is alive, but it gave no address for {name}.
+De DNS-server is actief, maar gaf geen adres voor {name}.
+
+= The DNS server is alive, but it answered with an error: {ERROR}. That is usual for a server without internet access, or one that does not answer everybody.
+De DNS-server is actief, maar antwoordde met een fout: {ERROR}. Dat is normaal voor een server zonder internet, of een die niet iedereen antwoord geeft.
+
+= server failed
+de server faalde
+
+= name not found
+naam niet gevonden
+
+= refused
+geweigerd
+
+= it could not handle the question
+hij kon de vraag niet verwerken
+
+= The port is open, but no DNS answer came back.
+De poort is open, maar er kwam geen DNS-antwoord terug.
+
+= No whois service is known for this ending. Some registries have closed theirs; look the domain up on the web page of ICANN instead.
+Voor deze extensie is geen whois-dienst bekend. Sommige registers hebben die gesloten; zoek het domein op de webpagina van ICANN op.
+
+= the program "{name}" is not on this computer; install it and try again
+het programma "{name}" staat niet op deze computer; installeer het en probeer het opnieuw
+
+= {server} could not be asked: {error}
+{server} kon niet worden gevraagd: {error}
+
+= {server} did not answer in time
+{server} antwoordde niet op tijd
 
 = Go to this device in your browser?
 Naar dit apparaat gaan in je browser?
@@ -1073,15 +1250,6 @@ Je e-mailprogramma opent een nieuwe e-mail. Zo niet, open dan zelf je e-mail, oo
 
 = A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
 Er opent een nieuwe e-mail met het bestand erin. Ontbreekt het, kies dan "Toon het bestand" en sleep het erin.
-
-= Ask for its name with nslookup
-Vraag de naam op met nslookup
-
-= Ask for its name with dig
-Vraag de naam op met dig
-
-= The device is asked which name belongs to its own address (a reverse lookup).
-Het apparaat wordt gevraagd welke naam bij zijn eigen adres hoort (reverse lookup).
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
 De scanhistorie was beschadigd, dus is er een nieuwe begonnen. De oude is bewaard als {file}.
