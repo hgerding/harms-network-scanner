@@ -19,7 +19,7 @@ device may not show up.
 - Reads blocks, netmasks, ranges, wildcards, lists, files and names, and shows what they cover before sending anything
 - Finds hosts by ARP, ping and TCP, without administrator rights, and reports alive, down or unknown
 - Finds the IPv6 devices on the local network, and shows the IPv4 and IPv6 addresses of a device together
-- Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC or a web page for the port you click
+- Opens SSH, Telnet, Remote Desktop, shared folders, FTP, VNC, a DNS lookup or a web page for the port you click
 - Scans TCP and UDP ports, IPv4 and IPv6, and reads greetings from open ports
 - SYN scan, for who wants it: on Windows it requires [Npcap](https://npcap.com), which is installed separately and has
   [its own license](https://github.com/nmap/npcap/blob/master/LICENSE); on the other systems it requires root

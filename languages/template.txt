@@ -1359,6 +1359,18 @@ Checked by a person: no
 = Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
 
 
+= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
+
+
+= Ask for its name with nslookup
+
+
+= Ask for its name with dig
+
+
+= The device is asked which name belongs to its own address (a reverse lookup).
+
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 
 

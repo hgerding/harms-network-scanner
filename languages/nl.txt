@@ -1071,6 +1071,18 @@ Het bestand is klaar: {file}
 = Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
 Je e-mailprogramma opent een nieuwe e-mail. Zo niet, open dan zelf je e-mail, ook als dat een webpagina is.
 
+= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
+Er opent een nieuwe e-mail met het bestand erin. Ontbreekt het, kies dan "Toon het bestand" en sleep het erin.
+
+= Ask for its name with nslookup
+Vraag de naam op met nslookup
+
+= Ask for its name with dig
+Vraag de naam op met dig
+
+= The device is asked which name belongs to its own address (a reverse lookup).
+Het apparaat wordt gevraagd welke naam bij zijn eigen adres hoort (reverse lookup).
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 Sleep het bestand uit de map in de e-mail, of voeg het toe met de paperclip.
 

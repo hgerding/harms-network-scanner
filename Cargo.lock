@@ -2126,7 +2126,7 @@ dependencies = [
 
 [[package]]
 name = "harms-network-scanner"
-version = "0.11.109"
+version = "0.11.110"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2143,7 +2143,7 @@ dependencies = [
 
 [[package]]
 name = "harms-network-scanner-core"
-version = "0.11.109"
+version = "0.11.110"
 dependencies = [
  "argon2",
  "chacha20poly1305",

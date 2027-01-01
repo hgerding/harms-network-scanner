@@ -5,6 +5,7 @@ mod clients;
 mod device;
 mod history;
 mod language;
+mod mail;
 mod other;
 mod scan;
 mod send;
@@ -388,6 +389,7 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
     let paths = Paths::find(folder)?;
     let store = Store::open(&paths.database)
         .with_context(|| format!("could not open the scan history at {}", paths.database.display()))?;
+    mail::tidy(&paths.emails());
     let browser_data = paths.database.with_file_name("window");
     let window =
         with_logo(WindowBuilder::new()).with_title(DISPLAY_NAME).with_inner_size(LogicalSize::new(1180.0, 780.0));

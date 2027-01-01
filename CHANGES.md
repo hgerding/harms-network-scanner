@@ -3,10 +3,19 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.109, not released yet
+## 0.11.110, not released yet
+
+- "Send scans…" puts the file into the new email by itself when your email program is eM Client, Thunderbird or the
+  classic Outlook. The new Outlook and email on a web page do not allow that, so there the folder with the file opens,
+  and you drag it in.
+- "Send scans…" remembers your note as well as your name for the next time. It never keeps the password.
+- Click port 53 (DNS) and the program asks that device which name belongs to its address, with `nslookup` in a command
+  prompt, or with `dig` on Linux. The window stays open so you can read the answer.
+
+## 0.11.109, released as part of 0.11.110
 
 - Send scans to somebody else: "Send scans…" on the History page puts one, some or all of them in one ZIP file, with your
-  name and a note if you like, shows the file and opens your email program. You add the file to the email yourself.
+  name and a note if you like, and opens your email program.
 - The file can be encrypted with a password if you want that. Nobody can open it without the password.
 - Import scans from a client: drag the file onto the window, or choose it in History under "Clients". Keep the name that
   the client gave, change it, or add the scans to a client you already have. They stay apart from your own scans.

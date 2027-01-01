@@ -608,10 +608,16 @@ for and offers what fits. It never goes anywhere without your click.
   Shared folders    File Explorer
   FTP               FileZilla or WinSCP when installed, or else File Explorer
   VNC               TightVNC, RealVNC, UltraVNC or TigerVNC, when installed
+  DNS               nslookup in a command prompt
 
-That is how it goes on Windows. A Mac computer opens web pages, SSH in Terminal,
-shared folders in Finder and VNC in Screen Sharing. On Linux and OpenBSD the
-program opens web pages; for the rest, copy the address.
+That is how it goes on Windows. A Mac computer opens web pages, SSH and nslookup
+in Terminal, shared folders in Finder and VNC in Screen Sharing. On Linux and
+OpenBSD the program opens web pages, and dig or nslookup in a terminal; for the
+rest, copy the address.
+
+For DNS (port 53) the program asks the device itself which name belongs to its
+address, which is called a reverse lookup. The window stays open, so you can
+read the answer and type another command.
 
 What the port said in the scan counts more than its number, so an SSH server on
 port 4022 opens with SSH. For a service without such a program, such as a
@@ -940,13 +946,16 @@ To send scans:
 
   1  Open History and choose "Send scans…". To send only a few, tick them first.
      For one scan, open it and choose "Export as…", "Send the scan…".
-  2  Type who you are and why you send it. You can leave both empty.
-  3  Choose "Make the file and open my email". A new email opens, and the folder
-     with the file.
-  4  Drag the file into the email, fill in the address and send it.
+  2  Type who you are and why you send it. You can leave both empty. The program
+     remembers them for the next time, but never the password.
+  3  Choose "Make the file and open my email". In eM Client, Thunderbird and the
+     classic Outlook, a new email opens with the file in it.
+  4  Fill in the address and send it.
 
-The program cannot put the file into the email by itself, because most email
-programs do not allow that. It is a small ZIP file in your Downloads folder.
+This works when one of those is the program that Windows or Linux uses for
+email. With any other, the new Outlook among them, and on a Mac, the email opens
+without the file, and so does the folder with the file. Drag it into the email,
+or add it with the paper clip. It is a small ZIP file in your Downloads folder.
 Anybody who has it can read which devices and open ports a network has, so send
 it only to somebody you trust.
 
@@ -1009,7 +1018,7 @@ use that export for other tools. It has no place for the note and the settings.
   {
     "kind": "harms-network-scanner-history",
     "format": 1,
-    "program": "0.11.109",
+    "program": "0.11.110",
     "exported_at": "2027-01-01T09:00:00Z",
     "sender": "Main office",
     "note": "Wi-Fi is slow",

@@ -1,7 +1,7 @@
-//! One file with scans for somebody else, and the way to their email. A link for an email cannot bring a file
-//! along, so the folder opens with the file selected, ready to be dragged into it.
+//! One file with scans for somebody else, and the way to their email. Where the email program cannot take the
+//! file along, the folder opens with the file selected, ready to be dragged into it.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use dioxus::prelude::*;
 use harms_network_scanner_core::DISPLAY_NAME;
@@ -10,13 +10,11 @@ use harms_network_scanner_core::locked::{LEAST_PASSWORD, MOST_PASSWORD};
 use harms_network_scanner_core::report;
 use harms_network_scanner_core::runner::blocking;
 
-use super::device::{open_mail, show_file};
+use super::device::show_file;
 use super::history::write_new;
 use super::language::t;
+use super::mail::{Letter, name_of, open};
 use super::{App, Services};
-
-/// Some email programs leave out everything when a link is long.
-const MOST_IN_LINK: usize = 1500;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Choice {
@@ -29,29 +27,40 @@ pub enum Choice {
 #[component]
 pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
     let app: App = use_context();
-    let store = use_context::<Services>().store;
+    let Services { store, paths } = use_context();
     let count = ticked.len();
     let mut only_ticked = use_signal(|| count > 0);
     let mut sender = use_signal(|| app.config.peek().sender_name.clone());
-    let mut note = use_signal(String::new);
+    let mut note = use_signal(|| app.config.peek().sender_note.clone());
     let mut encrypt = use_signal(|| false);
     let mut password = use_signal(String::new);
     let mut busy = use_signal(|| false);
     let mut saved = use_signal(|| None::<PathBuf>);
+    let inside = use_signal(|| false);
     let mut wrong = use_signal(|| None::<String>);
-    let make = move |mail: bool| {
+    let mail = move |path: &PathBuf| {
+        let (mut inside, mut wrong) = (inside, wrong);
+        match open(&letter(path.clone(), &note.peek(), *encrypt.peek()), &paths.emails()) {
+            Ok(attached) => inside.set(attached),
+            Err(error) => wrong.set(Some(error.to_string())),
+        }
+    };
+    let again = mail.clone();
+    let make = move |email: bool| {
         let (store, ticked, from, why) = (store.clone(), ticked.clone(), sender(), note());
+        let mail = mail.clone();
         let secret = if encrypt() { Some(password()) } else { None };
         async move {
             busy.set(true);
             wrong.set(None);
-            if from != app.config.peek().sender_name {
+            let known = (app.config.peek().sender_name.clone(), app.config.peek().sender_note.clone());
+            if known != (from.clone(), why.clone()) {
                 app.update_config(|c| {
                     c.sender_name = from.clone();
+                    c.sender_note = why.clone();
                     Ok(())
                 });
             }
-            let (text, locked) = (why.clone(), secret.is_some());
             let few = only_ticked();
             let done = blocking(move || {
                 let (scans, name) = match what {
@@ -59,13 +68,16 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
                     Choice::List(_) if few => (ticked, file_name(None)),
                     Choice::List(client) => (finished(&store, client)?, file_name(None)),
                 };
-                write_new(&name, &export(&store, &scans, &from, &text, secret.as_deref())?)
+                write_new(&name, &export(&store, &scans, &from, &why, secret.as_deref())?)
             });
             match done.await {
                 Ok(path) => {
-                    let shown = show_file(&path);
-                    let opened = if mail { open_mail(&letter(&path, &why, locked)) } else { Ok(()) };
-                    if let Err(error) = shown.and(opened) {
+                    if email {
+                        mail(&path);
+                    }
+                    if !inside()
+                        && let Err(error) = show_file(&path)
+                    {
                         wrong.set(Some(error.to_string()));
                     }
                     saved.set(Some(path));
@@ -84,8 +96,12 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
                 if let Some(path) = saved() {
                     p { class: "wrap", b { {t(format!("The file is ready: {}", name_of(&path)))} } }
                     ol {
-                        li { {t("Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.")} }
-                        li { {t("Drag the file from the folder into the email, or add it with the paper clip.")} }
+                        if inside() {
+                            li { {t("A new email opens with the file in it. If the file is missing, choose \"Show the file\" and drag it in.")} }
+                        } else {
+                            li { {t("Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.")} }
+                            li { {t("Drag the file from the folder into the email, or add it with the paper clip.")} }
+                        }
                         li { {t("Fill in who it is for, and send it.")} }
                         if encrypt() {
                             li { {t("Tell the password by phone or in a message, not in the same email.")} }
@@ -109,7 +125,7 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
                             {t("Show the file")}
                         }
                         button {
-                            onclick: move |_| if let Err(error) = open_mail(&letter(&path, &note.peek(), encrypt())) { wrong.set(Some(error.to_string())) },
+                            onclick: move |_| again(&path),
                             {t("Open my email")}
                         }
                     }
@@ -134,7 +150,7 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
                     }
                     label { class: "field",
                         span { {t("Why you send it (optional)")} }
-                        textarea { class: "words", id: "why", maxlength: MOST_NOTE as i64, oninput: move |e| note.set(e.value()) }
+                        textarea { class: "words", id: "why", maxlength: MOST_NOTE as i64, initial_value: "{note.peek()}", oninput: move |e| note.set(e.value()) }
                     }
                     label { class: "check",
                         input { r#type: "checkbox", checked: encrypt(), onchange: move |e| encrypt.set(e.checked()) }
@@ -171,48 +187,13 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
     }
 }
 
-fn name_of(path: &Path) -> String {
-    path.file_name().unwrap_or_default().to_string_lossy().into_owned()
-}
-
-/// A link for a new email with everything but the file and the address.
-///
-/// With a password the note stays inside the file, and the email never has the password.
-fn letter(path: &Path, note: &str, locked: bool) -> String {
-    let subject = t(format!("Scans from {DISPLAY_NAME}"));
-    let text = t(format!("The file {} goes with this email. To open it, drag it onto {DISPLAY_NAME}.", name_of(path)));
-    if locked {
-        return link(&subject, &text, &t("The file has a password. You get it separately."));
-    }
-    link(&subject, &text, note)
-}
-
-fn link(subject: &str, text: &str, note: &str) -> String {
-    let start = format!("mailto:?subject={}&body={}", coded(subject), coded(text));
-    let note = coded(&format!("\n\n{}", note.trim()));
-    // The note is in the file too.
-    if note.len() <= 12 || start.len() + note.len() > MOST_IN_LINK { start } else { start + &note }
-}
-
-/// For a link: everything but plain letters and digits as the numbers of its bytes.
-fn coded(text: &str) -> String {
-    let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
-    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte);
-    text.bytes().map(|b| if plain(b) { char::from(b).to_string() } else { format!("%{b:02X}") }).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_email_cannot_be_changed_by_what_is_in_it() {
-        let link = link("A & b", "ü", "slow\n&bcc=x@example.com \"?#%");
-        assert_eq!(
-            link,
-            "mailto:?subject=A%20%26%20b&body=%C3%BC%0D%0A%0D%0Aslow%0D%0A%26bcc%3Dx%40example.com%20%22%3F%23%25"
-        );
-        assert_eq!(super::link("a", "b", &"x".repeat(MOST_IN_LINK)), "mailto:?subject=a&body=b");
-        assert_eq!(super::link("a", "b", " \n"), "mailto:?subject=a&body=b");
+/// Everything but the address. With a password the note stays inside the file, and the email never has the password.
+fn letter(file: PathBuf, note: &str, locked: bool) -> Letter {
+    let name = name_of(&file);
+    Letter {
+        subject: t(format!("Scans from {DISPLAY_NAME}")),
+        text: t(format!("The file {name} goes with this email. To open it, drag it onto {DISPLAY_NAME}.")),
+        note: if locked { t("The file has a password. You get it separately.") } else { note.to_string() },
+        file,
     }
 }

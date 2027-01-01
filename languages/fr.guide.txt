@@ -490,11 +490,16 @@ sert ce port et propose ce qui convient. Il ne va nulle part sans votre clic.
   Dossiers partagés     l'Explorateur de fichiers
   FTP                   FileZilla ou WinSCP s'ils sont là, sinon l'Explorateur
   VNC                   TightVNC, RealVNC, UltraVNC ou TigerVNC, s'ils sont là
+  DNS                   nslookup dans l'invite de commandes
 
-C'est ainsi sous Windows. Un ordinateur Mac ouvre les pages web, SSH dans le
-Terminal, les dossiers partagés dans le Finder et VNC dans Partage d'écran. Sous
-Linux et OpenBSD, le programme ouvre les pages web ; pour le reste, copiez
-l'adresse.
+C'est ainsi sous Windows. Un ordinateur Mac ouvre les pages web, SSH et nslookup
+dans le Terminal, les dossiers partagés dans le Finder et VNC dans Partage
+d'écran. Sous Linux et OpenBSD, le programme ouvre les pages web, et dig ou
+nslookup dans un terminal ; pour le reste, copiez l'adresse.
+
+Pour le DNS (port 53), le programme demande à l'appareil lui-même quel nom
+correspond à son adresse, ce qu'on appelle une recherche inverse. La fenêtre
+reste ouverte pour lire la réponse et taper une autre commande.
 
 Ce que le port a dit pendant le scan compte plus que son numéro : un serveur SSH
 sur le port 4022 s'ouvre avec SSH. Pour un service sans programme de ce genre,
@@ -851,15 +856,20 @@ Pour envoyer des scans :
   1  Ouvrez l'Historique et choisissez « Envoyer… ». Pour n'en envoyer que
      quelques-uns, cochez-les d'abord. Pour un seul scan, ouvrez-le et choisissez
      « Exporter en… », « Envoyer le scan… ».
-  2  Tapez qui vous êtes et pourquoi vous l'envoyez. Les deux peuvent rester vides.
-  3  Choisissez « Créer le fichier et ouvrir mon e-mail ». Un nouvel e-mail
-     s'ouvre, ainsi que le dossier avec le fichier.
-  4  Glissez le fichier dans l'e-mail, indiquez l'adresse et envoyez.
+  2  Tapez qui vous êtes et pourquoi vous l'envoyez. Les deux peuvent rester
+     vides. Le programme les retient pour la prochaine fois, mais jamais le mot
+     de passe.
+  3  Choisissez « Créer le fichier et ouvrir mon e-mail ». Dans eM Client,
+     Thunderbird et l'Outlook classique, un nouvel e-mail s'ouvre avec le
+     fichier dedans.
+  4  Indiquez l'adresse et envoyez.
 
-Le programme ne peut pas mettre lui-même le fichier dans l'e-mail, car la
-plupart des programmes d'e-mail ne le permettent pas. C'est un petit fichier ZIP
-dans votre dossier Téléchargements. Quiconque l'a peut lire quels appareils et
-ports ouverts un réseau possède : envoyez-le seulement à quelqu'un de confiance.
+Cela marche quand Windows ou Linux utilise l'un d'eux pour les e-mails. Avec
+tout autre programme, y compris le nouvel Outlook, et sur un Mac, l'e-mail
+s'ouvre sans le fichier, ainsi que le dossier qui le contient. Glissez-le dans
+l'e-mail, ou ajoutez-le avec le trombone. C'est un petit fichier ZIP dans votre
+dossier Téléchargements. Quiconque l'a peut lire quels appareils et ports
+ouverts un réseau possède : envoyez-le seulement à quelqu'un de confiance.
 
 Pour que personne d'autre ne la lise, cochez « Chiffrer le fichier avec un mot
 de passe ». Le nom et la note sont chiffrés aussi, et le programme demande le
@@ -926,7 +936,7 @@ outils. Il n'a pas de place pour la note et les réglages.
   {
     "kind": "harms-network-scanner-history",
     "format": 1,
-    "program": "0.11.109",
+    "program": "0.11.110",
     "exported_at": "2027-01-01T09:00:00Z",
     "sender": "Main office",
     "note": "Wi-Fi is slow",

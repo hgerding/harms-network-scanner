@@ -98,6 +98,19 @@ fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
     command.spawn().map(drop)
 }
 
+/// Terminal on a Mac opens a file with this ending and runs what is in it, without asking for a permission.
+/// The folder for such files belongs to this person alone there.
+fn run_in_terminal(line: &str) -> std::io::Result<()> {
+    let file = std::env::temp_dir().join("harms-network-scanner.command");
+    let _ = std::fs::remove_file(&file);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o700);
+    options.open(&file)?.write_all(format!("#!/bin/sh\n{line}\n").as_bytes())?;
+    start(Path::new("/usr/bin/open"), &["-a".into(), "Terminal".into(), file.display().to_string()])
+}
+
 /// The window's own clipboard needs a secure page, which it is not on Windows.
 #[cfg(windows)]
 pub async fn copy(text: String) -> bool {
@@ -231,6 +244,19 @@ pub fn Dialog(place: Place) -> Element {
                                 asked.set(None);
                                 if let Err(error) = start(&path, &arguments) {
                                     app.report(format!("{} could not be started: {error}", path.display()));
+                                }
+                            },
+                            {t(&button)}
+                        }
+                    },
+                    Some((button, Action::Script(line))) => rsx! {
+                        button {
+                            class: if usual != "button" { "primary" },
+                            onmounted: move |e| async move { if usual != "button" { focus(e).await } },
+                            onclick: move |_| {
+                                asked.set(None);
+                                if let Err(error) = run_in_terminal(&line) {
+                                    app.report(format!("Terminal could not be started: {error}"));
                                 }
                             },
                             {t(&button)}

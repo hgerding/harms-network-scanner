@@ -489,10 +489,16 @@ nirgendwohin.
   Freigegebene Ordner   der Explorer
   FTP                   FileZilla oder WinSCP, wenn installiert, sonst der Explorer
   VNC                   TightVNC, RealVNC, UltraVNC oder TigerVNC, wenn installiert
+  DNS                   nslookup in der Eingabeaufforderung
 
-So ist es unter Windows. Ein Mac-Computer öffnet Webseiten, SSH im Terminal,
-freigegebene Ordner im Finder und VNC in der Bildschirmfreigabe. Unter Linux und
-OpenBSD öffnet das Programm Webseiten; für den Rest kopieren Sie die Adresse.
+So ist es unter Windows. Ein Mac-Computer öffnet Webseiten, SSH und nslookup im
+Terminal, freigegebene Ordner im Finder und VNC in der Bildschirmfreigabe. Unter
+Linux und OpenBSD öffnet das Programm Webseiten, und dig oder nslookup in einem
+Terminal; für den Rest kopieren Sie die Adresse.
+
+Bei DNS (Port 53) fragt das Programm das Gerät selbst, welcher Name zu seiner
+Adresse gehört. Das heißt Reverse-Lookup. Das Fenster bleibt offen, damit Sie
+die Antwort lesen und einen weiteren Befehl eingeben können.
 
 Was der Port im Scan sagte, zählt mehr als seine Nummer: Ein SSH-Server auf Port
 4022 öffnet sich mit SSH. Bei einem Dienst ohne solches Programm, etwa einer
@@ -864,13 +870,16 @@ So senden Sie Scans:
      senden, kreuzen Sie sie vorher an. Für einen einzelnen Scan öffnen Sie ihn
      und wählen „Exportieren als…“, „Scan senden…“.
   2  Tippen Sie, wer Sie sind und warum Sie es senden. Beides darf leer bleiben.
-  3  Wählen Sie „Datei machen und E-Mail öffnen“. Eine neue E-Mail öffnet sich,
-     und der Ordner mit der Datei.
-  4  Ziehen Sie die Datei in die E-Mail, tragen Sie die Adresse ein und senden
-     Sie sie ab.
+     Das Programm merkt es sich für das nächste Mal, das Passwort aber nie.
+  3  Wählen Sie „Datei machen und E-Mail öffnen“. In eM Client, Thunderbird und
+     dem klassischen Outlook öffnet sich eine neue E-Mail, in der die Datei
+     schon ist.
+  4  Tragen Sie die Adresse ein und senden Sie sie ab.
 
-Das Programm kann die Datei nicht selbst in die E-Mail legen, weil die meisten
-E-Mail-Programme das nicht erlauben. Es ist eine kleine ZIP-Datei in Ihrem
+Das geht, wenn Windows oder Linux eines davon für E-Mail verwendet. Bei jedem
+anderen, auch beim neuen Outlook, und auf einem Mac öffnet sich die E-Mail ohne
+die Datei, und dazu der Ordner mit der Datei. Ziehen Sie sie in die E-Mail, oder
+fügen Sie sie mit der Büroklammer hinzu. Es ist eine kleine ZIP-Datei in Ihrem
 Ordner Downloads. Wer sie hat, kann lesen, welche Geräte und offenen Ports ein
 Netzwerk hat. Senden Sie sie also nur an jemanden, dem Sie vertrauen.
 
@@ -940,7 +949,7 @@ Werkzeuge. Für die Notiz und die Einstellungen hat es keinen Platz.
   {
     "kind": "harms-network-scanner-history",
     "format": 1,
-    "program": "0.11.109",
+    "program": "0.11.110",
     "exported_at": "2027-01-01T09:00:00Z",
     "sender": "Main office",
     "note": "Wi-Fi is slow",

@@ -481,10 +481,16 @@ poort voor is en biedt aan wat past. Zonder jouw klik gaat het nergens heen.
   Gedeelde mappen       Verkenner
   FTP                   FileZilla of WinSCP als ze er zijn, anders Verkenner
   VNC                   TightVNC, RealVNC, UltraVNC of TigerVNC, als ze er zijn
+  DNS                   nslookup in een opdrachtprompt
 
-Zo gaat het op Windows. Een Mac-computer opent webpagina's, SSH in Terminal,
-gedeelde mappen in Finder en VNC in Schermdeling. Op Linux en OpenBSD opent het
-programma webpagina's; kopieer voor de rest het adres.
+Zo gaat het op Windows. Een Mac-computer opent webpagina's, SSH en nslookup in
+Terminal, gedeelde mappen in Finder en VNC in Schermdeling. Op Linux en OpenBSD
+opent het programma webpagina's, en dig of nslookup in een terminal; kopieer
+voor de rest het adres.
+
+Bij DNS (poort 53) vraagt het programma aan het apparaat zelf welke naam bij
+zijn adres hoort. Dat heet een reverse lookup. Het venster blijft open, zodat je
+het antwoord kunt lezen en nog een opdracht kunt typen.
 
 Wat de poort in de scan zei telt zwaarder dan het nummer, dus een SSH-server op
 poort 4022 opent met SSH. Bij een dienst zonder zo'n programma, zoals een
@@ -838,15 +844,18 @@ Zo stuur je scans:
   1  Open de Historie en kies "Scans sturen…". Wil je er maar een paar sturen,
      vink ze dan eerst aan. Voor één scan open je die en kies je
      "Exporteren als…", "Scan sturen…".
-  2  Typ wie je bent en waarom je het stuurt. Beide mogen leeg blijven.
-  3  Kies "Maak het bestand en open mijn e-mail". Er opent een nieuwe e-mail, en
-     de map met het bestand.
-  4  Sleep het bestand in de e-mail, vul het adres in en verstuur hem.
+  2  Typ wie je bent en waarom je het stuurt. Beide mogen leeg blijven. Het
+     programma onthoudt ze voor de volgende keer, maar nooit het wachtwoord.
+  3  Kies "Maak het bestand en open mijn e-mail". In eM Client, Thunderbird en
+     de klassieke Outlook opent een nieuwe e-mail met het bestand erin.
+  4  Vul het adres in en verstuur hem.
 
-Het programma kan het bestand niet zelf in de e-mail zetten, omdat de meeste
-e-mailprogramma's dat niet toestaan. Het is een klein ZIP-bestand in je map
-Downloads. Wie het heeft, kan lezen welke apparaten en open poorten een netwerk
-heeft. Stuur het dus alleen naar iemand die je vertrouwt.
+Dat werkt als Windows of Linux een van die programma's voor e-mail gebruikt. Bij
+elk ander, ook de nieuwe Outlook, en op een Mac opent de e-mail zonder het
+bestand, en ook de map met het bestand. Sleep het in de e-mail, of voeg het toe
+met de paperclip. Het is een klein ZIP-bestand in je map Downloads. Wie het
+heeft, kan lezen welke apparaten en open poorten een netwerk heeft. Stuur het
+dus alleen naar iemand die je vertrouwt.
 
 Om anderen buiten te houden, vink je "Het bestand versleutelen met een
 wachtwoord" aan. De naam en de notitie worden ook versleuteld, en het programma
@@ -912,7 +921,7 @@ heeft geen plaats voor de notitie en de instellingen.
   {
     "kind": "harms-network-scanner-history",
     "format": 1,
-    "program": "0.11.109",
+    "program": "0.11.110",
     "exported_at": "2027-01-01T09:00:00Z",
     "sender": "Main office",
     "note": "Wi-Fi is slow",

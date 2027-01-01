@@ -1071,6 +1071,18 @@ Le fichier est prêt : {file}
 = Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
 Votre programme d'e-mail s'ouvre avec un nouveau message. Sinon, ouvrez votre messagerie vous-même, même si c'est une page web.
 
+= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
+Un nouvel e-mail s'ouvre avec le fichier dedans. S'il manque, choisissez « Montrer le fichier » et glissez-le dedans.
+
+= Ask for its name with nslookup
+Demander son nom avec nslookup
+
+= Ask for its name with dig
+Demander son nom avec dig
+
+= The device is asked which name belongs to its own address (a reverse lookup).
+L'appareil est interrogé sur le nom qui correspond à sa propre adresse (recherche inverse).
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 Glissez le fichier du dossier dans l'e-mail, ou ajoutez-le avec le trombone.
 

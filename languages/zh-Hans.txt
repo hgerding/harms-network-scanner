@@ -1071,6 +1071,18 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 = Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
 你的邮件程序会打开一封新邮件。如果没有，请自己打开邮箱，网页邮箱也可以。
 
+= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
+会打开一封已附上文件的新邮件。如果没有文件，请选择“显示文件”并把它拖进去。
+
+= Ask for its name with nslookup
+用 nslookup 查询它的名称
+
+= Ask for its name with dig
+用 dig 查询它的名称
+
+= The device is asked which name belongs to its own address (a reverse lookup).
+程序会询问该设备：它自己的地址对应什么名称（反向查询）。
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 把文件从文件夹拖进邮件，或用回形针按钮添加。
 

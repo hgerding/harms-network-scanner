@@ -28,6 +28,11 @@ impl Paths {
         self.database.parent().unwrap_or(Path::new("."))
     }
 
+    /// Emails with scans on their way to the email program. They are deleted at the next start.
+    pub fn emails(&self) -> PathBuf {
+        self.data_folder().join("emails")
+    }
+
     pub fn find(folder: Option<&Path>) -> Result<Self> {
         let folder = folder.map(Path::to_path_buf).or_else(|| std::env::var_os(FOLDER_VARIABLE).map(PathBuf::from));
         if let Some(folder) = folder {
@@ -112,6 +117,9 @@ pub struct Config {
     /// Who sends scans, as the person typed it last.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub sender_name: String,
+    /// Why, for when the scans go out once more. The password of a file is never kept.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sender_note: String,
     /// The web address to open for a TCP port instead of the usual one, by the number of the port.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub own_addresses: BTreeMap<String, String>,
@@ -531,6 +539,7 @@ mod tests {
         let config = Config::update(&path, |c| {
             c.notice_dismissed = true;
             c.last_profile = "office lan".into();
+            c.sender_note = "slow \"Wi-Fi\"\nsince Monday".into();
             c.last = Some(settings.clone());
             c.set_port_list("mine", "80,9000-9010", "")
         })
