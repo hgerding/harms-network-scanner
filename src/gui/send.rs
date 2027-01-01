@@ -27,7 +27,7 @@ pub enum Choice {
 #[component]
 pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
     let app: App = use_context();
-    let Services { store, paths } = use_context();
+    let Services { store, paths, .. } = use_context();
     let count = ticked.len();
     let mut only_ticked = use_signal(|| count > 0);
     let mut sender = use_signal(|| app.config.peek().sender_name.clone());

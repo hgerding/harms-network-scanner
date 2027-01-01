@@ -1371,6 +1371,9 @@ Checked by a person: no
 = The device is asked which name belongs to its own address (a reverse lookup).
 
 
+= The scan history was damaged, so a new one was started. The old one is kept as {file}.
+
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 
 

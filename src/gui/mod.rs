@@ -1,6 +1,7 @@
 //! The desktop window. It only calls what the command line calls; no scan logic lives here.
 
 mod ai;
+mod browser;
 mod clients;
 mod device;
 mod history;
@@ -46,6 +47,8 @@ const REMEMBER_AFTER: Duration = Duration::from_millis(400);
 struct Services {
     store: Store,
     paths: Paths,
+    /// Where the history went when it could not be read.
+    damaged: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -393,20 +396,25 @@ pub fn launch(folder: Option<&Path>) -> Result<()> {
 
 fn prepare(folder: Option<&Path>) -> Result<()> {
     let paths = Paths::find(folder)?;
-    let store = Store::open(&paths.database)
+    let (store, damaged) = Store::open_or_set_aside(&paths.database)
         .with_context(|| format!("could not open the scan history at {}", paths.database.display()))?;
+    let damaged = damaged.map(|file| file.display().to_string());
     mail::tidy(&paths.emails());
-    let browser_data = paths.database.with_file_name("window");
+    let browser = browser::Folder::find(paths.data_folder())?;
     let window =
         with_logo(WindowBuilder::new()).with_title(DISPLAY_NAME).with_inner_size(LogicalSize::new(1180.0, 780.0));
     let config = WindowConfig::new()
         .with_window(window)
-        .with_data_directory(browser_data)
+        .with_data_directory(browser.path.clone())
         .with_custom_head(format!("<style>{}</style>", include_str!("style.css")));
     // On a Mac the keys for copy, paste and quit only work with the menu they belong to.
     let config = if cfg!(target_os = "macos") { config } else { config.with_menu(None) };
     start::read();
-    LaunchBuilder::desktop().with_cfg(config).with_context(Services { store, paths }).launch(Root);
+    LaunchBuilder::desktop()
+        .with_cfg(config)
+        .with_context(Services { store, paths, damaged })
+        .with_context(browser.works())
+        .launch(Root);
     Ok(())
 }
 
@@ -427,7 +435,12 @@ fn with_logo(window: WindowBuilder) -> WindowBuilder {
 
 #[component]
 fn Root() -> Element {
-    use_hook(start::opened);
+    let browser: browser::Works = use_context();
+    // After the page is there for the first time.
+    use_effect(move || {
+        start::opened();
+        browser.remember();
+    });
     let services: Services = use_context();
     let loaded = use_hook(|| Config::read(&services.paths.config).map_err(|e| e.to_string()));
     let mistakes = use_signal(|| loaded.as_ref().map_or_else(|_| Report::default(), |(_, report)| report.clone()));
@@ -463,7 +476,13 @@ fn Root() -> Element {
         live: use_signal(Live::default),
         running: use_signal(|| None),
         revision: use_signal(|| 0),
-        message: use_signal(|| loaded.clone().err()),
+        message: use_signal(|| {
+            let damaged = services.damaged.as_ref();
+            let told = damaged.map(|file| {
+                format!("The scan history was damaged, so a new one was started. The old one is kept as {file}.")
+            });
+            loaded.clone().err().or(told)
+        }),
         viewing: use_signal(|| None),
         of_clients: use_signal(|| false),
         client: use_signal(|| None),

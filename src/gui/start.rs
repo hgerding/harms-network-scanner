@@ -71,10 +71,10 @@ fn advice(step: u8) -> &'static str {
     if step == HISTORY {
         "Close other windows of this program, and try again. Your scans are not changed."
     } else if cfg!(windows) {
-        "Restart the computer and try again. If that does not help, repair or install \"Microsoft Edge WebView2 \
-         Runtime\" from Microsoft. The command line of this program works without it."
+        "End the program and start it again: it then begins with an empty folder for the window, and your scans stay. \
+         If that does not help, restart the computer, or repair \"Microsoft Edge WebView2 Runtime\" from Microsoft."
     } else {
-        "Restart the computer and try again. The command line of this program works without a window."
+        "End the program and start it again. The command line of this program works without a window."
     }
 }
 

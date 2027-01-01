@@ -1083,6 +1083,9 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 = The device is asked which name belongs to its own address (a reverse lookup).
 程序会询问该设备：它自己的地址对应什么名称（反向查询）。
 
+= The scan history was damaged, so a new one was started. The old one is kept as {file}.
+扫描历史已损坏，因此新建了一个。旧的历史保存为 {file}。
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 把文件从文件夹拖进邮件，或用回形针按钮添加。
 

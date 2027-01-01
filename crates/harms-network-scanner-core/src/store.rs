@@ -1,7 +1,7 @@
 //! SQLite history. The only module that knows SQL.
 
 use std::net::IpAddr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -248,6 +248,29 @@ impl Store {
         Self::setup(Connection::open(path)?)
     }
 
+    /// A damaged file must not keep the window from opening. It is never deleted: it gets another name, which is
+    /// returned, and a new history starts.
+    pub fn open_or_set_aside(path: &Path) -> Result<(Self, Option<PathBuf>)> {
+        use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+        match Self::open(path) {
+            Err(Error::Database(wrong))
+                if matches!(wrong.sqlite_error_code(), Some(DatabaseCorrupt | NotADatabase)) =>
+            {
+                let aside = path.with_file_name(format!("scans-damaged-{}.db", Utc::now().format("%Y-%m-%d-%H%M%S")));
+                // The newest changes can be in the file beside it, which belongs to it by its name.
+                let beside = |file: &Path, end: &str| PathBuf::from(format!("{}{end}", file.display()));
+                std::fs::rename(path, &aside)?;
+                for end in ["-wal", "-shm"] {
+                    if beside(path, end).exists() {
+                        std::fs::rename(beside(path, end), beside(&aside, end))?;
+                    }
+                }
+                Ok((Self::open(path)?, Some(aside)))
+            }
+            opened => opened.map(|store| (store, None)),
+        }
+    }
+
     pub fn in_memory() -> Result<Self> {
         Self::setup(Connection::open_in_memory()?)
     }
@@ -260,6 +283,11 @@ impl Store {
         // The file may come from somebody else, so nothing in its description of the tables may do anything.
         connection.pragma_update(None, "trusted_schema", false)?;
         connection.pragma_update(None, "cell_size_check", true)?;
+        // Looking does not have to wait for another window that is writing, such as one that imports a large file.
+        let known = "SELECT MAX(version) FROM schema_migrations";
+        if connection.query_row(known, [], |r| r.get::<_, u32>(0)).is_ok_and(|done| done as usize == MIGRATIONS.len()) {
+            return Ok(Self { connection: Arc::new(Mutex::new(connection)) });
+        }
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute_batch(
             "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
@@ -923,6 +951,22 @@ mod tests {
         store.lock().execute("UPDATE scans SET heartbeat_at = ?1", [long_ago]).unwrap();
         assert_eq!(store.scans(5).unwrap()[0].status, ScanStatus::Interrupted);
         store.delete_scan(id).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_history_is_kept_under_another_name() {
+        let folder = std::env::temp_dir().join(format!("hns-damaged-{}", std::process::id()));
+        let path = folder.join("scans.db");
+        assert!(Store::open_or_set_aside(&path).unwrap().1.is_none());
+        std::fs::write(&path, [7; 5000]).unwrap();
+        let (store, aside) = Store::open_or_set_aside(&path).unwrap();
+        assert_eq!(store.counts().unwrap(), (0, 0));
+        assert_eq!(std::fs::read(aside.unwrap()).unwrap(), [7; 5000]);
+        // Another window can look while one is writing.
+        store.lock().execute_batch("BEGIN IMMEDIATE").unwrap();
+        assert!(Store::open_or_set_aside(&path).unwrap().1.is_none());
+        drop(store);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

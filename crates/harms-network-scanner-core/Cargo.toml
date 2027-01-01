@@ -1,6 +1,6 @@
 [package]
 name = "harms-network-scanner-core"
-version = "0.11.111"
+version = "0.11.112"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "Scanning, storage and comparison logic for harms-network-scanner. No user interface."

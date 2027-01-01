@@ -1083,6 +1083,9 @@ Demander son nom avec dig
 = The device is asked which name belongs to its own address (a reverse lookup).
 L'appareil est interrogé sur le nom qui correspond à sa propre adresse (recherche inverse).
 
+= The scan history was damaged, so a new one was started. The old one is kept as {file}.
+L'historique des scans était endommagé, un nouveau a donc été commencé. L'ancien est conservé ici : {file}.
+
 = Drag the file from the folder into the email, or add it with the paper clip.
 Glissez le fichier du dossier dans l'e-mail, ou ajoutez-le avec le trombone.
 
