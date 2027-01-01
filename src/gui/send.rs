@@ -1,7 +1,8 @@
 //! One file with scans for somebody else, and the way to their email. Where the email program cannot take the
 //! file along, the folder opens with the file selected, ready to be dragged into it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use dioxus::prelude::*;
 use harms_network_scanner_core::DISPLAY_NAME;
@@ -13,8 +14,12 @@ use harms_network_scanner_core::runner::blocking;
 use super::device::show_file;
 use super::history::write_new;
 use super::language::t;
-use super::mail::{Letter, name_of, open};
+use super::mail::{Letter, Shown, Windows, name_of, open};
 use super::{App, Services};
+
+/// An email program that was closed can need this long to start: half a minute.
+const LOOKS: u32 = 120;
+const BETWEEN_LOOKS: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Choice {
@@ -35,22 +40,15 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
     let mut encrypt = use_signal(|| false);
     let mut password = use_signal(String::new);
     let mut busy = use_signal(|| false);
-    let mut saved = use_signal(|| None::<PathBuf>);
-    let inside = use_signal(|| false);
     let mut wrong = use_signal(|| None::<String>);
-    let mail = move |path: &PathBuf| {
-        let (mut inside, mut wrong) = (inside, wrong);
-        match open(&letter(path.clone(), &note.peek(), *encrypt.peek()), &paths.emails()) {
-            Ok(attached) => inside.set(attached),
-            Err(error) => wrong.set(Some(error.to_string())),
-        }
-    };
-    let again = mail.clone();
     let make = move |email: bool| {
         let (store, ticked, from, why) = (store.clone(), ticked.clone(), sender(), note());
-        let mail = mail.clone();
-        let secret = if encrypt() { Some(password()) } else { None };
+        let (emails, secret) = (paths.emails(), encrypt().then(|| password().trim().to_string()));
         async move {
+            // A second click can come before the button is off.
+            if *busy.peek() {
+                return;
+            }
             busy.set(true);
             wrong.set(None);
             let known = (app.config.peek().sender_name.clone(), app.config.peek().sender_note.clone());
@@ -62,29 +60,24 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
                 });
             }
             let few = only_ticked();
+            let (text, lock) = (why.clone(), secret.clone());
             let done = blocking(move || {
                 let (scans, name) = match what {
                     Choice::Scan(id) => (vec![id], file_name(Some(id))),
                     Choice::List(_) if few => (ticked, file_name(None)),
                     Choice::List(client) => (finished(&store, client)?, file_name(None)),
                 };
-                write_new(&name, &export(&store, &scans, &from, &why, secret.as_deref())?)
+                write_new(&name, &export(&store, &scans, &from, &text, lock.as_deref())?)
             });
-            match done.await {
-                Ok(path) => {
-                    if email {
-                        mail(&path);
-                    }
-                    if !inside()
-                        && let Err(error) = show_file(&path)
-                    {
-                        wrong.set(Some(error.to_string()));
-                    }
-                    saved.set(Some(path));
-                }
-                Err(error) => wrong.set(Some(error.to_string())),
-            }
+            let result = match done.await {
+                Ok(file) => finish(app, file, &why, secret, email.then_some(emails.as_path())),
+                Err(error) => Err(error.to_string()),
+            };
             busy.set(false);
+            match result {
+                Ok(()) => onclose.call(()),
+                Err(error) => wrong.set(Some(error)),
+            }
         }
     };
     rsx! {
@@ -93,43 +86,6 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
             onkeydown: move |e| if e.key() == Key::Escape { onclose.call(()) },
             div { class: "dialog wide", role: "dialog", aria_modal: "true", aria_labelledby: "send-title",
                 h2 { id: "send-title", {t("Send scans")} }
-                if let Some(path) = saved() {
-                    p { class: "wrap", b { {t(format!("The file is ready: {}", name_of(&path)))} } }
-                    ol {
-                        if inside() {
-                            li { {t("A new email opens with the file in it. If the file is missing, choose \"Show the file\" and drag it in.")} }
-                        } else {
-                            li { {t("Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.")} }
-                            li { {t("Drag the file from the folder into the email, or add it with the paper clip.")} }
-                        }
-                        li { {t("Fill in who it is for, and send it.")} }
-                        if encrypt() {
-                            li { {t("Tell the password by phone or in a message, not in the same email.")} }
-                        }
-                    }
-                    if encrypt() {
-                        p { class: "note wrap", {t("Password")} ": " b { class: "mono", {password.read().trim().to_string()} } }
-                    }
-                    p { class: "muted", {t("The other side drags the file onto this program, or chooses it in History under Clients.")} }
-                    p { class: "muted wrap", "{path.display()}" }
-                    if let Some(error) = wrong() {
-                        p { class: "note error", {t(error)} }
-                    }
-                    div { class: "row",
-                        button { class: "primary", onclick: move |_| onclose.call(()), {t("Done")} }
-                        button {
-                            onclick: {
-                                let path = path.clone();
-                                move |_| if let Err(error) = show_file(&path) { wrong.set(Some(error.to_string())) }
-                            },
-                            {t("Show the file")}
-                        }
-                        button {
-                            onclick: move |_| again(&path),
-                            {t("Open my email")}
-                        }
-                    }
-                } else {
                     if matches!(what, Choice::List(_)) && count > 0 {
                         div { class: "choices", role: "radiogroup", aria_label: t("Which scans"),
                             label { class: "check",
@@ -177,12 +133,116 @@ pub fn Send(what: Choice, ticked: Vec<i64>, onclose: EventHandler) -> Element {
                         p { class: "note error", {t(error)} }
                     }
                     div { class: "row",
-                        button { class: "primary", disabled: busy(), onclick: { let make = make.clone(); move |_| make(true) }, {t("Make the file and open my email")} }
-                        button { disabled: busy(), onclick: move |_| make(false), {t("Only make the file")} }
+                        button { class: "primary", disabled: busy(), onclick: { let make = make.clone(); move |_| make(true) }, {if busy() { t("Opening your email…") } else { t("Open an email with the scans") }} }
+                        button { disabled: busy(), onclick: move |_| make(false), {t("Only save the file")} }
                         button { onclick: move |_| onclose.call(()), {t("Cancel")} }
+                    }
+            }
+        }
+    }
+}
+
+/// What became of the file, told above every page until the person has read it.
+#[derive(Clone, PartialEq)]
+pub struct Sent {
+    file: PathBuf,
+    how: How,
+    password: Option<String>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum How {
+    Saved,
+    /// An email opens, but the file has to be put in by hand.
+    Without,
+    /// An email opens with the file in it.
+    Attached,
+    /// The same, and its window is there.
+    Open(Shown),
+}
+
+/// Opens the email or the folder. `emails` is for the files that an email program reads, or nothing when the
+/// person only wants the file.
+fn finish(
+    mut app: App,
+    file: PathBuf,
+    why: &str,
+    password: Option<String>,
+    emails: Option<&Path>,
+) -> Result<(), String> {
+    let letter = letter(file.clone(), why, password.is_some());
+    let before = Windows::now();
+    let how = match emails.map(|folder| open(&letter, folder)) {
+        None => How::Saved,
+        Some(Ok(true)) => How::Attached,
+        Some(Ok(false)) => How::Without,
+        Some(Err(error)) => {
+            // The file is there all the same.
+            let _ = show_file(&file);
+            return Err(error.to_string());
+        }
+    };
+    if how != How::Attached {
+        show_file(&file).map_err(|error| error.to_string())?;
+    }
+    app.sent.set(Some(Sent { file: file.clone(), how, password }));
+    if how == How::Attached {
+        // The box is gone by then.
+        dioxus::core::spawn_forever(async move {
+            for _ in 0..LOOKS {
+                tokio::time::sleep(BETWEEN_LOOKS).await;
+                let Some(email) = before.new_email(&letter.subject) else { continue };
+                email.to_front(false);
+                if let Some(sent) = app.sent.write().as_mut().filter(|sent| sent.file == file) {
+                    sent.how = How::Open(email);
+                }
+                return;
+            }
+        });
+    }
+    Ok(())
+}
+
+#[component]
+pub fn SentNote() -> Element {
+    let mut app: App = use_context();
+    let Some(Sent { file, how, password }) = (app.sent)() else { return rsx! {} };
+    let name = name_of(&file);
+    rsx! {
+        div { class: "note info banner-line", role: "status",
+            div {
+                p {
+                    b {
+                        {match how {
+                            How::Saved => t(format!("The file is saved in your Downloads folder: {name}")),
+                            How::Without => t("Your email program opens a new email, and the folder opens with the file."),
+                            How::Attached => t("Your email program opens a new email with the file in it. This can take a moment."),
+                            How::Open(_) => t("The new email is open, with the file in it."),
+                        }}
+                    }
+                }
+                p {
+                    {match how {
+                        How::Saved => t("The other side drags the file onto this program, or chooses it in History under Clients."),
+                        How::Without => t("Drag the file into the email, or add it with the paper clip. If no email opens, open your email yourself, also when that is a web page."),
+                        How::Attached | How::Open(_) => t("Fill in who it is for, and send it. If you do not see the email, look behind this window."),
+                    }}
+                }
+                if let Some(password) = password {
+                    p { {t("Password")} ": " b { class: "mono", "{password}" } }
+                    p { {t("Tell the password by phone or in a message, not in the same email.")} }
+                }
+                div { class: "row",
+                    if let How::Open(email) = how {
+                        button { onclick: move |_| email.to_front(true), {t("Show the email")} }
+                    }
+                    button {
+                        onclick: move |_| if let Err(error) = show_file(&file) { app.report(error) },
+                        {t("Show the file")}
                     }
                 }
             }
+            button { aria_label: t("Dismiss"), onclick: move |_| app.sent.set(None), "✕" }
         }
     }
 }

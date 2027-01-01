@@ -59,8 +59,9 @@ a.button:not(.primary) { color: inherit; border: 1px solid var(--line); }
 .note + .row { margin-bottom: 10px; }
 .lines { white-space: pre-line; }
 .error { background: var(--bad-bg); color: var(--bad); }
+.info p { margin: 0 0 4px; }
 .banner-line { display: flex; gap: 10px; align-items: start; }
-.banner-line button { margin-left: auto; border: 0; background: none; color: inherit; padding: 0 4px; }
+.banner-line > button { margin-left: auto; border: 0; background: none; color: inherit; padding: 0 4px; }
 .bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 10px 0; }
 .bar div { height: 100%; background: var(--accent); transition: width .15s linear; }
 .counts { display: flex; gap: 20px; flex-wrap: wrap; color: var(--muted); font-variant-numeric: tabular-nums; }

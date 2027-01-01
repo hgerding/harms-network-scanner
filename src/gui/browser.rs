@@ -108,7 +108,13 @@ mod tests {
             use std::os::windows::fs::OpenOptionsExt;
             // A browser that stayed behind has its file to itself.
             std::fs::create_dir_all(fresh.path.join("EBWebView")).unwrap();
-            let open = File::options().write(true).create(true).share_mode(0).open(fresh.path.join(IN_USE)).unwrap();
+            let open = File::options()
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .share_mode(0)
+                .open(fresh.path.join(IN_USE))
+                .unwrap();
             fresh.works().remember();
             drop(fresh);
             // The second window is still there.

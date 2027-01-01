@@ -1236,29 +1236,38 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 = Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
 任何拿到此文件的人都能读到这些网络的全部信息。只发给你信任的人。
 
-= Make the file and open my email
-生成文件并打开我的邮箱
+= Opening your email…
+正在打开邮件…
 
-= Only make the file
-只生成文件
+= Open an email with the scans
+打开附有扫描的邮件
 
-= The file is ready: {file}
-文件已准备好：{file}
+= Only save the file
+只保存文件
 
-= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
-你的邮件程序会打开一封新邮件。如果没有，请自己打开邮箱，网页邮箱也可以。
+= The file is saved in your Downloads folder: {file}
+文件已保存到“下载”文件夹：{file}
 
-= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
-会打开一封已附上文件的新邮件。如果没有文件，请选择“显示文件”并把它拖进去。
+= Your email program opens a new email, and the folder opens with the file.
+你的邮件程序会打开一封新邮件，文件所在的文件夹也会打开。
+
+= Your email program opens a new email with the file in it. This can take a moment.
+你的邮件程序会打开一封已附上文件的新邮件。这可能需要一点时间。
+
+= The new email is open, with the file in it.
+新邮件已打开，文件已附上。
+
+= Drag the file into the email, or add it with the paper clip. If no email opens, open your email yourself, also when that is a web page.
+把文件拖进邮件，或用回形针按钮添加。如果没有打开邮件，请自己打开邮箱，网页邮箱也可以。
+
+= Fill in who it is for, and send it. If you do not see the email, look behind this window.
+填写收件人并发送。如果看不到邮件，请看看本窗口后面。
+
+= Show the email
+显示邮件
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
 扫描历史已损坏，因此新建了一个。旧的历史保存为 {file}。
-
-= Drag the file from the folder into the email, or add it with the paper clip.
-把文件从文件夹拖进邮件，或用回形针按钮添加。
-
-= Fill in who it is for, and send it.
-填写收件人，然后发送。
 
 = The other side drags the file onto this program, or chooses it in History under Clients.
 对方把文件拖到本程序上，或在“历史”的“客户”下选择它。
@@ -1268,9 +1277,6 @@ NetBox 需要扫描无法得知的信息。还缺少：{missing}
 
 = Show the file
 显示文件
-
-= Open my email
-打开我的邮箱
 
 = Scans from {program}
 来自 {program} 的扫描

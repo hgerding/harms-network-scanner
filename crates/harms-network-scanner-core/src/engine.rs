@@ -182,7 +182,7 @@ async fn scan_host(job: Arc<Job>, ip: IpAddr) {
     let hostname = match job.prepared.names.get(&ip) {
         Some(name) => Some(name.clone()),
         None if settings.resolve_names && found.liveness != Liveness::Down && !job.cancel.is_cancelled() => {
-            reverse_lookup(ip).await
+            job.cancel.run_until_cancelled(reverse_lookup(ip)).await.flatten()
         }
         None => None,
     };
@@ -337,12 +337,36 @@ fn into_runs(mut results: Vec<(Proto, u16, Answer)>) -> Vec<PortRun> {
     runs
 }
 
-/// The system resolver has no async form, and a dead DNS server must not hold up the scan.
+/// How long the scan waits for the name of one device.
+const NAME_LIMIT: Duration = Duration::from_secs(3);
+/// Lookups the system is still busy with. Each holds a thread, and the program has 512 of those for everything.
+const MOST_LOOKUPS: usize = 128;
+
 async fn reverse_lookup(ip: IpAddr) -> Option<String> {
     static GATE: Semaphore = Semaphore::const_new(32);
+    static BUSY: Semaphore = Semaphore::const_new(MOST_LOOKUPS);
     let _permit = GATE.acquire().await.ok()?;
-    let lookup = tokio::task::spawn_blocking(move || net::reverse_name(ip));
-    tokio::time::timeout(Duration::from_secs(3), lookup).await.ok()?.ok()?
+    look_up(&BUSY, NAME_LIMIT, move || net::reverse_name(ip)).await
+}
+
+/// The system resolver has no async form, and a dead DNS server must not hold up the scan. The system cannot be told
+/// to stop either: Windows goes on for a long time after nobody waits any more. So the lookup itself holds its place in
+/// `busy`, and a device gets no name when there is none.
+async fn look_up<T: Send + 'static>(
+    busy: &'static Semaphore,
+    limit: Duration,
+    lookup: impl FnOnce() -> Option<T> + Send + 'static,
+) -> Option<T> {
+    tokio::time::timeout(limit, async {
+        let place = busy.acquire().await.ok()?;
+        let lookup = tokio::task::spawn_blocking(move || {
+            let _place = place;
+            lookup()
+        });
+        lookup.await.ok()?
+    })
+    .await
+    .ok()?
 }
 
 #[cfg(test)]
@@ -378,5 +402,29 @@ mod tests {
             pacer.wait().await;
         }
         assert_eq!(started.elapsed().as_millis(), 1000);
+    }
+
+    #[tokio::test]
+    async fn lookups_the_system_does_not_end_do_not_pile_up() {
+        const LIMIT: Duration = Duration::from_millis(50);
+        static BUSY: Semaphore = Semaphore::const_new(2);
+        let (end, wait) = std::sync::mpsc::channel::<()>();
+        let wait = std::sync::Arc::new(std::sync::Mutex::new(wait));
+        for _ in 0..2 {
+            let wait = wait.clone();
+            // Like a lookup that Windows keeps busy with, until the test lets go.
+            let stuck = look_up(&BUSY, LIMIT, move || {
+                let _ = wait.lock().unwrap().recv();
+                Some(())
+            });
+            assert_eq!(stuck.await, None);
+        }
+        assert_eq!(BUSY.available_permits(), 0);
+        assert_eq!(look_up(&BUSY, LIMIT, || -> Option<()> { panic!("there was no place for it") }).await, None);
+        drop(end);
+        while BUSY.available_permits() < 2 {
+            tokio::time::sleep(LIMIT).await;
+        }
+        assert_eq!(look_up(&BUSY, LIMIT, || Some("name")).await, Some("name"));
     }
 }

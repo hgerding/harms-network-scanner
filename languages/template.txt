@@ -1533,28 +1533,37 @@ Checked by a person: no
 = Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
 
 
-= Make the file and open my email
+= Opening your email…
 
 
-= Only make the file
+= Open an email with the scans
 
 
-= The file is ready: {file}
+= Only save the file
 
 
-= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
+= The file is saved in your Downloads folder: {file}
 
 
-= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
+= Your email program opens a new email, and the folder opens with the file.
+
+
+= Your email program opens a new email with the file in it. This can take a moment.
+
+
+= The new email is open, with the file in it.
+
+
+= Drag the file into the email, or add it with the paper clip. If no email opens, open your email yourself, also when that is a web page.
+
+
+= Fill in who it is for, and send it. If you do not see the email, look behind this window.
+
+
+= Show the email
 
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
-
-
-= Drag the file from the folder into the email, or add it with the paper clip.
-
-
-= Fill in who it is for, and send it.
 
 
 = The other side drags the file onto this program, or chooses it in History under Clients.
@@ -1566,10 +1575,6 @@ Checked by a person: no
 
 # At most 24 letters.
 = Show the file
-
-
-# At most 24 letters.
-= Open my email
 
 
 = Scans from {program}

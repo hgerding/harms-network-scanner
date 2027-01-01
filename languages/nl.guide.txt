@@ -912,8 +912,8 @@ Zo stuur je scans:
      "Exporteren als…", "Scan sturen…".
   2  Typ wie je bent en waarom je het stuurt. Beide mogen leeg blijven. Het
      programma onthoudt ze voor de volgende keer, maar nooit het wachtwoord.
-  3  Kies "Maak het bestand en open mijn e-mail". In eM Client, Thunderbird en
-     de klassieke Outlook opent een nieuwe e-mail met het bestand erin.
+  3  Kies "Open een e-mail met de scans". In eM Client, Thunderbird en de
+     klassieke Outlook opent een nieuwe e-mail met het bestand erin.
   4  Vul het adres in en verstuur hem.
 
 Dat werkt als Windows of Linux een van die programma's voor e-mail gebruikt. Bij

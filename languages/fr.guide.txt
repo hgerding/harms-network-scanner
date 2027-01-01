@@ -929,9 +929,8 @@ Pour envoyer des scans :
   2  Tapez qui vous êtes et pourquoi vous l'envoyez. Les deux peuvent rester
      vides. Le programme les retient pour la prochaine fois, mais jamais le mot
      de passe.
-  3  Choisissez « Créer le fichier et ouvrir mon e-mail ». Dans eM Client,
-     Thunderbird et l'Outlook classique, un nouvel e-mail s'ouvre avec le
-     fichier dedans.
+  3  Choisissez « Ouvrir un e-mail avec les scans ». Dans eM Client, Thunderbird
+     et l'Outlook classique, un nouvel e-mail s'ouvre avec le fichier dedans.
   4  Indiquez l'adresse et envoyez.
 
 Cela marche quand Windows ou Linux utilise l'un d'eux pour les e-mails. Avec

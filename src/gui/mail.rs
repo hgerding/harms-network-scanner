@@ -10,7 +10,7 @@ use std::io::{Error, Result, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::device::open_mail;
+use super::device::{let_go, open_mail};
 
 /// Some email programs leave out everything when a link is long.
 const MOST_IN_LINK: usize = 1500;
@@ -34,6 +34,8 @@ enum Program {
 /// Opens it in the email program of this computer, and says whether the file is in it. An email file is put in
 /// `folder`, because the program reads it later.
 pub fn open(letter: &Letter, folder: &Path) -> Result<bool> {
+    #[cfg(windows)]
+    foreground::allow();
     let started = program().map(|program| start(&program, letter, folder));
     // Without the file is better than no email.
     if let Some(Ok(())) = started { Ok(true) } else { open_mail(&link(letter)).map(|()| false) }
@@ -45,7 +47,7 @@ fn start(program: &Program, letter: &Letter, folder: &Path) -> Result<()> {
         Program::Outlook(path) => (path, ["/eml".into(), email_file(letter, folder)?.into_os_string()]),
         Program::Thunderbird(path) => (path, ["-compose".into(), for_thunderbird(letter)?.into()]),
     };
-    Command::new(path).args(arguments).spawn().map(drop)
+    Command::new(path).args(arguments).spawn().map(let_go)
 }
 
 /// Those of earlier emails, which have scans in them. One that is still open stays until the next time.
@@ -70,6 +72,101 @@ fn email_file(letter: &Letter, folder: &Path) -> Result<PathBuf> {
         }
     }
     Err(Error::other("too many emails are still open"))
+}
+
+/// The window of an email that somebody is going to write.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Shown(#[cfg_attr(not(windows), allow(dead_code))] isize);
+
+/// The windows that are open, to find the new one afterwards. Only Windows tells.
+pub struct Windows(#[cfg_attr(not(windows), allow(dead_code))] Vec<isize>);
+
+#[cfg(windows)]
+mod foreground {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, TRUE};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        ASFW_ANY, AllowSetForegroundWindow, EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+        IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    };
+    use windows_sys::core::BOOL;
+
+    use super::{Shown, Windows};
+
+    /// Windows keeps the window of another program behind the one in use, unless that one allows it.
+    pub fn allow() {
+        // SAFETY: a plain call.
+        unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+    }
+
+    fn all() -> Vec<isize> {
+        unsafe extern "system" fn add(window: HWND, list: LPARAM) -> BOOL {
+            // SAFETY: `list` is the one below, which lives until EnumWindows is done.
+            unsafe {
+                if IsWindowVisible(window) != 0 {
+                    (*(list as *mut Vec<isize>)).push(window as isize);
+                }
+            }
+            TRUE
+        }
+        let mut list = Vec::new();
+        // SAFETY: `add` only gets this list, and only during the call.
+        unsafe { EnumWindows(Some(add), &raw mut list as LPARAM) };
+        list
+    }
+
+    fn title(window: isize) -> String {
+        let mut text = [0u16; 512];
+        // SAFETY: the length is that of the buffer.
+        let length = unsafe { GetWindowTextW(window as HWND, text.as_mut_ptr(), text.len() as i32) };
+        String::from_utf16_lossy(&text[..usize::try_from(length).unwrap_or(0)])
+    }
+
+    impl Windows {
+        pub fn now() -> Self {
+            Self(all())
+        }
+
+        /// Email programs have the subject in the title.
+        pub fn new_email(&self, subject: &str) -> Option<Shown> {
+            all().into_iter().find(|w| !self.0.contains(w) && title(*w).contains(subject)).map(Shown)
+        }
+    }
+
+    impl Shown {
+        /// Only from this program or the other windows of the email program, unless the person `asked`: somebody who
+        /// went on to something else is not disturbed.
+        pub fn to_front(self, asked: bool) {
+            let window = self.0 as HWND;
+            let (mut owner, mut its_own) = (0, 0);
+            // SAFETY: plain calls. Windows checks whether the window is still there.
+            unsafe {
+                GetWindowThreadProcessId(GetForegroundWindow(), &mut owner);
+                GetWindowThreadProcessId(window, &mut its_own);
+                if asked || owner == std::process::id() || owner == its_own {
+                    if IsIconic(window) != 0 {
+                        ShowWindow(window, SW_RESTORE);
+                    }
+                    SetForegroundWindow(window);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+impl Windows {
+    pub fn now() -> Self {
+        Self(Vec::new())
+    }
+
+    pub fn new_email(&self, _: &str) -> Option<Shown> {
+        None
+    }
+}
+
+#[cfg(not(windows))]
+impl Shown {
+    pub fn to_front(self, _: bool) {}
 }
 
 /// An email as it is written down everywhere (RFC 5322 and RFC 2045), in plain ASCII.
@@ -234,6 +331,43 @@ mod tests {
 
     fn letter(subject: &str, text: &str, note: &str) -> Letter {
         Letter { subject: subject.into(), text: text.into(), note: note.into(), file: "scans (2).zip".into() }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn finds_the_new_email_and_not_an_older_one() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, GetForegroundWindow, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+        };
+        let window = |title: &str| {
+            let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+            let (class, title, none) = (wide("STATIC"), wide(title), std::ptr::null_mut());
+            let style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+            // SAFETY: both texts end with a zero and live through the call.
+            let window = unsafe {
+                CreateWindowExW(0, class.as_ptr(), title.as_ptr(), style, 0, 0, 200, 100, none, none, none, none.cast())
+            };
+            assert!(!window.is_null());
+            window
+        };
+        let subject = "Scans from a test of Harm's Network Scanner";
+        let older = window(&format!("{subject} - New Message"));
+        let before = Windows::now();
+        assert!(before.new_email(subject).is_none());
+        let other = window("Inbox");
+        assert!(before.new_email(subject).is_none());
+        let new = window(&format!("{subject} - New Message"));
+        let on_top = window("Something else");
+        let found = before.new_email(subject).unwrap();
+        assert_eq!(found.0, new as isize);
+        found.to_front(true);
+        // SAFETY: these windows are from this thread.
+        unsafe {
+            println!("in front: {}", GetForegroundWindow() == new);
+            for window in [older, other, new, on_top] {
+                DestroyWindow(window);
+            }
+        }
     }
 
     #[test]

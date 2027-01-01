@@ -105,6 +105,8 @@ struct App {
     received: Signal<u64>,
     /// The address the person clicked.
     place: Signal<Option<device::Place>>,
+    /// The scans that were sent or saved last, until the note about it is closed.
+    sent: Signal<Option<send::Sent>>,
     /// The address under the right mouse button, and where that was.
     menu: Signal<Option<(device::Place, f64, f64)>>,
     /// Who made which network adapter.
@@ -492,6 +494,7 @@ fn Root() -> Element {
         waiting: use_signal(|| None),
         received: use_signal(|| 0),
         place: use_signal(|| None),
+        sent: use_signal(|| None),
         menu: use_signal(|| None),
         adapters: use_signal(Vec::new),
         languages: use_signal(Vec::new),
@@ -589,6 +592,7 @@ fn Root() -> Element {
                         button { aria_label: t("Dismiss"), onclick: move |_| message.set(None), "✕" }
                     }
                 }
+                send::SentNote {}
                 language::Note {}
                 match tab() {
                     Tab::Scan => rsx! { scan::Page {} },

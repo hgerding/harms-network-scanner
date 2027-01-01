@@ -1010,7 +1010,7 @@ To send scans:
      For one scan, open it and choose "Export as…", "Send the scan…".
   2  Type who you are and why you send it. You can leave both empty. The program
      remembers them for the next time, but never the password.
-  3  Choose "Make the file and open my email". In eM Client, Thunderbird and the
+  3  Choose "Open an email with the scans". In eM Client, Thunderbird and the
      classic Outlook, a new email opens with the file in it.
   4  Fill in the address and send it.
 

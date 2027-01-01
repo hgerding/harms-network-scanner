@@ -108,6 +108,17 @@ pub fn open_mail(link: &str) -> std::io::Result<()> {
 
 const NO_MAIL: &str = "No email program could be opened. Open your email yourself and add the file there.";
 
+/// A program that goes on by itself. Without somebody who waits for its end, Linux and a Mac keep an entry for it.
+pub fn let_go(child: std::process::Child) {
+    #[cfg(unix)]
+    std::thread::spawn(move || {
+        let mut child = child;
+        let _ = child.wait();
+    });
+    #[cfg(not(unix))]
+    drop(child);
+}
+
 fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
     let mut command = Command::new(path);
     command.args(arguments);
@@ -117,7 +128,7 @@ fn start(path: &Path, arguments: &[String]) -> std::io::Result<()> {
         const CREATE_NEW_CONSOLE: u32 = 0x10;
         command.creation_flags(CREATE_NEW_CONSOLE);
     }
-    command.spawn().map(drop)
+    command.spawn().map(let_go)
 }
 
 /// The window's own clipboard needs a secure page, which it is not on Windows.

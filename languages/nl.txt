@@ -1236,29 +1236,38 @@ Waarom je het stuurt (niet verplicht)
 = Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
 Wie dit bestand heeft, kan alles over deze netwerken lezen. Stuur het alleen naar iemand die je vertrouwt.
 
-= Make the file and open my email
-Maak het bestand en open mijn e-mail
+= Opening your email…
+Je e-mail wordt geopend…
 
-= Only make the file
-Alleen het bestand maken
+= Open an email with the scans
+Open een e-mail met de scans
 
-= The file is ready: {file}
-Het bestand is klaar: {file}
+= Only save the file
+Alleen het bestand opslaan
 
-= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
-Je e-mailprogramma opent een nieuwe e-mail. Zo niet, open dan zelf je e-mail, ook als dat een webpagina is.
+= The file is saved in your Downloads folder: {file}
+Het bestand staat in je map Downloads: {file}
 
-= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
-Er opent een nieuwe e-mail met het bestand erin. Ontbreekt het, kies dan "Toon het bestand" en sleep het erin.
+= Your email program opens a new email, and the folder opens with the file.
+Je e-mailprogramma opent een nieuwe e-mail, en de map met het bestand gaat open.
+
+= Your email program opens a new email with the file in it. This can take a moment.
+Je e-mailprogramma opent een nieuwe e-mail met het bestand erin. Dat kan even duren.
+
+= The new email is open, with the file in it.
+De nieuwe e-mail is open, met het bestand erin.
+
+= Drag the file into the email, or add it with the paper clip. If no email opens, open your email yourself, also when that is a web page.
+Sleep het bestand in de e-mail, of voeg het toe met de paperclip. Opent er geen e-mail, open dan zelf je e-mail, ook als dat een webpagina is.
+
+= Fill in who it is for, and send it. If you do not see the email, look behind this window.
+Vul in voor wie hij is, en verstuur hem. Zie je de e-mail niet, kijk dan achter dit venster.
+
+= Show the email
+Toon de e-mail
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
 De scanhistorie was beschadigd, dus is er een nieuwe begonnen. De oude is bewaard als {file}.
-
-= Drag the file from the folder into the email, or add it with the paper clip.
-Sleep het bestand uit de map in de e-mail, of voeg het toe met de paperclip.
-
-= Fill in who it is for, and send it.
-Vul in voor wie het is, en verstuur het.
 
 = The other side drags the file onto this program, or chooses it in History under Clients.
 De ander sleept het bestand op dit programma, of kiest het in de Historie onder Klanten.
@@ -1268,9 +1277,6 @@ Klaar
 
 = Show the file
 Toon het bestand
-
-= Open my email
-Open mijn e-mail
 
 = Scans from {program}
 Scans van {program}

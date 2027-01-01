@@ -942,9 +942,9 @@ So senden Sie Scans:
      und wählen „Exportieren als…“, „Scan senden…“.
   2  Tippen Sie, wer Sie sind und warum Sie es senden. Beides darf leer bleiben.
      Das Programm merkt es sich für das nächste Mal, das Passwort aber nie.
-  3  Wählen Sie „Datei machen und E-Mail öffnen“. In eM Client, Thunderbird und
-     dem klassischen Outlook öffnet sich eine neue E-Mail, in der die Datei
-     schon ist.
+  3  Wählen Sie „E-Mail mit den Scans öffnen“. In eM Client, Thunderbird und dem
+     klassischen Outlook öffnet sich eine neue E-Mail, in der die Datei schon
+     ist.
   4  Tragen Sie die Adresse ein und senden Sie sie ab.
 
 Das geht, wenn Windows oder Linux eines davon für E-Mail verwendet. Bei jedem

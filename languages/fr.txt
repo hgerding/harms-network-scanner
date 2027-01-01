@@ -1236,29 +1236,38 @@ Pourquoi vous l'envoyez (facultatif)
 = Anybody who has this file can read everything about these networks. Send it only to somebody you trust.
 Quiconque a ce fichier peut tout lire sur ces réseaux. Envoyez-le seulement à quelqu'un de confiance.
 
-= Make the file and open my email
-Créer le fichier et ouvrir mon e-mail
+= Opening your email…
+Ouverture de l'e-mail…
 
-= Only make the file
-Créer seulement le fichier
+= Open an email with the scans
+Ouvrir un e-mail avec les scans
 
-= The file is ready: {file}
-Le fichier est prêt : {file}
+= Only save the file
+Enregistrer seulement le fichier
 
-= Your email program opens with a new email. If it does not, open your email yourself, also when that is a web page.
-Votre programme d'e-mail s'ouvre avec un nouveau message. Sinon, ouvrez votre messagerie vous-même, même si c'est une page web.
+= The file is saved in your Downloads folder: {file}
+Le fichier est enregistré dans votre dossier Téléchargements : {file}
 
-= A new email opens with the file in it. If the file is missing, choose "Show the file" and drag it in.
-Un nouvel e-mail s'ouvre avec le fichier dedans. S'il manque, choisissez « Montrer le fichier » et glissez-le dedans.
+= Your email program opens a new email, and the folder opens with the file.
+Votre programme d'e-mail ouvre un nouveau message, et le dossier contenant le fichier s'ouvre.
+
+= Your email program opens a new email with the file in it. This can take a moment.
+Votre programme d'e-mail ouvre un nouveau message avec le fichier dedans. Cela peut prendre un instant.
+
+= The new email is open, with the file in it.
+Le nouvel e-mail est ouvert, avec le fichier dedans.
+
+= Drag the file into the email, or add it with the paper clip. If no email opens, open your email yourself, also when that is a web page.
+Glissez le fichier dans l'e-mail, ou ajoutez-le avec le trombone. Si aucun e-mail ne s'ouvre, ouvrez votre messagerie vous-même, même si c'est une page web.
+
+= Fill in who it is for, and send it. If you do not see the email, look behind this window.
+Indiquez à qui il s'adresse, et envoyez-le. Si vous ne voyez pas l'e-mail, regardez derrière cette fenêtre.
+
+= Show the email
+Montrer l'e-mail
 
 = The scan history was damaged, so a new one was started. The old one is kept as {file}.
 L'historique des scans était endommagé, un nouveau a donc été commencé. L'ancien est conservé ici : {file}.
-
-= Drag the file from the folder into the email, or add it with the paper clip.
-Glissez le fichier du dossier dans l'e-mail, ou ajoutez-le avec le trombone.
-
-= Fill in who it is for, and send it.
-Indiquez le destinataire et envoyez.
 
 = The other side drags the file onto this program, or chooses it in History under Clients.
 L'autre personne glisse le fichier sur ce programme, ou le choisit dans l'Historique sous Clients.
@@ -1268,9 +1277,6 @@ Terminé
 
 = Show the file
 Montrer le fichier
-
-= Open my email
-Ouvrir mon e-mail
 
 = Scans from {program}
 Scans de {program}
