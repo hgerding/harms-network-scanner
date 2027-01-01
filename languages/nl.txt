@@ -667,6 +667,12 @@ Het programma kan hem naar een bekende naam vragen, om te zien of hij antwoordt.
 = Asking…
 Bezig…
 
+= Check again
+Opnieuw vragen
+
+= Answered at {time}
+Antwoord om {time}
+
 = Keep with the scan
 Bij de scan bewaren
 

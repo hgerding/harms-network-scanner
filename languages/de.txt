@@ -667,6 +667,12 @@ Das Programm kann ihn nach einem bekannten Namen fragen, um zu sehen, ob er antw
 = Asking…
 Wird gefragt…
 
+= Check again
+Erneut prüfen
+
+= Answered at {time}
+Antwort um {time}
+
 = Keep with the scan
 Beim Scan aufbewahren
 

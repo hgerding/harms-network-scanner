@@ -667,6 +667,12 @@ Whois {domain}
 = Asking…
 正在查询…
 
+= Check again
+再次查询
+
+= Answered at {time}
+{time} 得到回答
+
 = Keep with the scan
 与扫描一起保存
 

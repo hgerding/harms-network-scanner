@@ -864,6 +864,12 @@ Checked by a person: no
 = Asking…
 
 
+= Check again
+
+
+= Answered at {time}
+
+
 # At most 28 letters.
 = Keep with the scan
 

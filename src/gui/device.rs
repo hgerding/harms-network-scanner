@@ -416,7 +416,8 @@ fn Shown(found: Certificate, problems: Vec<String>) -> Element {
         ("Valid from", day(found.from)),
         ("Issued by", found.issuer.clone()),
         ("Made out to", found.subject.clone()),
-        ("Alternative names", found.names.join("\n")),
+        // Said also when there are none, because people look for them.
+        ("Alternative names", if found.names.is_empty() { t("none") } else { found.names.join("\n") }),
         ("Came along", found.chain.join("\n")),
         ("Key", found.key.clone()),
         ("Signature", found.signature.clone()),
@@ -466,6 +467,8 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
     let mut answer = use_signal(|| None::<Result<Answer, String>>);
     let mut kept = use_signal(|| None::<Result<(), String>>);
     let mut copied = use_signal(|| false);
+    // When the answer came. The same answer again would look as if the button did nothing.
+    let mut answered = use_signal(|| None::<String>);
     let choices = choices(&place);
     let mut ask = move |ask: Ask| {
         text.set(String::new());
@@ -489,6 +492,7 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
                 }),
             };
             answer.set(Some(result.map_err(|error| error.to_string())));
+            answered.set(Some(Local::now().format("%H:%M:%S").to_string()));
             running.set(None);
         })));
     };
@@ -521,12 +525,15 @@ fn Questions(place: Place, wide: Signal<bool>) -> Element {
                         class: if place.port == Some(53) { "primary" },
                         disabled: running.read().is_some(),
                         onclick: move |_| ask(chosen.clone()),
-                        {t(&label)}
+                        // A port has only this one.
+                        if place.port.is_some() && answered.read().is_some() { {t("Check again")} } else { {t(&label)} }
                     }
                 }
                 if let Some(task) = running() {
-                    button { onclick: move |_| { task.cancel(); running.set(None); }, {t("Stop")} }
+                    button { onclick: move |_| { task.cancel(); running.set(None); answered.set(None); }, {t("Stop")} }
                     span { class: "muted", role: "status", {t("Asking…")} }
+                } else if let Some(time) = answered() {
+                    span { class: "muted", role: "status", {t(format!("Answered at {time}"))} }
                 }
             }
             match &*answer.read() {

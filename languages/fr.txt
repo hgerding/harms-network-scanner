@@ -667,6 +667,12 @@ Le programme peut lui demander un nom bien connu, pour voir s'il répond.
 = Asking…
 Demande…
 
+= Check again
+Vérifier encore
+
+= Answered at {time}
+Réponse à {time}
+
 = Keep with the scan
 Garder avec le scan
 
