@@ -68,10 +68,10 @@ says [where they are](GUIDE.md#82-files).
 | Windows 10 and 11 | `...-windows.zip` | Windows may say that it protected your PC. If the checksum is right, choose "More info", "Run anyway" |
 | Mac with an Apple chip (M1 or newer) | `...-mac-apple.zip` | [The first time on a Mac](#the-first-time-on-a-mac) |
 | Mac with an Intel processor | `...-mac-intel.zip` | The same |
-| Linux with a window, 64-bit Intel or AMD | `...-linux-window-x86_64.tar.gz`, or `...aarch64.tar.gz` for a Raspberry Pi and other 64-bit Arm | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
+| Linux with a window, 64-bit Intel or AMD | `...-linux-window-x86_64.tar.gz`, or `...-linux-window-raspberry-pi-arm-64-bit.tar.gz` for a Raspberry Pi and other 64-bit Arm computers | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
 | Linux, command line only, 64-bit Intel or AMD | `...-linux-command-line-x86_64.tar.gz` | One program that needs nothing else, for servers and older systems. Start with `./harms-network-scanner --help` |
-| Raspberry Pi and other Arm computers, command line only, 64-bit system | `...-linux-command-line-aarch64.tar.gz` | The same |
-| Raspberry Pi, command line only, 32-bit system | `...-linux-command-line-arm-32-bit.tar.gz` | The same. Made for every model, also the first one and the Zero |
+| Raspberry Pi and other Arm computers, command line only, 64-bit system | `...-linux-command-line-raspberry-pi-arm-64-bit.tar.gz` | The same |
+| Raspberry Pi, command line only, 32-bit system | `...-linux-command-line-raspberry-pi-arm-32-bit.tar.gz` | The same. Made for every model, also the first one and the Zero |
 | FreeBSD and OPNsense, command line only, 64-bit Intel or AMD | `...-freebsd-command-line-x86_64.tar.gz` | [How to install it on OPNsense](freebsd/OPNSENSE.md) |
 | OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
 
@@ -83,8 +83,8 @@ says [where they are](GUIDE.md#82-files).
 | Mac with an Apple chip (M1 or newer) | `...-mac-apple.dmg` | Open it and drag the app to Applications. Then see [the first time on a Mac](#the-first-time-on-a-mac) |
 | Mac with an Intel processor | `...-mac-intel.dmg` | The same |
 | Debian 12, Ubuntu 22.04 and newer, 64-bit Intel or AMD | `...-linux-window-x86_64.deb` | `sudo apt install ./` and the name of the file |
-| Raspberry Pi with the 64-bit system, and other 64-bit Arm computers with Debian 12, Ubuntu 22.04 or newer | `...-linux-window-aarch64.deb` | The same. [More about the Raspberry Pi](#raspberry-pi) |
-| Fedora and Red Hat 10, 64-bit Intel or AMD | `...-linux-window-x86_64.rpm`, or `...aarch64.rpm` for 64-bit Arm | `sudo dnf install ./` and the name of the file |
+| Raspberry Pi with the 64-bit system, and other 64-bit Arm computers with Debian 12, Ubuntu 22.04 or newer | `...-linux-window-raspberry-pi-arm-64-bit.deb` | The same. [More about the Raspberry Pi](#raspberry-pi) |
+| Fedora and Red Hat 10, 64-bit Intel or AMD | `...-linux-window-x86_64.rpm`, or `...-linux-window-raspberry-pi-arm-64-bit.rpm` for 64-bit Arm | `sudo dnf install ./` and the name of the file |
 
 A newer version installs over the older one, and your scans and settings stay, also when you remove the program.
 [More about installing](#install-update-and-remove) is below.
@@ -132,9 +132,10 @@ for Windows Task Scheduler, and you add it yourself. If you remove the program, 
 `dpkg --print-architecture` in a terminal shows which system the Pi has:
 
 - `arm64` is the 64-bit system. With Raspberry Pi OS 12 (Bookworm) or newer, install the `.deb` that ends in
-  `aarch64.deb`. It has the window and the command line. For a Pi without a screen, leave out what only the window
-  needs, as above.
-- `armhf` is the 32-bit system. There is only the command line for it, in the file that ends in `arm-32-bit.tar.gz`.
+  `raspberry-pi-arm-64-bit.deb`. It has the window and the command line. For a Pi without a screen, leave out what
+  only the window needs, as above.
+- `armhf` is the 32-bit system. There is only the command line for it, in the file that ends in
+  `raspberry-pi-arm-32-bit.tar.gz`.
 
 On an older Raspberry Pi OS, use the file with the command line only.
 

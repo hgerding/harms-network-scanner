@@ -30,7 +30,13 @@ cp LICENSE CRATES.md README.md GUIDE.md "$folder/"
 cp /usr/share/doc/musl/copyright "$folder/musl-LICENSE.txt" 2> /dev/null ||
   echo "Add the license of musl to $folder before you share it." >&2
 cd "$target"
-package="$name-$version-linux-command-line-$processor.tar.gz"
+# People look for "raspberry-pi", and few know that its processor is called aarch64.
+case "$processor" in
+  aarch64) computer=raspberry-pi-arm-64-bit ;;
+  arm-32-bit) computer=raspberry-pi-arm-32-bit ;;
+  *) computer=$processor ;;
+esac
+package="$name-$version-linux-command-line-$computer.tar.gz"
 tar czf "$package" "$name-linux-command-line"
 # The checksum, by which people can see that they got this very file. README.md says how.
 sha256sum "$package" > "$package.sha256"

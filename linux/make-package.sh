@@ -43,7 +43,12 @@ cp LICENSE README.md GUIDE.md logo/logo.svg "$folder/"
 # The checksum, by which people can see that they got this very file. README.md says how.
 cd "$target"
 # Named so that lists show it beside the package with the command line only.
-package="$name-$version-linux-window-$(uname -m).tar.gz"
+# People look for "raspberry-pi", and few know that its processor is called aarch64.
+case "$(uname -m)" in
+  aarch64) computer=raspberry-pi-arm-64-bit ;;
+  *) computer=$(uname -m) ;;
+esac
+package="$name-$version-linux-window-$computer.tar.gz"
 tar czf "$package" "$name-linux"
 sha256sum "$package" > "$package.sha256"
 echo "$target/$package"

@@ -49,7 +49,12 @@ summary="Finds the devices and open ports on your network"
 about="A network and port scanner with a window, a command line and a history that
 shows what changed. Scan only networks you own or have permission to test."
 
-package="$name-$version-linux-window-$(uname -m)"
+# People look for "raspberry-pi", and few know that its processor is called aarch64.
+case "$(uname -m)" in
+  aarch64) computer=raspberry-pi-arm-64-bit ;;
+  *) computer=$(uname -m) ;;
+esac
+package="$name-$version-linux-window-$computer"
 # The program for the terminal needs almost nothing. What the window needs is only recommended: apt and dnf install
 # that too unless somebody says no, which makes the same file right for a server without a screen.
 # dpkg-shlibdeps looks up which packages have the libraries.

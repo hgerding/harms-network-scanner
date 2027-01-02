@@ -3,6 +3,11 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
+## 0.11.123, not released yet
+
+- The downloads for the Raspberry Pi have "raspberry-pi" in their names. They also work on other computers with the same
+  kind of Arm processor.
+
 ## 0.11.122, 2027-01-01
 
 - The guide and the download page say clearly that the program runs without installing: unpack the file and start it.
