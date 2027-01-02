@@ -1,6 +1,6 @@
 # The crates of version 1
 
-Version 1 is built from 353 crates on Windows. It asks for 21 of them by name in `Cargo.toml`; those bring
+Version 1 is built from 353 crates on Windows. It asks for 23 of them by name in `Cargo.toml`; those bring
 the others with them. The window alone (`dioxus`) accounts for 246: without it,
 `cargo build --release --no-default-features` makes the command line with 107 crates.
 
@@ -35,6 +35,8 @@ the others with them. The window alone (`dioxus`) accounts for 246: without it,
 | netdev 0.48.1 | Lists the network adapters | [shellrow](https://github.com/shellrow/netdev) | MIT | yes | 4 |
 | socket2 0.6.7 | Network sockets with a chosen adapter | [rust-lang](https://github.com/rust-lang/socket2) | MIT OR Apache-2.0 |  | 2 |
 | windows-sys 0.61.2 | Direct calls to Windows: ping, ARP, administrator check | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  | 1 |
+| windows 0.61.3 | Takes a file that is dropped on the window, also out of an email. The window uses it as well | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  | 14 |
+| windows-core 0.61.2 | The same: what `windows` needs to answer Windows | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  | 9 |
 | anyhow 1.0.105 | Error messages of the command line | [dtolnay](https://github.com/dtolnay/anyhow) | MIT OR Apache-2.0 | yes | 0 |
 
 ## Brought in by thiserror (1)
@@ -404,9 +406,7 @@ the others with them. The window alone (`dioxus`) accounts for 246: without it,
 | webview2-com-macros 0.8.1 | Macros which generate callback implementations for WebView2 COM APIs | [wravery](https://github.com/wravery/webview2-rs) | MIT | yes |
 | webview2-com-sys 0.38.2 | Bindings generated with the windows crate for the WebView2 COM APIs | [wravery](https://github.com/wravery/webview2-rs) | MIT | yes |
 | weezl 0.1.12 | Fast LZW compression and decompression. | [image-rs](https://github.com/image-rs/weezl) | MIT OR Apache-2.0 |  |
-| windows 0.61.3 | Rust for Windows | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
 | windows-collections 0.2.0 | Windows collection types | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
-| windows-core 0.61.2 | Core type support for COM and Windows | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
 | windows-future 0.2.1 | Windows async types | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 |  |
 | windows-implement 0.60.2 | The implement macro for the Windows crates | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 | yes |
 | windows-interface 0.59.3 | The interface macro for the Windows crates | [microsoft](https://github.com/microsoft/windows-rs) | MIT OR Apache-2.0 | yes |

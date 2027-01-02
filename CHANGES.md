@@ -3,7 +3,7 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
-## 0.11.120, not released yet
+## 0.11.120, 2027-01-01
 
 - On Windows you can drag a file with scans straight out of an open email onto the program. Saving it first is no longer
   needed.
@@ -94,7 +94,7 @@ The newest version is at the top. Downloads are under
 - The guide describes the format of the file for other programs. It has a number, and room for more than scans.
 - This version adds to the history file. Older versions of the program cannot open it after that.
 
-## 0.11.108, 2026-12-31
+## 0.11.108, released as part of 0.11.120
 
 - Downloads for the Raspberry Pi: a `.deb` with the window for the 64-bit system, and the command line only for the
   64-bit and the 32-bit system. Other computers with a 64-bit Arm processor can use them too.
