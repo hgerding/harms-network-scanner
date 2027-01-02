@@ -80,6 +80,12 @@ Give it a command to use it from a terminal. --help lists every command.
 
     harms-network-scanner scan 192.168.1.0/24
 
+You do not have to install the program. The .zip for Windows or a Mac and the
+.tar.gz for Linux only need unpacking: start the program in the folder. On
+Windows, unpack the zip first ("Extract All…"), and do not start the program
+from inside it. To remove it, delete the folder. Your scans and settings stay in
+the places that [8.2 Files] lists.
+
 ### 1.2 Check the results yourself
 
 The results are a guide, not proof, and they are not always accurate. Check

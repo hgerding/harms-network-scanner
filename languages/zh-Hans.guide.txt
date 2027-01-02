@@ -9,6 +9,10 @@
 
   harms-network-scanner scan 192.168.1.0/24
 
+不需要安装本程序。Windows 或 Mac 的 .zip 和 Linux 的 .tar.gz 只需解压：启动文件夹里
+的程序。在 Windows 上请先解压 zip（“全部解压缩…”），不要直接在 zip 里启动程序。要移
+除它，删除该文件夹即可。你的扫描和设置保留在“文件”所列的位置。
+
 
 === CHECK THE RESULTS YOURSELF
 请自己核对结果

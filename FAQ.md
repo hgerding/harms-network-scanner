@@ -7,6 +7,7 @@ Short answers in plain words. The [guide](GUIDE.md) has the details, and is also
 - [Can a scan do harm?](#can-a-scan-do-harm)
 - [Does it send my data anywhere?](#does-it-send-my-data-anywhere)
 - [How do I get it?](#how-do-i-get-it)
+- [Do I have to install it?](#do-i-have-to-install-it)
 - [Why does Windows or my virus scanner warn about it?](#why-does-windows-or-my-virus-scanner-warn-about-it)
 - [How do I scan my own network?](#how-do-i-scan-my-own-network)
 - [Why does a device not show up?](#why-does-a-device-not-show-up)
@@ -57,6 +58,11 @@ not report to anybody how you use it. These things do leave your computer:
 Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). The
 [README](README.md#download-it) says which file is for which system, and what a Mac asks the first time. If there is
 none for your system yet, the README shows step by step how to compile it.
+
+## Do I have to install it?
+
+No. Download the `.zip` for Windows or a Mac, or the `.tar.gz` for Linux, unpack it, and start the program in it. On
+Windows and Linux it needs no administrator. To remove it, delete the folder. The [README](README.md#without-installing) shows it step by step.
 
 ## Why does Windows or my virus scanner warn about it?
 

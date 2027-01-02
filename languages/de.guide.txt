@@ -10,6 +10,13 @@ Befehle. Die Befehlszeile spricht Englisch.
 
   harms-network-scanner scan 192.168.1.0/24
 
+Sie müssen das Programm nicht installieren. Die .zip für Windows oder einen Mac
+und die .tar.gz für Linux müssen Sie nur entpacken: Starten Sie das Programm in
+dem Ordner. Entpacken Sie die Zip-Datei unter Windows zuerst („Alle
+extrahieren…“), und starten Sie das Programm nicht aus ihr heraus. Zum Entfernen
+löschen Sie den Ordner. Ihre Scans und Einstellungen bleiben an den Orten, die
+„Dateien“ nennt.
+
 
 === CHECK THE RESULTS YOURSELF
 Ergebnisse selbst prüfen

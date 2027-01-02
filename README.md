@@ -46,12 +46,41 @@ Guide tab).
 Ready-made programs are under [Releases](https://github.com/hgerding/harms-network-scanner/releases). If there is none for
 your system yet, [compile it](#compile-it-yourself). [CHANGES.md](CHANGES.md) lists what is new in each version.
 
-With an installer:
+**You do not have to install it.** Download the file for [without installing](#without-installing), unpack it, and start the
+program in it. With [an installer](#with-an-installer) it is also in the menu, for everybody on the computer. Both are the same
+program and keep your scans and settings in the same place, so you can change from one to the other.
+
+### Without installing
+
+1. Download the file for your system from the table below.
+2. Unpack it, in any folder or on a USB stick. On Windows: right-click the file and choose "Extract All…". Do not start the
+   program from inside the zip.
+3. Start the program in the unpacked folder:
+   - Windows: double-click `harms-network-scanner.exe`.
+   - Mac: double-click "Harms Network Scanner". [The first time](#the-first-time-on-a-mac) macOS asks for an extra step.
+   - Linux: start `./harms-network-scanner` in a terminal in that folder, or double-click it if your desktop allows that.
+
+On Windows and Linux you need no administrator for this. To remove the program, delete the folder. Your scans and settings are not in it; the guide
+says [where they are](GUIDE.md#82-files).
+
+| System | File | Good to know |
+|---|---|---|
+| Windows 10 and 11 | `...-windows.zip` | Windows may say that it protected your PC. If the checksum is right, choose "More info", "Run anyway" |
+| Mac with an Apple chip (M1 or newer) | `...-mac-apple.zip` | [The first time on a Mac](#the-first-time-on-a-mac) |
+| Mac with an Intel processor | `...-mac-intel.zip` | The same |
+| Linux with a window, 64-bit Intel or AMD | `...-linux-window-x86_64.tar.gz`, or `...aarch64.tar.gz` for a Raspberry Pi and other 64-bit Arm | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
+| Linux, command line only, 64-bit Intel or AMD | `...-linux-command-line-x86_64.tar.gz` | One program that needs nothing else, for servers and older systems. Start with `./harms-network-scanner --help` |
+| Raspberry Pi and other Arm computers, command line only, 64-bit system | `...-linux-command-line-aarch64.tar.gz` | The same |
+| Raspberry Pi, command line only, 32-bit system | `...-linux-command-line-arm-32-bit.tar.gz` | The same. Made for every model, also the first one and the Zero |
+| FreeBSD and OPNsense, command line only, 64-bit Intel or AMD | `...-freebsd-command-line-x86_64.tar.gz` | [How to install it on OPNsense](freebsd/OPNSENSE.md) |
+| OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
+
+### With an installer
 
 | System | File | How |
 |---|---|---|
 | Windows 10 and 11 | `...-windows.msi` | Double-click it. It asks for an administrator and installs for everybody on the computer |
-| Mac with an Apple chip (M1 or newer) | `...-mac-apple.dmg` | Open it and drag the app to Applications. Then see below |
+| Mac with an Apple chip (M1 or newer) | `...-mac-apple.dmg` | Open it and drag the app to Applications. Then see [the first time on a Mac](#the-first-time-on-a-mac) |
 | Mac with an Intel processor | `...-mac-intel.dmg` | The same |
 | Debian 12, Ubuntu 22.04 and newer, 64-bit Intel or AMD | `...-linux-window-x86_64.deb` | `sudo apt install ./` and the name of the file |
 | Raspberry Pi with the 64-bit system, and other 64-bit Arm computers with Debian 12, Ubuntu 22.04 or newer | `...-linux-window-aarch64.deb` | The same. [More about the Raspberry Pi](#raspberry-pi) |
@@ -60,28 +89,16 @@ With an installer:
 A newer version installs over the older one, and your scans and settings stay, also when you remove the program.
 [More about installing](#install-update-and-remove) is below.
 
-Without installing, unpack the file and start the program in it:
-
-| System | File | The first time |
-|---|---|---|
-| Windows 10 and 11 | `...-windows.zip` | Windows may say that it protected your PC. If the checksum is right, choose "More info", "Run anyway" |
-| Mac with an Apple chip (M1 or newer) | `...-mac-apple.zip` | See below |
-| Mac with an Intel processor | `...-mac-intel.zip` | See below |
-| Linux with a window, 64-bit Intel or AMD | `...-linux-window-x86_64.tar.gz` | Start `harms-network-scanner`. If WebKit is missing for the window, it shows the command that installs it |
-| Linux, command line only, 64-bit Intel or AMD | `...-linux-command-line-x86_64.tar.gz` | One program that needs nothing else, for servers and older systems. Start with `./harms-network-scanner --help` |
-| Raspberry Pi and other Arm computers, command line only, 64-bit system | `...-linux-command-line-aarch64.tar.gz` | The same |
-| Raspberry Pi, command line only, 32-bit system | `...-linux-command-line-arm-32-bit.tar.gz` | The same. Made for every model, also the first one and the Zero |
-| FreeBSD and OPNsense, command line only, 64-bit Intel or AMD | `...-freebsd-command-line-x86_64.tar.gz` | [How to install it on OPNsense](freebsd/OPNSENSE.md) |
-| OpenBSD | none | [Compile it](#compile-it-on-openbsd) |
+### The first time on a Mac
 
 On a Mac, the menu with the apple, "About This Mac", shows which chip it has. The app is not signed with a paid Apple
 account, so macOS refuses it once:
 
-1. Drag the app to Applications and open it. Close the message with "Done", not "Move to Trash".
+1. Open the app, from Applications or from where you unpacked it. Close the message with "Done", not "Move to Trash".
 2. Open System Settings, "Privacy & Security", and scroll down. Press "Open Anyway", and once more in the message
    that follows. After that it opens like every other app.
 3. When you start the first scan, allow it to find devices on your local network. Without that it finds nothing.
-   [How to allow it later](FAQ.md#why-does-it-find-nothing-on-my-mac)
+   [How to allow it later](FAQ.md#why-does-my-mac-or-apple-computer-find-nothing)
 
 ## Install, update and remove
 

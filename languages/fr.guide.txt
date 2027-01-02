@@ -10,6 +10,12 @@ toutes les commandes. La ligne de commande parle anglais.
 
   harms-network-scanner scan 192.168.1.0/24
 
+Vous n'avez pas besoin d'installer le programme. Il suffit de décompresser le
+.zip pour Windows ou un Mac, ou le .tar.gz pour Linux, puis de lancer le
+programme dans le dossier. Sous Windows, décompressez d'abord le zip (« Extraire
+tout… »), et ne lancez pas le programme depuis le zip. Pour l'enlever, supprimez
+le dossier. Vos scans et réglages restent aux endroits que « Fichiers » indique.
+
 
 === CHECK THE RESULTS YOURSELF
 Vérifiez vous-même les résultats

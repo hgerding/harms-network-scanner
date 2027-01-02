@@ -3,6 +3,10 @@
 The newest version is at the top. Downloads are under
 [Releases](https://github.com/hgerding/harms-network-scanner/releases). The program shows its own version under "About".
 
+## 0.11.122, not released yet
+
+- The guide and the download page say clearly that the program runs without installing: unpack the file and start it.
+
 ## 0.11.121, 2027-01-01
 
 - Two windows that open at the same moment on Windows no longer get the same folder for their browser part.

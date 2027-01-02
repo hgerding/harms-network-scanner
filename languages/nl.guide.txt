@@ -10,6 +10,12 @@ alle opdrachten. De opdrachtregel spreekt Engels.
 
   harms-network-scanner scan 192.168.1.0/24
 
+Je hoeft het programma niet te installeren. De .zip voor Windows of een Mac en
+de .tar.gz voor Linux hoef je alleen uit te pakken: start het programma in de
+map. Pak onder Windows de zip eerst uit ("Alles uitpakken…"), en start het
+programma niet vanuit de zip. Verwijderen doe je door de map te wissen. Je scans
+en instellingen blijven op de plekken die "Bestanden" noemt.
+
 
 === CHECK THE RESULTS YOURSELF
 Controleer zelf de resultaten
