@@ -38,7 +38,9 @@ impl Folder {
     /// `None` when another window has it, or a browser that stayed behind.
     fn take(data: &Path, name: &str) -> Result<Option<Self>> {
         let path = data.join(name);
-        let taken = File::options().create(true).append(true).open(data.join(format!("{name}.lock")))?;
+        // Windows does not lock a file that is only open to add to it.
+        let lock = data.join(format!("{name}.lock"));
+        let taken = File::options().read(true).write(true).create(true).truncate(false).open(lock)?;
         let taken = match taken.try_lock() {
             Ok(()) => Some(taken),
             Err(TryLockError::WouldBlock) => return Ok(None),
